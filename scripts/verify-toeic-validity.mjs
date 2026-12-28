@@ -832,7 +832,11 @@ function printReport(calibration, quotes, audio, strictMode) {
 
   console.log('\n--- 5. LISTENING AUDIO DURATION & SYNC CHECK (12 WordNest LC Exams, Cap <= 2640s / 44:00) ---');
   console.log(
-    `  Pass: ${audio.passCount}/${audio.examCount} | Fail: ${audio.failCount}/${audio.examCount} (Wave 2B audio rebuild pending for oversized exams)`
+    `  Pass: ${audio.passCount}/${audio.examCount} | Fail: ${audio.failCount}/${audio.examCount} (${
+      audio.failCount === 0
+        ? 'all LC exams within 44:00 cap'
+        : 'Wave 2B audio rebuild pending for oversized exams'
+    })`
   );
   for (const ex of audio.exams) {
     const probeStr = ex.ffprobeDurationSec !== null ? `${ex.ffprobeDurationSec.toFixed(1)}s` : 'N/A';

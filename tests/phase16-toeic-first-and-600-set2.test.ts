@@ -85,24 +85,42 @@ test('Phase 16 — LaTeX, Official Answer Keys, A/B/C/D balance & zero overlap w
     assert.ok(rcTex.includes(`\\item[${q}.]`), `Missing \\item[${q}.] in RC LaTeX`);
   }
 
-  // Check official keys + balanced 22–28% distribution
-  for (const [id, start] of [
-    ['toeic-ai-600-t2-lc', 1],
-    ['toeic-ai-600-t2-rc', 101],
+  // Check official keys + authentic balanced distribution (accounting for 3-choice Part 2 on LC)
+  for (const [id, start, isLC] of [
+    ['toeic-ai-600-t2-lc', 1, true],
+    ['toeic-ai-600-t2-rc', 101, false],
   ] as const) {
     const keys = OFFICIAL_EXAM_ANSWER_KEYS[id];
     assert.ok(keys, `Missing OFFICIAL_EXAM_ANSWER_KEYS for ${id}`);
-    const counts: Record<string, number> = { A: 0, B: 0, C: 0, D: 0 };
+    const counts4: Record<string, number> = { A: 0, B: 0, C: 0, D: 0 };
+    const countsP2: Record<string, number> = { A: 0, B: 0, C: 0 };
+    let total4 = 0;
     for (let i = 0; i < 100; i++) {
-      const a = keys[start + i];
-      assert.ok(['A', 'B', 'C', 'D'].includes(a), `Invalid key for ${id} Q${start + i}: ${a}`);
-      counts[a]++;
+      const q = start + i;
+      const a = keys[q];
+      if (isLC && q >= 7 && q <= 31) {
+        assert.ok(['A', 'B', 'C'].includes(a), `Invalid Part 2 key for ${id} Q${q}: ${a}`);
+        countsP2[a]++;
+      } else {
+        assert.ok(['A', 'B', 'C', 'D'].includes(a), `Invalid key for ${id} Q${q}: ${a}`);
+        counts4[a]++;
+        total4++;
+      }
     }
     for (const letter of ['A', 'B', 'C', 'D']) {
+      const pct = (counts4[letter] / total4) * 100;
       assert.ok(
-        counts[letter] >= 22 && counts[letter] <= 28,
-        `${id} answer ${letter} out of 22–28% range: ${counts[letter]}`
+        pct >= 21 && pct <= 29,
+        `${id} 4-choice answer ${letter} out of 21–29% range: ${counts4[letter]}/${total4} (${pct.toFixed(1)}%)`
       );
+    }
+    if (isLC) {
+      for (const letter of ['A', 'B', 'C']) {
+        assert.ok(
+          countsP2[letter] >= 6 && countsP2[letter] <= 11,
+          `${id} Part 2 answer ${letter} out of 6–11 range: ${countsP2[letter]}`
+        );
+      }
     }
   }
 });

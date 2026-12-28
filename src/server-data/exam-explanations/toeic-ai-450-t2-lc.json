@@ -3,12 +3,12 @@
   "count": 100,
   "questions": {
     "1": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì bức ảnh chụp một người đàn ông mặc áo dài tay đang ngồi tại chiếc bàn gỗ cạnh cửa sổ, hai tay đặt trên bàn phím gõ máy tính xách tay đang mở.",
-      "translationVi": "4 câu mô tả nghe được: (A) Một người đàn ông đang kéo đóng rèm cửa sổ. · (B) Một người đàn ông đang gõ máy tính xách tay tại bàn gỗ. · (C) Một người đàn ông đang nói chuyện điện thoại di động. · (D) Một người đàn ông đang tưới một chậu cây.",
-      "distractorAnalysisVi": "Loại (A) vì cửa sổ mở sáng không có rèm và người đàn ông không chạm vào cửa sổ; loại (C) vì anh ấy không cầm điện thoại nghe gọi; loại (D) vì trên bàn có chậu cây nhỏ nhưng anh ấy không tưới nước.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì bức ảnh chụp một người đàn ông mặc áo dài tay đang ngồi tại chiếc bàn gỗ cạnh cửa sổ, hai tay đặt trên bàn phím gõ máy tính xách tay đang mở.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một người đàn ông đang nói chuyện điện thoại di động. · (B) Một người đàn ông đang tưới một chậu cây. · (C) Một người đàn ông đang gõ máy tính xách tay tại bàn gỗ. · (D) Một người đàn ông đang kéo đóng rèm cửa sổ.",
+      "distractorAnalysisVi": "Loại (A) vì anh ấy không cầm điện thoại nghe gọi; loại (B) vì trên bàn có chậu cây nhỏ nhưng anh ấy không tưới nước; loại (D) vì cửa sổ mở sáng không có rèm và người đàn ông không chạm vào cửa sổ.",
       "evidenceQuote": "A man is typing on a laptop at a wooden table.",
-      "trapNoteVi": "Bẫy đồ vật xuất hiện trong ảnh ở (D): trên bàn có một chậu cây nhỏ (potted plant) để đánh lừa thí sinh chỉ bắt danh từ. Hãy nghe đúng động từ hành động là typing on a laptop.",
+      "trapNoteVi": "Bẫy đồ vật xuất hiện trong ảnh ở (B): trên bàn có một chậu cây nhỏ (potted plant) để đánh lừa thí sinh chỉ bắt danh từ. Hãy nghe đúng động từ hành động là typing on a laptop.",
       "theoryTitle": "Part 1 · Tranh tả người làm việc với máy tính",
       "theoryFormula": "S (A man) + is + V-ing (typing on a laptop) + Place (at a wooden table)",
       "vocabItems": [
@@ -27,10 +27,10 @@
       ]
     },
     "2": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì bức ảnh chụp từ trên xuống mặt bàn gỗ hoàn toàn không có người, trên đó bày sẵn một chiếc thớt gỗ lớn và một chiếc chảo rán bằng gang cùng dao và gia vị.",
-      "translationVi": "4 câu mô tả nghe được: (A) Một đầu bếp đang thái rau trên thớt. · (B) Vài con dao đang được rửa trong bồn. · (C) Thức ăn đang được nấu trong chảo rán. · (D) Một chiếc thớt và một chiếc chảo rán đã được đặt trên bàn gỗ.",
-      "distractorAnalysisVi": "Loại (A) ngay lập tức vì không có đầu bếp hay người nào trong ảnh; loại (B) vì dao nằm trên bàn chứ không ở bồn rửa và không ai đang rửa; loại (C) vì chiếc chảo đang trống rỗng, không có đồ ăn đang nấu.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì bức ảnh chụp từ trên xuống mặt bàn gỗ hoàn toàn không có người, trên đó bày sẵn một chiếc thớt gỗ lớn và một chiếc chảo rán bằng gang cùng dao và gia vị.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một chiếc thớt và một chiếc chảo rán đã được đặt trên bàn gỗ. · (B) Thức ăn đang được nấu trong chảo rán. · (C) Vài con dao đang được rửa trong bồn. · (D) Một đầu bếp đang thái rau trên thớt.",
+      "distractorAnalysisVi": "Loại (B) vì chiếc chảo đang trống rỗng, không có đồ ăn đang nấu; loại (C) vì dao nằm trên bàn chứ không ở bồn rửa và không ai đang rửa; loại (D) ngay lập tức vì không có đầu bếp hay người nào trong ảnh.",
       "evidenceQuote": "A cutting board and a frying pan have been placed on a wooden table.",
       "trapNoteVi": "Đây là tranh KHÔNG CÓ NGƯỜI (0 người): loại thẳng đáp án tả người làm (A chef is chopping) và bị động tiếp diễn (are being washed). Chọn cấu trúc trạng thái have been placed.",
       "theoryTitle": "Part 1 · Tranh tả đồ vật nhà bếp không có người",
@@ -51,10 +51,10 @@
       ]
     },
     "3": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì bức ảnh chụp mặt bàn gỗ từ trên xuống cho thấy một cây bút màu đen đang đặt ngang trên quyển sổ tay kẻ ô mở rộng ngay bên cạnh chiếc máy tính xách tay.",
-      "translationVi": "4 câu mô tả nghe được: (A) Một cây bút đang nằm trên quyển sổ tay mở bên cạnh máy tính xách tay. · (B) Một người phụ nữ đang ghi chú vào sổ tay. · (C) Một chiếc máy tính xách tay đã được gập lại trên bàn. · (D) Một nhiếp ảnh gia đang cầm máy ảnh.",
-      "distractorAnalysisVi": "Loại (B) và (D) vì trong ảnh hoàn toàn không có người phụ nữ hay nhiếp ảnh gia nào; loại (C) vì chiếc máy tính xách tay đang mở sáng màn hình chứ không hề đóng lại.",
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì bức ảnh chụp mặt bàn gỗ từ trên xuống cho thấy một cây bút màu đen đang đặt ngang trên quyển sổ tay kẻ ô mở rộng ngay bên cạnh chiếc máy tính xách tay.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một nhiếp ảnh gia đang cầm máy ảnh. · (B) Một chiếc máy tính xách tay đã được gập lại trên bàn. · (C) Một người phụ nữ đang ghi chú vào sổ tay. · (D) Một cây bút đang nằm trên quyển sổ tay mở bên cạnh máy tính xách tay.",
+      "distractorAnalysisVi": "Loại (A) và (C) vì trong ảnh hoàn toàn không có người phụ nữ hay nhiếp ảnh gia nào; loại (B) vì chiếc máy tính xách tay đang mở sáng màn hình chứ không hề đóng lại.",
       "evidenceQuote": "A pen is resting on an open notebook beside a laptop.",
       "trapNoteVi": "Động từ is resting on (đang nằm yên trên bề mặt) thường dùng để miêu tả đồ vật nằm trên bàn hoặc trên sách vở trong tranh không người ở Part 1.",
       "theoryTitle": "Part 1 · Miêu tả vị trí đồ vật trên bàn làm việc",
@@ -77,8 +77,8 @@
     "4": {
       "answer": "C",
       "explanationVi": "Đáp án C chính xác vì trong ảnh là một nhân viên bán đồ ăn đeo găng tay xanh đang dùng kẹp gắp mì nóng từ khay kim loại lớn cho vào một hộp nhựa trong suốt.",
-      "translationVi": "4 câu mô tả nghe được: (A) Một nhân viên đang lau mặt quầy kim loại. · (B) Một khách hàng đang thanh toán tại máy tính tiền. · (C) Một nhân viên đang gắp mì phục vụ vào hộp nhựa. · (D) Một nhân viên đang xếp chồng các khay rỗng lên kệ.",
-      "distractorAnalysisVi": "Loại (A) vì nhân viên đang gắp thức ăn chứ không lau quầy; loại (B) vì không có máy tính tiền hay cảnh trả tiền; loại (D) vì các khay đều đầy thức ăn nóng, không có cảnh xếp khay trống.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một nhân viên đang xếp chồng các khay rỗng lên kệ. · (B) Một nhân viên đang lau mặt quầy kim loại. · (C) Một nhân viên đang gắp mì phục vụ vào hộp nhựa. · (D) Một khách hàng đang thanh toán tại máy tính tiền.",
+      "distractorAnalysisVi": "Loại (A) vì các khay đều đầy thức ăn nóng, không có cảnh xếp khay trống; loại (B) vì nhân viên đang gắp thức ăn chứ không lau quầy; loại (D) vì không có máy tính tiền hay cảnh trả tiền.",
       "evidenceQuote": "A worker is serving noodles into a plastic container.",
       "trapNoteVi": "Động từ serve trong bối cảnh quán ăn có nghĩa là múc, gắp hoặc dọn thức ăn cho khách (serving noodles into a plastic container).",
       "theoryTitle": "Part 1 · Hành động phục vụ tại quầy thức ăn",
@@ -99,10 +99,10 @@
       ]
     },
     "5": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì bức ảnh chụp cận cảnh đôi bàn tay đeo găng len màu xám đang ôm giữ một chiếc cốc màu trắng đựng đồ uống nóng đang bốc hơi.",
-      "translationVi": "4 câu mô tả nghe được: (A) Một chiếc cốc đang được rót đầy từ ấm cà phê. · (B) Vài chiếc cốc rỗng đang xếp hàng trên khay. · (C) Ai đó đang khuấy đồ uống bằng thìa kim loại. · (D) Một người đeo găng tay đang cầm một chiếc cốc trắng.",
-      "distractorAnalysisVi": "Loại (A) vì không có bình cà phê hay hành động rót nước vào cốc; loại (B) vì chỉ có một cốc đầy đồ uống nóng đang được cầm chứ không phải nhiều cốc rỗng trên khay; loại (C) vì không có thìa khuấy trong ảnh.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì bức ảnh chụp cận cảnh đôi bàn tay đeo găng len màu xám đang ôm giữ một chiếc cốc màu trắng đựng đồ uống nóng đang bốc hơi.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một chiếc cốc đang được rót đầy từ ấm cà phê. · (B) Một người đeo găng tay đang cầm một chiếc cốc trắng. · (C) Ai đó đang khuấy đồ uống bằng thìa kim loại. · (D) Vài chiếc cốc rỗng đang xếp hàng trên khay.",
+      "distractorAnalysisVi": "Loại (A) vì không có bình cà phê hay hành động rót nước vào cốc; loại (C) vì không có thìa khuấy trong ảnh; loại (D) vì chỉ có một cốc đầy đồ uống nóng đang được cầm chứ không phải nhiều cốc rỗng trên khay.",
       "evidenceQuote": "A person wearing gloves is holding a white cup.",
       "trapNoteVi": "Cấu trúc mệnh đề rút gọn A person wearing gloves (người đang đeo găng tay) rất hay xuất hiện ở Part 1 để chỉ rõ trang phục hoặc phụ kiện trên người nhân vật.",
       "theoryTitle": "Part 1 · Miêu tả phụ kiện và động tác cầm nắm",
@@ -123,10 +123,10 @@
       ]
     },
     "6": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì bức ảnh chụp gian hàng nông sản ngoài trời không có người, với rất nhiều táo tươi đựng trong thùng gỗ và vô số quả bí ngô đủ màu sắc được bày bán trên dãy bàn dài dưới tán cây.",
-      "translationVi": "4 câu mô tả nghe được: (A) Vài người mua sắm đang cân táo tại chợ. · (B) Một nông dân đang chất bí ngô lên xe tải. · (C) Táo tươi và bí ngô được trưng bày ngoài trời. · (D) Mọi người đang ngồi tại các bàn dã ngoại ngoài trời.",
-      "distractorAnalysisVi": "Loại (A), (B) và (D) ngay lập tức vì trong bức ảnh hoàn toàn không có người mua sắm, nông dân hay ai đang ngồi ở bàn gỗ phía sau.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì bức ảnh chụp gian hàng nông sản ngoài trời không có người, với rất nhiều táo tươi đựng trong thùng gỗ và vô số quả bí ngô đủ màu sắc được bày bán trên dãy bàn dài dưới tán cây.",
+      "translationVi": "4 câu mô tả nghe được: (A) Vài người mua sắm đang cân táo tại chợ. · (B) Táo tươi và bí ngô được trưng bày ngoài trời. · (C) Mọi người đang ngồi tại các bàn dã ngoại ngoài trời. · (D) Một nông dân đang chất bí ngô lên xe tải.",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) ngay lập tức vì trong bức ảnh hoàn toàn không có người mua sắm, nông dân hay ai đang ngồi ở bàn gỗ phía sau.",
       "evidenceQuote": "Fresh apples and pumpkins are displayed outdoors.",
       "trapNoteVi": "Mẹo cực nhanh cho tranh chợ/quầy hàng không có người: loại hết các câu nhắc Some shoppers, A farmer, People và chọn cấu trúc bị động trạng thái are displayed outdoors.",
       "theoryTitle": "Part 1 · Tranh trưng bày hàng hóa ngoài trời (0 người)",
@@ -147,10 +147,10 @@
       ]
     },
     "7": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì câu hỏi dùng từ để hỏi Who (Ai) để hỏi người phụ trách quầy lễ tân sáng nay, và phương án A trả lời trực tiếp tên người là Sarah đang trực ca đó.",
-      "translationVi": "Câu hỏi: Sáng nay ai đang phụ trách quầy lễ tân vậy? · (A) Sarah đang trực ca đó. · (B) Đúng tám giờ. · (C) Ở tầng hai.",
-      "distractorAnalysisVi": "Loại (B) vì trả lời về thời gian (phù hợp với câu hỏi When); loại (C) vì trả lời về địa điểm (phù hợp với câu hỏi Where), không trả lời câu hỏi Who.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì câu hỏi dùng từ để hỏi Who (Ai) để hỏi người phụ trách quầy lễ tân sáng nay, và phương án C trả lời trực tiếp tên người là Sarah đang trực ca đó.",
+      "translationVi": "Câu hỏi: Sáng nay ai đang phụ trách quầy lễ tân vậy? · (A) Ở tầng hai. · (B) Đúng tám giờ. · (C) Sarah đang trực ca đó.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời về địa điểm (phù hợp với câu hỏi Where), không trả lời câu hỏi Who; loại (B) vì trả lời về thời gian (phù hợp với câu hỏi When).",
       "evidenceQuote": "Sarah is covering that shift.",
       "trapNoteVi": "Câu hỏi Who thường gài phương án nhiễu về giờ giấc (At eight o'clock) hoặc vị trí (On the second floor). Nghe chữ Who đầu câu thì ưu tiên bắt tên riêng hoặc chức danh.",
       "theoryTitle": "Part 2 · Câu hỏi Who (Hỏi người)",
@@ -173,10 +173,10 @@
     "8": {
       "answer": "B",
       "explanationVi": "Đáp án B chính xác vì câu hỏi bắt đầu bằng Where (Ở đâu) hỏi chỗ mua tem thư, và phương án B chỉ rõ địa điểm là bưu điện ở bên kia đường.",
-      "translationVi": "Câu hỏi: Tôi có thể mua tem cho những lá thư này ở đâu? · (A) Vâng, tôi đã gửi thư hôm qua rồi. · (B) Ở bưu điện bên kia đường. · (C) Năm đô la cho một tập tem.",
-      "distractorAnalysisVi": "Loại (A) vì mở đầu bằng Yes (câu hỏi Wh- không trả lời Yes/No) và lặp từ letter; loại (C) vì trả lời về giá tiền (How much) và lặp từ stamps.",
+      "translationVi": "Câu hỏi: Tôi có thể mua tem cho những lá thư này ở đâu? · (A) Năm đô la cho một tập tem. · (B) Ở bưu điện bên kia đường. · (C) Vâng, tôi đã gửi thư hôm qua rồi.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời về giá tiền (How much) và lặp từ stamps; loại (C) vì mở đầu bằng Yes (câu hỏi Wh- không trả lời Yes/No) và lặp từ letter.",
       "evidenceQuote": "At the post office across the street.",
-      "trapNoteVi": "Bẫy lặp từ rất phổ biến ở Part 2: (A) lặp letter, (C) lặp stamps nhưng đều sai trọng tâm địa điểm của câu hỏi Where.",
+      "trapNoteVi": "Bẫy lặp từ rất phổ biến ở Part 2: (C) lặp letter, (A) lặp stamps nhưng đều sai trọng tâm địa điểm của câu hỏi Where.",
       "theoryTitle": "Part 2 · Câu hỏi Where (Hỏi địa điểm)",
       "theoryFormula": "Where + ...? → Giới từ chỉ nơi chốn (At / In / Across / Near + địa điểm)",
       "vocabItems": [
@@ -195,10 +195,10 @@
       ]
     },
     "9": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì câu hỏi dùng When (Khi nào) hỏi giờ mở cửa phòng tập thể dục vào ngày Chủ nhật, và phương án C nêu rõ mốc thời gian 7 giờ sáng.",
-      "translationVi": "Câu hỏi: Phòng tập gym mở cửa lúc mấy giờ vào các ngày Chủ nhật? · (A) Gần ga tàu điện ngầm. · (B) Bằng cách đi xe buýt số bốn. · (C) Phòng tập mở cửa lúc bảy giờ sáng.",
-      "distractorAnalysisVi": "Loại (A) vì trả lời địa điểm (Where); loại (B) vì trả lời phương tiện/cách thức di chuyển (How), không khớp câu hỏi thời gian When.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì câu hỏi dùng When (Khi nào) hỏi giờ mở cửa phòng tập thể dục vào ngày Chủ nhật, và phương án B nêu rõ mốc thời gian 7 giờ sáng.",
+      "translationVi": "Câu hỏi: Phòng tập gym mở cửa lúc mấy giờ vào các ngày Chủ nhật? · (A) Gần ga tàu điện ngầm. · (B) Phòng tập mở cửa lúc bảy giờ sáng. · (C) Bằng cách đi xe buýt số bốn.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời địa điểm (Where); loại (C) vì trả lời phương tiện/cách thức di chuyển (How), không khớp câu hỏi thời gian When.",
       "evidenceQuote": "It opens at seven in the morning.",
       "trapNoteVi": "Nghe rõ từ đầu câu When để chọn mốc giờ hoặc ngày cụ thể, bỏ qua ngay các cụm chỉ vị trí (Near...) hay cách thức (By...).",
       "theoryTitle": "Part 2 · Câu hỏi When (Hỏi thời gian)",
@@ -219,12 +219,12 @@
       ]
     },
     "10": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì câu hỏi How much hỏi giá tiền ở lại một đêm tại khách sạn, và phương án A trả lời đúng số tiền là 95 đô la đã bao gồm bữa sáng.",
-      "translationVi": "Câu hỏi: Chi phí ở lại một đêm ở đây là bao nhiêu? · (A) Chín mươi lăm đô la, bao gồm bữa sáng. · (B) Trong hai đêm vào tuần tới. · (C) Ở phòng 304.",
-      "distractorAnalysisVi": "Loại (B) vì trả lời khoảng thời gian (How long) và lặp từ nights; loại (C) vì trả lời số phòng/vị trí (Where), không trả lời giá tiền.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì câu hỏi How much hỏi giá tiền ở lại một đêm tại khách sạn, và phương án B trả lời đúng số tiền là 95 đô la đã bao gồm bữa sáng.",
+      "translationVi": "Câu hỏi: Chi phí ở lại một đêm ở đây là bao nhiêu? · (A) Trong hai đêm vào tuần tới. · (B) Chín mươi lăm đô la, bao gồm bữa sáng. · (C) Ở phòng 304.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời khoảng thời gian (How long) và lặp từ nights; loại (C) vì trả lời số phòng/vị trí (Where), không trả lời giá tiền.",
       "evidenceQuote": "Ninety-five dollars, including breakfast.",
-      "trapNoteVi": "Phân biệt kỹ How much (hỏi giá tiền → dollars/cents) và How long (hỏi thời lượng → for two nights). Đừng để từ nights ở (B) đánh lừa.",
+      "trapNoteVi": "Phân biệt kỹ How much (hỏi giá tiền → dollars/cents) và How long (hỏi thời lượng → for two nights). Đừng để từ nights ở (A) đánh lừa.",
       "theoryTitle": "Part 2 · Câu hỏi How much (Hỏi giá tiền)",
       "theoryFormula": "How much + does/is + ...? → Con số kèm đơn vị tiền tệ (dollars, free)",
       "vocabItems": [
@@ -267,10 +267,10 @@
       ]
     },
     "12": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì câu hỏi Why (Tại sao) hỏi nguyên nhân xe tải giao hàng đến muộn hôm nay, và phương án B giải thích trực tiếp bằng Because do kẹt xe nặng trên đường Main.",
-      "translationVi": "Câu hỏi: Tại sao xe tải giao hàng hôm nay đến muộn vậy? · (A) Tên tài xế là Paul. · (B) Bởi vì đường Main bị kẹt xe nặng. · (C) Vâng, các thùng hàng ở phía sau.",
-      "distractorAnalysisVi": "Loại (A) vì trả lời tên người (Who); loại (C) vì bắt đầu bằng Yes (sai quy tắc câu hỏi Wh-) và chỉ nói vị trí thùng hàng.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì câu hỏi Why (Tại sao) hỏi nguyên nhân xe tải giao hàng đến muộn hôm nay, và phương án C giải thích trực tiếp bằng Because do kẹt xe nặng trên đường Main.",
+      "translationVi": "Câu hỏi: Tại sao xe tải giao hàng hôm nay đến muộn vậy? · (A) Vâng, các thùng hàng ở phía sau. · (B) Tên tài xế là Paul. · (C) Bởi vì đường Main bị kẹt xe nặng.",
+      "distractorAnalysisVi": "Loại (A) vì bắt đầu bằng Yes (sai quy tắc câu hỏi Wh-) và chỉ nói vị trí thùng hàng; loại (B) vì trả lời tên người (Who).",
       "evidenceQuote": "Because there was heavy traffic on Main Street.",
       "trapNoteVi": "Câu hỏi Why rất dễ ghi điểm ở mức 450–550 khi đáp án mở đầu bằng Because hoặc Due to để nêu lý do trực tiếp.",
       "theoryTitle": "Part 2 · Câu hỏi Why (Hỏi lý do)",
@@ -291,10 +291,10 @@
       ]
     },
     "13": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì đây là câu hỏi lựa chọn có từ or (nóng hay đá), và phương án A chọn trực tiếp cà phê đá kèm thêm một chút sữa.",
-      "translationVi": "Câu hỏi: Bạn muốn uống cà phê nóng hay cà phê đá? · (A) Cho tôi cà phê đá với một ít sữa nhé. · (B) Vâng, tôi thích quán cà phê đó. · (C) Khoảng buổi trưa là được.",
-      "distractorAnalysisVi": "Loại (B) vì câu hỏi lựa chọn A or B không bao giờ trả lời Yes/No, đồng thời có bẫy lặp từ like và coffee/cafe; loại (C) vì trả lời giờ giấc.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì đây là câu hỏi lựa chọn có từ or (nóng hay đá), và phương án C chọn trực tiếp cà phê đá kèm thêm một chút sữa.",
+      "translationVi": "Câu hỏi: Bạn muốn uống cà phê nóng hay cà phê đá? · (A) Vâng, tôi thích quán cà phê đó. · (B) Khoảng buổi trưa là được. · (C) Cho tôi cà phê đá với một ít sữa nhé.",
+      "distractorAnalysisVi": "Loại (A) vì câu hỏi lựa chọn A or B không bao giờ trả lời Yes/No, đồng thời có bẫy lặp từ like và coffee/cafe; loại (B) vì trả lời giờ giấc.",
       "evidenceQuote": "Iced, please, with a little milk.",
       "trapNoteVi": "Luôn nhớ quy tắc vàng cho câu hỏi lựa chọn (A or B): tuyệt đối loại ngay các đáp án mở đầu bằng Yes hoặc No!",
       "theoryTitle": "Part 2 · Câu hỏi lựa chọn (Choice Question)",
@@ -317,10 +317,10 @@
     "14": {
       "answer": "B",
       "explanationVi": "Đáp án B chính xác vì câu hỏi Yes/No mở đầu bằng Did hỏi thợ sửa ống nước đã sửa xong bồn rửa bếp chưa, và phương án B xác nhận trực tiếp là anh ấy đã làm xong khoảng một tiếng trước.",
-      "translationVi": "Câu hỏi: Thợ sửa ống nước đã sửa xong bồn rửa nhà bếp chưa? · (A) Trong tủ ở tầng hầm. · (B) Rồi, anh ấy làm xong khoảng một tiếng trước. · (C) Một chiếc vòi nước màu bạc mới.",
-      "distractorAnalysisVi": "Loại (A) vì chỉ nói nơi chốn không liên quan; loại (C) vì chỉ nhắc đến đồ vật vòi nước (bẫy liên tưởng với bồn rửa sink) mà không trả lời đã sửa xong hay chưa.",
+      "translationVi": "Câu hỏi: Thợ sửa ống nước đã sửa xong bồn rửa nhà bếp chưa? · (A) Một chiếc vòi nước màu bạc mới. · (B) Rồi, anh ấy làm xong khoảng một tiếng trước. · (C) Trong tủ ở tầng hầm.",
+      "distractorAnalysisVi": "Loại (A) vì chỉ nhắc đến đồ vật vòi nước (bẫy liên tưởng với bồn rửa sink) mà không trả lời đã sửa xong hay chưa; loại (C) vì chỉ nói nơi chốn không liên quan.",
       "evidenceQuote": "Yes, he finished about an hour ago.",
-      "trapNoteVi": "Từ faucet (vòi nước) ở câu (C) cùng chủ đề nhà bếp với sink (bồn rửa) để gây nhiễu. Hãy chú ý câu hỏi Did... yet? cần câu trả lời xác nhận đã hoàn thành chưa.",
+      "trapNoteVi": "Từ faucet (vòi nước) ở câu (A) cùng chủ đề nhà bếp với sink (bồn rửa) để gây nhiễu. Hãy chú ý câu hỏi Did... yet? cần câu trả lời xác nhận đã hoàn thành chưa.",
       "theoryTitle": "Part 2 · Câu hỏi Yes/No thì quá khứ đơn",
       "theoryFormula": "Did + S + V (yet)? → Yes/No + thông tin xác nhận tiến độ",
       "vocabItems": [
@@ -339,10 +339,10 @@
       ]
     },
     "15": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì câu hỏi How do you get to... hỏi phương tiện đi làm hàng ngày đến văn phòng, và phương án C trả lời trực tiếp là đi bằng tàu ngoại ô.",
-      "translationVi": "Câu hỏi: Hàng ngày bạn đi đến văn phòng bằng cách nào? · (A) Thường là vào chín giờ sáng. · (B) Đó là một văn phòng rất sáng sủa. · (C) Tôi đi bằng tàu đi làm hằng ngày.",
-      "distractorAnalysisVi": "Loại (A) vì trả lời thời gian (When); loại (B) vì chỉ miêu tả văn phòng và dùng bẫy lặp lại từ office.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì câu hỏi How do you get to... hỏi phương tiện đi làm hàng ngày đến văn phòng, và phương án B trả lời trực tiếp là đi bằng tàu ngoại ô.",
+      "translationVi": "Câu hỏi: Hàng ngày bạn đi đến văn phòng bằng cách nào? · (A) Thường là vào chín giờ sáng. · (B) Tôi đi bằng tàu đi làm hằng ngày. · (C) Đó là một văn phòng rất sáng sủa.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời thời gian (When); loại (C) vì chỉ miêu tả văn phòng và dùng bẫy lặp lại từ office.",
       "evidenceQuote": "I ride the commuter train.",
       "trapNoteVi": "Cụm How do you get to + địa điểm luôn hỏi phương tiện đi lại (bus, train, drive, walk), đừng nhầm với câu hỏi giờ đến (When).",
       "theoryTitle": "Part 2 · Câu hỏi How (Hỏi phương tiện di chuyển)",
@@ -363,12 +363,12 @@
       ]
     },
     "16": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì câu hỏi Who hỏi người đã đặt mua các hộp mực máy in dự phòng này, và phương án B nêu rõ tên người và phòng ban là ông Patel ở nhóm kế toán.",
-      "translationVi": "Câu hỏi: Ai đã đặt mua những hộp mực máy in thêm này vậy? · (A) Chúng ở cạnh máy photocopy. · (B) Ông Patel thuộc nhóm kế toán. · (C) Không, máy in vẫn hoạt động tốt.",
-      "distractorAnalysisVi": "Loại (A) vì trả lời vị trí đặt đồ (Where); loại (C) vì dùng No cho câu hỏi Wh- và lặp từ printer để gây nhiễu.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì câu hỏi Who hỏi người đã đặt mua các hộp mực máy in dự phòng này, và phương án C nêu rõ tên người và phòng ban là ông Patel ở nhóm kế toán.",
+      "translationVi": "Câu hỏi: Ai đã đặt mua những hộp mực máy in thêm này vậy? · (A) Chúng ở cạnh máy photocopy. · (B) Không, máy in vẫn hoạt động tốt. · (C) Ông Patel thuộc nhóm kế toán.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời vị trí đặt đồ (Where); loại (B) vì dùng No cho câu hỏi Wh- và lặp từ printer để gây nhiễu.",
       "evidenceQuote": "Mr. Patel from the accounting team.",
-      "trapNoteVi": "Câu (C) lặp lại từ printer từ câu hỏi nhưng lại trả lời bằng No. Luôn ghi nhớ câu hỏi Who/What/Where/When không bao giờ trả lời Yes/No.",
+      "trapNoteVi": "Câu (B) lặp lại từ printer từ câu hỏi nhưng lại trả lời bằng No. Luôn ghi nhớ câu hỏi Who/What/Where/When không bao giờ trả lời Yes/No.",
       "theoryTitle": "Part 2 · Câu hỏi Who kèm tên và bộ phận",
       "theoryFormula": "Who + V-ed + ...? → Tên riêng (Mr./Ms. ...) + phòng ban (from accounting)",
       "vocabItems": [
@@ -411,12 +411,12 @@
       ]
     },
     "18": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì câu hỏi Where hỏi vị trí cần đặt các kiện hàng khách trả lại, và phương án C hướng dẫn rõ nơi để là trên kệ cạnh cửa sau.",
-      "translationVi": "Câu hỏi: Tôi nên đặt những kiện hàng trả lại này ở đâu? · (A) Hãy trả lại trong vòng ba mươi ngày. · (B) Vì chiếc hộp bị hư hỏng. · (C) Cứ để chúng trên kệ cạnh cửa sau.",
-      "distractorAnalysisVi": "Loại (A) vì lặp từ return và nói về thời hạn; loại (B) vì trả lời lý do (Why) chứ không chỉ vị trí.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì câu hỏi Where hỏi vị trí cần đặt các kiện hàng khách trả lại, và phương án A hướng dẫn rõ nơi để là trên kệ cạnh cửa sau.",
+      "translationVi": "Câu hỏi: Tôi nên đặt những kiện hàng trả lại này ở đâu? · (A) Cứ để chúng trên kệ cạnh cửa sau. · (B) Vì chiếc hộp bị hư hỏng. · (C) Hãy trả lại trong vòng ba mươi ngày.",
+      "distractorAnalysisVi": "Loại (B) vì trả lời lý do (Why) chứ không chỉ vị trí; loại (C) vì lặp từ return và nói về thời hạn.",
       "evidenceQuote": "Leave them on the shelf by the back door.",
-      "trapNoteVi": "Cẩn thận bẫy lặp từ: câu hỏi có returned thì (A) cố tình lặp lại Return để đánh lạc hướng. Câu hỏi Where phải chọn nơi chốn cụ thể như on the shelf.",
+      "trapNoteVi": "Cẩn thận bẫy lặp từ: câu hỏi có returned thì (C) cố tình lặp lại Return để đánh lạc hướng. Câu hỏi Where phải chọn nơi chốn cụ thể như on the shelf.",
       "theoryTitle": "Part 2 · Câu hỏi Where xin hướng dẫn vị trí",
       "theoryFormula": "Where should I put...? → Put/Leave it/them + giới từ chỉ vị trí",
       "vocabItems": [
@@ -437,8 +437,8 @@
     "19": {
       "answer": "B",
       "explanationVi": "Đáp án B chính xác vì câu hỏi yêu cầu chọn một trong hai địa điểm họp (quán cà phê hay phòng họp B), và phương án B chọn phòng họp B kèm lý do yên tĩnh hơn.",
-      "translationVi": "Câu hỏi: Chúng ta nên gặp nhau ở quán cà phê hay ở Phòng họp B? · (A) Khoảng hai mươi phút. · (B) Hãy dùng Phòng họp B để yên tĩnh hơn. · (C) Vâng, tôi đã gặp anh ấy thứ Ba tuần trước.",
-      "distractorAnalysisVi": "Loại (A) vì trả lời thời lượng (How long); loại (C) vì trả lời Yes cho câu hỏi lựa chọn và dùng bẫy từ cùng họ meet/met.",
+      "translationVi": "Câu hỏi: Chúng ta nên gặp nhau ở quán cà phê hay ở Phòng họp B? · (A) Vâng, tôi đã gặp anh ấy thứ Ba tuần trước. · (B) Hãy dùng Phòng họp B để yên tĩnh hơn. · (C) Khoảng hai mươi phút.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời Yes cho câu hỏi lựa chọn và dùng bẫy từ cùng họ meet/met; loại (C) vì trả lời thời lượng (How long).",
       "evidenceQuote": "Let's use Conference Room B so it's quieter.",
       "trapNoteVi": "Đáp án đúng của câu hỏi lựa chọn thường chọn thẳng một trong hai vế và thêm một lý do ngắn gọn hợp logic như so it's quieter.",
       "theoryTitle": "Part 2 · Câu hỏi lựa chọn địa điểm",
@@ -459,10 +459,10 @@
       ]
     },
     "20": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì câu hỏi xin phép thanh toán tiền tạp hóa bằng thẻ tín dụng, và phương án A đồng ý ngay lập tức kèm hướng dẫn chạm thẻ lên màn hình.",
-      "translationVi": "Câu hỏi: Tôi có thể trả tiền đồ tạp hóa bằng thẻ tín dụng không? · (A) Tất nhiên rồi, bạn chỉ cần chạm thẻ vào màn hình. · (B) Táo có giá ba đô la một túi. · (C) Không, tôi đã mua đồ tạp hóa rồi.",
-      "distractorAnalysisVi": "Loại (B) vì chỉ báo giá trái cây không trả lời cách thanh toán; loại (C) vì lệch ngữ cảnh người mua-bán và lặp lại từ groceries.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì câu hỏi xin phép thanh toán tiền tạp hóa bằng thẻ tín dụng, và phương án B đồng ý ngay lập tức kèm hướng dẫn chạm thẻ lên màn hình.",
+      "translationVi": "Câu hỏi: Tôi có thể trả tiền đồ tạp hóa bằng thẻ tín dụng không? · (A) Không, tôi đã mua đồ tạp hóa rồi. · (B) Tất nhiên rồi, bạn chỉ cần chạm thẻ vào màn hình. · (C) Táo có giá ba đô la một túi.",
+      "distractorAnalysisVi": "Loại (A) vì lệch ngữ cảnh người mua-bán và lặp lại từ groceries; loại (C) vì chỉ báo giá trái cây không trả lời cách thanh toán.",
       "evidenceQuote": "Of course, just tap your card on the screen.",
       "trapNoteVi": "Trong câu hỏi Can I...?, đáp án đồng ý không nhất thiết phải dùng chữ Yes mà thường dùng Of course, Sure, hoặc Certainly rất tự nhiên.",
       "theoryTitle": "Part 2 · Câu hỏi xin phép với Can I",
@@ -483,10 +483,10 @@
       ]
     },
     "21": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì câu hỏi đuôi (Tag Question) dùng để xác nhận giờ đóng cửa của tiệm bánh mới là 6 giờ tối, và phương án C xác nhận đúng kèm lưu ý ngoại lệ ngày thứ Bảy.",
-      "translationVi": "Câu hỏi: Tiệm bánh mới đóng cửa lúc sáu giờ tối phải không? · (A) Một tá bánh nướng xốp sô-cô-la. · (B) Ngay cạnh cửa hàng hoa. · (C) Đúng vậy, trừ các ngày thứ Bảy mở đến tám giờ.",
-      "distractorAnalysisVi": "Loại (A) vì chỉ nêu món bánh (bẫy liên tưởng bakery/muffins); loại (B) vì trả lời vị trí cửa hàng (Where) thay vì xác nhận giờ đóng cửa.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì câu hỏi đuôi (Tag Question) dùng để xác nhận giờ đóng cửa của tiệm bánh mới là 6 giờ tối, và phương án A xác nhận đúng kèm lưu ý ngoại lệ ngày thứ Bảy.",
+      "translationVi": "Câu hỏi: Tiệm bánh mới đóng cửa lúc sáu giờ tối phải không? · (A) Đúng vậy, trừ các ngày thứ Bảy mở đến tám giờ. · (B) Một tá bánh nướng xốp sô-cô-la. · (C) Ngay cạnh cửa hàng hoa.",
+      "distractorAnalysisVi": "Loại (B) vì chỉ nêu món bánh (bẫy liên tưởng bakery/muffins); loại (C) vì trả lời vị trí cửa hàng (Where) thay vì xác nhận giờ đóng cửa.",
       "evidenceQuote": "Yes, except on Saturdays when it stays open until eight.",
       "trapNoteVi": "Với câu hỏi đuôi (..., doesn't it?), hãy nghe ý chính ở vế đầu (đóng cửa lúc 6 giờ) để chọn câu xác nhận Yes/No hợp lý về giờ giấc.",
       "theoryTitle": "Part 2 · Câu hỏi đuôi xác nhận thông tin (Tag Question)",
@@ -507,10 +507,10 @@
       ]
     },
     "22": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì câu hỏi How long hỏi thời gian vận chuyển nhanh đến Chicago mất bao lâu, và phương án B trả lời trực tiếp là thường mất hai ngày làm việc.",
-      "translationVi": "Câu hỏi: Giao hàng nhanh đến Chicago mất bao lâu? · (A) Khoảng bốn ki-lô-gam. · (B) Thường mất hai ngày làm việc. · (C) Tại trung tâm vận chuyển ở trung tâm thành phố.",
-      "distractorAnalysisVi": "Loại (A) vì trả lời cân nặng (How heavy); loại (C) vì trả lời địa điểm (Where) và cố tình lặp từ shipping.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì câu hỏi How long hỏi thời gian vận chuyển nhanh đến Chicago mất bao lâu, và phương án C trả lời trực tiếp là thường mất hai ngày làm việc.",
+      "translationVi": "Câu hỏi: Giao hàng nhanh đến Chicago mất bao lâu? · (A) Tại trung tâm vận chuyển ở trung tâm thành phố. · (B) Khoảng bốn ki-lô-gam. · (C) Thường mất hai ngày làm việc.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời địa điểm (Where) và cố tình lặp từ shipping; loại (B) vì trả lời cân nặng (How heavy).",
       "evidenceQuote": "It usually takes two business days.",
       "trapNoteVi": "Cụm business days (ngày làm việc, từ thứ Hai đến thứ Sáu) cực kỳ hay gặp trong các câu hỏi về giao hàng và dịch vụ bưu điện.",
       "theoryTitle": "Part 2 · Câu hỏi How long (Hỏi thời lượng)",
@@ -531,10 +531,10 @@
       ]
     },
     "23": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì đây là kiểu trả lời gián tiếp rất tự nhiên trong giao tiếp: thay vì nói giờ cụ thể, người nghe trả lời rằng họ vẫn chưa nhận được tin từ tiệm sửa chữa.",
-      "translationVi": "Câu hỏi: Khi nào tiệm sửa chữa sẽ gọi báo về chiếc máy giặt của tôi? · (A) Tôi vẫn chưa nghe tin gì từ họ cả. · (B) Nó giặt quần áo rất nhanh. · (C) Gần cửa hàng dụng cụ kim khí.",
-      "distractorAnalysisVi": "Loại (B) vì lặp từ washing/washes và chỉ khen máy giặt; loại (C) vì trả lời vị trí địa điểm (Where) không ăn nhập với câu hỏi When.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì đây là kiểu trả lời gián tiếp rất tự nhiên trong giao tiếp: thay vì nói giờ cụ thể, người nghe trả lời rằng họ vẫn chưa nhận được tin từ tiệm sửa chữa.",
+      "translationVi": "Câu hỏi: Khi nào tiệm sửa chữa sẽ gọi báo về chiếc máy giặt của tôi? · (A) Nó giặt quần áo rất nhanh. · (B) Gần cửa hàng dụng cụ kim khí. · (C) Tôi vẫn chưa nghe tin gì từ họ cả.",
+      "distractorAnalysisVi": "Loại (A) vì lặp từ washing/washes và chỉ khen máy giặt; loại (B) vì trả lời vị trí địa điểm (Where) không ăn nhập với câu hỏi When.",
       "evidenceQuote": "I haven't heard from them yet.",
       "trapNoteVi": "Trong Part 2, các câu trả lời gián tiếp mang nghĩa chưa biết hoặc chưa có thông tin (I haven't heard yet, I'm not sure) có tỷ lệ đúng rất cao khi hai câu còn lại lạc đề.",
       "theoryTitle": "Part 2 · Câu trả lời gián tiếp dạng chưa có thông tin",
@@ -555,10 +555,10 @@
       ]
     },
     "24": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì câu hỏi phủ định Didn't you... hỏi người nghe có đặt bàn nhà hàng Ý chưa, và phương án C trả lời gián tiếp đính chính rằng thực ra Tom đã nhận sẽ gọi đặt bàn.",
-      "translationVi": "Câu hỏi: Không phải bạn đã đặt bàn ở nhà hàng Ý rồi sao? · (A) Món mì Ý ngon tuyệt vời. · (B) Vâng, chiếc bàn làm bằng gỗ. · (C) Thực ra, Tom nói anh ấy sẽ gọi cho họ.",
-      "distractorAnalysisVi": "Loại (A) vì chỉ khen món ăn (liên tưởng tới Italian restaurant); loại (B) vì dùng bẫy đa nghĩa của từ table (đặt bàn ăn ≠ cái bàn gỗ).",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì câu hỏi phủ định Didn't you... hỏi người nghe có đặt bàn nhà hàng Ý chưa, và phương án A trả lời gián tiếp đính chính rằng thực ra Tom đã nhận sẽ gọi đặt bàn.",
+      "translationVi": "Câu hỏi: Không phải bạn đã đặt bàn ở nhà hàng Ý rồi sao? · (A) Thực ra, Tom nói anh ấy sẽ gọi cho họ. · (B) Vâng, chiếc bàn làm bằng gỗ. · (C) Món mì Ý ngon tuyệt vời.",
+      "distractorAnalysisVi": "Loại (B) vì dùng bẫy đa nghĩa của từ table (đặt bàn ăn ≠ cái bàn gỗ); loại (C) vì chỉ khen món ăn (liên tưởng tới Italian restaurant).",
       "evidenceQuote": "Actually, Tom said he would call them.",
       "trapNoteVi": "Bẫy từ đa nghĩa rất hay ở (B): book a table là đặt chỗ ở nhà hàng, không phải hỏi chất liệu chiếc bàn (made of wood). Từ Actually thường mở đầu đáp án đúng cho câu hỏi phủ định.",
       "theoryTitle": "Part 2 · Câu hỏi phủ định (Negative Question)",
@@ -579,12 +579,12 @@
       ]
     },
     "25": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì người trả lời không giữ chìa khóa nên hướng dẫn gián tiếp người hỏi sang hỏi Hannah ở quầy lễ tân để lấy chìa khóa tủ văn phòng phẩm.",
-      "translationVi": "Câu hỏi: Bạn đã để chìa khóa tủ văn phòng phẩm ở đâu vậy? · (A) Chúng ta cần thêm bút mực xanh. · (B) Hãy hỏi Hannah ở quầy lễ tân ấy. · (C) Chiếc tủ nằm ở bên trái.",
-      "distractorAnalysisVi": "Loại (A) vì lạc đề sang việc mua thêm bút; loại (C) vì chỉ vị trí của cái tủ (the closet) thay vì vị trí của chùm chìa khóa (the keys) mà người hỏi đang tìm.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì người trả lời không giữ chìa khóa nên hướng dẫn gián tiếp người hỏi sang hỏi Hannah ở quầy lễ tân để lấy chìa khóa tủ văn phòng phẩm.",
+      "translationVi": "Câu hỏi: Bạn đã để chìa khóa tủ văn phòng phẩm ở đâu vậy? · (A) Chiếc tủ nằm ở bên trái. · (B) Chúng ta cần thêm bút mực xanh. · (C) Hãy hỏi Hannah ở quầy lễ tân ấy.",
+      "distractorAnalysisVi": "Loại (A) vì chỉ vị trí của cái tủ (the closet) thay vì vị trí của chùm chìa khóa (the keys) mà người hỏi đang tìm; loại (B) vì lạc đề sang việc mua thêm bút.",
       "evidenceQuote": "Ask Hannah at the reception desk.",
-      "trapNoteVi": "Cẩn thận bẫy ở (C): câu hỏi hỏi Where... the keys (chìa khóa ở đâu), còn (C) lại chỉ vị trí cái tủ. Đáp án chuyển sang hỏi người khác (Ask + tên) là kiểu gián tiếp cực phổ biến.",
+      "trapNoteVi": "Cẩn thận bẫy ở (A): câu hỏi hỏi Where... the keys (chìa khóa ở đâu), còn (A) lại chỉ vị trí cái tủ. Đáp án chuyển sang hỏi người khác (Ask + tên) là kiểu gián tiếp cực phổ biến.",
       "theoryTitle": "Part 2 · Câu trả lời gián tiếp chỉ sang người khác",
       "theoryFormula": "Where/Who/When...? → Ask + [Tên người] / Check with + [Phòng ban]",
       "vocabItems": [
@@ -627,10 +627,10 @@
       ]
     },
     "27": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì thay vì nói thẳng No, người nghe trả lời gián tiếp rằng họ vẫn cần kiểm tra lại những con số cuối cùng, tức là báo cáo bán hàng tháng vẫn chưa hoàn tất hẳn.",
-      "translationVi": "Câu hỏi: Bạn đã làm xong báo cáo doanh số tháng rồi phải không? · (A) Doanh số đã tăng vào mùa hè năm ngoái. · (B) Tôi vẫn cần kiểm tra các con số cuối cùng. · (C) Trên bàn làm việc của người quản lý.",
-      "distractorAnalysisVi": "Loại (A) vì lặp từ sales nhưng kể chuyện mùa hè năm ngoái, sai thời điểm; loại (C) vì trả lời địa điểm (Where) không phù hợp câu hỏi xác nhận tiến độ.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì thay vì nói thẳng No, người nghe trả lời gián tiếp rằng họ vẫn cần kiểm tra lại những con số cuối cùng, tức là báo cáo bán hàng tháng vẫn chưa hoàn tất hẳn.",
+      "translationVi": "Câu hỏi: Bạn đã làm xong báo cáo doanh số tháng rồi phải không? · (A) Tôi vẫn cần kiểm tra các con số cuối cùng. · (B) Trên bàn làm việc của người quản lý. · (C) Doanh số đã tăng vào mùa hè năm ngoái.",
+      "distractorAnalysisVi": "Loại (B) vì trả lời địa điểm (Where) không phù hợp câu hỏi xác nhận tiến độ; loại (C) vì lặp từ sales nhưng kể chuyện mùa hè năm ngoái, sai thời điểm.",
       "evidenceQuote": "I still need to check the final numbers.",
       "trapNoteVi": "Câu hỏi đuôi không bắt buộc có chữ Yes/No ở đầu câu trả lời. Cụm I still need to... ngầm báo việc vẫn đang làm dở.",
       "theoryTitle": "Part 2 · Câu hỏi đuôi trả lời gián tiếp về tiến độ",
@@ -651,10 +651,10 @@
       ]
     },
     "28": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì khách hỏi xem quanh khách sạn có hiệu thuốc nào mở cửa muộn không, và người nghe đáp lại lịch sự bằng hành động tra cứu bản đồ khu vực giúp khách.",
-      "translationVi": "Câu hỏi: Có hiệu thuốc nào mở cửa muộn gần khách sạn không? · (A) Phòng của tôi ở tầng năm. · (B) Trong ba đêm bắt đầu từ thứ Sáu. · (C) Để tôi kiểm tra bản đồ khu vực xung quanh giúp bạn nhé.",
-      "distractorAnalysisVi": "Loại (A) vì chỉ nói vị trí phòng ngủ (liên tưởng với hotel); loại (B) vì nói số đêm lưu trú không liên quan đến hiệu thuốc.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì khách hỏi xem quanh khách sạn có hiệu thuốc nào mở cửa muộn không, và người nghe đáp lại lịch sự bằng hành động tra cứu bản đồ khu vực giúp khách.",
+      "translationVi": "Câu hỏi: Có hiệu thuốc nào mở cửa muộn gần khách sạn không? · (A) Phòng của tôi ở tầng năm. · (B) Để tôi kiểm tra bản đồ khu vực xung quanh giúp bạn nhé. · (C) Trong ba đêm bắt đầu từ thứ Sáu.",
+      "distractorAnalysisVi": "Loại (A) vì chỉ nói vị trí phòng ngủ (liên tưởng với hotel); loại (C) vì nói số đêm lưu trú không liên quan đến hiệu thuốc.",
       "evidenceQuote": "Let me check the neighborhood map for you.",
       "trapNoteVi": "Mẫu câu Let me check... for you (Để tôi kiểm tra giúp bạn) là câu trả lời gián tiếp cực kỳ phổ biến trong các tình huống dịch vụ khách sạn và văn phòng.",
       "theoryTitle": "Part 2 · Câu trả lời gián tiếp đề nghị kiểm tra giúp",
@@ -675,12 +675,12 @@
       ]
     },
     "29": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì câu hỏi phủ định hỏi lớp yoga có phải sắp bắt đầu sau mười phút nữa không, và phương án A cập nhật thông tin mới rằng lớp đã được dời sang bảy giờ tối nay.",
-      "translationVi": "Câu hỏi: Không phải lớp yoga sẽ bắt đầu sau mười phút nữa sao? · (A) Lớp đã được dời sang bảy giờ tối nay rồi. · (B) Vâng, tôi đã mua một tấm thảm yoga mới. · (C) Mười đô la mỗi buổi học.",
-      "distractorAnalysisVi": "Loại (B) vì lặp từ yoga nhưng nói sang chuyện mua thảm tập; loại (C) vì dùng bẫy lặp số ten (ten minutes ≠ ten dollars) và nói về học phí.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì câu hỏi phủ định hỏi lớp yoga có phải sắp bắt đầu sau mười phút nữa không, và phương án C cập nhật thông tin mới rằng lớp đã được dời sang bảy giờ tối nay.",
+      "translationVi": "Câu hỏi: Không phải lớp yoga sẽ bắt đầu sau mười phút nữa sao? · (A) Vâng, tôi đã mua một tấm thảm yoga mới. · (B) Mười đô la mỗi buổi học. · (C) Lớp đã được dời sang bảy giờ tối nay rồi.",
+      "distractorAnalysisVi": "Loại (A) vì lặp từ yoga nhưng nói sang chuyện mua thảm tập; loại (B) vì dùng bẫy lặp số ten (ten minutes ≠ ten dollars) và nói về học phí.",
       "evidenceQuote": "It was moved to seven o'clock tonight.",
-      "trapNoteVi": "Cẩn thận bẫy lặp con số ở (C): câu hỏi có ten minutes (mười phút), phương án sai cố tình nhắc Ten dollars (mười đô la). Hãy nghe kỹ đơn vị đi kèm.",
+      "trapNoteVi": "Cẩn thận bẫy lặp con số ở (B): câu hỏi có ten minutes (mười phút), phương án sai cố tình nhắc Ten dollars (mười đô la). Hãy nghe kỹ đơn vị đi kèm.",
       "theoryTitle": "Part 2 · Câu hỏi phủ định cập nhật thay đổi lịch",
       "theoryFormula": "Isn't + sự kiện + starting...? → It was moved / rescheduled to + giờ mới",
       "vocabItems": [
@@ -699,10 +699,10 @@
       ]
     },
     "30": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì thay vì đọc tên một người cụ thể, người trả lời hướng dẫn gián tiếp người hỏi xem bảng lịch phân công tài xế dán trên tường để biết ai đi đón khách.",
-      "translationVi": "Câu hỏi: Ai sẽ đi đón vị khách hàng từ sân bay vậy? · (A) Chuyến bay hạ cánh ở Nhà ga số Hai. · (B) Bằng taxi hoặc xe buýt trung chuyển. · (C) Hãy kiểm tra lịch phân công tài xế trên tường ấy.",
-      "distractorAnalysisVi": "Loại (A) vì chỉ nói nhà ga hạ cánh (liên tưởng với airport); loại (B) vì trả lời phương tiện đi lại (How), không giúp xác định ai là người đón.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì thay vì đọc tên một người cụ thể, người trả lời hướng dẫn gián tiếp người hỏi xem bảng lịch phân công tài xế dán trên tường để biết ai đi đón khách.",
+      "translationVi": "Câu hỏi: Ai sẽ đi đón vị khách hàng từ sân bay vậy? · (A) Chuyến bay hạ cánh ở Nhà ga số Hai. · (B) Hãy kiểm tra lịch phân công tài xế trên tường ấy. · (C) Bằng taxi hoặc xe buýt trung chuyển.",
+      "distractorAnalysisVi": "Loại (A) vì chỉ nói nhà ga hạ cánh (liên tưởng với airport); loại (C) vì trả lời phương tiện đi lại (How), không giúp xác định ai là người đón.",
       "evidenceQuote": "Check the driver schedule on the wall.",
       "trapNoteVi": "Khi câu hỏi Who không có phương án nào chứa tên người, hãy chọn ngay câu chỉ nơi tra cứu thông tin như Check the schedule hoặc Ask the manager.",
       "theoryTitle": "Part 2 · Câu hỏi Who trả lời gián tiếp bằng nguồn tra cứu",
@@ -723,10 +723,10 @@
       ]
     },
     "31": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì người nói phàn nàn máy điều hòa phòng họp tỏa ra hơi ấm (có dấu hiệu hỏng), nên phản hồi hợp lý nhất là gọi ngay bộ phận bảo trì tòa nhà đến kiểm tra.",
-      "translationVi": "Câu trần thuật: Máy điều hòa trong phòng họp có vẻ rất ấm. · (A) Cuộc họp bắt đầu lúc mười giờ. · (B) Tôi sẽ gọi bộ phận bảo trì tòa nhà ngay lập tức. · (C) Vâng, tôi đã mặc một chiếc áo len ấm.",
-      "distractorAnalysisVi": "Loại (A) vì lặp từ meeting nhưng chỉ báo giờ họp; loại (C) vì lặp từ warm nhưng nói về áo len đang mặc, hoàn toàn lạc đề.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì người nói phàn nàn máy điều hòa phòng họp tỏa ra hơi ấm (có dấu hiệu hỏng), nên phản hồi hợp lý nhất là gọi ngay bộ phận bảo trì tòa nhà đến kiểm tra.",
+      "translationVi": "Câu trần thuật: Máy điều hòa trong phòng họp có vẻ rất ấm. · (A) Tôi sẽ gọi bộ phận bảo trì tòa nhà ngay lập tức. · (B) Vâng, tôi đã mặc một chiếc áo len ấm. · (C) Cuộc họp bắt đầu lúc mười giờ.",
+      "distractorAnalysisVi": "Loại (B) vì lặp từ warm nhưng nói về áo len đang mặc, hoàn toàn lạc đề; loại (C) vì lặp từ meeting nhưng chỉ báo giờ họp.",
       "evidenceQuote": "I'll call building maintenance right away.",
       "trapNoteVi": "Câu trần thuật phàn nàn về thiết bị văn phòng (máy lạnh, máy in, đèn) luôn đi kèm đáp án gọi kỹ thuật hoặc bảo trì (call maintenance / report it).",
       "theoryTitle": "Part 2 · Câu trần thuật phàn nàn sự cố văn phòng",
@@ -747,10 +747,10 @@
       ]
     },
     "32": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì người phụ nữ muốn gửi hộp quà sang Canada và nhân viên hướng dẫn đặt kiện hàng lên cân, chọn gói chuyển phát nhanh cùng tờ khai hải quan tại bưu điện.",
-      "translationVi": "Cuộc hội thoại có khả năng diễn ra ở đâu nhất? · (A) Tại cửa hàng quà tặng · (B) Tại công ty du lịch · (C) Tại cổng sân bay · (D) Tại một bưu điện",
-      "distractorAnalysisVi": "Loại (A) vì cô ấy đã mang sẵn hộp quà đến để gửi chứ không đi mua; loại (B) và (C) vì từ Canada là nơi nhận bưu kiện, không phải chuyến bay hay tour du lịch.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì người phụ nữ muốn gửi hộp quà sang Canada và nhân viên hướng dẫn đặt kiện hàng lên cân, chọn gói chuyển phát nhanh cùng tờ khai hải quan tại bưu điện.",
+      "translationVi": "Cuộc hội thoại có khả năng diễn ra ở đâu nhất? · (A) Tại cửa hàng quà tặng · (B) Tại công ty du lịch · (D) Tại cổng sân bay · (C) Tại một bưu điện",
+      "distractorAnalysisVi": "Loại (A) vì cô ấy đã mang sẵn hộp quà đến để gửi chứ không đi mua; loại (B) và (D) vì từ Canada là nơi nhận bưu kiện, không phải chuyến bay hay tour du lịch.",
       "evidenceQuote": "I would like to mail this box to my sister in Canada.",
       "trapNoteVi": "Đừng nghe thấy tên quốc gia Canada rồi vội chọn công ty du lịch hay sân bay. Cụm từ mail this box và express mail chỉ rõ bối cảnh bưu điện.",
       "theoryTitle": "Part 3 · Câu hỏi xác định địa điểm (Where)",
@@ -771,10 +771,10 @@
       ]
     },
     "33": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì người phụ nữ nói sinh nhật của em gái cô vào thứ Sáu tuần này nên cô cần kiện hàng đến nhanh và quyết định chọn chuyển phát nhanh.",
-      "translationVi": "Tại sao người phụ nữ chọn dịch vụ chuyển phát nhanh? · (A) Món quà cần đến trước thứ Sáu. · (B) Nó rẻ hơn giao hàng tiêu chuẩn. · (C) Cô ấy muốn thùng các-tông miễn phí. · (D) Giao hàng tiêu chuẩn không có trong tuần này.",
-      "distractorAnalysisVi": "Loại (B) vì chuyển phát nhanh đắt hơn ($32 so với $18); loại (C) và (D) không hề được nhắc đến trong cuộc nói chuyện.",
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì người phụ nữ nói sinh nhật của em gái cô vào thứ Sáu tuần này nên cô cần kiện hàng đến nhanh và quyết định chọn chuyển phát nhanh.",
+      "translationVi": "Tại sao người phụ nữ chọn dịch vụ chuyển phát nhanh? · (D) Món quà cần đến trước thứ Sáu. · (B) Nó rẻ hơn giao hàng tiêu chuẩn. · (A) Cô ấy muốn thùng các-tông miễn phí. · (C) Giao hàng tiêu chuẩn không có trong tuần này.",
+      "distractorAnalysisVi": "Loại (A) và (C) không hề được nhắc đến trong cuộc nói chuyện; loại (B) vì chuyển phát nhanh đắt hơn ($32 so với $18).",
       "evidenceQuote": "Her birthday is this Friday, so I need it to arrive quickly.",
       "trapNoteVi": "Câu hỏi Why thường được giải thích trực tiếp bằng từ nối so hoặc because ngay trước quyết định của nhân vật.",
       "theoryTitle": "Part 3 · Câu hỏi lý do (Why)",
@@ -797,7 +797,7 @@
     "34": {
       "answer": "C",
       "explanationVi": "Đáp án C chính xác vì ở lượt lời cuối, nhân viên yêu cầu người phụ nữ điền vào tờ khai hải quan ngắn gồm tên của cô, địa chỉ người nhận và đồ vật bên trong hộp.",
-      "translationVi": "Người đàn ông yêu cầu người phụ nữ làm gì? · (A) Xuất trình hộ chiếu · (B) Chỉ thanh toán bằng tiền mặt · (C) Điền vào tờ khai hải quan · (D) Gói lại chiếc hộp",
+      "translationVi": "Người đàn ông yêu cầu người phụ nữ làm gì? · (B) Xuất trình hộ chiếu · (A) Chỉ thanh toán bằng tiền mặt · (C) Điền vào tờ khai hải quan · (D) Gói lại chiếc hộp",
       "distractorAnalysisVi": "Loại (A), (B) và (D) vì nhân viên không hề yêu cầu hộ chiếu, tiền mặt hay việc gói lại thùng hàng.",
       "evidenceQuote": "Please fill out this short customs form with your name, her address, and what is inside the box.",
       "trapNoteVi": "Chú ý cặp từ đồng nghĩa cực hay gặp trong TOEIC: fill out (trong bài nghe) được diễn đạt lại thành complete (trong đáp án).",
@@ -819,10 +819,10 @@
       ]
     },
     "35": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì người đàn ông gọi đến dịch vụ sửa chữa CoolAir để báo chiếc máy điều hòa phòng khách đang thổi gió nóng và phát ra tiếng ồn lớn.",
-      "translationVi": "Tại sao người đàn ông gọi cho CoolAir Home Repair? · (A) Để mua một chiếc quạt phòng khách mới · (B) Để báo một chiếc máy điều hòa bị hỏng · (C) Để hủy lịch hẹn sửa chữa · (D) Để hỏi về vị trí tuyển dụng",
-      "distractorAnalysisVi": "Loại (A) vì anh ấy muốn sửa máy lạnh chứ không mua quạt; loại (C) vì anh ấy đặt lịch mới chứ không hủy; loại (D) sai hoàn toàn bối cảnh khách hàng.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì người đàn ông gọi đến dịch vụ sửa chữa CoolAir để báo chiếc máy điều hòa phòng khách đang thổi gió nóng và phát ra tiếng ồn lớn.",
+      "translationVi": "Tại sao người đàn ông gọi cho CoolAir Home Repair? · (B) Để mua một chiếc quạt phòng khách mới · (C) Để báo một chiếc máy điều hòa bị hỏng · (A) Để hủy lịch hẹn sửa chữa · (D) Để hỏi về vị trí tuyển dụng",
+      "distractorAnalysisVi": "Loại (A) vì anh ấy đặt lịch mới chứ không hủy; loại (B) vì anh ấy muốn sửa máy lạnh chứ không mua quạt; loại (D) sai hoàn toàn bối cảnh khách hàng.",
       "evidenceQuote": "My living room air conditioner is blowing warm air and making a loud noise.",
       "trapNoteVi": "Trong Part 3, câu hỏi mục đích cuộc gọi (Why is... calling?) luôn có đáp án ngay trong 1–2 câu đầu tiên của bài nghe.",
       "theoryTitle": "Part 3 · Câu hỏi mục đích cuộc gọi",
@@ -845,8 +845,8 @@
     "36": {
       "answer": "D",
       "explanationVi": "Đáp án D chính xác vì nhân viên đưa ra hai khung giờ ngày mai là 9 giờ sáng hoặc 2 giờ chiều, và người đàn ông bận họp buổi sáng nên chốt lịch 2 giờ chiều ngày mai.",
-      "translationVi": "Khi nào kỹ thuật viên sẽ đến nhà người đàn ông? · (A) Chiều nay lúc 2 giờ · (B) Ngày mai lúc 9 giờ sáng · (C) Tối nay lúc 6 giờ · (D) Ngày mai lúc 2 giờ chiều",
-      "distractorAnalysisVi": "Loại (A) vì nhầm ngày (chiều nay thay vì ngày mai); loại (B) vì 9 giờ sáng là giờ anh ấy bận họp; loại (C) không được nhắc tới.",
+      "translationVi": "Khi nào kỹ thuật viên sẽ đến nhà người đàn ông? · (C) Chiều nay lúc 2 giờ · (B) Ngày mai lúc 9 giờ sáng · (A) Tối nay lúc 6 giờ · (D) Ngày mai lúc 2 giờ chiều",
+      "distractorAnalysisVi": "Loại (A) không được nhắc tới; loại (B) vì 9 giờ sáng là giờ anh ấy bận họp; loại (C) vì nhầm ngày (chiều nay thay vì ngày mai).",
       "evidenceQuote": "Great, I have booked you for two P.M. tomorrow.",
       "trapNoteVi": "Khi hội thoại nhắc đến hai mốc giờ (9 A.M. và 2 P.M.), đừng vội chọn mốc giờ đầu tiên mà phải nghe câu chốt cuối cùng.",
       "theoryTitle": "Part 3 · Nghe kỹ mốc thời gian chốt cuối",
@@ -869,7 +869,7 @@
     "37": {
       "answer": "A",
       "explanationVi": "Đáp án A chính xác vì ở câu cuối, nhân viên nữ nói cô ấy sẽ gửi một tin nhắn văn bản chứa thông tin đặt lịch và mức phí kiểm tra 40 đô la cho khách.",
-      "translationVi": "Người phụ nữ sẽ gửi gì cho người đàn ông? · (A) Một tin nhắn văn bản kèm thông tin đặt lịch · (B) Hóa đơn giấy qua bưu điện · (C) Bản đồ đến tiệm sửa chữa · (D) Phiếu giảm giá linh kiện",
+      "translationVi": "Người phụ nữ sẽ gửi gì cho người đàn ông? · (A) Một tin nhắn văn bản kèm thông tin đặt lịch · (B) Hóa đơn giấy qua bưu điện · (D) Bản đồ đến tiệm sửa chữa · (C) Phiếu giảm giá linh kiện",
       "distractorAnalysisVi": "Loại (B), (C) và (D) vì cô ấy chỉ nhắc đến việc nhắn tin điện thoại xác nhận lịch hẹn và phí kiểm tra, không gửi thư giấy, bản đồ hay phiếu giảm giá.",
       "evidenceQuote": "I will send you a text message with the booking details and our forty-dollar inspection fee.",
       "trapNoteVi": "Câu hỏi thứ ba của đoạn Part 3 thường rơi vào hành động tiếp theo (will send / will do next) nằm ở lượt thoại cuối cùng.",
@@ -893,7 +893,7 @@
     "38": {
       "answer": "C",
       "explanationVi": "Đáp án C chính xác vì ngay câu đầu tiên, người phụ nữ nói cô muốn đặt một chiếc bánh vị dâu cho bữa tiệc sinh nhật của đồng nghiệp tại văn phòng.",
-      "translationVi": "Tại sao người phụ nữ lại đặt bánh? · (A) Cho buổi khai trương cửa hàng · (B) Cho đám cưới gia đình · (C) Cho sinh nhật của một đồng nghiệp · (D) Cho bữa tối với khách hàng",
+      "translationVi": "Tại sao người phụ nữ lại đặt bánh? · (B) Cho buổi khai trương cửa hàng · (A) Cho đám cưới gia đình · (C) Cho sinh nhật của một đồng nghiệp · (D) Cho bữa tối với khách hàng",
       "distractorAnalysisVi": "Loại (A), (B) và (D) vì bài nghe nêu rõ mục đích là coworker's birthday party, không phải lễ khai trương, đám cưới hay tiếp khách.",
       "evidenceQuote": "Hi, I'd like to order a strawberry cake for my coworker's birthday party.",
       "trapNoteVi": "Từ coworker (đồng nghiệp) là từ khóa rất phổ biến trong các đề TOEIC mức 450–550, đôi khi được đổi thành colleague.",
@@ -917,7 +917,7 @@
     "39": {
       "answer": "B",
       "explanationVi": "Đáp án B chính xác vì người bán bánh hỏi khách có muốn tiệm viết một lời chúc ngắn lên mặt bánh miễn phí không (for free = at no extra cost).",
-      "translationVi": "Dịch vụ nào được cung cấp mà không mất thêm phí? · (A) Giao hàng tận văn phòng · (B) Viết lời chúc lên mặt bánh · (C) Tặng thêm nến và đĩa · (D) Nâng cấp lên hộp lớn hơn",
+      "translationVi": "Dịch vụ nào được cung cấp mà không mất thêm phí? · (A) Giao hàng tận văn phòng · (B) Viết lời chúc lên mặt bánh · (D) Tặng thêm nến và đĩa · (C) Nâng cấp lên hộp lớn hơn",
       "distractorAnalysisVi": "Loại (A) vì cô ấy tự đến lấy bánh vào thứ Năm; loại (C) và (D) hoàn toàn không được nhắc đến trong lời thoại.",
       "evidenceQuote": "Would you like us to write a short message on top for free?",
       "trapNoteVi": "Nhớ cụm từ đồng nghĩa kinh điển trong TOEIC: for free = at no extra cost = complimentary (miễn phí).",
@@ -939,10 +939,10 @@
       ]
     },
     "40": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì khi nhân viên hỏi giờ lấy bánh, người phụ nữ trả lời rõ cô sẽ ghé qua vào chiều thứ Năm khoảng ba giờ.",
-      "translationVi": "Khi nào người phụ nữ sẽ đến lấy bánh? · (A) Sáng thứ Ba · (B) Trưa thứ Tư · (C) Tối thứ Sáu · (D) Chiều thứ Năm",
-      "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều sai thứ trong tuần so với thông tin Thursday afternoon ở câu cuối.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì khi nhân viên hỏi giờ lấy bánh, người phụ nữ trả lời rõ cô sẽ ghé qua vào chiều thứ Năm khoảng ba giờ.",
+      "translationVi": "Khi nào người phụ nữ sẽ đến lấy bánh? · (D) Sáng thứ Ba · (A) Trưa thứ Tư · (C) Tối thứ Sáu · (B) Chiều thứ Năm",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì đều sai thứ trong tuần so với thông tin Thursday afternoon ở câu cuối.",
       "evidenceQuote": "I'll come by on Thursday afternoon around three o'clock.",
       "trapNoteVi": "Cụm come by (ghé qua) đồng nghĩa với pick up / visit trong ngữ cảnh đến cửa hàng lấy đồ đã đặt.",
       "theoryTitle": "Part 3 · Bắt chính xác thứ và buổi trong ngày",
@@ -963,12 +963,12 @@
       ]
     },
     "41": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì người đàn ông giới thiệu mình vừa chuyển đến khu phố này và muốn đăng ký tham gia trung tâm thể dục (join your fitness center = sign up for a gym membership).",
-      "translationVi": "Tại sao người đàn ông đến trung tâm thể dục? · (A) Để đăng ký thẻ thành viên phòng gym · (B) Để ứng tuyển vị trí huấn luyện viên · (C) Để sửa máy tập thể dục · (D) Để lấy túi đồ tập bị quên",
-      "distractorAnalysisVi": "Loại (B) vì personal trainer là ưu đãi tặng kèm cho hội viên mới; loại (C) vì exercise machines là phần giới thiệu gói Basic; loại (D) không được nhắc tới.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì người đàn ông giới thiệu mình vừa chuyển đến khu phố này và muốn đăng ký tham gia trung tâm thể dục (join your fitness center = sign up for a gym membership).",
+      "translationVi": "Tại sao người đàn ông đến trung tâm thể dục? · (C) Để đăng ký thẻ thành viên phòng gym · (D) Để ứng tuyển vị trí huấn luyện viên · (A) Để sửa máy tập thể dục · (B) Để lấy túi đồ tập bị quên",
+      "distractorAnalysisVi": "Loại (A) vì exercise machines là phần giới thiệu gói Basic; loại (B) không được nhắc tới; loại (D) vì personal trainer là ưu đãi tặng kèm cho hội viên mới.",
       "evidenceQuote": "Hello, I just moved to this neighborhood and I want to join your fitness center.",
-      "trapNoteVi": "Để ý cách đổi từ: join your fitness center trong bài nghe được viết lại thành sign up for a gym membership trong đáp án A.",
+      "trapNoteVi": "Để ý cách đổi từ: join your fitness center trong bài nghe được viết lại thành sign up for a gym membership trong đáp án C.",
       "theoryTitle": "Part 3 · Nhận diện động từ đồng nghĩa đăng ký",
       "theoryFormula": "join a fitness center ↔ sign up for a gym membership",
       "vocabItems": [
@@ -989,8 +989,8 @@
     "42": {
       "answer": "D",
       "explanationVi": "Đáp án D chính xác vì nhân viên vừa giải thích chỉ có gói Full ($50) mới bao gồm hồ bơi; khi người đàn ông nói mình bơi gần như mỗi sáng, hàm ý của anh là muốn chọn gói Full.",
-      "translationVi": "Người đàn ông có ý gì khi nói \"Tôi bơi gần như mỗi sáng trước giờ làm\"? · (A) Anh ấy muốn hủy các lớp học buổi sáng. · (B) Anh ấy đến văn phòng muộn mỗi ngày. · (C) Anh ấy thích tập thể dục ngoài trời. · (D) Anh ấy muốn chọn gói thành viên Đầy đủ (Full).",
-      "distractorAnalysisVi": "Loại (A) vì anh ấy mới đăng ký chưa có lớp nào để hủy; loại (B) và (C) suy diễn sai hoàn toàn so với lời nhân viên chốt lại ở câu tiếp theo.",
+      "translationVi": "Người đàn ông có ý gì khi nói \"Tôi bơi gần như mỗi sáng trước giờ làm\"? · (B) Anh ấy muốn hủy các lớp học buổi sáng. · (C) Anh ấy đến văn phòng muộn mỗi ngày. · (A) Anh ấy thích tập thể dục ngoài trời. · (D) Anh ấy muốn chọn gói thành viên Đầy đủ (Full).",
+      "distractorAnalysisVi": "Loại (A) và (C) suy diễn sai hoàn toàn so với lời nhân viên chốt lại ở câu tiếp theo; loại (B) vì anh ấy mới đăng ký chưa có lớp nào để hủy.",
       "evidenceQuote": "Then the Full plan is definitely right for you.",
       "trapNoteVi": "Mẹo làm câu hỏi Implied Meaning (hàm ý): luôn nghe cả câu TRƯỚC (giới thiệu gói Full có hồ bơi) và câu SAU (nhân viên chốt gói Full) để hiểu đúng ý người nói.",
       "theoryTitle": "Part 3 · Câu hỏi Ngụ ý (Implied Meaning cơ bản)",
@@ -1011,10 +1011,10 @@
       ]
     },
     "43": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì ở lượt thoại cuối, nhân viên thông báo mọi hội viên mới đều được tặng một buổi tập miễn phí cùng huấn luyện viên cá nhân.",
-      "translationVi": "Tất cả hội viên mới nhận được quyền lợi tặng thêm nào? · (A) Một bình nước miễn phí · (B) Một buổi tập miễn phí với huấn luyện viên cá nhân · (C) Hai tuần gửi xe miễn phí · (D) Giảm năm mươi phần trăm tháng đầu tiên",
-      "distractorAnalysisVi": "Loại (A), (C) và (D) vì bài nghe không nhắc tới bình nước, bãi gửi xe hay mức giảm 50% (con số 50 trong bài là $50 giá gói Full).",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì ở lượt thoại cuối, nhân viên thông báo mọi hội viên mới đều được tặng một buổi tập miễn phí cùng huấn luyện viên cá nhân.",
+      "translationVi": "Tất cả hội viên mới nhận được quyền lợi tặng thêm nào? · (C) Một bình nước miễn phí · (A) Một buổi tập miễn phí với huấn luyện viên cá nhân · (B) Hai tuần gửi xe miễn phí · (D) Giảm năm mươi phần trăm tháng đầu tiên",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì bài nghe không nhắc tới bình nước, bãi gửi xe hay mức giảm 50% (con số 50 trong bài là $50 giá gói Full).",
       "evidenceQuote": "Here is the sign-up form, and every new member also gets one free session with a personal trainer.",
       "trapNoteVi": "Cẩn thận bẫy con số ở (D): bài nghe có số fifty dollars (giá gói Full $50), không phải fifty percent discount (giảm 50%).",
       "theoryTitle": "Part 3 · Nghe chi tiết ưu đãi tặng kèm",
@@ -1035,10 +1035,10 @@
       ]
     },
     "44": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì ngay câu mở đầu, người đàn ông đầu tiên mời Clara và Ben chốt kế hoạch cho bữa tiệc trưa chào mừng ba nhân viên mới vào thứ Sáu.",
-      "translationVi": "Những người nói đang chuẩn bị cho sự kiện gì? · (A) Bữa tối trao giải doanh số thường niên · (B) Sự kiện báo chí ra mắt sản phẩm · (C) Bữa trưa chào mừng nhân viên mới · (D) Tiệc nghỉ hưu của quản lý",
-      "distractorAnalysisVi": "Loại (A), (B) và (D) vì đều sai sự kiện so với thông tin welcome lunch for our three new employees (new employees = new staff).",
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì ngay câu mở đầu, người đàn ông đầu tiên mời Clara và Ben chốt kế hoạch cho bữa tiệc trưa chào mừng ba nhân viên mới vào thứ Sáu.",
+      "translationVi": "Những người nói đang chuẩn bị cho sự kiện gì? · (B) Bữa tối trao giải doanh số thường niên · (C) Sự kiện báo chí ra mắt sản phẩm · (D) Bữa trưa chào mừng nhân viên mới · (A) Tiệc nghỉ hưu của quản lý",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều sai sự kiện so với thông tin welcome lunch for our three new employees (new employees = new staff).",
       "evidenceQuote": "Clara and Ben, let's finalize the plan for Friday's welcome lunch for our three new employees.",
       "trapNoteVi": "Trong hội thoại 3 người, hãy nắm nhanh vai trò từng nhân vật ngay khi họ được gọi tên (Clara đặt đồ ăn, Ben lo máy chiếu, người còn lại in bảng tên).",
       "theoryTitle": "Part 3 · Hội thoại 3 người — Xác định chủ đề chung",
@@ -1059,10 +1059,10 @@
       ]
     },
     "45": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì Ben (giọng nam thứ hai) cho biết anh ấy đã kiểm tra máy chiếu trong phòng họp lớn sáng nay và thấy hình ảnh chiếu ra rất mờ/tối.",
-      "translationVi": "Ben nhắc đến vấn đề gì? · (A) Máy chiếu phòng họp quá mờ tối. · (B) Quán ăn quên kèm theo món salad. · (C) Không có đủ ghế cho mọi người. · (D) Phòng công nghệ thông tin đóng cửa vào thứ Sáu.",
-      "distractorAnalysisVi": "Loại (B) vì Clara đã đặt đủ sandwich, trái cây và salad; loại (C) vì chỉ nhắc sắp xếp ghế chứ không thiếu ghế; loại (D) vì Ben sẽ mượn máy chiếu từ phòng IT.",
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì Ben (giọng nam thứ hai) cho biết anh ấy đã kiểm tra máy chiếu trong phòng họp lớn sáng nay và thấy hình ảnh chiếu ra rất mờ/tối.",
+      "translationVi": "Ben nhắc đến vấn đề gì? · (D) Máy chiếu phòng họp quá mờ tối. · (C) Quán ăn quên kèm theo món salad. · (A) Không có đủ ghế cho mọi người. · (B) Phòng công nghệ thông tin đóng cửa vào thứ Sáu.",
+      "distractorAnalysisVi": "Loại (A) vì chỉ nhắc sắp xếp ghế chứ không thiếu ghế; loại (B) vì Ben sẽ mượn máy chiếu từ phòng IT; loại (C) vì Clara đã đặt đủ sandwich, trái cây và salad.",
       "evidenceQuote": "By the way, I tested the projector in the big meeting room this morning, and the picture looked very dim.",
       "trapNoteVi": "Cụm By the way thường báo hiệu nhân vật sắp nêu thêm một sự cố hoặc chi tiết quan trọng mà câu hỏi sẽ xoáy vào.",
       "theoryTitle": "Part 3 · Nhận diện vấn đề của từng nhân vật",
@@ -1083,10 +1083,10 @@
       ]
     },
     "46": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì ở lượt thoại cuối, người đàn ông đầu tiên nói trong lúc Ben lo máy chiếu thì anh ấy sẽ in bảng tên và sắp xếp ghế trong phòng họp.",
-      "translationVi": "Người đàn ông đầu tiên sẽ làm gì để phụ giúp? · (A) Đặt bánh sandwich từ Green Bowl Cafe · (B) Đi lấy đồ ăn lúc 11 giờ 30 · (C) Mượn máy chiếu dự phòng từ phòng IT · (D) In bảng tên và xếp ghế",
-      "distractorAnalysisVi": "Loại (A) vì đó là việc Clara đã làm; loại (B) vì quán ăn sẽ tự giao đến lúc 11:30; loại (C) là việc của Ben chứ không phải người đàn ông đầu tiên.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì ở lượt thoại cuối, người đàn ông đầu tiên nói trong lúc Ben lo máy chiếu thì anh ấy sẽ in bảng tên và sắp xếp ghế trong phòng họp.",
+      "translationVi": "Người đàn ông đầu tiên sẽ làm gì để phụ giúp? · (D) Đặt bánh sandwich từ Green Bowl Cafe · (A) Đi lấy đồ ăn lúc 11 giờ 30 · (B) Mượn máy chiếu dự phòng từ phòng IT · (C) In bảng tên và xếp ghế",
+      "distractorAnalysisVi": "Loại (A) vì quán ăn sẽ tự giao đến lúc 11:30; loại (B) là việc của Ben chứ không phải người đàn ông đầu tiên; loại (D) vì đó là việc Clara đã làm.",
       "evidenceQuote": "While you handle the projector, I'll print the name tags and arrange the chairs in the meeting room.",
       "trapNoteVi": "Trong hội thoại 3 người, đáp án nhiễu thường lấy chính công việc của hai người còn lại để bẫy thí sinh nhầm lẫn nhân vật.",
       "theoryTitle": "Part 3 · Phân biệt việc làm của 3 người nói",
@@ -1107,10 +1107,10 @@
       ]
     },
     "47": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì nhân viên lễ tân thông báo bữa sáng miễn phí (complimentary breakfast) được phục vụ tại khu vực ăn uống ở sảnh từ 6 giờ 30 đến 9 giờ 30 sáng.",
-      "translationVi": "Dịch vụ nào đi kèm với kỳ nghỉ khách sạn của cô Kim? · (A) Taxi sân bay miễn phí · (B) Bữa sáng miễn phí · (C) Dịch vụ giặt ủi miễn phí · (D) Chuyến du thuyền bến cảng miễn phí",
-      "distractorAnalysisVi": "Loại (A), (C) và (D) vì đều không được nhắc đến (từ Harbor chỉ là tên nhà hàng Harbor Grill chứ không phải tour tàu).",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì nhân viên lễ tân thông báo bữa sáng miễn phí (complimentary breakfast) được phục vụ tại khu vực ăn uống ở sảnh từ 6 giờ 30 đến 9 giờ 30 sáng.",
+      "translationVi": "Dịch vụ nào đi kèm với kỳ nghỉ khách sạn của cô Kim? · (B) Taxi sân bay miễn phí · (A) Bữa sáng miễn phí · (C) Dịch vụ giặt ủi miễn phí · (D) Chuyến du thuyền bến cảng miễn phí",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì đều không được nhắc đến (từ Harbor chỉ là tên nhà hàng Harbor Grill chứ không phải tour tàu).",
       "evidenceQuote": "Complimentary breakfast is served in the lobby dining area from six-thirty to nine-thirty A.M.",
       "trapNoteVi": "Tính từ complimentary xuất hiện rất đều đặn ở mọi cấp độ TOEIC, luôn mang nghĩa miễn phí (free).",
       "theoryTitle": "Part 3 · Từ vựng khách sạn (Complimentary = Free)",
@@ -1131,10 +1131,10 @@
       ]
     },
     "48": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì cô Kim hỏi nhân viên lễ tân gợi ý một nhà hàng hải sản ngon gần khách sạn cho bữa tối hôm nay.",
-      "translationVi": "Cô Kim hỏi người đàn ông về điều gì? · (A) Mật khẩu Wi-Fi khách sạn · (B) Giờ trả phòng vào Chủ nhật · (C) Một nơi ăn hải sản ở gần đó · (D) Đường đến ga tàu điện ngầm gần nhất",
-      "distractorAnalysisVi": "Loại (A), (B) và (D) vì cô Kim không hỏi mật khẩu mạng, giờ trả phòng hay ga tàu điện ngầm.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì cô Kim hỏi nhân viên lễ tân gợi ý một nhà hàng hải sản ngon gần khách sạn cho bữa tối hôm nay.",
+      "translationVi": "Cô Kim hỏi người đàn ông về điều gì? · (C) Mật khẩu Wi-Fi khách sạn · (D) Giờ trả phòng vào Chủ nhật · (B) Một nơi ăn hải sản ở gần đó · (A) Đường đến ga tàu điện ngầm gần nhất",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì cô Kim không hỏi mật khẩu mạng, giờ trả phòng hay ga tàu điện ngầm.",
       "evidenceQuote": "Could you recommend a good seafood restaurant nearby for dinner tonight?",
       "trapNoteVi": "Cụm Could you recommend...? là dấu hiệu trực tiếp cho câu hỏi khách hàng đang hỏi xin gợi ý điều gì.",
       "theoryTitle": "Part 3 · Câu hỏi yêu cầu / xin gợi ý của khách",
@@ -1155,10 +1155,10 @@
       ]
     },
     "49": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì nhân viên lễ tân nói nhà hàng Harbor Grill cuối tuần khá đông nên anh đề nghị gọi điện đặt bàn trước giúp cô Kim.",
-      "translationVi": "Người đàn ông đề nghị làm giúp cô Kim việc gì? · (A) Gọi cho Harbor Grill để đặt bàn · (B) Mang hành lý lên phòng 408 giúp cô · (C) Chở cô đi hai dãy phố tới nhà hàng · (D) Tặng cô phiếu giảm giá nhà hàng",
-      "distractorAnalysisVi": "Loại (B), (C) và (D) vì tuy có nhắc phòng 408 và khoảng cách hai dãy phố, anh ấy không đề nghị mang hành lý, chở đi hay tặng phiếu giảm giá.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì nhân viên lễ tân nói nhà hàng Harbor Grill cuối tuần khá đông nên anh đề nghị gọi điện đặt bàn trước giúp cô Kim.",
+      "translationVi": "Người đàn ông đề nghị làm giúp cô Kim việc gì? · (B) Gọi cho Harbor Grill để đặt bàn · (D) Mang hành lý lên phòng 408 giúp cô · (C) Chở cô đi hai dãy phố tới nhà hàng · (A) Tặng cô phiếu giảm giá nhà hàng",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì tuy có nhắc phòng 408 và khoảng cách hai dãy phố, anh ấy không đề nghị mang hành lý, chở đi hay tặng phiếu giảm giá.",
       "evidenceQuote": "It gets busy on weekends, so I can call and reserve a table for you if you like.",
       "trapNoteVi": "Cụm I can + V + for you if you like là mẫu câu đề nghị giúp đỡ kinh điển ứng với câu hỏi What does X offer to do?.",
       "theoryTitle": "Part 3 · Nhận diện lời đề nghị giúp đỡ (Offer)",
@@ -1179,10 +1179,10 @@
       ]
     },
     "50": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì người đàn ông đặt mua đôi giày chạy bộ màu xanh cỡ 9 nhưng hộp hàng giao tới hôm nay lại là cỡ 8.",
-      "translationVi": "Người đàn ông báo cáo sự cố gì? · (A) Kiện hàng của anh bị thất lạc qua bưu điện. · (B) Anh nhận nhầm màu giày. · (C) Anh bị trừ tiền hai lần trên thẻ. · (D) Anh nhận nhầm cỡ giày.",
-      "distractorAnalysisVi": "Loại (A) vì hộp hàng đã giao tới hôm nay; loại (B) vì màu xanh không bị nhầm mà là nhầm kích cỡ (size eight thay vì size nine); loại (C) không được nhắc tới.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì người đàn ông đặt mua đôi giày chạy bộ màu xanh cỡ 9 nhưng hộp hàng giao tới hôm nay lại là cỡ 8.",
+      "translationVi": "Người đàn ông báo cáo sự cố gì? · (D) Kiện hàng của anh bị thất lạc qua bưu điện. · (B) Anh nhận nhầm màu giày. · (C) Anh bị trừ tiền hai lần trên thẻ. · (A) Anh nhận nhầm cỡ giày.",
+      "distractorAnalysisVi": "Loại (B) vì màu xanh không bị nhầm mà là nhầm kích cỡ (size eight thay vì size nine); loại (C) không được nhắc tới; loại (D) vì hộp hàng đã giao tới hôm nay.",
       "evidenceQuote": "I ordered a pair of blue running shoes online in size nine, but the box that arrived today has size eight inside.",
       "trapNoteVi": "Chú ý liên từ but trong câu mở đầu: thông tin ngay sau chữ but luôn là sự cố thực sự khách hàng gặp phải.",
       "theoryTitle": "Part 3 · Bắt sự cố đặt hàng sau liên từ but",
@@ -1203,10 +1203,10 @@
       ]
     },
     "51": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì sau khi kiểm tra kho hàng, nhân viên nữ báo tin vui rằng đôi giày cỡ 9 vẫn còn sẵn trong kho (still have size nine available = currently in stock).",
-      "translationVi": "Người phụ nữ nói gì về đôi giày cỡ chín? · (A) Chúng sẽ về hàng vào thứ Hai tới. · (B) Chúng hiện đang còn trong kho. · (C) Chúng chỉ bán tại cửa hàng bán lẻ. · (D) Chúng đắt hơn mười đô la.",
-      "distractorAnalysisVi": "Loại (A), (C) và (D) vì hàng đã có sẵn ngay hôm nay để gửi đi miễn phí, không phải chờ thứ Hai hay trả thêm tiền.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì sau khi kiểm tra kho hàng, nhân viên nữ báo tin vui rằng đôi giày cỡ 9 vẫn còn sẵn trong kho (still have size nine available = currently in stock).",
+      "translationVi": "Người phụ nữ nói gì về đôi giày cỡ chín? · (B) Chúng sẽ về hàng vào thứ Hai tới. · (C) Chúng hiện đang còn trong kho. · (D) Chúng chỉ bán tại cửa hàng bán lẻ. · (A) Chúng đắt hơn mười đô la.",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì hàng đã có sẵn ngay hôm nay để gửi đi miễn phí, không phải chờ thứ Hai hay trả thêm tiền.",
       "evidenceQuote": "Good news—we still have size nine available.",
       "trapNoteVi": "Cặp từ đồng nghĩa mua sắm cực hay gặp: have X available = in stock (còn hàng trong kho).",
       "theoryTitle": "Part 3 · Từ vựng tồn kho & giao hàng",
@@ -1227,12 +1227,12 @@
       ]
     },
     "52": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì nhân viên chăm sóc khách hàng nói rõ cô ấy sẽ gửi email nhãn trả hàng miễn phí để khách mang đôi giày nhầm ra bất kỳ bưu điện nào gửi lại.",
-      "translationVi": "Người đàn ông sẽ nhận nhãn trả hàng bằng cách nào? · (A) Bên trong hộp giày mới · (B) Qua thư bưu điện thông thường · (C) Trong một tin nhắn e-mail · (D) Tại cửa hàng bán lẻ địa phương",
-      "distractorAnalysisVi": "Loại (A) và (D) vì không được nhắc tới; loại (B) dễ nhầm với cụm post office ở cuối câu, nhưng bưu điện là nơi anh mang giày ra gửi lại chứ không phải cách nhận nhãn.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì nhân viên chăm sóc khách hàng nói rõ cô ấy sẽ gửi email nhãn trả hàng miễn phí để khách mang đôi giày nhầm ra bất kỳ bưu điện nào gửi lại.",
+      "translationVi": "Người đàn ông sẽ nhận nhãn trả hàng bằng cách nào? · (D) Bên trong hộp giày mới · (C) Qua thư bưu điện thông thường · (A) Trong một tin nhắn e-mail · (B) Tại cửa hàng bán lẻ địa phương",
+      "distractorAnalysisVi": "Loại (B) và (D) vì không được nhắc tới; loại (C) dễ nhầm với cụm post office ở cuối câu, nhưng bưu điện là nơi anh mang giày ra gửi lại chứ không phải cách nhận nhãn.",
       "evidenceQuote": "I'll send out the correct pair today at no charge, and I'll e-mail you a free return label so you can drop the wrong pair off at any post office.",
-      "trapNoteVi": "Động từ e-mail trong lời nói (I'll e-mail you) được chuyển thành danh từ (In an e-mail message) trong đáp án C.",
+      "trapNoteVi": "Động từ e-mail trong lời nói (I'll e-mail you) được chuyển thành danh từ (In an e-mail message) trong đáp án A.",
       "theoryTitle": "Part 3 · Nghe phương thức gửi tài liệu (How)",
       "theoryFormula": "I'll e-mail you X ↔ In an e-mail message",
       "vocabItems": [
@@ -1253,7 +1253,7 @@
     "53": {
       "answer": "A",
       "explanationVi": "Đáp án A chính xác vì người đàn ông ban đầu đặt bàn cho 6 người nhưng có thêm 4 người họ hàng đến chơi nên gọi điện xin đổi tăng lên 10 người.",
-      "translationVi": "Tại sao người đàn ông gọi cho nhà hàng? · (A) Để tăng số lượng người trong nhóm ăn tối · (B) Để đổi lịch đặt bàn sang tối Chủ nhật · (C) Để hỏi về các món chay trong thực đơn · (D) Để hủy đặt tiệc gia đình",
+      "translationVi": "Tại sao người đàn ông gọi cho nhà hàng? · (A) Để tăng số lượng người trong nhóm ăn tối · (B) Để đổi lịch đặt bàn sang tối Chủ nhật · (D) Để hỏi về các món chay trong thực đơn · (C) Để hủy đặt tiệc gia đình",
       "distractorAnalysisVi": "Loại (B) vì vẫn giữ nguyên 7 giờ tối thứ Bảy; loại (C) và (D) không hề được nhắc tới trong hội thoại.",
       "evidenceQuote": "Can we change it to ten people?",
       "trapNoteVi": "Phép cộng nhỏ dễ hiểu (6 người + 4 họ hàng = 10 người) ứng với động từ increase the size (tăng quy mô nhóm).",
@@ -1275,10 +1275,10 @@
       ]
     },
     "54": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì phòng ăn chính đã kín chỗ cho nhóm đông, nhưng phòng riêng cạnh khu vườn vẫn còn trống lúc 7 giờ và người đàn ông đã vui vẻ đồng ý.",
-      "translationVi": "Gia đình người đàn ông sẽ ngồi ở đâu vào thứ Bảy? · (A) Trong phòng ăn chính · (B) Tại quầy bar ngoài trời · (C) Trên ban công tầng hai · (D) Trong một phòng riêng gần khu vườn",
-      "distractorAnalysisVi": "Loại (A) vì main dining room đã kín chỗ (completely full); loại (B) và (C) không được nhắc tới.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì phòng ăn chính đã kín chỗ cho nhóm đông, nhưng phòng riêng cạnh khu vườn vẫn còn trống lúc 7 giờ và người đàn ông đã vui vẻ đồng ý.",
+      "translationVi": "Gia đình người đàn ông sẽ ngồi ở đâu vào thứ Bảy? · (A) Trong phòng ăn chính · (C) Tại quầy bar ngoài trời · (D) Trên ban công tầng hai · (B) Trong một phòng riêng gần khu vườn",
+      "distractorAnalysisVi": "Loại (A) vì main dining room đã kín chỗ (completely full); loại (C) và (D) không được nhắc tới.",
       "evidenceQuote": "Our main dining room is completely full for large groups, but our private room beside the garden is open at seven.",
       "trapNoteVi": "Đừng mắc bẫy từ nghe trước (main dining room): hãy nghe trọn vế sau chữ but để biết phương án còn trống thật sự.",
       "theoryTitle": "Part 3 · Chú ý thông tin đảo chiều sau từ but",
@@ -1299,10 +1299,10 @@
       ]
     },
     "55": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì khi khách hỏi chỗ đậu xe, nhân viên cho biết nhà hàng có bãi đậu xe miễn phí ngay phía sau dành cho toàn bộ khách dùng bữa tối.",
-      "translationVi": "Người phụ nữ nói gì với người đàn ông về chỗ đậu xe? · (A) Khách phải trả năm đô la mỗi giờ. · (B) Có một bãi đậu xe miễn phí phía sau nhà hàng. · (C) Bãi đậu xe ven đường đang đóng cửa sửa chữa. · (D) Cuối tuần chỉ có dịch vụ đỗ xe hộ.",
-      "distractorAnalysisVi": "Loại (A), (C) và (D) vì đều trái ngược với thông tin bãi đậu xe miễn phí ngay phía sau nhà hàng.",
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì khi khách hỏi chỗ đậu xe, nhân viên cho biết nhà hàng có bãi đậu xe miễn phí ngay phía sau dành cho toàn bộ khách dùng bữa tối.",
+      "translationVi": "Người phụ nữ nói gì với người đàn ông về chỗ đậu xe? · (A) Khách phải trả năm đô la mỗi giờ. · (D) Có một bãi đậu xe miễn phí phía sau nhà hàng. · (C) Bãi đậu xe ven đường đang đóng cửa sửa chữa. · (B) Cuối tuần chỉ có dịch vụ đỗ xe hộ.",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều trái ngược với thông tin bãi đậu xe miễn phí ngay phía sau nhà hàng.",
       "evidenceQuote": "Yes, we have a free parking lot right behind the restaurant for all dinner guests.",
       "trapNoteVi": "Nghe đúng giới từ chỉ vị trí right behind (ngay phía sau) và tính từ free (miễn phí) ở câu kết thúc đoạn.",
       "theoryTitle": "Part 3 · Câu hỏi tiện ích bổ sung ở lượt thoại cuối",
@@ -1323,10 +1323,10 @@
       ]
     },
     "56": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì hai đồng nghiệp trao đổi về thời gian họp với nhóm khách hàng công ty GreenLeaf vào thứ Tư và quyết định dời từ 10 giờ sáng sang 1 giờ chiều.",
-      "translationVi": "Những người nói chủ yếu đang thảo luận về việc gì? · (A) Mua vé tàu đi Boston · (B) Đặt bữa trưa cho hội thảo · (C) Sắp xếp lịch họp với khách hàng · (D) Tuyển nhà thiết kế mới cho GreenLeaf",
-      "distractorAnalysisVi": "Loại (A) vì chuyến tàu từ Boston chỉ là lý do cô ấy đến muộn; loại (B) vì after lunch chỉ là mốc thời gian; loại (D) không được đề cập.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì hai đồng nghiệp trao đổi về thời gian họp với nhóm khách hàng công ty GreenLeaf vào thứ Tư và quyết định dời từ 10 giờ sáng sang 1 giờ chiều.",
+      "translationVi": "Những người nói chủ yếu đang thảo luận về việc gì? · (B) Mua vé tàu đi Boston · (D) Đặt bữa trưa cho hội thảo · (A) Sắp xếp lịch họp với khách hàng · (C) Tuyển nhà thiết kế mới cho GreenLeaf",
+      "distractorAnalysisVi": "Loại (B) vì chuyến tàu từ Boston chỉ là lý do cô ấy đến muộn; loại (C) không được đề cập; loại (D) vì after lunch chỉ là mốc thời gian.",
       "evidenceQuote": "Hannah, are you ready for our meeting with the GreenLeaf clients on Wednesday morning at ten?",
       "trapNoteVi": "Câu hỏi mainly discussing yêu cầu chọn bao quát toàn cuộc nói chuyện (lịch họp với khách hàng), tránh chọn chi tiết phụ như vé tàu hay bữa trưa.",
       "theoryTitle": "Part 3 · Câu hỏi ý chính cuộc hội thoại (Main Topic)",
@@ -1347,10 +1347,10 @@
       ]
     },
     "57": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì cuộc họp được hẹn lúc 10 giờ sáng nhưng tàu của cô Hannah tận 10 giờ 30 mới tới nơi, ngụ ý rằng cô ấy không thể có mặt dự họp lúc 10 giờ sáng được.",
-      "translationVi": "Người phụ nữ ngụ ý gì khi nói \"chuyến tàu từ Boston của tôi tận mười giờ rưỡi mới tới\"? · (A) Cô ấy không thể tham dự cuộc họp lúc 10 giờ sáng. · (B) Cô ấy muốn tổ chức cuộc họp ở Boston. · (C) Cô ấy bị lỡ chuyến tàu sáng nay. · (D) Cô ấy cần người đón từ ga tàu.",
-      "distractorAnalysisVi": "Loại (B), (C) và (D) vì đều suy đoán quá đà những điều không có trong ngữ cảnh; ngay sau đó người đàn ông đề nghị dời họp sang 1 giờ chiều càng xác nhận đáp án A.",
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì cuộc họp được hẹn lúc 10 giờ sáng nhưng tàu của cô Hannah tận 10 giờ 30 mới tới nơi, ngụ ý rằng cô ấy không thể có mặt dự họp lúc 10 giờ sáng được.",
+      "translationVi": "Người phụ nữ ngụ ý gì khi nói \"chuyến tàu từ Boston của tôi tận mười giờ rưỡi mới tới\"? · (D) Cô ấy không thể tham dự cuộc họp lúc 10 giờ sáng. · (B) Cô ấy muốn tổ chức cuộc họp ở Boston. · (C) Cô ấy bị lỡ chuyến tàu sáng nay. · (A) Cô ấy cần người đón từ ga tàu.",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều suy đoán quá đà những điều không có trong ngữ cảnh; ngay sau đó người đàn ông đề nghị dời họp sang 1 giờ chiều càng xác nhận đáp án D.",
       "evidenceQuote": "How about moving the meeting to one P.M. after lunch?",
       "trapNoteVi": "Khi nhân vật đưa ra một mốc giờ đến muộn hơn giờ hẹn, hàm ý chuẩn TOEIC luôn là họ không thể tham dự vào giờ ban đầu (cannot attend at the scheduled time).",
       "theoryTitle": "Part 3 · Câu hỏi Ngụ ý về xung đột lịch trình",
@@ -1371,10 +1371,10 @@
       ]
     },
     "58": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì ở câu cuối cùng, người đàn ông nói anh ấy sẽ gửi email cho nhóm khách hàng GreenLeaf ngay bây giờ để xác nhận giờ họp mới lúc 1 giờ chiều.",
-      "translationVi": "Người đàn ông sẽ làm gì tiếp theo? · (A) Đặt phòng hội nghị · (B) Xem lại bài trình chiếu của người phụ nữ · (C) Gọi cho ga tàu · (D) Gửi e-mail cho khách hàng về giờ mới",
-      "distractorAnalysisVi": "Loại (B) vì xem lại slide là việc của người phụ nữ (review my slides); loại (A) và (C) không được nhắc đến.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì ở câu cuối cùng, người đàn ông nói anh ấy sẽ gửi email cho nhóm khách hàng GreenLeaf ngay bây giờ để xác nhận giờ họp mới lúc 1 giờ chiều.",
+      "translationVi": "Người đàn ông sẽ làm gì tiếp theo? · (B) Đặt phòng hội nghị · (D) Xem lại bài trình chiếu của người phụ nữ · (C) Gọi cho ga tàu · (A) Gửi e-mail cho khách hàng về giờ mới",
+      "distractorAnalysisVi": "Loại (B) và (C) không được nhắc đến; loại (D) vì xem lại slide là việc của người phụ nữ (review my slides).",
       "evidenceQuote": "All right, I'll send an e-mail to the GreenLeaf team right now to confirm the new time.",
       "trapNoteVi": "Chú ý phân biệt người làm: cô Hannah sẽ review slides, còn người đàn ông (the man) sẽ e-mail the clients.",
       "theoryTitle": "Part 3 · Câu hỏi hành động tiếp theo của nhân vật nam",
@@ -1395,10 +1395,10 @@
       ]
     },
     "59": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì cô Laura Chen đến nhận chiếc xe cỡ nhỏ đã đặt thuê trong 3 ngày, được nâng cấp miễn phí lên xe SUV và thuê thêm thiết bị định vị GPS.",
-      "translationVi": "Cuộc hội thoại có khả năng diễn ra ở đâu nhất? · (A) Tại quầy lễ tân khách sạn · (B) Tại quầy cho thuê ô tô · (C) Tại xưởng sửa chữa ô tô · (D) Tại văn phòng du lịch ven biển",
-      "distractorAnalysisVi": "Loại (A) vì cô đặt xe chứ không đặt phòng; loại (C) vì thuê xe mới chứ không sửa xe; loại (D) vì the coast chỉ là điểm cô sắp lái xe đến.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì cô Laura Chen đến nhận chiếc xe cỡ nhỏ đã đặt thuê trong 3 ngày, được nâng cấp miễn phí lên xe SUV và thuê thêm thiết bị định vị GPS.",
+      "translationVi": "Cuộc hội thoại có khả năng diễn ra ở đâu nhất? · (B) Tại quầy lễ tân khách sạn · (A) Tại quầy cho thuê ô tô · (C) Tại xưởng sửa chữa ô tô · (D) Tại văn phòng du lịch ven biển",
+      "distractorAnalysisVi": "Loại (B) vì cô đặt xe chứ không đặt phòng; loại (C) vì thuê xe mới chứ không sửa xe; loại (D) vì the coast chỉ là điểm cô sắp lái xe đến.",
       "evidenceQuote": "Hello, I reserved a compact car for three days under the name Laura Chen.",
       "trapNoteVi": "Cụm từ khóa đặc trưng cho dịch vụ thuê xe: compact car (xe nhỏ), SUV, upgrade, rental, keys.",
       "theoryTitle": "Part 3 · Bối cảnh du lịch & thuê xe (Car Rental)",
@@ -1419,10 +1419,10 @@
       ]
     },
     "60": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì nhân viên giải thích do cuối tuần lễ đông khách nên quầy vừa hết sạch xe cỡ nhỏ (ran out of compact cars = all compact cars have been rented out), nên nâng cấp miễn phí cho cô.",
-      "translationVi": "Tại sao người đàn ông đề nghị giao xe SUV cho cô Chen? · (A) Chiếc xe nhỏ của cô bị xẹp lốp. · (B) Cô ấy yêu cầu xe lớn hơn trên mạng. · (C) Xe SUV rẻ hơn vào cuối tuần lễ. · (D) Toàn bộ xe cỡ nhỏ đã được thuê hết.",
-      "distractorAnalysisVi": "Loại (A), (B) và (C) vì không có chuyện xẹp lốp, cô không đặt xe lớn từ trước và SUV không hề rẻ hơn mà được nâng cấp miễn phí do hết xe nhỏ.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì nhân viên giải thích do cuối tuần lễ đông khách nên quầy vừa hết sạch xe cỡ nhỏ (ran out of compact cars = all compact cars have been rented out), nên nâng cấp miễn phí cho cô.",
+      "translationVi": "Tại sao người đàn ông đề nghị giao xe SUV cho cô Chen? · (B) Chiếc xe nhỏ của cô bị xẹp lốp. · (D) Cô ấy yêu cầu xe lớn hơn trên mạng. · (A) Xe SUV rẻ hơn vào cuối tuần lễ. · (C) Toàn bộ xe cỡ nhỏ đã được thuê hết.",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì không có chuyện xẹp lốp, cô không đặt xe lớn từ trước và SUV không hề rẻ hơn mà được nâng cấp miễn phí do hết xe nhỏ.",
       "evidenceQuote": "Because it is a busy holiday weekend, we just ran out of compact cars.",
       "trapNoteVi": "Cụm động từ ran out of (hết sạch, cạn kiệt) là từ khóa cực kỳ quan trọng ở mức 450–550, thường được diễn đạt lại thành have been rented out hoặc sold out.",
       "theoryTitle": "Part 3 · Cụm động từ run out of (hết hàng/hết xe)",
@@ -1443,10 +1443,10 @@
       ]
     },
     "61": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì cô Chen hỏi thêm một thiết bị dẫn đường GPS vào hợp đồng thuê xe và nhân viên báo giá 8 đô la mỗi ngày.",
-      "translationVi": "Cô Chen quyết định trả thêm tiền cho món đồ nào? · (A) Ghế an toàn cho trẻ em · (B) Bảo hiểm du lịch toàn diện · (C) Thiết bị định vị GPS · (D) Một bình xăng trả trước",
-      "distractorAnalysisVi": "Loại (A), (B) và (D) vì đều là các mục thường gặp khi thuê xe nhưng không hề xuất hiện trong đoạn hội thoại này.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì cô Chen hỏi thêm một thiết bị dẫn đường GPS vào hợp đồng thuê xe và nhân viên báo giá 8 đô la mỗi ngày.",
+      "translationVi": "Cô Chen quyết định trả thêm tiền cho món đồ nào? · (B) Ghế an toàn cho trẻ em · (C) Bảo hiểm du lịch toàn diện · (A) Thiết bị định vị GPS · (D) Một bình xăng trả trước",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì đều là các mục thường gặp khi thuê xe nhưng không hề xuất hiện trong đoạn hội thoại này.",
       "evidenceQuote": "Also, could I add a GPS navigation device to my rental?",
       "trapNoteVi": "Cụm Also, could I add...? ở nửa sau đoạn hội thoại là tín hiệu rõ ràng cho câu hỏi về dịch vụ mua thêm.",
       "theoryTitle": "Part 3 · Bắt yêu cầu bổ sung (add X to my rental)",
@@ -1467,10 +1467,10 @@
       ]
     },
     "62": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì người đàn ông nói mắt anh bị mỏi khi đọc sách nên muốn đặt lịch khám mắt để làm cặp kính mới (schedule an eye exam = make an appointment for an eye exam).",
-      "translationVi": "Tại sao người đàn ông gọi cho phòng khám mắt ClearView? · (A) Để đặt lịch hẹn khám mắt · (B) Để đến lấy một cặp kính râm · (C) Để hủy buổi khám chiều thứ Ba · (D) Để xin bản sao hóa đơn y tế",
-      "distractorAnalysisVi": "Loại (B) vì anh mới đi khám để đo kính mới; loại (C) vì anh xác nhận đến chiều thứ Ba chứ không hủy; loại (D) không có trong bài.",
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì người đàn ông nói mắt anh bị mỏi khi đọc sách nên muốn đặt lịch khám mắt để làm cặp kính mới (schedule an eye exam = make an appointment for an eye exam).",
+      "translationVi": "Tại sao người đàn ông gọi cho phòng khám mắt ClearView? · (D) Để đặt lịch hẹn khám mắt · (C) Để đến lấy một cặp kính râm · (B) Để hủy buổi khám chiều thứ Ba · (A) Để xin bản sao hóa đơn y tế",
+      "distractorAnalysisVi": "Loại (A) không có trong bài; loại (B) vì anh xác nhận đến chiều thứ Ba chứ không hủy; loại (C) vì anh mới đi khám để đo kính mới.",
       "evidenceQuote": "My eyes feel tired when I read, so I'd like to schedule an eye exam for new glasses.",
       "trapNoteVi": "Động từ schedule (lên lịch) thường xuyên được đổi thành make an appointment (đặt lịch hẹn) trong đáp án đúng.",
       "theoryTitle": "Part 3 · Đặt lịch khám sức khỏe (Clinic)",
@@ -1491,10 +1491,10 @@
       ]
     },
     "63": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì lễ tân thông báo bác sĩ Lee có khung giờ trống chiều thứ Ba lúc 3 giờ 15, và người đàn ông xác nhận lại Tuesday at three-fifteen is great.",
-      "translationVi": "Lịch hẹn của người đàn ông vào lúc nào? · (A) Thứ Hai lúc 3:15 chiều · (B) Thứ Ba lúc 1:15 chiều · (C) Thứ Ba lúc 3:15 chiều · (D) Thứ Năm lúc 3:15 chiều",
-      "distractorAnalysisVi": "Loại (A) và (D) vì sai thứ (Tuesday dễ bị nhầm nghe thành Thursday); loại (B) vì sai giờ (3:15 chứ không phải 1:15).",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì lễ tân thông báo bác sĩ Lee có khung giờ trống chiều thứ Ba lúc 3 giờ 15, và người đàn ông xác nhận lại Tuesday at three-fifteen is great.",
+      "translationVi": "Lịch hẹn của người đàn ông vào lúc nào? · (C) Thứ Hai lúc 3:15 chiều · (B) Thứ Ba lúc 1:15 chiều · (A) Thứ Ba lúc 3:15 chiều · (D) Thứ Năm lúc 3:15 chiều",
+      "distractorAnalysisVi": "Loại (B) vì sai giờ (3:15 chứ không phải 1:15); loại (C) và (D) vì sai thứ (Tuesday dễ bị nhầm nghe thành Thursday).",
       "evidenceQuote": "Dr. Lee has an open slot this Tuesday afternoon at three-fifteen.",
       "trapNoteVi": "Luôn phân biệt kỹ phát âm giữa Tuesday (thứ Ba) và Thursday (thứ Năm) — đây là cặp từ gây nhầm nhiều nhất ở trình độ 450–550.",
       "theoryTitle": "Part 3 · Phân biệt ngày giờ (Tuesday vs. Thursday)",
@@ -1517,7 +1517,7 @@
     "64": {
       "answer": "D",
       "explanationVi": "Đáp án D chính xác vì nhân viên phòng khám dặn anh mang theo cặp kính đang đeo (current pair of glasses = old glasses) và thẻ bảo hiểm y tế để cập nhật hồ sơ.",
-      "translationVi": "Người đàn ông được nhắc mang theo gì đến phòng khám? · (A) Danh sách sách đọc · (B) Giấy tờ tùy thân có ảnh và tiền mặt · (C) Giấy giới thiệu từ bác sĩ · (D) Cặp kính cũ và thẻ bảo hiểm",
+      "translationVi": "Người đàn ông được nhắc mang theo gì đến phòng khám? · (C) Danh sách sách đọc · (A) Giấy tờ tùy thân có ảnh và tiền mặt · (B) Giấy giới thiệu từ bác sĩ · (D) Cặp kính cũ và thẻ bảo hiểm",
       "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều không được nhân viên nhắc đến trong câu hướng dẫn cuối cùng.",
       "evidenceQuote": "Yes, please bring your current pair of glasses and your health insurance card so we can update your file.",
       "trapNoteVi": "Cụm current pair of glasses (cặp kính hiện đang dùng) được diễn đạt lại ngắn gọn là his old glasses trong đáp án D.",
@@ -1541,8 +1541,8 @@
     "65": {
       "answer": "B",
       "explanationVi": "Đáp án B chính xác vì người phụ nữ nói cô muốn ăn cá (fish) thay vì thịt gà hay thịt bò tuần này; đối chiếu bảng thực đơn, món cá hồi nướng (Baked Salmon with Rice) được phục vụ vào thứ Tư (Wednesday).",
-      "translationVi": "Nhìn vào bảng biểu. Những người nói có khả năng cao nhất sẽ ăn ở Riverside Cafe vào thứ mấy? · (A) Thứ Hai · (B) Thứ Tư · (C) Thứ Ba · (D) Thứ Năm",
-      "distractorAnalysisVi": "Loại (A) vì thứ Hai là món gà (Chicken); loại (C) vì thứ Ba là mì Ý (Pasta - họ vừa ăn hôm qua); loại (D) vì thứ Năm là món bò (Beef).",
+      "translationVi": "Nhìn vào bảng biểu. Những người nói có khả năng cao nhất sẽ ăn ở Riverside Cafe vào thứ mấy? · (C) Thứ Hai · (B) Thứ Tư · (A) Thứ Ba · (D) Thứ Năm",
+      "distractorAnalysisVi": "Loại (A) vì thứ Ba là mì Ý (Pasta - họ vừa ăn hôm qua); loại (C) vì thứ Hai là món gà (Chicken); loại (D) vì thứ Năm là món bò (Beef).",
       "evidenceQuote": "Well, we just ate pasta yesterday, and I'm trying to eat more fish instead of chicken or beef this week.",
       "trapNoteVi": "Với câu hỏi bảng biểu, bài nghe thường không đọc thẳng chữ Wednesday mà nói đặc điểm món ăn (fish = Salmon) để thí sinh tự dóng sang cột Day.",
       "theoryTitle": "Part 3 · Câu hỏi Bảng biểu — Đối chiếu loại món ăn",
@@ -1565,7 +1565,7 @@
     "66": {
       "answer": "D",
       "explanationVi": "Đáp án D chính xác vì người đàn ông đề nghị rời văn phòng sớm lúc 11:45 để kịp có bàn trước giờ cao điểm buổi trưa (before the noon rush = gets crowded at noon).",
-      "translationVi": "Tại sao người đàn ông gợi ý đi lúc 11:45 sáng? · (A) Quán có ưu đãi giảm giá đi sớm. · (B) Anh ấy có cuộc gọi khách hàng lúc 1 giờ. · (C) Món đặc biệt buổi trưa nhanh hết. · (D) Nhà hàng rất đông vào buổi trưa.",
+      "translationVi": "Tại sao người đàn ông gợi ý đi lúc 11:45 sáng? · (B) Quán có ưu đãi giảm giá đi sớm. · (C) Anh ấy có cuộc gọi khách hàng lúc 1 giờ. · (A) Món đặc biệt buổi trưa nhanh hết. · (D) Nhà hàng rất đông vào buổi trưa.",
       "distractorAnalysisVi": "Loại (A), (B) và (C) vì bài nghe không nhắc đến giảm giá, cuộc gọi lúc 1 giờ hay việc hết món ăn.",
       "evidenceQuote": "Let's leave the office early at eleven forty-five so we can get a table before the noon rush.",
       "trapNoteVi": "Cụm từ the noon rush (giờ cao điểm đông đúc buổi trưa) là cách nói rất tự nhiên tương đương gets crowded at noon.",
@@ -1587,10 +1587,10 @@
       ]
     },
     "67": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì ở câu cuối, người phụ nữ nói cô sẽ rủ David, thực tập sinh mới (the new intern), xem cậu ấy có muốn đi ăn trưa cùng không.",
-      "translationVi": "Người phụ nữ sẽ mời ai đi ăn cùng họ? · (A) Một thực tập sinh mới · (B) Trưởng phòng của cô ấy · (C) Một khách hàng đang ghé thăm · (D) Chủ quán cà phê",
-      "distractorAnalysisVi": "Loại (B), (C) và (D) vì đều sai chức vụ của David được giới thiệu rõ trong bài là the new intern.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì ở câu cuối, người phụ nữ nói cô sẽ rủ David, thực tập sinh mới (the new intern), xem cậu ấy có muốn đi ăn trưa cùng không.",
+      "translationVi": "Người phụ nữ sẽ mời ai đi ăn cùng họ? · (C) Một thực tập sinh mới · (A) Trưởng phòng của cô ấy · (D) Một khách hàng đang ghé thăm · (B) Chủ quán cà phê",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì đều sai chức vụ của David được giới thiệu rõ trong bài là the new intern.",
       "evidenceQuote": "I'll ask David, the new intern, if he wants to join us.",
       "trapNoteVi": "Khi bài nghe nhắc tên riêng đi kèm chức danh (David, the new intern), đáp án thường bỏ tên riêng và chỉ hỏi chức danh.",
       "theoryTitle": "Part 3 · Bắt chức danh đi kèm tên riêng",
@@ -1613,8 +1613,8 @@
     "68": {
       "answer": "C",
       "explanationVi": "Đáp án C chính xác vì nhân viên lễ tân thông báo lớp giãn cơ hôm nay đông học viên nên chuyển sang căn phòng lớn hơn nằm ngay cạnh hồ bơi trong nhà; nhìn sơ đồ, phòng cạnh Room 101 (Indoor Swimming Pool) là Room 102.",
-      "translationVi": "Nhìn vào sơ đồ. Lớp giãn cơ hôm nay sẽ được tổ chức ở phòng nào? · (A) Phòng 101 · (B) Phòng 103 · (C) Phòng 102 · (D) Phòng 104",
-      "distractorAnalysisVi": "Loại (A) vì Room 101 chính là hồ bơi; loại (B) vì Room 103 là phòng Yoga cũ (lớp đã chuyển đi); loại (D) là phòng thay đồ tủ khóa.",
+      "translationVi": "Nhìn vào sơ đồ. Lớp giãn cơ hôm nay sẽ được tổ chức ở phòng nào? · (B) Phòng 101 · (A) Phòng 103 · (C) Phòng 102 · (D) Phòng 104",
+      "distractorAnalysisVi": "Loại (A) vì Room 103 là phòng Yoga cũ (lớp đã chuyển đi); loại (B) vì Room 101 chính là hồ bơi; loại (D) là phòng thay đồ tủ khóa.",
       "evidenceQuote": "Actually, more than twenty people signed up today, so we moved the class to the larger room right next to the indoor swimming pool.",
       "trapNoteVi": "Mẹo giải câu hỏi bản đồ/sơ đồ: tìm mốc cố định (Indoor Swimming Pool = Room 101) rồi nhìn ngay ô kế bên (next to) để chốt Room 102.",
       "theoryTitle": "Part 3 · Câu hỏi Sơ đồ mặt bằng (Floor Plan)",
@@ -1661,8 +1661,8 @@
     "70": {
       "answer": "D",
       "explanationVi": "Đáp án D chính xác vì ở câu cuối cùng, người đàn ông nói anh ấy sẽ vào phòng tủ khóa (the locker room) để cất ba lô trước, rồi mới đi thẳng tới lớp học.",
-      "translationVi": "Người đàn ông sẽ đi đâu tiếp theo? · (A) Đến quầy lễ tân · (B) Đến hồ bơi · (C) Đến phòng tập Yoga · (D) Đến phòng tủ khóa",
-      "distractorAnalysisVi": "Loại (A) vì anh ấy đang đứng sẵn ở quầy lễ tân nói chuyện; loại (B) và (C) sai với trình tự hành động first (cất ba lô ở phòng tủ đồ trước).",
+      "translationVi": "Người đàn ông sẽ đi đâu tiếp theo? · (B) Đến quầy lễ tân · (A) Đến hồ bơi · (C) Đến phòng tập Yoga · (D) Đến phòng tủ khóa",
+      "distractorAnalysisVi": "Loại (A) và (C) sai với trình tự hành động first (cất ba lô ở phòng tủ đồ trước); loại (B) vì anh ấy đang đứng sẵn ở quầy lễ tân nói chuyện.",
       "evidenceQuote": "I'll go store my backpack in the locker room first, and then head straight to class.",
       "trapNoteVi": "Khi nhân vật kể 2 việc nối tiếp nhau (do A first, and then do B), câu hỏi Where will he go next? luôn hỏi hành động diễn ra ĐẦU TIÊN (first).",
       "theoryTitle": "Part 3 · Xác định trình tự hành động (first ... then)",
@@ -1685,7 +1685,7 @@
     "71": {
       "answer": "A",
       "explanationVi": "Đáp án A chính xác vì ngay câu thứ hai, cô Megan từ cửa hàng Maple Home Furniture nói rõ mục đích gọi điện là xác nhận chiếc bàn ăn gỗ mới sẽ được giao vào sáng thứ Tư từ 9 đến 11 giờ.",
-      "translationVi": "Mục đích chính của tin nhắn là gì? · (A) Để xác nhận thời gian giao đồ nội thất · (B) Để quảng cáo đợt giảm giá bàn cuối tuần · (C) Để xin lỗi vì một chiếc ghế bị hỏng · (D) Để nhắc khách hàng thanh toán hóa đơn",
+      "translationVi": "Mục đích chính của tin nhắn là gì? · (A) Để xác nhận thời gian giao đồ nội thất · (C) Để quảng cáo đợt giảm giá bàn cuối tuần · (B) Để xin lỗi vì một chiếc ghế bị hỏng · (D) Để nhắc khách hàng thanh toán hóa đơn",
       "distractorAnalysisVi": "Loại (B), (C) và (D) vì tin nhắn hoàn toàn không nhắc đến khuyến mãi, ghế hỏng hay việc đòi thanh toán hóa đơn.",
       "evidenceQuote": "I am calling to confirm that your new wooden dining table will be delivered this Wednesday morning between nine and eleven o'clock.",
       "trapNoteVi": "Trong Part 4 tin nhắn thoại (Telephone message), cụm I am calling to... ở đầu bài luôn đưa ra trực tiếp đáp án cho câu hỏi mục đích.",
@@ -1707,10 +1707,10 @@
       ]
     },
     "72": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì nhân viên yêu cầu ông Rivera dọn trống lối đi hành lang phía trước (clear the front hallway) để tài xế có thể khiêng bàn vào nhà an toàn.",
-      "translationVi": "Ông Rivera được yêu cầu làm gì trước khi tài xế đến? · (A) Trả phí giao hàng bằng tiền mặt · (B) Ra gặp xe tải ở góc đường · (C) Giữ cho hành lang phía trước thông thoáng · (D) Dọn bỏ chiếc bàn ăn cũ của ông ấy",
-      "distractorAnalysisVi": "Loại (A), (B) và (D) vì bài nói không yêu cầu trả tiền mặt, ra góc đường hay dọn bàn ăn cũ.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì nhân viên yêu cầu ông Rivera dọn trống lối đi hành lang phía trước (clear the front hallway) để tài xế có thể khiêng bàn vào nhà an toàn.",
+      "translationVi": "Ông Rivera được yêu cầu làm gì trước khi tài xế đến? · (D) Trả phí giao hàng bằng tiền mặt · (B) Ra gặp xe tải ở góc đường · (A) Giữ cho hành lang phía trước thông thoáng · (C) Dọn bỏ chiếc bàn ăn cũ của ông ấy",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì bài nói không yêu cầu trả tiền mặt, ra góc đường hay dọn bàn ăn cũ.",
       "evidenceQuote": "Also, please clear the front hallway so our drivers can carry the table inside safely.",
       "trapNoteVi": "Từ please + động từ nguyên mẫu (please clear...) luôn là dấu hiệu của câu hỏi yêu cầu dành cho người nghe.",
       "theoryTitle": "Part 4 · Nghe yêu cầu hướng dẫn (please + V)",
@@ -1733,8 +1733,8 @@
     "73": {
       "answer": "D",
       "explanationVi": "Đáp án D chính xác vì câu cuối bài nói dặn rõ nếu ông cần đổi ngày giao hàng (change the delivery day = reschedule), hãy gọi về văn phòng trước 5 giờ chiều hôm nay.",
-      "translationVi": "Ông Rivera nên gọi lại khi nào nếu muốn đổi lịch giao hàng? · (A) Trước 9 giờ sáng thứ Tư · (B) Trước 11 giờ trưa thứ Tư · (C) Trước buổi trưa ngày mai · (D) Trước 5 giờ chiều hôm nay",
-      "distractorAnalysisVi": "Loại (A) và (B) vì 9–11 giờ sáng thứ Tư là khung giờ xe đến giao hàng; loại (C) không xuất hiện trong bài.",
+      "translationVi": "Ông Rivera nên gọi lại khi nào nếu muốn đổi lịch giao hàng? · (C) Trước 9 giờ sáng thứ Tư · (A) Trước 11 giờ trưa thứ Tư · (B) Trước buổi trưa ngày mai · (D) Trước 5 giờ chiều hôm nay",
+      "distractorAnalysisVi": "Loại (A) và (C) vì 9–11 giờ sáng thứ Tư là khung giờ xe đến giao hàng; loại (B) không xuất hiện trong bài.",
       "evidenceQuote": "If you need to change the delivery day, please call our office at five-five-five, zero-one-four-eight before five P.M. today.",
       "trapNoteVi": "Cụm change the delivery day (đổi ngày giao hàng) tương đương động từ reschedule (đổi lịch) trong câu hỏi.",
       "theoryTitle": "Part 4 · Mốc hạn chót ở cuối tin nhắn thoại",
@@ -1755,10 +1755,10 @@
       ]
     },
     "74": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì thông báo tại siêu thị FreshMart cho biết quầy bánh vừa nướng xong bánh sừng bò bơ tươi và giảm giá 20% chỉ trong vòng một giờ tới.",
-      "translationVi": "Mặt hàng nào đang được giảm giá trong một giờ tới? · (A) Rau củ tươi · (B) Bánh sừng bò bơ · (C) Ô màu xanh lá · (D) Nước ép trái cây đóng chai",
-      "distractorAnalysisVi": "Loại (A) và (C) vì quầy rau củ là nơi tìm thấy chiếc ô xanh bị bỏ quên chứ không phải hàng giảm giá; loại (D) không có trong bài.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì thông báo tại siêu thị FreshMart cho biết quầy bánh vừa nướng xong bánh sừng bò bơ tươi và giảm giá 20% chỉ trong vòng một giờ tới.",
+      "translationVi": "Mặt hàng nào đang được giảm giá trong một giờ tới? · (C) Rau củ tươi · (A) Bánh sừng bò bơ · (D) Ô màu xanh lá · (B) Nước ép trái cây đóng chai",
+      "distractorAnalysisVi": "Loại (B) không có trong bài; loại (C) và (D) vì quầy rau củ là nơi tìm thấy chiếc ô xanh bị bỏ quên chứ không phải hàng giảm giá.",
       "evidenceQuote": "Our in-store bakery has just finished baking fresh butter croissants, and they are twenty percent off for the next hour only.",
       "trapNoteVi": "Cụm twenty percent off (giảm 20%) tương đương offered at a discount (được bán giảm giá) trong câu hỏi.",
       "theoryTitle": "Part 4 · Thông báo khuyến mãi siêu thị",
@@ -1779,10 +1779,10 @@
       ]
     },
     "75": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì người thông báo hướng dẫn khách hàng ghé quầy bánh ở gần lối đi số 6 (near aisle six) để mua bánh nóng.",
-      "translationVi": "Quầy bánh mì nằm ở đâu? · (A) Gần lối đi số sáu · (B) Bên cạnh lối ra chính · (C) Phía sau các quầy thu ngân · (D) Trong bãi đỗ xe",
-      "distractorAnalysisVi": "Loại (B) vì gần lối ra chính là vị trí của quầy dịch vụ khách hàng (customer service desk), không phải quầy bánh; loại (C) và (D) không được nhắc đến.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì người thông báo hướng dẫn khách hàng ghé quầy bánh ở gần lối đi số 6 (near aisle six) để mua bánh nóng.",
+      "translationVi": "Quầy bánh mì nằm ở đâu? · (C) Gần lối đi số sáu · (D) Bên cạnh lối ra chính · (B) Phía sau các quầy thu ngân · (A) Trong bãi đỗ xe",
+      "distractorAnalysisVi": "Loại (A) và (B) không được nhắc đến; loại (D) vì gần lối ra chính là vị trí của quầy dịch vụ khách hàng (customer service desk), không phải quầy bánh.",
       "evidenceQuote": "Please visit the bakery counter near aisle six to pick up a warm box while supplies last.",
       "trapNoteVi": "Bài thông báo nhắc 2 địa điểm khác nhau (quầy bánh ở aisle six, quầy dịch vụ ở main exit). Đọc kỹ câu hỏi hỏi nơi nào để tránh chọn nhầm!",
       "theoryTitle": "Part 4 · Phân biệt hai vị trí trong cửa hàng",
@@ -1803,10 +1803,10 @@
       ]
     },
     "76": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì ở câu cuối, thông báo mời chủ nhân chiếc ô màu xanh lá ghé qua quầy dịch vụ khách hàng gần lối ra chính để nhận lại.",
-      "translationVi": "Chủ nhân của chiếc ô bị thất lạc nên làm gì? · (A) Kiểm tra quầy bánh mì · (B) Tìm ở khu vực rau củ · (C) Gọi cho quản lý cửa hàng vào ngày mai · (D) Đến quầy dịch vụ khách hàng",
-      "distractorAnalysisVi": "Loại (A) vì đó là nơi mua bánh giảm giá; loại (B) vì khu rau củ chỉ là chỗ chiếc ô được nhặt thấy lúc trước; loại (C) không được nhắc đến.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì ở câu cuối, thông báo mời chủ nhân chiếc ô màu xanh lá ghé qua quầy dịch vụ khách hàng gần lối ra chính để nhận lại.",
+      "translationVi": "Chủ nhân của chiếc ô bị thất lạc nên làm gì? · (C) Kiểm tra quầy bánh mì · (A) Tìm ở khu vực rau củ · (D) Gọi cho quản lý cửa hàng vào ngày mai · (B) Đến quầy dịch vụ khách hàng",
+      "distractorAnalysisVi": "Loại (A) vì khu rau củ chỉ là chỗ chiếc ô được nhặt thấy lúc trước; loại (C) vì đó là nơi mua bánh giảm giá; loại (D) không được nhắc đến.",
       "evidenceQuote": "If this umbrella belongs to you, please stop by the customer service desk near the main exit to claim it.",
       "trapNoteVi": "Cụm stop by (ghé qua) và claim it (nhận lại đồ thất lạc) xuất hiện rất thường xuyên trong thông báo cửa hàng/sân bay.",
       "theoryTitle": "Part 4 · Thông báo đồ thất lạc (Lost & Found)",
@@ -1827,10 +1827,10 @@
       ]
     },
     "77": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì hướng dẫn viên Chloe giới thiệu đoàn sắp bước vào Nhà kính Hoa lan nổi tiếng (about to walk into our famous Orchid Greenhouse) trước khi dạo hồ hoa súng.",
-      "translationVi": "Đoàn tham quan sẽ ghé thăm nơi nào đầu tiên? · (A) Khu vực dã ngoại · (B) Hồ hoa súng · (C) Nhà kính Hoa lan · (D) Cửa hàng quà tặng",
-      "distractorAnalysisVi": "Loại (A) vì khu dã ngoại là điểm đến cuối cùng để ăn trưa; loại (B) vì hồ hoa súng đi tham quan sau nhà kính; loại (D) không có trong bài.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì hướng dẫn viên Chloe giới thiệu đoàn sắp bước vào Nhà kính Hoa lan nổi tiếng (about to walk into our famous Orchid Greenhouse) trước khi dạo hồ hoa súng.",
+      "translationVi": "Đoàn tham quan sẽ ghé thăm nơi nào đầu tiên? · (C) Khu vực dã ngoại · (D) Hồ hoa súng · (B) Nhà kính Hoa lan · (A) Cửa hàng quà tặng",
+      "distractorAnalysisVi": "Loại (A) không có trong bài; loại (C) vì khu dã ngoại là điểm đến cuối cùng để ăn trưa; loại (D) vì hồ hoa súng đi tham quan sau nhà kính.",
       "evidenceQuote": "We are about to walk into our famous Orchid Greenhouse, which holds over three hundred types of rare flowers.",
       "trapNoteVi": "Cấu trúc be about to + V (sắp sửa làm gì) chỉ hoạt động diễn ra ngay đầu tiên trong lịch trình tour.",
       "theoryTitle": "Part 4 · Hướng dẫn du lịch — Xác định điểm đến đầu tiên",
@@ -1853,8 +1853,8 @@
     "78": {
       "answer": "B",
       "explanationVi": "Đáp án B chính xác vì hướng dẫn viên nhắc rõ rằng nhà kính khá ấm và ẩm, đồng thời đề nghị du khách không chạm tay vào bất kỳ cây hoa nào (not to touch any of the plants).",
-      "translationVi": "Du khách được yêu cầu KHÔNG làm gì bên trong nhà kính? · (A) Chụp ảnh · (B) Chạm vào các loại cây · (C) Mang theo ba lô · (D) Nói chuyện to",
-      "distractorAnalysisVi": "Loại (A) vì bài nói cho phép chụp ảnh quanh hồ hoa súng chứ không cấm chụp ảnh; loại (C) và (D) hoàn toàn không được nhắc đến.",
+      "translationVi": "Du khách được yêu cầu KHÔNG làm gì bên trong nhà kính? · (D) Chụp ảnh · (B) Chạm vào các loại cây · (C) Mang theo ba lô · (A) Nói chuyện to",
+      "distractorAnalysisVi": "Loại (A) và (C) hoàn toàn không được nhắc đến; loại (D) vì bài nói cho phép chụp ảnh quanh hồ hoa súng chứ không cấm chụp ảnh.",
       "evidenceQuote": "Please remember that the greenhouse is quite warm and humid, and we kindly ask visitors not to touch any of the plants.",
       "trapNoteVi": "Với câu hỏi NOT to do trong tour tham quan, hãy nghe kỹ cụm phủ định not to + V hoặc please do not + V.",
       "theoryTitle": "Part 4 · Quy định nội quy tham quan (not to V)",
@@ -1875,10 +1875,10 @@
       ]
     },
     "79": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì ở câu cuối, hướng dẫn viên dặn cả đoàn tập trung lại tại cổng chính (at the main gate) lúc 12 giờ 15 để cùng di chuyển sang khu dã ngoại ăn trưa.",
-      "translationVi": "Du khách nên tập trung ở đâu lúc 12:15 trưa? · (A) Tại cổng chính · (B) Bên cạnh hồ hoa súng · (C) Trong nhà kính · (D) Ở bãi đậu xe",
-      "distractorAnalysisVi": "Loại (B) và (C) vì đó là hai nơi tham quan trước 12:15; loại (D) không được đề cập.",
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì ở câu cuối, hướng dẫn viên dặn cả đoàn tập trung lại tại cổng chính (at the main gate) lúc 12 giờ 15 để cùng di chuyển sang khu dã ngoại ăn trưa.",
+      "translationVi": "Du khách nên tập trung ở đâu lúc 12:15 trưa? · (D) Tại cổng chính · (B) Bên cạnh hồ hoa súng · (C) Trong nhà kính · (A) Ở bãi đậu xe",
+      "distractorAnalysisVi": "Loại (A) không được đề cập; loại (B) và (C) vì đó là hai nơi tham quan trước 12:15.",
       "evidenceQuote": "Please meet back at the main gate at twelve-fifteen so we can head to the picnic area for lunch together.",
       "trapNoteVi": "Câu kết của bài hướng dẫn tour gần như luôn chốt giờ tập trung và địa điểm gặp lại (meet back at + địa điểm + giờ).",
       "theoryTitle": "Part 4 · Nghe điểm tập kết cuối tour",
@@ -1899,10 +1899,10 @@
       ]
     },
     "80": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì đầu bếp Marco giới thiệu tối nay lớp sẽ cùng tự tay làm món mì Ý tươi và nước sốt cà chua đơn giản từ nguyên liệu cơ bản.",
-      "translationVi": "Các học viên tối nay sẽ học làm món gì? · (A) Bánh mì Pháp và súp · (B) Bánh sô-cô-la và bánh quy · (C) Cá nướng và salad · (D) Mì Ý tươi và sốt cà chua",
-      "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều sai món ăn so với fresh homemade pasta and a simple tomato sauce.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì đầu bếp Marco giới thiệu tối nay lớp sẽ cùng tự tay làm món mì Ý tươi và nước sốt cà chua đơn giản từ nguyên liệu cơ bản.",
+      "translationVi": "Các học viên tối nay sẽ học làm món gì? · (A) Bánh mì Pháp và súp · (D) Bánh sô-cô-la và bánh quy · (C) Cá nướng và salad · (B) Mì Ý tươi và sốt cà chua",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì đều sai món ăn so với fresh homemade pasta and a simple tomato sauce.",
       "evidenceQuote": "I'm Chef Marco, and tonight we are going to make fresh homemade pasta and a simple tomato sauce from scratch.",
       "trapNoteVi": "Cụm from scratch có nghĩa là tự làm từ đầu bằng nguyên liệu thô chứ không dùng đồ đóng gói sẵn.",
       "theoryTitle": "Part 4 · Giới thiệu khóa học / Workshop",
@@ -1923,10 +1923,10 @@
       ]
     },
     "81": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì ngay vế trước, đầu bếp nói \"Đừng lo nếu bạn không mang dụng cụ nấu ăn tối nay\", rồi tiếp lời rằng trên bàn có sẵn rất nhiều tạp dề và dao để trấn an học viên rằng dụng cụ đã được cung cấp đầy đủ.",
-      "translationVi": "Tại sao người nói lại nói \"chúng tôi có sẵn rất nhiều tạp dề và dao ngay trên bàn đây\"? · (A) Để yêu cầu học viên mua dụng cụ bếp · (B) Để trấn an học viên rằng đồ dùng đã được chuẩn bị sẵn · (C) Để cảnh báo học viên rằng dao rất nguy hiểm · (D) Để thông báo lớp học bắt đầu muộn",
-      "distractorAnalysisVi": "Loại (A) vì dụng cụ có sẵn miễn phí chứ không bán; loại (C) và (D) không đúng ngữ cảnh câu nói Don't worry phía trước.",
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì ngay vế trước, đầu bếp nói \"Đừng lo nếu bạn không mang dụng cụ nấu ăn tối nay\", rồi tiếp lời rằng trên bàn có sẵn rất nhiều tạp dề và dao để trấn an học viên rằng dụng cụ đã được cung cấp đầy đủ.",
+      "translationVi": "Tại sao người nói lại nói \"chúng tôi có sẵn rất nhiều tạp dề và dao ngay trên bàn đây\"? · (A) Để yêu cầu học viên mua dụng cụ bếp · (D) Để trấn an học viên rằng đồ dùng đã được chuẩn bị sẵn · (B) Để cảnh báo học viên rằng dao rất nguy hiểm · (C) Để thông báo lớp học bắt đầu muộn",
+      "distractorAnalysisVi": "Loại (A) vì dụng cụ có sẵn miễn phí chứ không bán; loại (B) và (C) không đúng ngữ cảnh câu nói Don't worry phía trước.",
       "evidenceQuote": "Don't worry if you didn't bring any cooking gear tonight—we have plenty of aprons and knives right here on the tables.",
       "trapNoteVi": "Mẹo giải câu Implied Meaning Part 4: chú ý cụm mở đầu Don't worry (Đừng lo) → mục đích của người nói luôn là trấn an (to reassure).",
       "theoryTitle": "Part 4 · Câu hỏi Ngụ ý mục đích câu nói (Why does the speaker say...)",
@@ -1949,7 +1949,7 @@
     "82": {
       "answer": "C",
       "explanationVi": "Đáp án C chính xác vì ở câu kết thúc, đầu bếp Marco cho biết cuối buổi mọi người sẽ ngồi nếm thử món ăn và mỗi học viên sẽ nhận một thẻ công thức in sẵn để mang về nhà.",
-      "translationVi": "Mỗi người tham gia sẽ nhận được gì vào cuối buổi học? · (A) Phiếu giảm giá nhà hàng · (B) Một túi bột mì Ý · (C) Một thẻ công thức in sẵn · (D) Giấy chứng nhận hoàn thành",
+      "translationVi": "Mỗi người tham gia sẽ nhận được gì vào cuối buổi học? · (D) Phiếu giảm giá nhà hàng · (A) Một túi bột mì Ý · (C) Một thẻ công thức in sẵn · (B) Giấy chứng nhận hoàn thành",
       "distractorAnalysisVi": "Loại (A), (B) và (D) vì đều không được đề cập ở cuối bài giới thiệu.",
       "evidenceQuote": "At the end of class, we will sit down together to taste our dishes, and everyone will get a printed recipe card to take home.",
       "trapNoteVi": "Cụm At the end of class + everyone will get... là tín hiệu trực tiếp cho câu hỏi thứ ba về quyền lợi cuối buổi.",
@@ -1971,10 +1971,10 @@
       ]
     },
     "83": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì thông báo nhà ga nêu rõ lý do tàu bị chậm 15 phút là do việc sửa chữa tín hiệu đường ray gần cầu Bắc (Due to track signal repairs).",
-      "translationVi": "Tại sao chuyến tàu 8:15 sáng đi Lakeside bị chậm? · (A) Hệ thống tín hiệu đường ray đang được sửa chữa. · (B) Có tuyết rơi dày trên đường ray. · (C) Tài xế đến ga muộn. · (D) Cửa tàu cần bảo trì.",
-      "distractorAnalysisVi": "Loại (B), (C) và (D) vì thông báo không nhắc đến thời tiết tuyết, tài xế đến muộn hay cửa tàu hỏng.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì thông báo nhà ga nêu rõ lý do tàu bị chậm 15 phút là do việc sửa chữa tín hiệu đường ray gần cầu Bắc (Due to track signal repairs).",
+      "translationVi": "Tại sao chuyến tàu 8:15 sáng đi Lakeside bị chậm? · (B) Hệ thống tín hiệu đường ray đang được sửa chữa. · (C) Có tuyết rơi dày trên đường ray. · (D) Tài xế đến ga muộn. · (A) Cửa tàu cần bảo trì.",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì thông báo không nhắc đến thời tiết tuyết, tài xế đến muộn hay cửa tàu hỏng.",
       "evidenceQuote": "Due to track signal repairs near the North Bridge, this train is delayed by approximately fifteen minutes.",
       "trapNoteVi": "Cụm giới từ Due to (Bởi vì, do) trong thông báo giao thông luôn đứng ngay trước nguyên nhân trễ chuyến.",
       "theoryTitle": "Part 4 · Thông báo giao thông — Bắt nguyên nhân sau Due to",
@@ -1995,12 +1995,12 @@
       ]
     },
     "84": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì thông báo hướng dẫn hành khách đi Lakeside hãy chuyển sang đợi ở Sân ga số 4 thay vì Sân ga số 2 (Platform Four instead of Platform Two).",
-      "translationVi": "Hành khách đi tàu Lakeside hiện nên đợi ở đâu? · (A) Tại Sân ga số 1 · (B) Tại Sân ga số 2 · (C) Tại Sân ga số 3 · (D) Tại Sân ga số 4",
-      "distractorAnalysisVi": "Loại (B) vì Platform Two là sân ga cũ bị thay đổi (instead of Platform Two); loại (A) và (C) không được nhắc đến.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì thông báo hướng dẫn hành khách đi Lakeside hãy chuyển sang đợi ở Sân ga số 4 thay vì Sân ga số 2 (Platform Four instead of Platform Two).",
+      "translationVi": "Hành khách đi tàu Lakeside hiện nên đợi ở đâu? · (C) Tại Sân ga số 1 · (A) Tại Sân ga số 2 · (D) Tại Sân ga số 3 · (B) Tại Sân ga số 4",
+      "distractorAnalysisVi": "Loại (A) vì Platform Two là sân ga cũ bị thay đổi (instead of Platform Two); loại (C) và (D) không được nhắc đến.",
       "evidenceQuote": "Passengers going to Lakeside should now wait at Platform Four instead of Platform Two.",
-      "trapNoteVi": "Chú ý cấu trúc A instead of B (chọn A thay vì B): nhiều thí sinh nghe thấy chữ Platform Two ở cuối câu rồi chọn nhầm (B).",
+      "trapNoteVi": "Chú ý cấu trúc A instead of B (chọn A thay vì B): nhiều thí sinh nghe thấy chữ Platform Two ở cuối câu rồi chọn nhầm (A).",
       "theoryTitle": "Part 4 · Bẫy thay đổi địa điểm với instead of",
       "theoryFormula": "wait at [Mới] instead of [Cũ] → Luôn chọn [Mới] (Platform Four)",
       "vocabItems": [
@@ -2019,10 +2019,10 @@
       ]
     },
     "85": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì thông báo cho biết hành khách đang vội có thể xuất trình vé tàu để lên xe buýt tốc hành đậu ngay ngoài Cổng Đông mà không mất thêm phí.",
-      "translationVi": "Lựa chọn thay thế nào được cung cấp cho hành khách đang vội? · (A) Nhận hoàn tiền mặt toàn bộ · (B) Đi xe buýt tốc hành miễn phí · (C) Nâng cấp lên ghế hạng nhất · (D) Ngồi chờ ở quán cà phê nhà ga",
-      "distractorAnalysisVi": "Loại (A), (C) và (D) vì bài nói không đề cập hoàn tiền, ghế hạng nhất hay quán cà phê.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì thông báo cho biết hành khách đang vội có thể xuất trình vé tàu để lên xe buýt tốc hành đậu ngay ngoài Cổng Đông mà không mất thêm phí.",
+      "translationVi": "Lựa chọn thay thế nào được cung cấp cho hành khách đang vội? · (A) Nhận hoàn tiền mặt toàn bộ · (C) Đi xe buýt tốc hành miễn phí · (B) Nâng cấp lên ghế hạng nhất · (D) Ngồi chờ ở quán cà phê nhà ga",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì bài nói không đề cập hoàn tiền, ghế hạng nhất hay quán cà phê.",
       "evidenceQuote": "If you are in a hurry, you may show your train ticket to board the express shuttle bus waiting right outside the East Entrance at no extra charge.",
       "trapNoteVi": "Cụm in a hurry (đang vội) + board the express shuttle bus... at no extra charge tương đương taking a free express shuttle bus.",
       "theoryTitle": "Part 4 · Phương án thay thế khi sự cố giao thông",
@@ -2043,12 +2043,12 @@
       ]
     },
     "86": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì trưởng nhóm thông báo tin từ ban quản lý tòa nhà rằng thứ Sáu này đội bảo trì sẽ sơn lại toàn bộ hành lang tầng ba.",
-      "translationVi": "Chuyện gì sẽ diễn ra ở tầng ba vào thứ Sáu này? · (A) Bàn làm việc mới sẽ được giao đến. · (B) Thang máy sẽ ngừng hoạt động. · (C) Một buổi diễn tập phòng cháy sẽ diễn ra. · (D) Hành lang sẽ được sơn lại.",
-      "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều là các tình huống văn phòng hay gặp nhưng không xuất hiện trong bài thông báo này.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì trưởng nhóm thông báo tin từ ban quản lý tòa nhà rằng thứ Sáu này đội bảo trì sẽ sơn lại toàn bộ hành lang tầng ba.",
+      "translationVi": "Chuyện gì sẽ diễn ra ở tầng ba vào thứ Sáu này? · (D) Bàn làm việc mới sẽ được giao đến. · (B) Thang máy sẽ ngừng hoạt động. · (C) Một buổi diễn tập phòng cháy sẽ diễn ra. · (A) Hành lang sẽ được sơn lại.",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì đều là các tình huống văn phòng hay gặp nhưng không xuất hiện trong bài thông báo này.",
       "evidenceQuote": "This Friday, a maintenance crew will be repainting the entire third-floor hallway, so the smell of fresh paint may be strong.",
-      "trapNoteVi": "Câu chủ động a maintenance crew will be repainting the hallway được chuyển thành câu bị động The hallway will be repainted ở đáp án D.",
+      "trapNoteVi": "Câu chủ động a maintenance crew will be repainting the hallway được chuyển thành câu bị động The hallway will be repainted ở đáp án A.",
       "theoryTitle": "Part 4 · Chuyển đổi Chủ động ↔ Bị động trong thông báo văn phòng",
       "theoryFormula": "crew will be repainting the hallway ↔ The hallway will be repainted",
       "vocabItems": [
@@ -2067,10 +2067,10 @@
       ]
     },
     "87": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì người nói cho biết nhân viên tầng ba có thể làm việc tại nhà hoặc sử dụng phòng đọc sách yên tĩnh ở tầng hai (the quiet reading room on the second floor).",
-      "translationVi": "Nhân viên tầng ba có thể làm việc ở đâu vào thứ Sáu nếu họ lên văn phòng? · (A) Trong phòng đọc sách ở tầng hai · (B) Trong căng-tin tầng một · (C) Trong phòng hội nghị tầng bốn · (D) Ở khu vực chờ tại sảnh",
-      "distractorAnalysisVi": "Loại (B), (C) và (D) vì đều sai tên phòng và số tầng so với second floor reading room.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì người nói cho biết nhân viên tầng ba có thể làm việc tại nhà hoặc sử dụng phòng đọc sách yên tĩnh ở tầng hai (the quiet reading room on the second floor).",
+      "translationVi": "Nhân viên tầng ba có thể làm việc ở đâu vào thứ Sáu nếu họ lên văn phòng? · (B) Trong phòng đọc sách ở tầng hai · (D) Trong căng-tin tầng một · (C) Trong phòng hội nghị tầng bốn · (A) Ở khu vực chờ tại sảnh",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì đều sai tên phòng và số tầng so với second floor reading room.",
       "evidenceQuote": "Employees who normally sit on the third floor are welcome to work from home on Friday, or you can use the quiet reading room on the second floor.",
       "trapNoteVi": "Chú ý hai lựa chọn được nối bằng chữ or (work from home OR use the quiet reading room on the second floor); câu hỏi hỏi \"nếu lên văn phòng\" nên chọn vế thứ hai.",
       "theoryTitle": "Part 4 · Nghe điều kiện phân nhánh (work from home or...)",
@@ -2091,10 +2091,10 @@
       ]
     },
     "88": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì ở câu cuối, nhân viên được dặn dọn sạch mọi đồ dùng cá nhân và thùng hộp khỏi các kệ hành lang trước 5 giờ chiều thứ Năm (remove all personal items = clear personal belongings).",
-      "translationVi": "Nhân viên được yêu cầu làm gì trước 5 giờ chiều thứ Năm? · (A) Khóa máy tính văn phòng · (B) Nộp bảng chấm công tuần · (C) Dọn đồ cá nhân khỏi kệ hành lang · (D) Nộp lại chìa khóa bàn dự phòng",
-      "distractorAnalysisVi": "Loại (A), (B) và (D) vì bài nói không đề cập đến máy tính, chấm công hay chìa khóa.",
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì ở câu cuối, nhân viên được dặn dọn sạch mọi đồ dùng cá nhân và thùng hộp khỏi các kệ hành lang trước 5 giờ chiều thứ Năm (remove all personal items = clear personal belongings).",
+      "translationVi": "Nhân viên được yêu cầu làm gì trước 5 giờ chiều thứ Năm? · (C) Khóa máy tính văn phòng · (A) Nộp bảng chấm công tuần · (D) Dọn đồ cá nhân khỏi kệ hành lang · (B) Nộp lại chìa khóa bàn dự phòng",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì bài nói không đề cập đến máy tính, chấm công hay chìa khóa.",
       "evidenceQuote": "Please remember to remove all personal items and boxes from the hallway shelves by five P.M. this Thursday so the painters can start early Friday morning.",
       "trapNoteVi": "Ghi nhớ cặp từ đồng nghĩa thông dụng: personal items (đồ cá nhân) = personal belongings; remove (dọn đi) = clear.",
       "theoryTitle": "Part 4 · Paraphrase đồ cá nhân (personal items = personal belongings)",
@@ -2117,7 +2117,7 @@
     "89": {
       "answer": "B",
       "explanationVi": "Đáp án B chính xác vì quảng cáo giới thiệu dịch vụ giặt là CleanWave nhận đồ bẩn tận cửa nhà và giao lại đồ sạch, thơm, gấp gọn trong vòng 24 giờ.",
-      "translationVi": "Dịch vụ nào đang được quảng cáo? · (A) Công ty dọn dẹp nhà cửa · (B) Dịch vụ giặt ủi nhận và giao tận nơi · (C) Tiệm may chỉnh sửa quần áo · (D) Trung tâm sửa chữa máy giặt",
+      "translationVi": "Dịch vụ nào đang được quảng cáo? · (A) Công ty dọn dẹp nhà cửa · (B) Dịch vụ giặt ủi nhận và giao tận nơi · (D) Tiệm may chỉnh sửa quần áo · (C) Trung tâm sửa chữa máy giặt",
       "distractorAnalysisVi": "Loại (A), (C) và (D) vì đều là các dịch vụ gia dụng khác, không phải giặt ủi nhận giao tận nhà (CleanWave Laundry Service).",
       "evidenceQuote": "We pick up your dirty laundry right from your front door and deliver it back clean, fresh, and neatly folded within twenty-four hours.",
       "trapNoteVi": "Quảng cáo trên radio thường mở đầu bằng câu hỏi gợi nỗi đau của khách hàng (Tired of washing clothes?) rồi gọi thẳng tên dịch vụ ngay câu thứ 2.",
@@ -2139,10 +2139,10 @@
       ]
     },
     "90": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì người quảng cáo nhấn mạnh mọi đơn hàng đều được giặt bằng nước giặt dịu nhẹ, thân thiện môi trường và hoàn toàn an toàn cho làn da nhạy cảm.",
-      "translationVi": "Người nói nói gì về loại xà phòng CleanWave sử dụng? · (A) Nó được nhập khẩu từ Ý. · (B) Nó tẩy sạch vết dầu mỡ nặng. · (C) Nó có năm mùi hương hoa. · (D) Nó an toàn cho làn da nhạy cảm.",
-      "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều không được nhắc tới trong đoạn quảng cáo.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì người quảng cáo nhấn mạnh mọi đơn hàng đều được giặt bằng nước giặt dịu nhẹ, thân thiện môi trường và hoàn toàn an toàn cho làn da nhạy cảm.",
+      "translationVi": "Người nói nói gì về loại xà phòng CleanWave sử dụng? · (D) Nó được nhập khẩu từ Ý. · (A) Nó tẩy sạch vết dầu mỡ nặng. · (B) Nó có năm mùi hương hoa. · (C) Nó an toàn cho làn da nhạy cảm.",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì đều không được nhắc tới trong đoạn quảng cáo.",
       "evidenceQuote": "Every order is washed with gentle, eco-friendly soap that is completely safe for sensitive skin.",
       "trapNoteVi": "Các cụm tính từ mô tả chất lượng sản phẩm (gentle, eco-friendly, safe for sensitive skin) luôn là điểm rơi của câu hỏi chi tiết trong bài quảng cáo.",
       "theoryTitle": "Part 4 · Bắt đặc điểm nổi bật của sản phẩm/dịch vụ",
@@ -2165,8 +2165,8 @@
     "91": {
       "answer": "A",
       "explanationVi": "Đáp án A chính xác vì quảng cáo nêu rõ khách hàng mới tải ứng dụng di động của công ty trong tháng này sẽ được giảm 10 đô la cho đơn hàng đầu tiên.",
-      "translationVi": "Khách hàng mới có thể nhận ưu đãi giảm 10 đô la bằng cách nào? · (A) Bằng cách tải ứng dụng di động của công ty · (B) Bằng cách ghé cửa hàng vào Chủ nhật · (C) Bằng cách giới thiệu một người bạn · (D) Bằng cách đặt giặt ba túi đồ",
-      "distractorAnalysisVi": "Loại (B) vì Sunday chỉ là thông tin cửa hàng mở cửa cả tuần; loại (C) và (D) không có trong bài.",
+      "translationVi": "Khách hàng mới có thể nhận ưu đãi giảm 10 đô la bằng cách nào? · (A) Bằng cách tải ứng dụng di động của công ty · (D) Bằng cách ghé cửa hàng vào Chủ nhật · (B) Bằng cách giới thiệu một người bạn · (C) Bằng cách đặt giặt ba túi đồ",
+      "distractorAnalysisVi": "Loại (B) và (C) không có trong bài; loại (D) vì Sunday chỉ là thông tin cửa hàng mở cửa cả tuần.",
       "evidenceQuote": "Best of all, new customers who download our mobile app this month will receive ten dollars off their first order.",
       "trapNoteVi": "Cụm Best of all (Tuyệt vời hơn nữa) luôn báo hiệu ưu đãi giảm giá dành cho khách hàng mới.",
       "theoryTitle": "Part 4 · Điều kiện nhận ưu đãi trong quảng cáo",
@@ -2187,10 +2187,10 @@
       ]
     },
     "92": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì ngay câu đầu tiên, người gọi tự xưng là Y tá Kelly gọi từ Phòng khám Sức khỏe Westside (Nurse Kelly calling from Westside Health Clinic).",
-      "translationVi": "Ai đang gọi điện cho ông Garcia? · (A) Nhân viên thu ngân hiệu thuốc · (B) Trợ lý nha khoa · (C) Một y tá phòng khám · (D) Một huấn luyện viên phòng gym",
-      "distractorAnalysisVi": "Loại (A), (B) và (D) vì đều sai nghề nghiệp so với chức danh Nurse Kelly tại Westside Health Clinic.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì ngay câu đầu tiên, người gọi tự xưng là Y tá Kelly gọi từ Phòng khám Sức khỏe Westside (Nurse Kelly calling from Westside Health Clinic).",
+      "translationVi": "Ai đang gọi điện cho ông Garcia? · (B) Nhân viên thu ngân hiệu thuốc · (D) Trợ lý nha khoa · (A) Một y tá phòng khám · (C) Một huấn luyện viên phòng gym",
+      "distractorAnalysisVi": "Loại (B), (C) và (D) vì đều sai nghề nghiệp so với chức danh Nurse Kelly tại Westside Health Clinic.",
       "evidenceQuote": "This is Nurse Kelly calling from Westside Health Clinic to remind you about your annual health checkup this Friday at ten A.M. with Dr. Brown.",
       "trapNoteVi": "Câu hỏi Who is calling? gần như luôn nằm ngay trong câu giới thiệu đầu tiên theo mẫu This is [Chức danh + Tên] calling from [Nơi làm việc].",
       "theoryTitle": "Part 4 · Xác định danh tính người gọi (Who is calling)",
@@ -2211,10 +2211,10 @@
       ]
     },
     "93": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì y tá dặn ông Garcia không ăn bất kỳ thức ăn nào trong 8 tiếng trước buổi xét nghiệm máu, nhưng uống nước lọc (drinking plain water) thì hoàn toàn được phép.",
-      "translationVi": "Ông Garcia được phép dùng gì trong vòng tám tiếng trước buổi khám? · (A) Cà phê sữa · (B) Nước lọc · (C) Bữa sáng nhẹ · (D) Nước cam",
-      "distractorAnalysisVi": "Loại (A), (C) và (D) vì bài nói yêu cầu không ăn gì (do not eat any food) và chỉ cho phép duy nhất nước lọc (plain water).",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì y tá dặn ông Garcia không ăn bất kỳ thức ăn nào trong 8 tiếng trước buổi xét nghiệm máu, nhưng uống nước lọc (drinking plain water) thì hoàn toàn được phép.",
+      "translationVi": "Ông Garcia được phép dùng gì trong vòng tám tiếng trước buổi khám? · (D) Cà phê sữa · (C) Nước lọc · (A) Bữa sáng nhẹ · (B) Nước cam",
+      "distractorAnalysisVi": "Loại (A), (B) và (D) vì bài nói yêu cầu không ăn gì (do not eat any food) và chỉ cho phép duy nhất nước lọc (plain water).",
       "evidenceQuote": "Because Dr. Brown ordered a routine blood test, please do not eat any food for eight hours before your appointment, although drinking plain water is completely fine.",
       "trapNoteVi": "Chú ý liên từ although (mặc dù): vế trước nói thứ bị cấm (no food), vế sau nói thứ được phép (plain water is fine = permitted).",
       "theoryTitle": "Part 4 · Nghe ngoại lệ được phép sau although",
@@ -2237,7 +2237,7 @@
     "94": {
       "answer": "D",
       "explanationVi": "Đáp án D chính xác vì ông Garcia mới chuyển sang nhà mới nên y tá dặn ông đến sớm 15 phút để điền phiếu cập nhật địa chỉ tại quầy lễ tân.",
-      "translationVi": "Tại sao ông Garcia nên đến sớm mười lăm phút? · (A) Để trả tiền xét nghiệm máu · (B) Để chờ chỗ đậu xe · (C) Để gặp một bác sĩ mới · (D) Để cập nhật địa chỉ nhà của ông ấy",
+      "translationVi": "Tại sao ông Garcia nên đến sớm mười lăm phút? · (B) Để trả tiền xét nghiệm máu · (A) Để chờ chỗ đậu xe · (C) Để gặp một bác sĩ mới · (D) Để cập nhật địa chỉ nhà của ông ấy",
       "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều không phải lý do được nêu trong câu Also, since you recently moved....",
       "evidenceQuote": "Also, since you recently moved to a new home, please arrive fifteen minutes early to fill out an updated address form at the front desk.",
       "trapNoteVi": "Cụm to fill out an updated address form (điền mẫu cập nhật địa chỉ) được rút gọn súc tích thành to update his home address trong đáp án D.",
@@ -2259,12 +2259,12 @@
       ]
     },
     "95": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì thông báo cho biết chuyến xe buýt lúc 7 giờ 30 sáng đi nhà ga quốc tế (the seven-thirty A.M. bus to the international terminal) sẽ đón khách ở cửa hông; tra bảng lịch trình, đó chính là Bus 12.",
-      "translationVi": "Nhìn vào bảng biểu. Chuyến xe buýt nào sẽ đón hành khách ở cửa bên hông hôm nay? · (A) Xe buýt số 10 · (B) Xe buýt số 12 · (C) Xe buýt số 14 · (D) Xe buýt số 16",
-      "distractorAnalysisVi": "Loại (A) vì Bus 10 chạy lúc 6:00 A.M. (Terminal 1); loại (C) vì Bus 14 chạy lúc 9:00 A.M.; loại (D) vì Bus 16 chạy lúc 10:30 A.M. (cũng đi Terminal 2 nhưng sai giờ).",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì thông báo cho biết chuyến xe buýt lúc 7 giờ 30 sáng đi nhà ga quốc tế (the seven-thirty A.M. bus to the international terminal) sẽ đón khách ở cửa hông; tra bảng lịch trình, đó chính là Bus 12.",
+      "translationVi": "Nhìn vào bảng biểu. Chuyến xe buýt nào sẽ đón hành khách ở cửa bên hông hôm nay? · (D) Xe buýt số 10 · (A) Xe buýt số 12 · (C) Xe buýt số 14 · (B) Xe buýt số 16",
+      "distractorAnalysisVi": "Loại (B) vì Bus 16 chạy lúc 10:30 A.M. (cũng đi Terminal 2 nhưng sai giờ); loại (C) vì Bus 14 chạy lúc 9:00 A.M.; loại (D) vì Bus 10 chạy lúc 6:00 A.M. (Terminal 1).",
       "evidenceQuote": "However, please note that the seven-thirty A.M. bus to the international terminal will pick up passengers at the side door today because a large delivery truck is parked at the main entrance.",
-      "trapNoteVi": "Cẩn thận bẫy ở (D): cả Bus 12 và Bus 16 đều đi Terminal 2 (International), nên bạn bắt buộc phải dóng thêm mốc giờ 7:30 A.M. để chốt đúng Bus 12!",
+      "trapNoteVi": "Cẩn thận bẫy ở (B): cả Bus 12 và Bus 16 đều đi Terminal 2 (International), nên bạn bắt buộc phải dóng thêm mốc giờ 7:30 A.M. để chốt đúng Bus 12!",
       "theoryTitle": "Part 4 · Bảng lịch xe buýt — Đối chiếu 2 cột (Giờ + Nhà ga)",
       "theoryFormula": "7:30 A.M. + International Terminal → Dóng bảng → Bus 12",
       "vocabItems": [
@@ -2283,10 +2283,10 @@
       ]
     },
     "96": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì thông báo giải thích rõ ngay sau chữ because rằng một chiếc xe tải giao hàng lớn đang đậu ở cửa chính (a large delivery truck is parked at the main entrance).",
-      "translationVi": "Tại sao điểm đón khách lại bị thay đổi? · (A) Một chiếc xe tải giao hàng đang đậu ở cửa chính. · (B) Sảnh khách sạn đang được lau dọn. · (C) Công trình làm đường chặn con phố bên cạnh. · (D) Một đoàn du lịch đã đặt trước cửa chính.",
-      "distractorAnalysisVi": "Loại (B), (C) và (D) vì không được nhắc đến trong bài thông báo.",
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì thông báo giải thích rõ ngay sau chữ because rằng một chiếc xe tải giao hàng lớn đang đậu ở cửa chính (a large delivery truck is parked at the main entrance).",
+      "translationVi": "Tại sao điểm đón khách lại bị thay đổi? · (D) Một chiếc xe tải giao hàng đang đậu ở cửa chính. · (A) Sảnh khách sạn đang được lau dọn. · (C) Công trình làm đường chặn con phố bên cạnh. · (B) Một đoàn du lịch đã đặt trước cửa chính.",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì không được nhắc đến trong bài thông báo.",
       "evidenceQuote": "However, please note that the seven-thirty A.M. bus to the international terminal will pick up passengers at the side door today because a large delivery truck is parked at the main entrance.",
       "trapNoteVi": "Từ nối because xuất hiện trực tiếp trong cùng câu nói về cửa hông, giúp thí sinh mức 450–550 dễ dàng bắt lý do ngay lập tức.",
       "theoryTitle": "Part 4 · Bắt lý do trực tiếp sau từ because",
@@ -2307,10 +2307,10 @@
       ]
     },
     "97": {
-      "answer": "D",
-      "explanationVi": "Đáp án D chính xác vì câu cuối cùng nhắc khách nhớ xuất trình thẻ chìa khóa phòng khách sạn (hotel room key card) cho tài xế để được đi xe trung chuyển miễn phí.",
-      "translationVi": "Khách phải xuất trình gì cho tài xế để được đi xe miễn phí? · (A) Thẻ lên máy bay của họ · (B) Vé xe buýt in sẵn · (C) Giấy tờ tùy thân có ảnh · (D) Thẻ chìa khóa phòng khách sạn của họ",
-      "distractorAnalysisVi": "Loại (A), (B) và (C) vì bài nói chỉ yêu cầu duy nhất thẻ chìa khóa phòng khách sạn (hotel room key card).",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì câu cuối cùng nhắc khách nhớ xuất trình thẻ chìa khóa phòng khách sạn (hotel room key card) cho tài xế để được đi xe trung chuyển miễn phí.",
+      "translationVi": "Khách phải xuất trình gì cho tài xế để được đi xe miễn phí? · (C) Thẻ lên máy bay của họ · (D) Vé xe buýt in sẵn · (A) Giấy tờ tùy thân có ảnh · (B) Thẻ chìa khóa phòng khách sạn của họ",
+      "distractorAnalysisVi": "Loại (A), (C) và (D) vì bài nói chỉ yêu cầu duy nhất thẻ chìa khóa phòng khách sạn (hotel room key card).",
       "evidenceQuote": "Finally, remember to show your hotel room key card to the driver so you can ride the shuttle for free.",
       "trapNoteVi": "Từ chuyển tiếp Finally (Cuối cùng) ở cuối bài nói luôn đánh dấu đáp án của câu hỏi thứ ba.",
       "theoryTitle": "Part 4 · Bắt thông tin cuối bài sau từ Finally",
@@ -2331,10 +2331,10 @@
       ]
     },
     "98": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì tin nhắn ghi âm thông báo bảo tàng mở cửa từ thứ Ba đến Chủ nhật và đóng cửa vào các ngày thứ Hai để bảo trì tòa nhà (closed on Mondays).",
-      "translationVi": "Bảo tàng đóng cửa vào thứ mấy? · (A) Thứ Hai · (B) Thứ Ba · (C) Thứ Bảy · (D) Chủ nhật",
-      "distractorAnalysisVi": "Loại (B), (C) và (D) vì từ thứ Ba đến Chủ nhật là những ngày bảo tàng mở cửa đón khách bình thường.",
+      "answer": "D",
+      "explanationVi": "Đáp án D chính xác vì tin nhắn ghi âm thông báo bảo tàng mở cửa từ thứ Ba đến Chủ nhật và đóng cửa vào các ngày thứ Hai để bảo trì tòa nhà (closed on Mondays).",
+      "translationVi": "Bảo tàng đóng cửa vào thứ mấy? · (D) Thứ Hai · (B) Thứ Ba · (C) Thứ Bảy · (A) Chủ nhật",
+      "distractorAnalysisVi": "Loại (A), (B) và (C) vì từ thứ Ba đến Chủ nhật là những ngày bảo tàng mở cửa đón khách bình thường.",
       "evidenceQuote": "We are open from Tuesday through Sunday, from nine A.M. to five P.M., and we are closed on Mondays for building maintenance.",
       "trapNoteVi": "Đọc kỹ câu hỏi hỏi ngày MỞ cửa hay ĐÓNG cửa (closed) để không chọn nhầm Tuesday hay Sunday được đọc trước đó.",
       "theoryTitle": "Part 4 · Thông báo giờ mở cửa / đóng cửa tự động",
@@ -2355,10 +2355,10 @@
       ]
     },
     "99": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì bài nói khuyên nhóm 3 hoặc 4 thành viên gia đình nên mua loại vé có kèm sẵn máy thuyết minh âm thanh (comes with a free audio guide); dóng trên bảng giá, vé Family Pass (Main Exhibits & Audio Guide) có giá $35.",
-      "translationVi": "Nhìn vào bảng giá. Loại vé được khuyên dùng cho ba hoặc bốn thành viên gia đình có giá bao nhiêu? · (A) 6 đô la · (B) 15 đô la · (C) 35 đô la · (D) 10 đô la",
-      "distractorAnalysisVi": "Loại (A) là vé trẻ em ($6); loại (B) là vé người lớn ($15); loại (D) là vé người cao tuổi ($10) — cả ba loại này đều không bao gồm máy Audio Guide.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì bài nói khuyên nhóm 3 hoặc 4 thành viên gia đình nên mua loại vé có kèm sẵn máy thuyết minh âm thanh (comes with a free audio guide); dóng trên bảng giá, vé Family Pass (Main Exhibits & Audio Guide) có giá $35.",
+      "translationVi": "Nhìn vào bảng giá. Loại vé được khuyên dùng cho ba hoặc bốn thành viên gia đình có giá bao nhiêu? · (C) 6 đô la · (A) 15 đô la · (B) 35 đô la · (D) 10 đô la",
+      "distractorAnalysisVi": "Loại (A) là vé người lớn ($15); loại (C) là vé trẻ em ($6); loại (D) là vé người cao tuổi ($10) — cả ba loại này đều không bao gồm máy Audio Guide.",
       "evidenceQuote": "If you are visiting with three or four family members, we recommend buying the ticket option that comes with a free audio guide to save money.",
       "trapNoteVi": "Bài nói không đọc giá tiền mà nêu 2 đặc điểm nhận diện rõ ràng (3–4 family members + audio guide) để thí sinh đối chiếu sang cột Price là $35.",
       "theoryTitle": "Part 4 · Bảng giá vé — Đối chiếu quyền lợi sang giá tiền",
@@ -2381,7 +2381,7 @@
     "100": {
       "answer": "D",
       "explanationVi": "Đáp án D chính xác vì câu cuối của tin nhắn tự động hướng dẫn: để đặt tour nhóm trường học từ 15 học sinh trở lên, vui lòng nhấn phím 2 ngay bây giờ (please press two now).",
-      "translationVi": "Người gọi nên làm gì để đặt tour tham quan cho nhóm trường học? · (A) Truy cập trang web bảo tàng · (B) Giữ máy để gặp tổng đài viên · (C) Để lại lời nhắn sau tiếng bíp · (D) Nhấn phím hai trên điện thoại",
+      "translationVi": "Người gọi nên làm gì để đặt tour tham quan cho nhóm trường học? · (C) Truy cập trang web bảo tàng · (A) Giữ máy để gặp tổng đài viên · (B) Để lại lời nhắn sau tiếng bíp · (D) Nhấn phím hai trên điện thoại",
       "distractorAnalysisVi": "Loại (A), (B) và (C) vì đều là các câu thường thấy ở tổng đài tự động nhưng không được nói trong bản ghi âm này.",
       "evidenceQuote": "To book a school group tour for fifteen or more students, please press two now.",
       "trapNoteVi": "Cấu trúc mục đích To + V..., please press [số] là dạng kết bài cực quen thuộc của các tin nhắn tổng đài tự động (Recorded message).",

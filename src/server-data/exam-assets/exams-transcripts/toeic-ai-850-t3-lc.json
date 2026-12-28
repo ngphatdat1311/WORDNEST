@@ -1,477 +1,477 @@
 {
   "examId": "toeic-ai-850-t3-lc",
-  "totalDurationSec": 3195,
+  "totalDurationSec": 2433,
   "segments": [
     {
       "qStart": 1,
       "qEnd": 6,
       "part": "Part 1",
       "startSec": 0,
-      "endSec": 22,
+      "endSec": 19,
       "text": "Listening Test. In the Listening test, you will be asked to demonstrate how well you understand spoken English. Part 1. Directions: For each question in this part, you will hear four statements about a picture in your test book. Select the one statement that best describes what you see in the picture."
     },
     {
       "qStart": 1,
       "qEnd": 1,
       "part": "Part 1",
-      "startSec": 22,
-      "endSec": 53,
-      "text": "Number 1. Look at the picture marked number 1 in your test book.\n[speaker1 · US] (A) Window washers are descending along the side of a glass tower.\n[speaker1 · US] (B) Nearby windows are reflected in the glass facade of an office building.\n[speaker1 · US] (C) Scaffolding is being erected in front of an office entrance.\n[speaker1 · US] (D) A row of flags is suspended along the front of the building."
+      "startSec": 19,
+      "endSec": 43,
+      "text": "Number 1. Look at the picture marked number 1 in your test book.\n[speaker1 · US] (A) Window washers are descending along the side of a glass tower.\n[speaker1 · US] (B) Nearby windows are reflected in the glass facade of an office building.\n[speaker1 · US] (C) A row of flags is suspended along the front of the building.\n[speaker1 · US] (D) Scaffolding is being erected in front of an office entrance."
     },
     {
       "qStart": 2,
       "qEnd": 2,
       "part": "Part 1",
-      "startSec": 53,
-      "endSec": 84,
-      "text": "Number 2. Look at the picture marked number 2 in your test book.\n[speaker1 · UK] (A) A designer is typing on a wireless keyboard beside a laptop.\n[speaker1 · UK] (B) Several books have been stacked in a pile next to a computer mouse.\n[speaker1 · UK] (C) A potted plant is sitting beside a dome-shaped speaker.\n[speaker1 · UK] (D) A desktop monitor and an open laptop are positioned on a white desk."
+      "startSec": 43,
+      "endSec": 67,
+      "text": "Number 2. Look at the picture marked number 2 in your test book.\n[speaker1 · UK] (A) A desktop monitor and an open laptop are positioned on a white desk.\n[speaker1 · UK] (B) A designer is typing on a wireless keyboard beside a laptop.\n[speaker1 · UK] (C) Several books have been stacked in a pile next to a computer mouse.\n[speaker1 · UK] (D) A potted plant is sitting beside a dome-shaped speaker."
     },
     {
       "qStart": 3,
       "qEnd": 3,
       "part": "Part 1",
-      "startSec": 84,
-      "endSec": 117,
-      "text": "Number 3. Look at the picture marked number 3 in your test book.\n[speaker1 · AU] (A) Two gray sofas face each other across a slatted coffee table on a patterned rug.\n[speaker1 · AU] (B) Colleagues are seated around a long table near the back windows.\n[speaker1 · AU] (C) Floor-to-ceiling curtains have been pulled across the side windows.\n[speaker1 · AU] (D) Several black chairs are being stacked against the right wall."
+      "startSec": 67,
+      "endSec": 92,
+      "text": "Number 3. Look at the picture marked number 3 in your test book.\n[speaker1 · AU] (A) Two gray sofas face each other across a slatted coffee table on a patterned rug.\n[speaker1 · AU] (B) Floor-to-ceiling curtains have been pulled across the side windows.\n[speaker1 · AU] (C) Colleagues are seated around a long table near the back windows.\n[speaker1 · AU] (D) Several black chairs are being stacked against the right wall."
     },
     {
       "qStart": 4,
       "qEnd": 4,
       "part": "Part 1",
-      "startSec": 117,
-      "endSec": 149,
-      "text": "Number 4. Look at the picture marked number 4 in your test book.\n[speaker1 · CA] (A) A freight train is passing beneath a concrete highway bridge.\n[speaker1 · CA] (B) Maintenance crews are replacing wooden ties along the tracks.\n[speaker1 · CA] (C) A person is standing between two parallel sets of railroad tracks beneath an overpass.\n[speaker1 · CA] (D) Traffic barriers have been lined up across the tunnel entrance."
+      "startSec": 92,
+      "endSec": 117,
+      "text": "Number 4. Look at the picture marked number 4 in your test book.\n[speaker1 · CA] (A) Traffic barriers have been lined up across the tunnel entrance.\n[speaker1 · CA] (B) Maintenance crews are replacing wooden ties along the tracks.\n[speaker1 · CA] (C) A person is standing between two parallel sets of railroad tracks beneath an overpass.\n[speaker1 · CA] (D) A freight train is passing beneath a concrete highway bridge."
     },
     {
       "qStart": 5,
       "qEnd": 5,
       "part": "Part 1",
-      "startSec": 149,
-      "endSec": 181,
-      "text": "Number 5. Look at the picture marked number 5 in your test book.\n[speaker1 · US] (A) An audio engineer is adjusting the height of a studio microphone.\n[speaker1 · US] (B) A pair of over-ear headphones is resting on top of a folded laptop.\n[speaker1 · US] (C) Handwritten notes are spread out beside a desktop speaker.\n[speaker1 · US] (D) A backlit keyboard and a studio microphone have been set up on a wooden desk."
+      "startSec": 117,
+      "endSec": 141,
+      "text": "Number 5. Look at the picture marked number 5 in your test book.\n[speaker1 · US] (A) Handwritten notes are spread out beside a desktop speaker.\n[speaker1 · US] (B) A pair of over-ear headphones is resting on top of a folded laptop.\n[speaker1 · US] (C) An audio engineer is adjusting the height of a studio microphone.\n[speaker1 · US] (D) A backlit keyboard and a studio microphone have been set up on a wooden desk."
     },
     {
       "qStart": 6,
       "qEnd": 6,
       "part": "Part 1",
-      "startSec": 181,
-      "endSec": 213,
-      "text": "Number 6. Look at the picture marked number 6 in your test book.\n[speaker1 · UK] (A) A server is pouring steamed milk into a ceramic mug.\n[speaker1 · UK] (B) A white cup of coffee topped with whipped cream rests on a saucer.\n[speaker1 · UK] (C) A metal spoon has been placed beside a pastry plate.\n[speaker1 · UK] (D) Several empty coffee cups are stacked near the edge of a counter."
+      "startSec": 141,
+      "endSec": 166,
+      "text": "Number 6. Look at the picture marked number 6 in your test book.\n[speaker1 · UK] (A) A metal spoon has been placed beside a pastry plate.\n[speaker1 · UK] (B) A server is pouring steamed milk into a ceramic mug.\n[speaker1 · UK] (C) Several empty coffee cups are stacked near the edge of a counter.\n[speaker1 · UK] (D) A white cup of coffee topped with whipped cream rests on a saucer."
     },
     {
       "qStart": 7,
       "qEnd": 31,
       "part": "Part 2",
-      "startSec": 213,
-      "endSec": 230,
+      "startSec": 166,
+      "endSec": 181,
       "text": "Part 2. Directions: You will hear a question or statement and three responses spoken in English. They will not be printed in your test book and will be spoken only one time. Select the best response to the question or statement."
     },
     {
       "qStart": 7,
       "qEnd": 7,
       "part": "Part 2",
-      "startSec": 230,
-      "endSec": 255,
-      "text": "Number 7.\n[speaker1 · AU] When will the structural engineers finish inspecting the atrium curtain wall?\n[speaker2 · CA] (A) On the mezzanine balcony.\n[speaker2 · CA] (B) They reinforced the steel mullions.\n[speaker2 · CA] (C) By Friday afternoon, assuming the scaffolding permit holds."
+      "startSec": 181,
+      "endSec": 199,
+      "text": "Number 7.\n[speaker1 · AU] When will the structural engineers finish inspecting the atrium curtain wall?\n[speaker2 · CA] (A) By Friday afternoon, assuming the scaffolding permit holds.\n[speaker2 · CA] (B) They reinforced the steel mullions.\n[speaker2 · CA] (C) On the mezzanine balcony."
     },
     {
       "qStart": 8,
       "qEnd": 8,
       "part": "Part 2",
-      "startSec": 255,
-      "endSec": 280,
-      "text": "Number 8.\n[speaker1 · US] Who is overseeing the acoustic calibration in Studio Three this week?\n[speaker2 · UK] (A) Our senior broadcast technician from the London desk.\n[speaker2 · UK] (B) It covers three soundproof booths.\n[speaker2 · UK] (C) Overlooking the central courtyard."
+      "startSec": 199,
+      "endSec": 217,
+      "text": "Number 8.\n[speaker1 · US] Who is overseeing the acoustic calibration in Studio Three this week?\n[speaker2 · UK] (A) It covers three soundproof booths.\n[speaker2 · UK] (B) Overlooking the central courtyard.\n[speaker2 · UK] (C) Our senior broadcast technician from the London desk."
     },
     {
       "qStart": 9,
       "qEnd": 9,
       "part": "Part 2",
-      "startSec": 280,
-      "endSec": 305,
-      "text": "Number 9.\n[speaker1 · CA] Didn't the regional rail authority already ratify the overnight freight schedule?\n[speaker2 · AU] (A) Yes, the freight car arrived on Track Two.\n[speaker2 · AU] (B) Two commuter councils requested a final noise-impact hearing first.\n[speaker2 · AU] (C) At a much higher hourly rate."
+      "startSec": 217,
+      "endSec": 236,
+      "text": "Number 9.\n[speaker1 · CA] Didn't the regional rail authority already ratify the overnight freight schedule?\n[speaker2 · AU] (A) At a much higher hourly rate.\n[speaker2 · AU] (B) Yes, the freight car arrived on Track Two.\n[speaker2 · AU] (C) Two commuter councils requested a final noise-impact hearing first."
     },
     {
       "qStart": 10,
       "qEnd": 10,
       "part": "Part 2",
-      "startSec": 305,
-      "endSec": 330,
-      "text": "Number 10.\n[speaker1 · UK] Where should we store the spare acoustic felt panels until Monday's installation?\n[speaker2 · US] (A) Around forty square meters in total.\n[speaker2 · US] (B) Yes, the loft ceiling looks much brighter now.\n[speaker2 · US] (C) In the climate-controlled bay beside the freight elevator."
+      "startSec": 236,
+      "endSec": 255,
+      "text": "Number 10.\n[speaker1 · UK] Where should we store the spare acoustic felt panels until Monday's installation?\n[speaker2 · US] (A) Yes, the loft ceiling looks much brighter now.\n[speaker2 · US] (B) In the climate-controlled bay beside the freight elevator.\n[speaker2 · US] (C) Around forty square meters in total."
     },
     {
       "qStart": 11,
       "qEnd": 11,
       "part": "Part 2",
-      "startSec": 330,
-      "endSec": 357,
+      "startSec": 255,
+      "endSec": 275,
       "text": "Number 11.\n[speaker1 · AU] The external ESG auditors have verified our sub-metered power logs, haven't they?\n[speaker2 · UK] (A) No, the timber logs were delivered yesterday.\n[speaker2 · UK] (B) They flagged a discrepancy in two ground-floor retail leases.\n[speaker2 · UK] (C) Every quarterly report is archived online."
     },
     {
       "qStart": 12,
       "qEnd": 12,
       "part": "Part 2",
-      "startSec": 357,
-      "endSec": 382,
-      "text": "Number 12.\n[speaker1 · US] Why did the leasing committee postpone signing the loft expansion addendum?\n[speaker2 · CA] (A) Ask Maya—she handled the final rent-abatement clause.\n[speaker2 · CA] (B) Because the committee room is on the ninth floor.\n[speaker2 · CA] (C) Until next Wednesday morning."
+      "startSec": 275,
+      "endSec": 293,
+      "text": "Number 12.\n[speaker1 · US] Why did the leasing committee postpone signing the loft expansion addendum?\n[speaker2 · CA] (A) Until next Wednesday morning.\n[speaker2 · CA] (B) Because the committee room is on the ninth floor.\n[speaker2 · CA] (C) Ask Maya—she handled the final rent-abatement clause."
     },
     {
       "qStart": 13,
       "qEnd": 13,
       "part": "Part 2",
-      "startSec": 382,
-      "endSec": 409,
-      "text": "Number 13.\n[speaker1 · CA] I'm concerned the glass-facade retrofit will disrupt pedestrian access along Oak Street.\n[speaker2 · AU] (A) The streetlamp was repaired on Tuesday.\n[speaker2 · AU] (B) Actually, I prefer tinted glass in the conference room.\n[speaker2 · AU] (C) Shouldn't the contractor have installed a covered walkway by now?"
+      "startSec": 293,
+      "endSec": 313,
+      "text": "Number 13.\n[speaker1 · CA] I'm concerned the glass-facade retrofit will disrupt pedestrian access along Oak Street.\n[speaker2 · AU] (A) Actually, I prefer tinted glass in the conference room.\n[speaker2 · AU] (B) Shouldn't the contractor have installed a covered walkway by now?\n[speaker2 · AU] (C) The streetlamp was repaired on Tuesday."
     },
     {
       "qStart": 14,
       "qEnd": 14,
       "part": "Part 2",
-      "startSec": 409,
-      "endSec": 436,
-      "text": "Number 14.\n[speaker1 · UK] How long does the post-production team need to master a forty-minute executive podcast?\n[speaker2 · US] (A) Roughly twelve thousand subscribers worldwide.\n[speaker2 · US] (B) Typically forty-eight hours, including noise cleanup and leveling.\n[speaker2 · US] (C) He has a master's degree in audio engineering."
+      "startSec": 313,
+      "endSec": 333,
+      "text": "Number 14.\n[speaker1 · UK] How long does the post-production team need to master a forty-minute executive podcast?\n[speaker2 · US] (A) Typically forty-eight hours, including noise cleanup and leveling.\n[speaker2 · US] (B) He has a master's degree in audio engineering.\n[speaker2 · US] (C) Roughly twelve thousand subscribers worldwide."
     },
     {
       "qStart": 15,
       "qEnd": 15,
       "part": "Part 2",
-      "startSec": 436,
-      "endSec": 464,
+      "startSec": 333,
+      "endSec": 353,
       "text": "Number 15.\n[speaker1 · AU] Hasn't the transit board allocated emergency funds for the north tunnel drainage pumps?\n[speaker2 · UK] (A) The municipal treasury won't release the tranche until Tuesday's vote.\n[speaker2 · UK] (B) Yes, the passenger train stops at North Station.\n[speaker2 · UK] (C) I pumped the air out of the storage bags."
     },
     {
       "qStart": 16,
       "qEnd": 16,
       "part": "Part 2",
-      "startSec": 464,
-      "endSec": 490,
+      "startSec": 353,
+      "endSec": 372,
       "text": "Number 16.\n[speaker1 · US] Could we reallocate part of the studio lighting budget toward upgrading our mixing console?\n[speaker2 · CA] (A) The mixing bowl is in the pantry.\n[speaker2 · CA] (B) At the lighting showroom downtown.\n[speaker2 · CA] (C) Any transfer above five thousand dollars requires CFO sign-off."
     },
     {
       "qStart": 17,
       "qEnd": 17,
       "part": "Part 2",
-      "startSec": 490,
-      "endSec": 517,
+      "startSec": 372,
+      "endSec": 392,
       "text": "Number 17.\n[speaker1 · CA] You've already circulated the revised risk-audit matrix to the board, haven't you?\n[speaker2 · US] (A) Legal is still scrubbing two confidential vendor names from appendix B.\n[speaker2 · US] (B) The ceiling fan circulates warm air evenly.\n[speaker2 · US] (C) Yes, the boardroom seats twenty-four directors."
     },
     {
       "qStart": 18,
       "qEnd": 18,
       "part": "Part 2",
-      "startSec": 517,
-      "endSec": 543,
-      "text": "Number 18.\n[speaker1 · UK] Would you rather schedule the tenant walk-through before the facade wash or wait until Friday?\n[speaker2 · AU] (A) Yes, the lobby windows look spotless.\n[speaker2 · AU] (B) Waiting until Friday avoids having scaffolding in the photographs.\n[speaker2 · AU] (C) Through the main west entrance."
+      "startSec": 392,
+      "endSec": 412,
+      "text": "Number 18.\n[speaker1 · UK] Would you rather schedule the tenant walk-through before the facade wash or wait until Friday?\n[speaker2 · AU] (A) Through the main west entrance.\n[speaker2 · AU] (B) Yes, the lobby windows look spotless.\n[speaker2 · AU] (C) Waiting until Friday avoids having scaffolding in the photographs."
     },
     {
       "qStart": 19,
       "qEnd": 19,
       "part": "Part 2",
-      "startSec": 543,
-      "endSec": 570,
-      "text": "Number 19.\n[speaker1 · AU] Our syndicated podcast feed still hasn't refreshed on two major streaming directories.\n[speaker2 · CA] (A) Let us feed the revised figures into the spreadsheet.\n[speaker2 · CA] (B) The staff directory was updated in January.\n[speaker2 · CA] (C) Have you checked whether the RSS certificate expired overnight?"
+      "startSec": 412,
+      "endSec": 432,
+      "text": "Number 19.\n[speaker1 · AU] Our syndicated podcast feed still hasn't refreshed on two major streaming directories.\n[speaker2 · CA] (A) Have you checked whether the RSS certificate expired overnight?\n[speaker2 · CA] (B) The staff directory was updated in January.\n[speaker2 · CA] (C) Let us feed the revised figures into the spreadsheet."
     },
     {
       "qStart": 20,
       "qEnd": 20,
       "part": "Part 2",
-      "startSec": 570,
-      "endSec": 597,
-      "text": "Number 20.\n[speaker1 · US] How are we going to verify Scope Three emissions across forty regional rail subcontractors?\n[speaker2 · UK] (A) On Platform Three near the ticket kiosk.\n[speaker2 · UK] (B) Our ESG platform can ingest standardized fuel manifests automatically.\n[speaker2 · UK] (C) Forty kilometers north of the depot."
+      "startSec": 432,
+      "endSec": 452,
+      "text": "Number 20.\n[speaker1 · US] How are we going to verify Scope Three emissions across forty regional rail subcontractors?\n[speaker2 · UK] (A) Our ESG platform can ingest standardized fuel manifests automatically.\n[speaker2 · UK] (B) On Platform Three near the ticket kiosk.\n[speaker2 · UK] (C) Forty kilometers north of the depot."
     },
     {
       "qStart": 21,
       "qEnd": 21,
       "part": "Part 2",
-      "startSec": 597,
-      "endSec": 625,
+      "startSec": 452,
+      "endSec": 472,
       "text": "Number 21.\n[speaker1 · CA] Wouldn't it be more economical to retrofit the existing loft HVAC ducts instead of replacing them?\n[speaker2 · US] (A) The economy class tickets are sold out.\n[speaker2 · US] (B) Our mechanical consultant warned that the old ductwork leaks too much pressure.\n[speaker2 · US] (C) Yes, I have been up to the loft several times."
     },
     {
       "qStart": 22,
       "qEnd": 22,
       "part": "Part 2",
-      "startSec": 625,
-      "endSec": 651,
-      "text": "Number 22.\n[speaker1 · UK] When are the tunnel signaling crews scheduled to test the automated track switches?\n[speaker2 · AU] (A) Check the master possession bulletin—control keeps revising the window.\n[speaker2 · AU] (B) We switched to a new telecom vendor last quarter.\n[speaker2 · AU] (C) Along the eastern express corridor."
+      "startSec": 472,
+      "endSec": 493,
+      "text": "Number 22.\n[speaker1 · UK] When are the tunnel signaling crews scheduled to test the automated track switches?\n[speaker2 · AU] (A) We switched to a new telecom vendor last quarter.\n[speaker2 · AU] (B) Check the master possession bulletin—control keeps revising the window.\n[speaker2 · AU] (C) Along the eastern express corridor."
     },
     {
       "qStart": 23,
       "qEnd": 23,
       "part": "Part 2",
-      "startSec": 651,
-      "endSec": 677,
-      "text": "Number 23.\n[speaker1 · AU] The broadcast licensing agreement covers international syndication rights, doesn't it?\n[speaker2 · US] (A) Turn right at the end of the broadcast corridor.\n[speaker2 · US] (B) A three-year commercial lease.\n[speaker2 · US] (C) Only if we strip out the third-party intro music first."
+      "startSec": 493,
+      "endSec": 512,
+      "text": "Number 23.\n[speaker1 · AU] The broadcast licensing agreement covers international syndication rights, doesn't it?\n[speaker2 · US] (A) A three-year commercial lease.\n[speaker2 · US] (B) Turn right at the end of the broadcast corridor.\n[speaker2 · US] (C) Only if we strip out the third-party intro music first."
     },
     {
       "qStart": 24,
       "qEnd": 24,
       "part": "Part 2",
-      "startSec": 677,
-      "endSec": 703,
-      "text": "Number 24.\n[speaker1 · US] Which glass-panel supplier submitted the lowest bid with a ten-year thermal warranty?\n[speaker2 · CA] (A) ClearSpan Architectural came in twelve percent under everyone else.\n[speaker2 · CA] (B) On the tenth floor of the south annex.\n[speaker2 · CA] (C) They submitted it via courier yesterday."
+      "startSec": 512,
+      "endSec": 531,
+      "text": "Number 24.\n[speaker1 · US] Which glass-panel supplier submitted the lowest bid with a ten-year thermal warranty?\n[speaker2 · CA] (A) ClearSpan Architectural came in twelve percent under everyone else.\n[speaker2 · CA] (B) They submitted it via courier yesterday.\n[speaker2 · CA] (C) On the tenth floor of the south annex."
     },
     {
       "qStart": 25,
       "qEnd": 25,
       "part": "Part 2",
-      "startSec": 703,
-      "endSec": 730,
+      "startSec": 531,
+      "endSec": 551,
       "text": "Number 25.\n[speaker1 · CA] We still haven't received the structural engineer's stamped drawings for the mezzanine stairs.\n[speaker2 · UK] (A) You can buy postage stamps at the reception desk.\n[speaker2 · UK] (B) I'll ring her office right after the compliance briefing.\n[speaker2 · UK] (C) The stairs lead directly to the rooftop patio."
     },
     {
       "qStart": 26,
       "qEnd": 26,
       "part": "Part 2",
-      "startSec": 730,
-      "endSec": 757,
-      "text": "Number 26.\n[speaker1 · UK] Where did the risk-audit team archive last year's vendor contingency checklists?\n[speaker2 · AU] (A) Last year's audit took three full weeks.\n[speaker2 · AU] (B) We check every shipment upon arrival.\n[speaker2 · AU] (C) Didn't Tariq migrate all compliance files to the encrypted vault?"
+      "startSec": 551,
+      "endSec": 571,
+      "text": "Number 26.\n[speaker1 · UK] Where did the risk-audit team archive last year's vendor contingency checklists?\n[speaker2 · AU] (A) We check every shipment upon arrival.\n[speaker2 · AU] (B) Last year's audit took three full weeks.\n[speaker2 · AU] (C) Didn't Tariq migrate all compliance files to the encrypted vault?"
     },
     {
       "qStart": 27,
       "qEnd": 27,
       "part": "Part 2",
-      "startSec": 757,
-      "endSec": 784,
-      "text": "Number 27.\n[speaker1 · AU] Aren't you moderating the sustainable real-estate panel at tomorrow's investment summit?\n[speaker2 · US] (A) My connecting train through Zurich got canceled, so Claire is stepping in.\n[speaker2 · US] (B) The solar panels generate enough power for the lobby.\n[speaker2 · US] (C) Yes, the weather is quite moderate this season."
+      "startSec": 571,
+      "endSec": 591,
+      "text": "Number 27.\n[speaker1 · AU] Aren't you moderating the sustainable real-estate panel at tomorrow's investment summit?\n[speaker2 · US] (A) The solar panels generate enough power for the lobby.\n[speaker2 · US] (B) My connecting train through Zurich got canceled, so Claire is stepping in.\n[speaker2 · US] (C) Yes, the weather is quite moderate this season."
     },
     {
       "qStart": 28,
       "qEnd": 28,
       "part": "Part 2",
-      "startSec": 784,
-      "endSec": 811,
-      "text": "Number 28.\n[speaker1 · US] Who approved the overtime invoice for the weekend rail-tunnel ballast tamping?\n[speaker2 · CA] (A) The weekend express runs every thirty minutes.\n[speaker2 · CA] (B) Procurement wouldn't have processed payment without Director Sato's digital stamp.\n[speaker2 · CA] (C) Because the main line had to reopen by five A.M."
+      "startSec": 591,
+      "endSec": 611,
+      "text": "Number 28.\n[speaker1 · US] Who approved the overtime invoice for the weekend rail-tunnel ballast tamping?\n[speaker2 · CA] (A) Because the main line had to reopen by five A.M.\n[speaker2 · CA] (B) The weekend express runs every thirty minutes.\n[speaker2 · CA] (C) Procurement wouldn't have processed payment without Director Sato's digital stamp."
     },
     {
       "qStart": 29,
       "qEnd": 29,
       "part": "Part 2",
-      "startSec": 811,
-      "endSec": 838,
-      "text": "Number 29.\n[speaker1 · CA] The loft acoustic baffles will dampen echo in the open work area, won't they?\n[speaker2 · UK] (A) The damp weather delayed the exterior painting.\n[speaker2 · UK] (B) No, the cafeteria is down the hall.\n[speaker2 · UK] (C) Considerably, though we'll still need carpet tiles along the walkway."
+      "startSec": 611,
+      "endSec": 631,
+      "text": "Number 29.\n[speaker1 · CA] The loft acoustic baffles will dampen echo in the open work area, won't they?\n[speaker2 · UK] (A) The damp weather delayed the exterior painting.\n[speaker2 · UK] (B) Considerably, though we'll still need carpet tiles along the walkway.\n[speaker2 · UK] (C) No, the cafeteria is down the hall."
     },
     {
       "qStart": 30,
       "qEnd": 30,
       "part": "Part 2",
-      "startSec": 838,
-      "endSec": 864,
-      "text": "Number 30.\n[speaker1 · UK] Did our green-bond prospectus clear the ESG disclosure review without any revisions?\n[speaker2 · AU] (A) They asked us to tighten the baseline carbon metric in section four.\n[speaker2 · AU] (B) It's a clear afternoon along the waterfront.\n[speaker2 · AU] (C) The green folder is on my desk."
+      "startSec": 631,
+      "endSec": 651,
+      "text": "Number 30.\n[speaker1 · UK] Did our green-bond prospectus clear the ESG disclosure review without any revisions?\n[speaker2 · AU] (A) The green folder is on my desk.\n[speaker2 · AU] (B) They asked us to tighten the baseline carbon metric in section four.\n[speaker2 · AU] (C) It's a clear afternoon along the waterfront."
     },
     {
       "qStart": 31,
       "qEnd": 31,
       "part": "Part 2",
-      "startSec": 864,
-      "endSec": 892,
-      "text": "Number 31.\n[speaker1 · AU] We're running dangerously short on soundproof booth slots before next week's earnings podcasts.\n[speaker2 · CA] (A) The corporate earnings exceeded analysts' forecasts.\n[speaker2 · CA] (B) Why don't we convert Executive Suite C using our portable isolation shields?\n[speaker2 · CA] (C) Just a short walk from the studio entrance."
+      "startSec": 651,
+      "endSec": 672,
+      "text": "Number 31.\n[speaker1 · AU] We're running dangerously short on soundproof booth slots before next week's earnings podcasts.\n[speaker2 · CA] (A) Why don't we convert Executive Suite C using our portable isolation shields?\n[speaker2 · CA] (B) The corporate earnings exceeded analysts' forecasts.\n[speaker2 · CA] (C) Just a short walk from the studio entrance."
     },
     {
       "qStart": 32,
       "qEnd": 70,
       "part": "Part 3",
-      "startSec": 892,
-      "endSec": 909,
+      "startSec": 672,
+      "endSec": 687,
       "text": "Part 3. Directions: You will hear some conversations between two or more people. You will be asked to answer three questions about what the speakers say in each conversation. Select the best response to each question."
     },
     {
       "qStart": 32,
       "qEnd": 34,
       "part": "Part 3",
-      "startSec": 909,
-      "endSec": 1002,
+      "startSec": 687,
+      "endSec": 756,
       "text": "Questions 32 through 34 refer to the following conversation.\n[speaker1 · US] Good morning, Victor. I just checked the delivery manifest for Meridian Tower, and the low-emissivity glass panels for the east elevation still have not cleared the factory.\n[speaker2 · UK] I heard from the glazing supplier an hour ago. Their tempering kiln needed an unscheduled thermal recalibration after yesterday morning's voltage spike, so our forty tinted units will ship three days late.\n[speaker1 · US] That puts pressure on our lobby reopening target. Can your crew stay productive on site while we wait for the crates?\n[speaker2 · UK] Definitely. We will anchor the aluminum perimeter mullions and set up the acoustic safety hoarding along the plaza promenade starting today.\n[speaker1 · US] Great. I will issue a revised crane-staging notice to the ground-floor retail tenants before noon so their morning deliveries are not blocked.\nNumber 32. Why will the shipment of glass panels for Meridian Tower arrive late?\nNumber 33. What task will Victor's crew begin working on today?\nNumber 34. What will the woman do before noon?"
     },
     {
       "qStart": 35,
       "qEnd": 37,
       "part": "Part 3",
-      "startSec": 1002,
-      "endSec": 1099,
+      "startSec": 756,
+      "endSec": 828,
       "text": "Questions 35 through 37 refer to the following conversation.\n[speaker1 · CA] Devon, did you get a chance to listen to the rough cut of our CFO's quarterly outlook podcast that we recorded in the glass boardroom yesterday?\n[speaker2 · AU] I just pulled it up on my studio monitors, Claire. The content itself is sharp, but the air-conditioning vent directly overhead left a low-frequency rumble underneath every single answer, and the glass walls caused noticeable flutter echo.\n[speaker1 · CA] Oh no—corporate communications was hoping to circulate the preview link to the executive committee this afternoon.\n[speaker2 · AU] I would not put that episode on the board's radar just yet. Let me run spectral noise-reduction filters over the dialogue track first and see how cleanly the vocal frequencies separate.\n[speaker1 · CA] Thanks, Devon. If the cleanup sounds artificial, I will block twenty minutes in Booth B tomorrow morning to re-record the opening segment.\nNumber 35. What problem does Devon identify with the podcast recording?\nNumber 36. What does Devon imply when he says, \"I would not put that episode on the board's radar just yet\"?\nNumber 37. What will Claire do if the noise-reduction process does not sound natural?"
     },
     {
       "qStart": 38,
       "qEnd": 40,
       "part": "Part 3",
-      "startSec": 1099,
-      "endSec": 1201,
+      "startSec": 828,
+      "endSec": 904,
       "text": "Questions 38 through 40 refer to the following conversation.\n[speaker1 · UK] Thanks for joining the dispatch call quickly, Kenji and Tomas. Our morning commuter trains through the North Gorge Tunnel just slowed to a crawl because Block Signal Four keeps triggering an occupancy alert even when the track is clear.\n[speaker2 · CA] I pulled the diagnostic telemetry a few minutes ago, Hannah. Last night's firmware update introduced a timing conflict in the axle-counter relay, so the system defaults to a red aspect as a fail-safe.\n[speaker3 · US] If you need an unplanned track possession tonight to roll back that firmware, my overnight express freight trains will lose their main corridor.\n[speaker2 · CA] I only need a ninety-minute window starting at eleven P.M. to flash the stable build and verify the loop sensors.\n[speaker3 · US] Ninety minutes is manageable. I can divert two container freights onto the coastal spur line while you work, provided Hannah signs off on the temporary speed restriction.\n[speaker1 · UK] Done—I will transmit the clearance bulletin to all night-shift locomotive engineers right now.\nNumber 38. What caused the train slowdown inside the North Gorge Tunnel?\nNumber 39. How does Tomas plan to handle overnight freight operations during the repair window?\nNumber 40. What will Hannah do next?"
     },
     {
       "qStart": 41,
       "qEnd": 43,
       "part": "Part 3",
-      "startSec": 1201,
-      "endSec": 1301,
+      "startSec": 904,
+      "endSec": 980,
       "text": "Questions 41 through 43 refer to the following conversation.\n[speaker1 · AU] Welcome back to our loft headquarters, Sonia. Since we moved our product teams in last month, everyone loves the exposed brick and towering windows, but the reverberation near the concrete pillars makes client calls almost impossible.\n[speaker2 · US] That is a classic challenge in converted industrial lofts. If we put up full-height drywall partitions, we will cut off the daylight streaming from the north facade and lose the open character your founders wanted.\n[speaker1 · AU] Agreed—we definitely do not want a maze of dark cubicles. What alternative would bring down the ambient noise quickly?\n[speaker2 · US] I recommend suspending recycled-felt acoustic baffles between the ceiling joists and installing four freestanding glass phone pods along the west wall. That absorbs mid-range vocal reflection without obstructing natural light.\n[speaker1 · AU] That sounds ideal. Could you send over material swatches and an itemized installation quote by Thursday so I can present it to our operations lead?\nNumber 41. What complaint have employees raised about the new loft office?\nNumber 42. Why does Sonia advise against building full-height drywall partitions?\nNumber 43. What does the man ask Sonia to send by Thursday?"
     },
     {
       "qStart": 44,
       "qEnd": 46,
       "part": "Part 3",
-      "startSec": 1301,
-      "endSec": 1409,
+      "startSec": 980,
+      "endSec": 1063,
       "text": "Questions 44 through 46 refer to the following conversation.\n[speaker1 · UK] Martin, we are nearly done reconciling your portfolio's Scope Two electricity disclosures across fourteen downtown commercial buildings, except two retail tenants at Crown Plaza still have not uploaded their fourth-quarter utility invoices.\n[speaker2 · CA] Both of those shops switched accounting managers in December. Could we extrapolate their fourth-quarter kilowatt-hours from last winter's consumption so we meet Friday's filing deadline?\n[speaker1 · UK] An estimate will not fly with the assurance panel. Under the updated ESG framework, every property contributing over three percent of total floor area requires primary metered evidence.\n[speaker2 · CA] Understood. Under our green-lease rider, we have direct read-only authorization with the municipal power utility. I will pull their certified billing statements straight from the utility portal this afternoon.\n[speaker1 · UK] That solves it cleanly. Once you upload those two PDFs to our verification workspace, I can issue the unqualified assurance opinion before noon tomorrow.\nNumber 44. What is holding up completion of the ESG electricity audit?\nNumber 45. What does the woman mean when she says, \"An estimate will not fly with the assurance panel\"?\nNumber 46. How will Martin obtain the missing electricity records?"
     },
     {
       "qStart": 47,
       "qEnd": 49,
       "part": "Part 3",
-      "startSec": 1409,
-      "endSec": 1510,
+      "startSec": 1063,
+      "endSec": 1139,
       "text": "Questions 47 through 49 refer to the following conversation.\n[speaker1 · US] Rachel, during our rehearsal for Thursday's global investor webcast, Camera Two kept picking up faint horizontal banding whenever we dimmed the overhead LED panels below forty percent.\n[speaker2 · AU] That usually happens when the lighting dimmer's pulse-width frequency clashes with the camera's shutter angle. Which DMX controller box is driving the key lights in Studio A right now?\n[speaker1 · US] Still the legacy eight-channel unit from three years ago. Our studio technicians were planning to upgrade it next quarter.\n[speaker2 · AU] We should not wait until next quarter with an investor broadcast in forty-eight hours. I keep a high-frequency flicker-free DMX controller in my service van, and swapping it onto your lighting rig takes less than an hour.\n[speaker1 · US] That would be a lifesaver. Once you wire it in, let us run a ten-minute test stream at multiple dimmer levels so the broadcast director can approve the picture.\nNumber 47. What technical issue occurred during the webcast rehearsal?\nNumber 48. How does Rachel propose fixing the problem before Thursday's broadcast?\nNumber 49. What will the speakers do immediately after the hardware swap?"
     },
     {
       "qStart": 50,
       "qEnd": 52,
       "part": "Part 3",
-      "startSec": 1510,
-      "endSec": 1623,
+      "startSec": 1139,
+      "endSec": 1226,
       "text": "Questions 50 through 52 refer to the following conversation.\n[speaker1 · AU] Thank you both for sitting down to finalize the seven-year lease for floors six and seven at Harbor Exchange. Priya, before Elena signs off on the draft, which commercial term is still open on your side?\n[speaker2 · UK] We love the loft layout, Marcus, but our engineering floor requires raised access flooring for underfloor cabling. That pushes our build-out cost forty dollars per square meter above the current tenant improvement allowance.\n[speaker3 · US] Our ownership fund has a hard cap on upfront capital outlays this fiscal year, Priya, so we cannot increase the cash improvement allowance directly.\n[speaker1 · AU] What if we bridge that gap through an extended rent-free fit-out period instead? Three additional months of base rent abatement gives Priya's company nearly identical net savings without breaching Elena's capital cap.\n[speaker3 · US] Rent abatement works within our fund rules. I can authorize three extra rent-free months as long as the lease commences by October first.\n[speaker2 · UK] October first fits our relocation timeline perfectly. Marcus, please circulate the redlined term sheet to our legal counsel by five o'clock.\nNumber 50. Why is Priya seeking additional financial support for the Harbor Exchange space?\nNumber 51. Why can Elena not increase the upfront cash improvement allowance?\nNumber 52. Under what condition does Elena approve three extra rent-free months?"
     },
     {
       "qStart": 53,
       "qEnd": 55,
       "part": "Part 3",
-      "startSec": 1623,
-      "endSec": 1731,
+      "startSec": 1226,
+      "endSec": 1308,
       "text": "Questions 53 through 55 refer to the following conversation.\n[speaker1 · CA] Leila, thanks for walking Central Rail Terminal with me during the evening rush. Did you notice how congested the western transfer archway got once the six-fifteen intercity express arrived?\n[speaker2 · UK] I did—and the root cause is right above our heads. Those oversized promotional banners the commercial leasing office hung last week completely obscure the overhead platform departure boards from fifty meters back.\n[speaker1 · CA] Passengers are voting with their feet and crowding the side exits. Because they cannot read track assignments from the main concourse, they funnel toward the narrow escalator stairwells just to check the wall screens.\n[speaker2 · UK] I will draft a sightline-audit memo tonight recommending that hanging advertisements stay clear of the central fifteen-meter viewing corridor, and add high-contrast floor pictograms directing express riders straight to Platforms Seven through Twelve.\n[speaker1 · CA] Include a photo mock-up of those floor graphics—the station operations board responds much faster when they can see the visual contrast.\nNumber 53. According to Leila, what is causing passenger congestion in the main concourse?\nNumber 54. What does the man imply when he says, \"Passengers are voting with their feet and crowding the side exits\"?\nNumber 55. What does the man suggest Leila include in her memo to the station operations board?"
     },
     {
       "qStart": 56,
       "qEnd": 58,
       "part": "Part 3",
-      "startSec": 1731,
-      "endSec": 1835,
+      "startSec": 1308,
+      "endSec": 1388,
       "text": "Questions 56 through 58 refer to the following conversation.\n[speaker1 · US] Hi David, I finished reviewing the distribution contract for your leadership podcast before next month's public launch on external audio platforms, and we have a music-licensing snag.\n[speaker2 · AU] Really? We paid an annual subscription to CrestAudio's stock music library specifically so our producers could drop intro themes into any corporate episode.\n[speaker1 · US] I checked the fine print of that tier. It only grants perpetual rights for closed internal intranet streaming—once an episode goes public on open podcast directories, CrestAudio charges per-download royalties that could get expensive fast.\n[speaker2 · AU] We definitely cannot pay per-download royalties if the show scales. Instead of upgrading CrestAudio's enterprise tier, how about commissioning an independent composer to write an original thirty-second theme with a full buyout?\n[speaker1 · US] A work-for-hire buyout is far safer legally. Send me the composer's draft agreement once you select someone, and I will insert our standard copyright assignment clause.\nNumber 56. Why is the current stock-music subscription unsuitable for the upcoming podcast launch?\nNumber 57. What solution does David suggest?\nNumber 58. What will the woman add to the composer's draft contract?"
     },
     {
       "qStart": 59,
       "qEnd": 61,
       "part": "Part 3",
-      "startSec": 1835,
-      "endSec": 1946,
+      "startSec": 1388,
+      "endSec": 1473,
       "text": "Questions 59 through 61 refer to the following conversation.\n[speaker1 · CA] Gareth and Samir, thanks for meeting on the twenty-two-story Mercer Tower heat-pump retrofit. Gareth, can your mechanical team decommission the old gas boilers before winter heating demand peaks?\n[speaker2 · UK] Technically yes, Nadia, provided we issue the equipment purchase order by July fifteenth. Lead times on high-capacity electric heat pumps are running fourteen weeks right now.\n[speaker3 · AU] From a finance standpoint, our capital reserve is tight until Q4, so I initially considered pushing the retrofit into next fiscal year—until I saw the city's thirty-percent green-retrofit rebate sunsetting on December thirty-first.\n[speaker1 · CA] And to qualify for that municipal rebate, installation has to pass final inspection before year-end, right?\n[speaker3 · AU] Exactly. Waiting until next fiscal year would leave money on the table. I can tap our sustainability-linked credit facility this month so Gareth can lock in the July fifteenth order.\n[speaker2 · UK] Perfect. I will finalize the electrical-load drawings with the utility inspector tomorrow morning so there are zero permitting surprises.\nNumber 59. Why must the purchase order for the new heat pumps be placed by July fifteenth?\nNumber 60. What does Samir mean when he says, \"Waiting until next fiscal year would leave money on the table\"?\nNumber 61. How does Samir plan to fund the equipment order this month?"
     },
     {
       "qStart": 62,
       "qEnd": 64,
       "part": "Part 3",
-      "startSec": 1946,
-      "endSec": 2044,
+      "startSec": 1473,
+      "endSec": 1547,
       "text": "Questions 62 through 64 refer to the following conversation and inspection schedule.\n[speaker1 · US] Naomi, I just received the aviation-grade wind advisory from our facade-testing contractor. Sustained gusts over forty-five kilometers per hour are forecast mid-to-late week, which makes operating the suspended cradle unsafe.\n[speaker2 · CA] That means we have to push that high-elevation check into next week—we cannot risk swaying rigs near the upper glass curtain wall. Were the building engineers particularly worried about that section?\n[speaker1 · US] Yes, tenants reported faint rainwater seepage around the twentieth-floor window gaskets during last month's storm, so we want a thorough seal audit the moment the wind dies down.\n[speaker2 · CA] Understood. The lower-level checks can still proceed on schedule as long as our ground crew stays alert. I will ask building security to rope off the lower plaza walkway while the remaining exterior inspections are under way.\nNumber 62. Look at the graphic. Which day's facade inspection will need to be postponed?\nNumber 63. Why are engineers paying special attention to the postponed section?\nNumber 64. What will Naomi ask building security to do?"
     },
     {
       "qStart": 65,
       "qEnd": 67,
       "part": "Part 3",
-      "startSec": 2044,
-      "endSec": 2147,
+      "startSec": 1547,
+      "endSec": 1627,
       "text": "Questions 65 through 67 refer to the following conversation and price list.\n[speaker1 · AU] Hello, I am calling from Northstar Asset Management to book a studio session next Wednesday for our annual investor podcast. Our chief executive will be joined around the table by three regional directors.\n[speaker2 · UK] Welcome to SoundWave Media Lab. With four voices on separate broadcast channels, our entry-level tier will be too small, though you do not need to pay for a six-microphone room unless you require a forty-eight-hour rush edit.\n[speaker1 · AU] Three business days for final audio mastering fits our publishing calendar comfortably, so let us go with the four-channel tier. One essential requirement, though: our compliance officers need a verbatim written transcript before anything goes public.\n[speaker2 · UK] No problem—human-verified transcription is included with every corporate booking at no extra fee. Since you have several first-time executives coming in, I will email you our speaker-preparation checklist right after we hang up.\nNumber 65. Look at the graphic. How much will the man's company most likely pay for the recording package?\nNumber 66. What additional deliverable does the man request for his compliance team?\nNumber 67. What does the woman offer to email the man after the call?"
     },
     {
       "qStart": 68,
       "qEnd": 70,
       "part": "Part 3",
-      "startSec": 2147,
-      "endSec": 2242,
+      "startSec": 1627,
+      "endSec": 1697,
       "text": "Questions 68 through 70 refer to the following conversation and floor plan.\n[speaker1 · UK] Tessa, the courier truck carrying our three crated architectural scale models just checked in at the loading dock. Because the crates are too bulky for the passenger lifts, they are bringing them up via the freight elevator.\n[speaker2 · AU] Hold on—normally those crates would go straight into the fabrication room right next to that elevator, but the flooring crew is still applying epoxy sealant to the concrete there until six tonight.\n[speaker1 · UK] Good catch. We certainly cannot roll heavy hand trucks across wet sealant. Where can we stage the crates safely until tomorrow morning?\n[speaker2 · AU] Direct the movers across the central lounge into the space overlooking the outdoor terrace—no client walk-throughs are booked there today. I will call the dock attendant right now to unlock the wide double doors along the service corridor.\nNumber 68. Look at the graphic. Where should the architectural model crates be placed temporarily?\nNumber 69. Why is the originally intended space unavailable right now?\nNumber 70. What will Tessa do right away?"
     },
     {
       "qStart": 71,
       "qEnd": 100,
       "part": "Part 4",
-      "startSec": 2242,
-      "endSec": 2258,
+      "startSec": 1697,
+      "endSec": 1711,
       "text": "Part 4. Directions: You will hear some talks given by a single speaker. You will be asked to answer three questions about what the speaker says in each talk. Select the best response to each question."
     },
     {
       "qStart": 71,
       "qEnd": 73,
       "part": "Part 4",
-      "startSec": 2258,
-      "endSec": 2344,
+      "startSec": 1711,
+      "endSec": 1776,
       "text": "Questions 71 through 73 refer to the following telephone message.\n[speaker1 · CA] Good morning, Ms. Alvarez. This is Gordon Reed calling from the Municipal Building Permits Office regarding your structural glazing retrofit at Oakridge Commercial Plaza. Our civil reviewers approved your wind-load calculations for the upper curtain wall this morning, so the engineering portion of your dossier is officially cleared. However, because Oakridge Plaza borders a dedicated commuter bus lane along Fourth Avenue, we cannot authorize weekday crane staging along the curb. Exterior hoisting will need to be confined exclusively to Saturdays and Sundays between six A.M. and four P.M. Please upload your revised weekend traffic-control diagram to the city permitting portal before noon on Wednesday so I can release your final work authorization.\nNumber 71. What is the main purpose of Gordon Reed's telephone message?\nNumber 72. Why must exterior crane operations be limited to weekends?\nNumber 73. What must Ms. Alvarez submit by noon on Wednesday?"
     },
     {
       "qStart": 74,
       "qEnd": 76,
       "part": "Part 4",
-      "startSec": 2344,
-      "endSec": 2438,
+      "startSec": 1776,
+      "endSec": 1848,
       "text": "Questions 74 through 76 refer to the following broadcast excerpt.\n[speaker1 · US] Welcome back to Enterprise Media Watch. Over the past eighteen months, a growing number of multinational firms have quietly launched encrypted internal podcasts exclusively for their distributed workforce. Traditional corporate newsletters often struggle to surpass a twenty-five-percent open rate, whereas concise twelve-minute executive audio briefings routinely log completion rates above seventy percent. After all, nobody reads a twelve-page memo on a crowded commuter train. Companies are now equipping regional offices with compact desktop podcast studios so department heads can record candid policy updates without hiring outside production crews. Coming up after the break, we will interview the audio director at Veridian Logistics on how her team measures listener engagement securely.\nNumber 74. What corporate communication trend is the speaker describing?\nNumber 75. Why does the speaker say, \"nobody reads a twelve-page memo on a crowded commuter train\"?\nNumber 76. What will listeners hear right after the commercial break?"
     },
     {
       "qStart": 77,
       "qEnd": 79,
       "part": "Part 4",
-      "startSec": 2438,
-      "endSec": 2524,
+      "startSec": 1848,
+      "endSec": 1914,
       "text": "Questions 77 through 79 refer to the following public announcement.\n[speaker1 · AU] Attention all Northern Corridor passengers at Grandview Intercity Station. Starting at eight P.M. tonight, eastbound express trains will operate over a single-track bypass through the Cedar Ridge Tunnel while signaling engineers verify newly installed fiber-optic axle counters. Because opposing trains must alternate through the single active bore, passengers should anticipate approximately twelve minutes of additional transit time between Grandview and Westbridge. Commuters holding valid monthly rail passes who prefer a direct transfer may board our supplemental express motor coaches departing every ten minutes from Platform Plaza B at no extra charge. Normal dual-track service will resume promptly with tomorrow's five-fifteen A.M. departure.\nNumber 77. Why will eastbound express trains use a single-track bypass tonight?\nNumber 78. What impact will the single-track operation have on rail passengers tonight?\nNumber 79. What alternative option is available for commuters with monthly rail passes?"
     },
     {
       "qStart": 80,
       "qEnd": 82,
       "part": "Part 4",
-      "startSec": 2524,
-      "endSec": 2621,
+      "startSec": 1914,
+      "endSec": 1988,
       "text": "Questions 80 through 82 refer to the following staff briefing.\n[speaker1 · UK] Good morning, everyone, and welcome to our newly converted heritage textile loft on Canal Street. Before you unpack your workstations, let me cover three practical details about operating smoothly in an open-timber space. First, because our hot-desking policy rotates seating across project sprints, please reserve your daily storage locker simply by tapping your employee badge against any illuminated green keypad along the north corridor. Second, exposed wood beams carry voices farther than carpeted offices, so please move unscheduled video calls into the glass acoustic booths beside the central staircase. Finally, right after our catered lunch wraps up at one-thirty, I will lead a fifteen-minute orientation walk across the landscaped rooftop terrace so everyone can locate the emergency assembly stairwell.\nNumber 80. How do employees reserve a daily storage locker in the new loft?\nNumber 81. Why should staff use the glass booths near the central staircase for unscheduled video calls?\nNumber 82. What will take place immediately after lunch at one-thirty?"
     },
     {
       "qStart": 83,
       "qEnd": 85,
       "part": "Part 4",
-      "startSec": 2621,
-      "endSec": 2712,
+      "startSec": 1988,
+      "endSec": 2059,
       "text": "Questions 83 through 85 refer to the following excerpt from a training workshop.\n[speaker1 · US] In this afternoon's module on operational risk auditing, I want to focus on a blind spot that trips up even seasoned compliance officers: tier-two vendor concentration. Most firms diligently audit their primary contractors—checking balance sheets, insurance limits, and failover servers—yet rarely map who supplies those primary contractors. Suppose three separate regional rail-maintenance vendors all depend on the exact same sole-source circuit fabricator. A chain only snaps where you forgot to look. If that single upstream plant halts production, your supposedly diversified contingency plan collapses overnight. Before we break into small groups, open page twelve of your workbook and review the dependency-mapping template we will apply to our case study.\nNumber 83. What common oversight in operational risk auditing does the speaker highlight?\nNumber 84. What does the speaker imply when he says, \"A chain only snaps where you forgot to look\"?\nNumber 85. What are workshop participants asked to look at before forming small groups?"
     },
     {
       "qStart": 86,
       "qEnd": 88,
       "part": "Part 4",
-      "startSec": 2712,
-      "endSec": 2809,
+      "startSec": 2059,
+      "endSec": 2134,
       "text": "Questions 86 through 88 refer to the following introduction.\n[speaker1 · CA] Good afternoon, delegates, and welcome to the keynote session of the Sustainable Urbanism Forum. It is a genuine privilege to introduce Dr. Mireille Laurent, founding principal of Atelier Nord in Montreal. Rather than demolishing aging mid-century concrete office towers—which releases enormous embodied carbon—Dr. Laurent has pioneered adaptive-reuse engineering across fourteen commercial landmarks in Canada and Switzerland. Her signature method pairs triple-glazed solar curtain walls with cross-laminated timber vertical extensions, cutting operational energy use by more than half while adding marketable loft space. Immediately following her keynote and a brief audience question-and-answer period, I encourage everyone to visit the mezzanine gallery, where Atelier Nord has displayed three cutaway structural models of her latest Zurich tower conversion.\nNumber 86. What is Dr. Mireille Laurent primarily known for in commercial architecture?\nNumber 87. What benefit does Dr. Laurent's signature building method achieve?\nNumber 88. What can attendees view in the mezzanine gallery after the question-and-answer session?"
     },
     {
       "qStart": 89,
       "qEnd": 91,
       "part": "Part 4",
-      "startSec": 2809,
-      "endSec": 2901,
+      "startSec": 2134,
+      "endSec": 2205,
       "text": "Questions 89 through 91 refer to the following business report.\n[speaker1 · UK] In infrastructure finance news today, Meridian Rail Group successfully closed a four-hundred-million-dollar green bond offering—its largest sustainability-linked debt issuance to date. Proceeds from the ten-year notes are ring-fenced exclusively for electrifying two hundred eighty kilometers of regional freight track and retiring twenty-six aging diesel locomotives. Although market analysts had worried that higher central-bank rates might dampen appetite for long-term rail debt, institutional investors practically lined up around the block. Orders topped one point one billion dollars within four hours, allowing Meridian to price the bond fifteen basis points below initial guidance. Management plans to award the first overhead-catenary electrification contract before the close of third quarter.\nNumber 89. How will Meridian Rail Group use the funds raised from its green bond offering?\nNumber 90. Why does the speaker say, \"institutional investors practically lined up around the block\"?\nNumber 91. What does Meridian Rail Group expect to finalize before the end of the third quarter?"
     },
     {
       "qStart": 92,
       "qEnd": 94,
       "part": "Part 4",
-      "startSec": 2901,
-      "endSec": 2997,
+      "startSec": 2205,
+      "endSec": 2279,
       "text": "Questions 92 through 94 refer to the following tour guide speech.\n[speaker1 · AU] Welcome to SoundCraft Broadcast Center, home to six flagship business podcast suites and two live-stream control rooms. As we step onto the viewing balcony overlooking Studio A, you may notice a subtle rubber expansion joint running around the doorway. That is because the entire recording room sits on a floating concrete slab suspended over steel springs, isolating our sensitive condenser microphones from the low rumble of subway trains running directly underneath this avenue. Through the angled triple-pane window, you can watch our audio engineers routing live guest feeds on the digital mixing console. Before we move closer to the master patch bay, please switch your mobile phones completely to airplane mode, as even muted handsets emit cellular pulses that can bleed into unshielded broadcast cables.\nNumber 92. Why is Studio A built on a spring-suspended concrete floor?\nNumber 93. What can visitors currently observe through the angled window?\nNumber 94. Why are visitors instructed to switch their phones to airplane mode?"
     },
     {
       "qStart": 95,
       "qEnd": 97,
       "part": "Part 4",
-      "startSec": 2997,
-      "endSec": 3087,
+      "startSec": 2279,
+      "endSec": 2347,
       "text": "Questions 95 through 97 refer to the following engineering briefing and maintenance chart.\n[speaker1 · CA] Good morning, infrastructure team. Please look at the current maintenance standards summary for our four Northern Corridor rail tunnels. Following last week's telemetry review, embedded moisture sensors detected elevated condensation along the arched concrete liner inside the segment that requires an inspection once every week. Although its ventilation overhaul was originally earmarked for the fourth quarter, our civil engineering board voted yesterday to bring that upgrade forward by two full months so new high-capacity exhaust fans are operational before winter frost arrives. While track crews have that corridor closed during overnight possessions, they will also mount automated sump drainage pumps at the lower portal to prevent ballast washout.\nNumber 95. Look at the graphic. Which tunnel segment will have its ventilation upgrade accelerated?\nNumber 96. What prompted the engineering board to move the ventilation overhaul forward?\nNumber 97. What additional hardware will crews install during the overnight tunnel closures?"
     },
     {
       "qStart": 98,
       "qEnd": 100,
       "part": "Part 4",
-      "startSec": 3087,
-      "endSec": 3188,
+      "startSec": 2347,
+      "endSec": 2426,
       "text": "Questions 98 through 100 refer to the following presentation and budget table.\n[speaker1 · AU] Thank you for attending Verdant Capital's annual ESG portfolio briefing. On the screen is our initial allocation for next year's two-hundred-million-dollar Energy Transition Fund. Earlier this morning, our investment committee approved one mid-cycle adjustment that I want to walk you through. The initiative projected to deliver the single largest annual emissions reduction recently qualified for a twenty-five-million-dollar federal clean-transit matching grant. Because that external grant covers a substantial slice of its capital requirement, we are trimming four percentage points from that category's share and redirecting those funds into commercial battery storage. Expanding on-site storage allows our office towers to discharge stored solar power during late-afternoon surges and cut peak-demand electricity charges dramatically.\nNumber 98. Look at the graphic. Which category is having part of its fund share reduced?\nNumber 99. Why is the investment committee able to shift money out of that category?\nNumber 100. What is the main goal of the funding reallocation mentioned by the speaker?"
     },
     {
       "qStart": 100,
       "qEnd": 100,
       "part": "Part 4",
-      "startSec": 3188,
-      "endSec": 3195,
+      "startSec": 2426,
+      "endSec": 2433,
       "text": "This is the end of the Listening test. Turn to Part 5 in your test book."
     }
   ]

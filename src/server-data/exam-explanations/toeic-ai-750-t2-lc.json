@@ -3,10 +3,10 @@
   "count": 100,
   "questions": {
     "1": {
-      "answer": "C",
-      "explanationVi": "Đáp án C chính xác vì bức ảnh chụp một nữ kỹ sư kiểm định chất lượng đang đặt tay xoay núm điều chỉnh tiêu cự của kính hiển vi ngay trên bàn thí nghiệm.",
-      "translationVi": "4 câu mô tả nghe được: (A) Cô ấy đang đóng gói đồ thủy tinh dễ vỡ vào thùng các-tông. · (B) Cô ấy đang lau mặt bàn phòng thí nghiệm bằng khăn. · (C) Cô ấy đang điều chỉnh tiêu cự kính hiển vi tại bàn thí nghiệm. · (D) Cô ấy đang rót chất lỏng trong suốt vào ống đong.",
-      "distractorAnalysisVi": "Loại (A) vì không có thùng các-tông hay động tác đóng gói đồ thủy tinh; loại (B) vì cô ấy không cầm khăn lau mặt bàn; loại (D) vì không có hành động rót chất lỏng vào ống đong trong ảnh.",
+      "answer": "A",
+      "explanationVi": "Đáp án A chính xác vì bức ảnh chụp một nữ kỹ sư kiểm định chất lượng đang đặt tay xoay núm điều chỉnh tiêu cự của kính hiển vi ngay trên bàn thí nghiệm.",
+      "translationVi": "4 câu mô tả nghe được: (A) Cô ấy đang điều chỉnh tiêu cự kính hiển vi tại bàn thí nghiệm. · (B) Cô ấy đang rót chất lỏng trong suốt vào ống đong. · (C) Cô ấy đang lau mặt bàn phòng thí nghiệm bằng khăn. · (D) Cô ấy đang đóng gói đồ thủy tinh dễ vỡ vào thùng các-tông.",
+      "distractorAnalysisVi": "Loại (B) vì không có hành động rót chất lỏng vào ống đong trong ảnh; loại (C) vì cô ấy không cầm khăn lau mặt bàn; loại (D) vì không có thùng các-tông hay động tác đóng gói đồ thủy tinh.",
       "evidenceQuote": "She is adjusting the focus on a microscope at a workbench.",
       "trapNoteVi": "Bẫy động từ gần bối cảnh phòng lab: \"packing\" (đóng gói) và \"wiping down\" (lau chùi) dễ gây nhiễu nếu thí sinh chỉ bắt danh từ \"laboratory counter\" mà bỏ qua động tác tay.",
       "theoryTitle": "Part 1 · Tranh tả người trong môi trường chuyên môn",
@@ -27,10 +27,10 @@
       ]
     },
     "2": {
-      "answer": "A",
-      "explanationVi": "Đáp án A chính xác vì trong ảnh có hai nhân viên kho vận mặc áo bảo hộ đang đứng cạnh chiếc xe nâng và cùng xem, đối chiếu danh sách trên bảng kẹp hồ sơ.",
-      "translationVi": "4 câu mô tả nghe được: (A) Hai nhân viên đang xem xét một bảng kẹp hồ sơ bên cạnh chiếc xe nâng. · (B) Một chiếc xe nâng đang được chất các thùng gỗ vận chuyển lên. · (C) Vài container hàng hóa đang được cẩu lên tàu. · (D) Một nhân viên kho đang quét dọn gần cửa xếp hàng.",
-      "distractorAnalysisVi": "Loại (B) vì chiếc xe nâng đang đứng yên không ai chất thùng lên (\"is being loaded\" sai hành động); loại (C) vì không có cảnh cẩu container lên tàu; loại (D) vì không có ai cầm chổi quét dọn.",
+      "answer": "B",
+      "explanationVi": "Đáp án B chính xác vì trong ảnh có hai nhân viên kho vận mặc áo bảo hộ đang đứng cạnh chiếc xe nâng và cùng xem, đối chiếu danh sách trên bảng kẹp hồ sơ.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một chiếc xe nâng đang được chất các thùng gỗ vận chuyển lên. · (B) Hai nhân viên đang xem xét một bảng kẹp hồ sơ bên cạnh chiếc xe nâng. · (C) Một nhân viên kho đang quét dọn gần cửa xếp hàng. · (D) Vài container hàng hóa đang được cẩu lên tàu.",
+      "distractorAnalysisVi": "Loại (A) vì chiếc xe nâng đang đứng yên không ai chất thùng lên (\"is being loaded\" sai hành động); loại (C) vì không có ai cầm chổi quét dọn; loại (D) vì không có cảnh cẩu container lên tàu.",
       "evidenceQuote": "Two workers are reviewing a clipboard beside a forklift.",
       "trapNoteVi": "Bẫy bị động tiếp diễn \"is being loaded / are being hoisted\": chỉ đúng khi thực sự có người hoặc cần cẩu đang thao tác di chuyển vật ngay trong khung hình.",
       "theoryTitle": "Part 1 · Phân biệt Chủ động tiếp diễn & Bị động tiếp diễn",
@@ -53,10 +53,10 @@
     "3": {
       "answer": "D",
       "explanationVi": "Đáp án D chính xác vì nhân viên gian hàng hội chợ công nghệ đang đứng trước màn hình trình chiếu lớn và phát tờ rơi giới thiệu sản phẩm cho khách tham quan.",
-      "translationVi": "4 câu mô tả nghe được: (A) Một khách tham quan đang đưa thẻ tên cho nhân viên gian hàng. · (B) Một nhà triển lãm đang cắm dây cáp vào màn hình ti-vi. · (C) Những người tham dự đang gấp gọn giá đỡ băng-rôn di động. · (D) Một nhân viên đang phát tờ rơi trước một màn hình trình chiếu.",
-      "distractorAnalysisVi": "Loại (A) vì đảo ngược vai trò (nhân viên mới là người đưa tài liệu cho khách, không phải khách đưa thẻ tên); loại (B) vì không ai đang cắm dây cáp; loại (C) vì không ai gấp băng-rôn.",
+      "translationVi": "4 câu mô tả nghe được: (A) Những người tham dự đang gấp gọn giá đỡ băng-rôn di động. · (B) Một khách tham quan đang đưa thẻ tên cho nhân viên gian hàng. · (C) Một nhà triển lãm đang cắm dây cáp vào màn hình ti-vi. · (D) Một nhân viên đang phát tờ rơi trước một màn hình trình chiếu.",
+      "distractorAnalysisVi": "Loại (A) vì không ai gấp băng-rôn; loại (B) vì đảo ngược vai trò (nhân viên mới là người đưa tài liệu cho khách, không phải khách đưa thẻ tên); loại (C) vì không ai đang cắm dây cáp.",
       "evidenceQuote": "A staff member is distributing brochures in front of a display screen.",
-      "trapNoteVi": "Bẫy đảo vai trò chủ ngữ - tân ngữ ở (A): trong tranh giao tiếp trao nhận, cần nghe kỹ ai là người \"handing/distributing\" và đồ vật trao tay là gì.",
+      "trapNoteVi": "Bẫy đảo vai trò chủ ngữ - tân ngữ ở (B): trong tranh giao tiếp trao nhận, cần nghe kỹ ai là người \"handing/distributing\" và đồ vật trao tay là gì.",
       "theoryTitle": "Part 1 · Xác định đúng Chủ thể thực hiện hành động",
       "theoryFormula": "Kiểm tra 3 yếu tố: Đúng người làm (Subject) + Đúng hành động (Verb) + Đúng vật (Object)",
       "vocabItems": [
@@ -75,10 +75,10 @@
       ]
     },
     "4": {
-      "answer": "B",
-      "explanationVi": "Đáp án B chính xác vì bức ảnh chụp một người đàn ông trong phòng thu đang dùng hai tay vặn gắn chiếc micro thu âm lên giá đỡ đặt trên mặt bàn.",
-      "translationVi": "4 câu mô tả nghe được: (A) Một người đàn ông đang nghe điện thoại bàn tại bàn làm việc. · (B) Một người đàn ông đang gắn micro lên giá đỡ trên bàn. · (C) Một diễn giả đang chỉnh độ cao ghế văn phòng. · (D) Một kỹ thuật viên đang đặt lại tai nghe lên giá phòng thu.",
-      "distractorAnalysisVi": "Loại (A) vì không có điện thoại bàn trong tay người đàn ông; loại (C) vì anh ta thao tác với thiết bị trên bàn chứ không chỉnh ghế; loại (D) vì anh ta đang lắp micro, không đặt tai nghe lên kệ.",
+      "answer": "C",
+      "explanationVi": "Đáp án C chính xác vì bức ảnh chụp một người đàn ông trong phòng thu đang dùng hai tay vặn gắn chiếc micro thu âm lên giá đỡ đặt trên mặt bàn.",
+      "translationVi": "4 câu mô tả nghe được: (A) Một người đàn ông đang nghe điện thoại bàn tại bàn làm việc. · (B) Một diễn giả đang chỉnh độ cao ghế văn phòng. · (C) Một người đàn ông đang gắn micro lên giá đỡ trên bàn. · (D) Một kỹ thuật viên đang đặt lại tai nghe lên giá phòng thu.",
+      "distractorAnalysisVi": "Loại (A) vì không có điện thoại bàn trong tay người đàn ông; loại (B) vì anh ta thao tác với thiết bị trên bàn chứ không chỉnh ghế; loại (D) vì anh ta đang lắp micro, không đặt tai nghe lên kệ.",
       "evidenceQuote": "A man is attaching a microphone to a desktop stand.",
       "trapNoteVi": "Bẫy quen thuộc \"answering a phone\" ở (A): từ \"phone\" gần âm với \"microphone\", rất dễ đánh lừa nếu không nghe trọn cụm \"attaching a microphone to a desktop stand\".",
       "theoryTitle": "Part 1 · Né bẫy từ gần âm (Near-Homophones)",
@@ -101,8 +101,8 @@
     "5": {
       "answer": "A",
       "explanationVi": "Đáp án A chính xác vì ảnh chụp sảnh triển lãm hoàn toàn không có người, mô tả trạng thái hoàn tất rằng các bức tranh đóng khung lớn đã được treo sẵn dọc bức tường gạch.",
-      "translationVi": "4 câu mô tả nghe được: (A) Những bức tranh đóng khung lớn đã được treo dọc theo một bức tường gạch. · (B) Các tác phẩm nghệ thuật đang được nhân viên phòng tranh treo thành hàng. · (C) Các băng ghế đã được xếp chồng sát lối vào. · (D) Đèn rọi trưng bày đang được tháo khỏi trần nhà.",
-      "distractorAnalysisVi": "Loại (B) và (D) ngay lập tức vì tranh KHÔNG CÓ NGƯỜI nên cấu trúc bị động tiếp diễn \"are being hung / are being removed\" chắc chắn sai; loại (C) vì trong sảnh triển lãm hoàn toàn không có băng ghế nào.",
+      "translationVi": "4 câu mô tả nghe được: (A) Những bức tranh đóng khung lớn đã được treo dọc theo một bức tường gạch. · (B) Các băng ghế đã được xếp chồng sát lối vào. · (C) Các tác phẩm nghệ thuật đang được nhân viên phòng tranh treo thành hàng. · (D) Đèn rọi trưng bày đang được tháo khỏi trần nhà.",
+      "distractorAnalysisVi": "Loại (B) vì trong sảnh triển lãm hoàn toàn không có băng ghế nào; loại (C) và (D) ngay lập tức vì tranh KHÔNG CÓ NGƯỜI nên cấu trúc bị động tiếp diễn \"are being hung / are being removed\" chắc chắn sai.",
       "evidenceQuote": "Large framed paintings have been hung along a brick wall.",
       "trapNoteVi": "Quy tắc vàng Part 1 mức 750+: Trong tranh tả cảnh không người, \"have/has been + V3\" (trạng thái đã xong) đúng, còn \"is/are being + V3\" (đang bị ai đó làm) 99% là bẫy loại trừ.",
       "theoryTitle": "Part 1 · Tranh không người: Trạng thái (have been V3) vs. Đang diễn ra (being V3)",
@@ -125,8 +125,8 @@
     "6": {
       "answer": "C",
       "explanationVi": "Đáp án C chính xác vì bức ảnh chụp hai kỹ thuật viên mặc đồ bảo hộ đang lắp đặt các tấm pin năng lượng mặt trời trên mái nhà đang cải tạo.",
-      "translationVi": "4 câu mô tả nghe được: (A) Công nhân đang lát gạch men trên một sàn nhà trong nhà. · (B) Một đội thi công đang dọn cành cây rụng khỏi sân thượng. · (C) Hai kỹ thuật viên đang lắp đặt các tấm pin mặt trời trên mái nhà. · (D) Các chậu cây gỗ được xếp thành hàng bên lan can đá.",
-      "distractorAnalysisVi": "Loại (A) vì đây là công trường mái ngoài trời chứ không phải lát gạch sàn trong nhà (bẫy đồng âm \"floor\" với \"solar\"); loại (B) vì không có cành cây rụng; loại (D) vì không có chậu cây gỗ.",
+      "translationVi": "4 câu mô tả nghe được: (A) Các chậu cây gỗ được xếp thành hàng bên lan can đá. · (B) Một đội thi công đang dọn cành cây rụng khỏi sân thượng. · (C) Hai kỹ thuật viên đang lắp đặt các tấm pin mặt trời trên mái nhà. · (D) Công nhân đang lát gạch men trên một sàn nhà trong nhà.",
+      "distractorAnalysisVi": "Loại (A) vì không có chậu cây gỗ; loại (B) vì không có cành cây rụng; loại (D) vì đây là công trường mái ngoài trời chứ không phải lát gạch sàn trong nhà (bẫy đồng âm \"floor\" với \"solar\").",
       "evidenceQuote": "Two technicians are installing solar panels on a roof.",
       "trapNoteVi": "Bẫy âm tương tự \"solar\" vs. \"floor\" và \"panels\" vs. \"planters\": cần nghe rõ bối cảnh mái nhà (\"on a roof\") cùng động từ \"installing\".",
       "theoryTitle": "Part 1 · Bối cảnh ngoài trời & Công trường kỹ thuật",
@@ -147,10 +147,10 @@
       ]
     },
     "7": {
-      "answer": "A",
-      "explanationVi": "Câu hỏi \"When\" hỏi thời điểm phát hành sổ tay an toàn bản sửa đổi. Đáp án A nêu rõ mốc thời gian phụ thuộc sự kiện (\"Ngay sau khi giám đốc khu vực phê duyệt bản thảo cuối cùng\").",
-      "translationVi": "Câu hỏi: Khi nào sổ tay an toàn bản sửa đổi sẽ được phát cho các giám sát nhà máy? · (A) Ngay sau khi giám đốc khu vực ký duyệt bản thảo cuối. · (B) Ở phòng đào tạo tầng ba. · (C) Có, mọi giám sát đều dự hội thảo.",
-      "distractorAnalysisVi": "Loại (B) vì trả lời nơi chốn (Where) thay vì thời gian (When); loại (C) vì câu hỏi Wh không trả lời bằng \"Yes\" và lặp từ \"supervisor\" để gài bẫy.",
+      "answer": "B",
+      "explanationVi": "Câu hỏi \"When\" hỏi thời điểm phát hành sổ tay an toàn bản sửa đổi. Đáp án B nêu rõ mốc thời gian phụ thuộc sự kiện (\"Ngay sau khi giám đốc khu vực phê duyệt bản thảo cuối cùng\").",
+      "translationVi": "Câu hỏi: Khi nào sổ tay an toàn bản sửa đổi sẽ được phát cho các giám sát nhà máy? · (A) Ở phòng đào tạo tầng ba. · (B) Ngay sau khi giám đốc khu vực ký duyệt bản thảo cuối. · (C) Có, mọi giám sát đều dự hội thảo.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời nơi chốn (Where) thay vì thời gian (When); loại (C) vì câu hỏi Wh không trả lời bằng \"Yes\" và lặp từ \"supervisor\" để gài bẫy.",
       "evidenceQuote": "Right after the regional director signs off on the final draft.",
       "trapNoteVi": "Cụm động từ B2 rất hay gặp trong TOEIC: \"sign off on\" = phê duyệt chính thức, ký duyệt.",
       "theoryTitle": "Part 2 · Câu hỏi When & Mốc thời gian gắn sự kiện",
@@ -171,10 +171,10 @@
       ]
     },
     "8": {
-      "answer": "B",
-      "explanationVi": "Đây là lời đề nghị lịch sự (\"Could you review...\"). Đáp án B đồng ý một cách tự nhiên kèm điều kiện thực hiện (\"Được chứ, cứ để trên bàn tôi trước buổi trưa nhé\").",
-      "translationVi": "Câu hỏi: Bạn có thể xem qua hóa đơn tiệc trước khi tôi chuyển sang Kế toán không? · (A) Hội trường tiệc chứa được hai trăm khách. · (B) Được chứ, cứ để nó trên bàn tôi trước buổi trưa. · (C) Không, tôi chưa từng gặp bếp trưởng.",
-      "distractorAnalysisVi": "Loại (A) vì chỉ ăn theo chủ đề tiệc (\"catering\" -> \"banquet hall\") nhưng không đáp lời nhờ vả; loại (C) vì lạc đề sang việc gặp bếp trưởng.",
+      "answer": "C",
+      "explanationVi": "Đây là lời đề nghị lịch sự (\"Could you review...\"). Đáp án C đồng ý một cách tự nhiên kèm điều kiện thực hiện (\"Được chứ, cứ để trên bàn tôi trước buổi trưa nhé\").",
+      "translationVi": "Câu hỏi: Bạn có thể xem qua hóa đơn tiệc trước khi tôi chuyển sang Kế toán không? · (A) Hội trường tiệc chứa được hai trăm khách. · (B) Không, tôi chưa từng gặp bếp trưởng. · (C) Được chứ, cứ để nó trên bàn tôi trước buổi trưa.",
+      "distractorAnalysisVi": "Loại (A) vì chỉ ăn theo chủ đề tiệc (\"catering\" -> \"banquet hall\") nhưng không đáp lời nhờ vả; loại (B) vì lạc đề sang việc gặp bếp trưởng.",
       "evidenceQuote": "Sure, just leave it on my desk before noon.",
       "trapNoteVi": "Với câu nhờ vả \"Could you...\", đề 750+ thường dùng hồi đáp kèm hướng dẫn cụ thể (\"Sure, just...\") thay vì \"Yes, I could\".",
       "theoryTitle": "Part 2 · Câu đề nghị (Could you / Would you) & Hồi đáp kèm điều kiện",
@@ -195,10 +195,10 @@
       ]
     },
     "9": {
-      "answer": "B",
-      "explanationVi": "Câu hỏi \"Where\" hỏi chỗ cất màn hình dư. Đáp án B là câu hỏi gián tiếp dạng hỏi ngược rất điển hình mức 750+: gợi ý rằng bộ phận Cơ sở vật chất đã dọn sẵn tủ khóa tầng hầm cho nhóm.",
-      "translationVi": "Câu hỏi: Chúng ta nên cất các màn hình trưng bày dư ở đâu sau hội chợ? · (A) Triển lãm kéo dài đến hết tối thứ Bảy. · (B) Không phải bộ phận Cơ sở vật chất đã dọn trống tủ khóa tầng hầm cho chúng ta sao? · (C) Năm nay chúng ta trưng bày bốn mẫu mới.",
-      "distractorAnalysisVi": "Loại (A) vì trả lời thời gian thay vì địa điểm; loại (C) vì lặp từ \"display/displayed\" (bẫy lặp từ kinh điển ở Part 2).",
+      "answer": "A",
+      "explanationVi": "Câu hỏi \"Where\" hỏi chỗ cất màn hình dư. Đáp án A là câu hỏi gián tiếp dạng hỏi ngược rất điển hình mức 750+: gợi ý rằng bộ phận Cơ sở vật chất đã dọn sẵn tủ khóa tầng hầm cho nhóm.",
+      "translationVi": "Câu hỏi: Chúng ta nên cất các màn hình trưng bày dư ở đâu sau hội chợ? · (A) Không phải bộ phận Cơ sở vật chất đã dọn trống tủ khóa tầng hầm cho chúng ta sao? · (B) Năm nay chúng ta trưng bày bốn mẫu mới. · (C) Triển lãm kéo dài đến hết tối thứ Bảy.",
+      "distractorAnalysisVi": "Loại (B) vì lặp từ \"display/displayed\" (bẫy lặp từ kinh điển ở Part 2); loại (C) vì trả lời thời gian thay vì địa điểm.",
       "evidenceQuote": "Didn’t Facilities clear out the basement locker for us?",
       "trapNoteVi": "Hồi đáp gián tiếp bằng câu hỏi ngược (\"Didn’t...?\") nhằm nhắc khéo một phương án địa điểm đã có sẵn!",
       "theoryTitle": "Part 2 · Hồi đáp gián tiếp bằng Câu hỏi ngược (Counter-Question)",
@@ -219,10 +219,10 @@
       ]
     },
     "10": {
-      "answer": "C",
-      "explanationVi": "Câu hỏi lựa chọn A hay B (\"air freight or ocean cargo\"). Đáp án C chọn gián tiếp vận chuyển hàng không bằng cách cân nhắc chi phí và thời hạn gấp của khách hàng vào thứ Sáu.",
-      "translationVi": "Câu hỏi: Chúng ta nên gửi các bảng mạch thay thế bằng đường hàng không hay đường biển? · (A) Cuộc họp hội đồng đã chuyển sang phòng 4B. · (B) Có, họ đã thay thế toàn bộ lô hàng. · (C) Đường hàng không đắt hơn, nhưng khách cần hàng trước thứ Sáu.",
-      "distractorAnalysisVi": "Loại (A) vì bẫy từ đa nghĩa \"board\" (bảng mạch vs. hội đồng); loại (B) vì câu hỏi lựa chọn không bao giờ bắt đầu bằng \"Yes/No\" và lặp từ \"replacement/replaced\".",
+      "answer": "A",
+      "explanationVi": "Câu hỏi lựa chọn A hay B (\"air freight or ocean cargo\"). Đáp án A chọn gián tiếp vận chuyển hàng không bằng cách cân nhắc chi phí và thời hạn gấp của khách hàng vào thứ Sáu.",
+      "translationVi": "Câu hỏi: Chúng ta nên gửi các bảng mạch thay thế bằng đường hàng không hay đường biển? · (A) Đường hàng không đắt hơn, nhưng khách cần hàng trước thứ Sáu. · (B) Cuộc họp hội đồng đã chuyển sang phòng 4B. · (C) Có, họ đã thay thế toàn bộ lô hàng.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy từ đa nghĩa \"board\" (bảng mạch vs. hội đồng); loại (C) vì câu hỏi lựa chọn không bao giờ bắt đầu bằng \"Yes/No\" và lặp từ \"replacement/replaced\".",
       "evidenceQuote": "Air freight is pricier, but the client needs them by Friday.",
       "trapNoteVi": "Bẫy đa nghĩa kinh điển: \"circuit boards\" (bảng mạch) ≠ \"board meeting\" (họp hội đồng quản trị).",
       "theoryTitle": "Part 2 · Câu hỏi Lựa chọn (A or B) & Trả lời kèm lý do",
@@ -245,8 +245,8 @@
     "11": {
       "answer": "A",
       "explanationVi": "Câu hỏi đuôi (\"...has been finalized, hasn’t it?\") kiểm tra xem lịch trình đoàn khách đã chốt xong chưa. Đáp án A xác nhận trạng thái rất tự nhiên: \"Gần xong rồi — chỉ chờ xác nhận xe đón về khách sạn\".",
-      "translationVi": "Câu hỏi: Lịch trình cho phái đoàn Singapore đã được chốt xong rồi, đúng không? · (A) Gần xong rồi — chúng tôi chỉ đang chờ xác nhận xe đưa đón khách sạn. · (B) Khoảng mười hai đại biểu từ bộ tài chính. · (C) Không, chuyến bay đã khởi hành đúng giờ.",
-      "distractorAnalysisVi": "Loại (B) vì trả lời số lượng người thay vì xác nhận tiến độ lịch trình; loại (C) vì lạc sang chuyện giờ bay khởi hành.",
+      "translationVi": "Câu hỏi: Lịch trình cho phái đoàn Singapore đã được chốt xong rồi, đúng không? · (A) Gần xong rồi — chúng tôi chỉ đang chờ xác nhận xe đưa đón khách sạn. · (B) Không, chuyến bay đã khởi hành đúng giờ. · (C) Khoảng mười hai đại biểu từ bộ tài chính.",
+      "distractorAnalysisVi": "Loại (B) vì lạc sang chuyện giờ bay khởi hành; loại (C) vì trả lời số lượng người thay vì xác nhận tiến độ lịch trình.",
       "evidenceQuote": "Almost—we’re just waiting to confirm their hotel transfer.",
       "trapNoteVi": "Câu hỏi đuôi (Tag Question) có thể trả lời bằng từ chỉ mức độ hoàn thành như \"Almost\", \"Not quite\", \"As far as I know\" mà không cần Yes/No.",
       "theoryTitle": "Part 2 · Câu hỏi đuôi (Tag Questions)",
@@ -315,10 +315,10 @@
       ]
     },
     "14": {
-      "answer": "B",
-      "explanationVi": "Câu hỏi phủ định (\"Didn’t you submit...?\") bày tỏ sự ngạc nhiên vì nghĩ người nghe đã nộp hồ sơ hoàn phí. Đáp án B đính chính gián tiếp bằng \"Actually...\" nêu lý do chưa nộp vì đang chờ hóa đơn khách sạn chi tiết.",
-      "translationVi": "Câu hỏi: Không phải bạn đã nộp yêu cầu hoàn công tác phí cho chuyến đi Osaka rồi sao? · (A) Chuyến bay đến Osaka êm một cách bất ngờ. · (B) Thực ra tôi vẫn đang chờ hóa đơn khách sạn kê khai chi tiết. · (C) Vui lòng nhận hành lý tại băng chuyền số Bốn.",
-      "distractorAnalysisVi": "Loại (A) vì lặp địa danh \"Osaka\" nhưng lạc đề sang trải nghiệm bay; loại (C) vì bẫy đồng âm/đa nghĩa \"claim\" (yêu cầu hoàn tiền vs. nhận hành lý \"baggage claim\").",
+      "answer": "C",
+      "explanationVi": "Câu hỏi phủ định (\"Didn’t you submit...?\") bày tỏ sự ngạc nhiên vì nghĩ người nghe đã nộp hồ sơ hoàn phí. Đáp án C đính chính gián tiếp bằng \"Actually...\" nêu lý do chưa nộp vì đang chờ hóa đơn khách sạn chi tiết.",
+      "translationVi": "Câu hỏi: Không phải bạn đã nộp yêu cầu hoàn công tác phí cho chuyến đi Osaka rồi sao? · (A) Chuyến bay đến Osaka êm một cách bất ngờ. · (B) Vui lòng nhận hành lý tại băng chuyền số Bốn. · (C) Thực ra tôi vẫn đang chờ hóa đơn khách sạn kê khai chi tiết.",
+      "distractorAnalysisVi": "Loại (A) vì lặp địa danh \"Osaka\" nhưng lạc đề sang trải nghiệm bay; loại (B) vì bẫy đồng âm/đa nghĩa \"claim\" (yêu cầu hoàn tiền vs. nhận hành lý \"baggage claim\").",
       "evidenceQuote": "Actually, I’m still waiting on the itemized hotel receipt.",
       "trapNoteVi": "Mẫu hồi đáp đính chính \"Actually, ...\" cực kỳ phổ biến với Negative Question khi thực tế trái ngược kỳ vọng người hỏi.",
       "theoryTitle": "Part 2 · Câu hỏi Phủ định (Negative Questions) & Đính chính",
@@ -339,10 +339,10 @@
       ]
     },
     "15": {
-      "answer": "A",
-      "explanationVi": "Câu hỏi \"Why\" hỏi nguyên nhân đợt triển khai phần mềm bị lùi 48 giờ. Đáp án A đưa ra lý do kỹ thuật rõ ràng: nhóm đảm bảo chất lượng phát hiện lỗ hổng bảo mật ở khâu kiểm thử cuối.",
-      "translationVi": "Câu hỏi: Tại sao đợt triển khai phần mềm lại bị lùi lại 48 giờ? · (A) Bộ phận đảm bảo chất lượng phát hiện một lỗ hổng bảo mật trong đợt kiểm thử cuối. · (B) Nhấn nút màu xanh trên bảng điều khiển. · (C) Lùi lại đúng hai ngày làm việc.",
-      "distractorAnalysisVi": "Loại (B) vì bẫy lặp từ khác nghĩa \"pushed back\" (trì hoãn) vs. \"Push\" (nhấn nút); loại (C) vì trả lời thời lượng (How long) thay vì nguyên nhân (Why).",
+      "answer": "B",
+      "explanationVi": "Câu hỏi \"Why\" hỏi nguyên nhân đợt triển khai phần mềm bị lùi 48 giờ. Đáp án B đưa ra lý do kỹ thuật rõ ràng: nhóm đảm bảo chất lượng phát hiện lỗ hổng bảo mật ở khâu kiểm thử cuối.",
+      "translationVi": "Câu hỏi: Tại sao đợt triển khai phần mềm lại bị lùi lại 48 giờ? · (A) Lùi lại đúng hai ngày làm việc. · (B) Bộ phận đảm bảo chất lượng phát hiện một lỗ hổng bảo mật trong đợt kiểm thử cuối. · (C) Nhấn nút màu xanh trên bảng điều khiển.",
+      "distractorAnalysisVi": "Loại (A) vì trả lời thời lượng (How long) thay vì nguyên nhân (Why); loại (C) vì bẫy lặp từ khác nghĩa \"pushed back\" (trì hoãn) vs. \"Push\" (nhấn nút).",
       "evidenceQuote": "Quality assurance detected a security vulnerability during final testing.",
       "trapNoteVi": "Đáp án cho \"Why\" ở mức 750+ thường không bắt đầu bằng \"Because\", mà nêu thẳng câu nguyên nhân thực tế!",
       "theoryTitle": "Part 2 · Câu hỏi Why không cần từ \"Because\"",
@@ -389,8 +389,8 @@
     "17": {
       "answer": "A",
       "explanationVi": "Câu hỏi lựa chọn khung giờ buổi sáng hay sau bữa trưa. Đáp án A là kiểu hồi đáp gián tiếp kinh điển của Choice Question: chấp nhận cả hai lựa chọn kèm điều kiện (\"Khung giờ nào cũng được miễn là hội trường trống\").",
-      "translationVi": "Câu hỏi: Bạn muốn xếp bài phát biểu chính vào buổi sáng hay ngay sau bữa trưa? · (A) Khung giờ nào cũng được miễn là hội trường còn trống. · (B) Tôi sẽ ghi lại địa chỉ gửi thư của cô ấy cho bạn. · (C) Chúng tôi đã đặt cơm hộp cho sáu mươi người.",
-      "distractorAnalysisVi": "Loại (B) vì bẫy từ đa nghĩa \"address\" (bài phát biểu vs. địa chỉ thư); loại (C) vì lặp từ \"lunch/lunches\" nhưng không trả lời việc chọn giờ.",
+      "translationVi": "Câu hỏi: Bạn muốn xếp bài phát biểu chính vào buổi sáng hay ngay sau bữa trưa? · (A) Khung giờ nào cũng được miễn là hội trường còn trống. · (B) Chúng tôi đã đặt cơm hộp cho sáu mươi người. · (C) Tôi sẽ ghi lại địa chỉ gửi thư của cô ấy cho bạn.",
+      "distractorAnalysisVi": "Loại (B) vì lặp từ \"lunch/lunches\" nhưng không trả lời việc chọn giờ; loại (C) vì bẫy từ đa nghĩa \"address\" (bài phát biểu vs. địa chỉ thư).",
       "evidenceQuote": "Either slot works as long as the auditorium is free.",
       "trapNoteVi": "Cấu trúc điều kiện \"Either ... works as long as ...\" (Cái nào cũng được miễn là...) là khuôn mẫu trả lời chuẩn mực cho Choice Questions mức B2.",
       "theoryTitle": "Part 2 · Choice Question với hồi đáp \"Either / Whichever + điều kiện\"",
@@ -459,10 +459,10 @@
       ]
     },
     "20": {
-      "answer": "B",
-      "explanationVi": "Câu hỏi đuôi xác nhận xem gói thuê bao doanh nghiệp hàng năm có bao gồm hỗ trợ kỹ thuật tận nơi không. Đáp án B trả lời gián tiếp kèm điều kiện ràng buộc (\"Chỉ bao gồm nếu bạn nâng cấp lên hạng Bạch kim\").",
-      "translationVi": "Câu hỏi: Gói thuê bao doanh nghiệp hàng năm của chúng ta bao gồm hỗ trợ kỹ thuật tận nơi, đúng không? · (A) Bạn có thể đăng ký nhận bản tin trực tuyến. · (B) Chỉ khi bạn nâng cấp lên gói Bạch kim thôi. · (C) Kỹ thuật viên đã đỗ xe phía sau sảnh.",
-      "distractorAnalysisVi": "Loại (A) vì lặp gốc từ \"subscription/subscribe\" nhưng nói về bản tin miễn phí; loại (C) vì bẫy liên tưởng \"technical\" -> \"technician\".",
+      "answer": "A",
+      "explanationVi": "Câu hỏi đuôi xác nhận xem gói thuê bao doanh nghiệp hàng năm có bao gồm hỗ trợ kỹ thuật tận nơi không. Đáp án A trả lời gián tiếp kèm điều kiện ràng buộc (\"Chỉ bao gồm nếu bạn nâng cấp lên hạng Bạch kim\").",
+      "translationVi": "Câu hỏi: Gói thuê bao doanh nghiệp hàng năm của chúng ta bao gồm hỗ trợ kỹ thuật tận nơi, đúng không? · (A) Chỉ khi bạn nâng cấp lên gói Bạch kim thôi. · (B) Bạn có thể đăng ký nhận bản tin trực tuyến. · (C) Kỹ thuật viên đã đỗ xe phía sau sảnh.",
+      "distractorAnalysisVi": "Loại (B) vì lặp gốc từ \"subscription/subscribe\" nhưng nói về bản tin miễn phí; loại (C) vì bẫy liên tưởng \"technical\" -> \"technician\".",
       "evidenceQuote": "Only if you upgrade to the Platinum tier.",
       "trapNoteVi": "Cấu trúc điều kiện \"Only if...\" là cách phản hồi rất sắc bén cho câu hỏi đuôi khi quyền lợi chỉ áp dụng ở gói cao hơn.",
       "theoryTitle": "Part 2 · Câu hỏi đuôi & Hồi đáp giới hạn điều kiện",
@@ -483,10 +483,10 @@
       ]
     },
     "21": {
-      "answer": "C",
-      "explanationVi": "Câu hỏi \"Which regional manager\" hỏi đích danh người quản lý khu vực nào sẽ đại diện công ty dự hội nghị thượng đỉnh Zurich. Đáp án C nêu đúng tên và chi nhánh công tác của người đó.",
-      "translationVi": "Câu hỏi: Giám đốc khu vực nào sẽ đại diện công ty tại hội nghị thượng đỉnh Zurich? · (A) Từ thứ Ba đến thứ Năm tuần tới. · (B) Nó bàn về sản xuất bền vững. · (C) Hannah Patel từ văn phòng Frankfurt.",
-      "distractorAnalysisVi": "Loại (A) vì trả lời thời gian (When); loại (B) vì trả lời nội dung chủ đề (What) chứ không chỉ đích danh người đại diện.",
+      "answer": "A",
+      "explanationVi": "Câu hỏi \"Which regional manager\" hỏi đích danh người quản lý khu vực nào sẽ đại diện công ty dự hội nghị thượng đỉnh Zurich. Đáp án A nêu đúng tên và chi nhánh công tác của người đó.",
+      "translationVi": "Câu hỏi: Giám đốc khu vực nào sẽ đại diện công ty tại hội nghị thượng đỉnh Zurich? · (A) Hannah Patel từ văn phòng Frankfurt. · (B) Từ thứ Ba đến thứ Năm tuần tới. · (C) Nó bàn về sản xuất bền vững.",
+      "distractorAnalysisVi": "Loại (B) vì trả lời thời gian (When); loại (C) vì trả lời nội dung chủ đề (What) chứ không chỉ đích danh người đại diện.",
       "evidenceQuote": "Hannah Patel from the Frankfurt office.",
       "trapNoteVi": "Chú ý danh từ đi ngay sau \"Which\": \"Which manager\" tương đương câu hỏi người (\"Who\"), nên tìm tên riêng hoặc chức danh.",
       "theoryTitle": "Part 2 · Câu hỏi Which + Danh từ chỉ người",
@@ -507,10 +507,10 @@
       ]
     },
     "22": {
-      "answer": "A",
-      "explanationVi": "Câu hỏi phủ định xác nhận giờ bắt đầu buổi kiểm toán tuân thủ lúc 9 giờ sáng mai. Đáp án A xác nhận \"Yes\" kết hợp câu hỏi ngược nhắc về thư mời lịch kèm số phòng.",
-      "translationVi": "Câu hỏi: Không phải buổi kiểm toán tuân thủ hàng quý dự kiến bắt đầu lúc chín giờ sáng mai sao? · (A) Đúng rồi, bạn chưa nhận được thư mời lịch kèm số phòng à? · (B) Không, hội trường có ba trăm chỗ ngồi. · (C) Tôi đã tuân thủ quy định trang phục.",
-      "distractorAnalysisVi": "Loại (B) vì bẫy gần âm \"audit\" vs. \"auditorium\"; loại (C) vì bẫy cùng họ từ \"compliance\" vs. \"complied\" nhưng lệch hẳn bối cảnh sang trang phục.",
+      "answer": "C",
+      "explanationVi": "Câu hỏi phủ định xác nhận giờ bắt đầu buổi kiểm toán tuân thủ lúc 9 giờ sáng mai. Đáp án C xác nhận \"Yes\" kết hợp câu hỏi ngược nhắc về thư mời lịch kèm số phòng.",
+      "translationVi": "Câu hỏi: Không phải buổi kiểm toán tuân thủ hàng quý dự kiến bắt đầu lúc chín giờ sáng mai sao? · (A) Tôi đã tuân thủ quy định trang phục. · (B) Không, hội trường có ba trăm chỗ ngồi. · (C) Đúng rồi, bạn chưa nhận được thư mời lịch kèm số phòng à?",
+      "distractorAnalysisVi": "Loại (A) vì bẫy cùng họ từ \"compliance\" vs. \"complied\" nhưng lệch hẳn bối cảnh sang trang phục; loại (B) vì bẫy gần âm \"audit\" vs. \"auditorium\".",
       "evidenceQuote": "Yes, didn’t you get the calendar invite with the room number?",
       "trapNoteVi": "Bẫy cực tinh vi ở mức 750–850: \"audit\" (kiểm toán) vs. \"auditorium\" (hội trường) và \"compliance\" vs. \"complied\".",
       "theoryTitle": "Part 2 · Câu hỏi Phủ định & Xác nhận kèm hỏi ngược",
@@ -555,10 +555,10 @@
       ]
     },
     "24": {
-      "answer": "C",
-      "explanationVi": "Lời nhờ vả lịch sự \"Would you mind covering...\" (trực thay quầy lễ tân). Đáp án C hồi đáp gián tiếp cực thực tế: nêu lịch bận lúc 2 giờ nhưng sẵn sàng trực giúp cho tới lúc đó.",
-      "translationVi": "Câu hỏi: Bạn có phiền trực giúp quầy lễ tân trong lúc tôi ra ngoài nhận hàng chuyển phát không? · (A) Bìa sách cần màu sắc tươi sáng hơn. · (B) Tôi đã gửi bưu kiện bằng thư chuyển phát nhanh. · (C) Tôi có cuộc gọi lúc hai giờ, nhưng tôi có thể ngồi trực tới lúc đó.",
-      "distractorAnalysisVi": "Loại (A) vì bẫy đa nghĩa \"covering\" (trực thay) vs. \"book cover\" (bìa sách); loại (B) vì ăn theo chủ đề chuyển phát (\"courier\" -> \"parcel\") mà không trả lời lời nhờ.",
+      "answer": "A",
+      "explanationVi": "Lời nhờ vả lịch sự \"Would you mind covering...\" (trực thay quầy lễ tân). Đáp án A hồi đáp gián tiếp cực thực tế: nêu lịch bận lúc 2 giờ nhưng sẵn sàng trực giúp cho tới lúc đó.",
+      "translationVi": "Câu hỏi: Bạn có phiền trực giúp quầy lễ tân trong lúc tôi ra ngoài nhận hàng chuyển phát không? · (A) Tôi có cuộc gọi lúc hai giờ, nhưng tôi có thể ngồi trực tới lúc đó. · (B) Tôi đã gửi bưu kiện bằng thư chuyển phát nhanh. · (C) Bìa sách cần màu sắc tươi sáng hơn.",
+      "distractorAnalysisVi": "Loại (B) vì ăn theo chủ đề chuyển phát (\"courier\" -> \"parcel\") mà không trả lời lời nhờ; loại (C) vì bẫy đa nghĩa \"covering\" (trực thay) vs. \"book cover\" (bìa sách).",
       "evidenceQuote": "I have a call at two, but I can stay until then.",
       "trapNoteVi": "Nhớ nghĩa công sở của động từ \"cover (for someone / a desk)\" = trực thay, làm thay ca cho đồng nghiệp!",
       "theoryTitle": "Part 2 · Câu nhờ vả \"Would you mind...\" & Hồi đáp giới hạn thời gian",
@@ -603,10 +603,10 @@
       ]
     },
     "26": {
-      "answer": "A",
-      "explanationVi": "Câu hỏi lựa chọn giữa gia hạn hợp đồng thuê tầng ba hay chuyển xuống trung tâm. Đáp án A là hồi đáp gián tiếp chuẩn 750+: cho biết hiện vẫn chưa có quyết định cuối cùng từ ban điều hành.",
-      "translationVi": "Câu hỏi: Chúng ta sẽ gia hạn hợp đồng thuê ở tầng ba hay chuyển văn phòng xuống trung tâm? · (A) Ban điều hành vẫn chưa công bố quyết định. · (B) Ít nhất ba mươi nhân viên làm việc ở tầng đó. · (C) Có, chi nhánh trung tâm rất bận rộn.",
-      "distractorAnalysisVi": "Loại (B) vì bẫy gần âm \"third\" vs. \"thirty\" và lặp từ \"floor\"; loại (C) vì câu hỏi lựa chọn không trả lời \"Yes\" và lặp từ \"downtown\".",
+      "answer": "C",
+      "explanationVi": "Câu hỏi lựa chọn giữa gia hạn hợp đồng thuê tầng ba hay chuyển xuống trung tâm. Đáp án C là hồi đáp gián tiếp chuẩn 750+: cho biết hiện vẫn chưa có quyết định cuối cùng từ ban điều hành.",
+      "translationVi": "Câu hỏi: Chúng ta sẽ gia hạn hợp đồng thuê ở tầng ba hay chuyển văn phòng xuống trung tâm? · (A) Ít nhất ba mươi nhân viên làm việc ở tầng đó. · (B) Có, chi nhánh trung tâm rất bận rộn. · (C) Ban điều hành vẫn chưa công bố quyết định.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy gần âm \"third\" vs. \"thirty\" và lặp từ \"floor\"; loại (B) vì câu hỏi lựa chọn không trả lời \"Yes\" và lặp từ \"downtown\".",
       "evidenceQuote": "The executive board hasn’t announced its decision yet.",
       "trapNoteVi": "Khi chưa chốt phương án nào trong Choice Question, đáp án \"hasn’t decided / hasn’t announced its decision yet\" luôn ăn điểm tuyệt đối!",
       "theoryTitle": "Part 2 · Choice Question chưa chốt phương án",
@@ -629,8 +629,8 @@
     "27": {
       "answer": "C",
       "explanationVi": "Câu hỏi đuôi hỏi xác nhận xem buổi giới thiệu sản phẩm có bị hoãn tới thứ Năm không. Đáp án C đính chính thông tin ngược lại: thực tế họ đã đẩy lịch sớm lên sáng thứ Tư (\"moved it up\").",
-      "translationVi": "Câu hỏi: Buổi giới thiệu sản phẩm cho các nhà mua hàng bán lẻ đã bị hoãn sang thứ Năm, phải không? · (A) Họ đã mua hai trăm giá trưng bày. · (B) Ở bưu điện chính trên phố Pine. · (C) Thực ra họ đã đẩy lịch sớm lên sáng thứ Tư rồi.",
-      "distractorAnalysisVi": "Loại (A) vì bẫy liên tưởng \"buyers\" -> \"bought\"; loại (B) vì bẫy gần âm cực ác \"postponed\" vs. \"post office\".",
+      "translationVi": "Câu hỏi: Buổi giới thiệu sản phẩm cho các nhà mua hàng bán lẻ đã bị hoãn sang thứ Năm, phải không? · (A) Ở bưu điện chính trên phố Pine. · (B) Họ đã mua hai trăm giá trưng bày. · (C) Thực ra họ đã đẩy lịch sớm lên sáng thứ Tư rồi.",
+      "distractorAnalysisVi": "Loại (A) vì bẫy gần âm cực ác \"postponed\" vs. \"post office\"; loại (B) vì bẫy liên tưởng \"buyers\" -> \"bought\".",
       "evidenceQuote": "Actually, they moved it up to Wednesday morning.",
       "trapNoteVi": "Cặp cụm động từ lịch trình quan trọng: \"postpone / push back\" (lùi lại muộn hơn) trái nghĩa với \"move up\" (đẩy lịch lên sớm hơn)!",
       "theoryTitle": "Part 2 · Câu hỏi đuôi & Đính chính lịch trình (Actually...)",
@@ -651,10 +651,10 @@
       ]
     },
     "28": {
-      "answer": "B",
-      "explanationVi": "Câu hỏi phủ định (\"Haven’t... arrived yet?\") hỏi xem vải mẫu từ nhà cung cấp Milan đã tới chưa. Đáp án B trả lời rõ \"Not yet\" kèm nguyên nhân cụ thể: khâu thông quan kéo dài hơn thường lệ.",
-      "translationVi": "Câu hỏi: Các mẫu vải từ nhà cung cấp ở Milan vẫn chưa tới xưởng thiết kế à? · (A) Xưởng của chúng tôi nhìn ra vườn bách thảo. · (B) Vẫn chưa — thủ tục thông quan mất thời gian lâu hơn bình thường. · (C) Có, mùa thu tới tôi sẽ bay sang Milan.",
-      "distractorAnalysisVi": "Loại (A) vì lặp từ \"studio\" nhưng tả khung cảnh xung quanh; loại (C) vì lặp địa danh \"Milan\" nhưng lệch sang kế hoạch bay cá nhân.",
+      "answer": "C",
+      "explanationVi": "Câu hỏi phủ định (\"Haven’t... arrived yet?\") hỏi xem vải mẫu từ nhà cung cấp Milan đã tới chưa. Đáp án C trả lời rõ \"Not yet\" kèm nguyên nhân cụ thể: khâu thông quan kéo dài hơn thường lệ.",
+      "translationVi": "Câu hỏi: Các mẫu vải từ nhà cung cấp ở Milan vẫn chưa tới xưởng thiết kế à? · (A) Xưởng của chúng tôi nhìn ra vườn bách thảo. · (B) Có, mùa thu tới tôi sẽ bay sang Milan. · (C) Vẫn chưa — thủ tục thông quan mất thời gian lâu hơn bình thường.",
+      "distractorAnalysisVi": "Loại (A) vì lặp từ \"studio\" nhưng tả khung cảnh xung quanh; loại (B) vì lặp địa danh \"Milan\" nhưng lệch sang kế hoạch bay cá nhân.",
       "evidenceQuote": "Not yet—customs clearance took longer than usual.",
       "trapNoteVi": "Chú ý cụm từ logistics B2: \"customs clearance\" = thủ tục thông quan hải quan.",
       "theoryTitle": "Part 2 · Câu hỏi Phủ định với \"yet\" → Not yet + Lý do",
@@ -699,10 +699,10 @@
       ]
     },
     "30": {
-      "answer": "A",
-      "explanationVi": "Câu hỏi Yes/No hỏi khoản trợ cấp thực tập mới có đủ trang trải chi phí đi lại không. Đáp án A trả lời gián tiếp bằng thông tin bổ sung trấn an: hầu hết thực tập sinh còn đủ điều kiện nhận thẻ đi lại hàng tháng.",
-      "translationVi": "Câu hỏi: Khoản trợ cấp thực tập mới có đủ trang trải chi phí đi lại không? · (A) Hầu hết thực tập sinh còn đủ điều kiện nhận thẻ phương tiện công cộng hàng tháng. · (B) Chuyến tàu đi làm tới sân ga số Sáu. · (C) Không, cô ấy bắt đầu kỳ thực tập vào tháng Sáu.",
-      "distractorAnalysisVi": "Loại (B) vì bẫy lặp họ từ \"commuting\" -> \"commuter train\" nhưng trả lời số sân ga; loại (C) vì lặp từ \"internship\" nhưng nói thời điểm bắt đầu.",
+      "answer": "B",
+      "explanationVi": "Câu hỏi Yes/No hỏi khoản trợ cấp thực tập mới có đủ trang trải chi phí đi lại không. Đáp án B trả lời gián tiếp bằng thông tin bổ sung trấn an: hầu hết thực tập sinh còn đủ điều kiện nhận thẻ đi lại hàng tháng.",
+      "translationVi": "Câu hỏi: Khoản trợ cấp thực tập mới có đủ trang trải chi phí đi lại không? · (A) Không, cô ấy bắt đầu kỳ thực tập vào tháng Sáu. · (B) Hầu hết thực tập sinh còn đủ điều kiện nhận thẻ phương tiện công cộng hàng tháng. · (C) Chuyến tàu đi làm tới sân ga số Sáu.",
+      "distractorAnalysisVi": "Loại (A) vì lặp từ \"internship\" nhưng nói thời điểm bắt đầu; loại (C) vì bẫy lặp họ từ \"commuting\" -> \"commuter train\" nhưng trả lời số sân ga.",
       "evidenceQuote": "Most interns also qualify for a monthly transit pass.",
       "trapNoteVi": "Từ vựng HR mức B2: \"stipend\" (khoản trợ cấp định kỳ cho thực tập sinh/nghiên cứu sinh) và \"transit pass\" (thẻ vé xe buýt/tàu tháng).",
       "theoryTitle": "Part 2 · Hồi đáp gián tiếp cung cấp quyền lợi bổ sung",
@@ -723,10 +723,10 @@
       ]
     },
     "31": {
-      "answer": "C",
-      "explanationVi": "Câu trần thuật thông báo tin vui: chi nhánh Tokyo vừa tăng gấp đôi lượng đơn hàng quý. Đáp án C bày tỏ phản ứng tích cực kèm hành động ứng phó hợp lý (\"Tin tuyệt quá — chúng ta nên báo ngay cho nhà máy lắp ráp\").",
-      "translationVi": "Câu trần thuật: Chi nhánh Tokyo của chúng ta vừa tăng gấp đôi sản lượng đơn hàng quý cho bộ điều nhiệt thông minh. · (A) Nhiệt độ văn phòng hôm nay hơi se lạnh. · (B) Vui lòng giảm âm lượng loa của bạn. · (C) Tin tuyệt quá — chúng ta nên thông báo cho nhà máy lắp ráp ngay lập tức.",
-      "distractorAnalysisVi": "Loại (A) vì bẫy liên tưởng \"thermostats\" -> \"temperature\"; loại (B) vì bẫy từ đa nghĩa \"volume\" (khối lượng đơn hàng vs. âm lượng loa).",
+      "answer": "A",
+      "explanationVi": "Câu trần thuật thông báo tin vui: chi nhánh Tokyo vừa tăng gấp đôi lượng đơn hàng quý. Đáp án A bày tỏ phản ứng tích cực kèm hành động ứng phó hợp lý (\"Tin tuyệt quá — chúng ta nên báo ngay cho nhà máy lắp ráp\").",
+      "translationVi": "Câu trần thuật: Chi nhánh Tokyo của chúng ta vừa tăng gấp đôi sản lượng đơn hàng quý cho bộ điều nhiệt thông minh. · (A) Tin tuyệt quá — chúng ta nên thông báo cho nhà máy lắp ráp ngay lập tức. · (B) Vui lòng giảm âm lượng loa của bạn. · (C) Nhiệt độ văn phòng hôm nay hơi se lạnh.",
+      "distractorAnalysisVi": "Loại (B) vì bẫy từ đa nghĩa \"volume\" (khối lượng đơn hàng vs. âm lượng loa); loại (C) vì bẫy liên tưởng \"thermostats\" -> \"temperature\".",
       "evidenceQuote": "That’s great news—we’d better notify the assembly plant right away.",
       "trapNoteVi": "Bẫy đa nghĩa xuất sắc cuối Part 2: \"order volume\" (sản lượng đơn hàng) ≠ \"volume on your speaker\" (âm lượng loa).",
       "theoryTitle": "Part 2 · Statement thông báo tin tức & Phản ứng kèm hành động",
@@ -747,10 +747,10 @@
       ]
     },
     "32": {
-      "answer": "D",
-      "explanationVi": "Ngay câu mở đầu, người phụ nữ thông báo container chip bán dẫn rời cảng Hải Phòng đang bị giữ lại do một đợt kiểm tra hải quan đột xuất (\"unexpected customs inspection\"), khớp paraphrase với đáp án D.",
-      "translationVi": "Câu hỏi: Tại sao lô hàng từ cảng Hải Phòng bị chậm trễ? → Đáp án đúng (D): Container đang trải qua một đợt kiểm tra hải quan ngoài dự kiến.",
-      "distractorAnalysisVi": "Loại (A) vì bài không nhắc tới bão biển; loại (B) vì không có lỗi dán nhầm nhãn thùng hàng; loại (C) vì không hề có sự cố hỏng cần cẩu tại bến cảng.",
+      "answer": "A",
+      "explanationVi": "Ngay câu mở đầu, người phụ nữ thông báo container chip bán dẫn rời cảng Hải Phòng đang bị giữ lại do một đợt kiểm tra hải quan đột xuất (\"unexpected customs inspection\"), khớp paraphrase với đáp án A.",
+      "translationVi": "Câu hỏi: Tại sao lô hàng từ cảng Hải Phòng bị chậm trễ? → Đáp án đúng (A): Container đang trải qua một đợt kiểm tra hải quan ngoài dự kiến.",
+      "distractorAnalysisVi": "Loại (B) vì bài không nhắc tới bão biển; loại (C) vì không hề có sự cố hỏng cần cẩu tại bến cảng; loại (D) vì không có lỗi dán nhầm nhãn thùng hàng.",
       "evidenceQuote": "The container of semiconductor chips departing Hai Phong Port is held up because of an unexpected customs inspection.",
       "trapNoteVi": "Paraphrase B2 rất chuẩn: \"unexpected customs inspection\" = \"unscheduled customs check\" và \"held up\" = \"delayed\".",
       "theoryTitle": "Part 3 · Bắt nguyên nhân sự cố & Paraphrase B2",
@@ -771,10 +771,10 @@
       ]
     },
     "33": {
-      "answer": "B",
+      "answer": "A",
       "explanationVi": "Người phụ nữ nói tàu sẽ cập cảng muộn hơn 48 giờ (\"forty-eight hours\"), và người đàn ông xác nhận từ thứ Tư lùi sang thứ Sáu — tức đúng 2 ngày (\"Two days\").",
-      "translationVi": "Câu hỏi: Lô hàng dự kiến bị chậm trễ trong bao lâu? → Đáp án đúng (B): Hai ngày.",
-      "distractorAnalysisVi": "Loại (A) vì 48 giờ tương đương hai ngày chứ không phải một ngày; loại (C) và (D) đều sai lệch so với mốc 48 giờ từ thứ Tư đến thứ Sáu.",
+      "translationVi": "Câu hỏi: Lô hàng dự kiến bị chậm trễ trong bao lâu? → Đáp án đúng (A): Hai ngày.",
+      "distractorAnalysisVi": "Loại (B) và (C) đều sai lệch so với mốc 48 giờ từ thứ Tư đến thứ Sáu; loại (D) vì 48 giờ tương đương hai ngày chứ không phải một ngày.",
       "evidenceQuote": "which pushes port arrival back by forty-eight hours.",
       "trapNoteVi": "Bẫy quy đổi thời gian cực phổ biến trong TOEIC 750+: \"forty-eight hours\" được paraphrase thành \"Two days\" (hoặc \"a couple of days\").",
       "theoryTitle": "Part 3 · Paraphrase Đơn vị Thời gian",
@@ -795,12 +795,12 @@
       ]
     },
     "34": {
-      "answer": "A",
+      "answer": "C",
       "explanationVi": "Ở câu cuối, người phụ nữ chia việc rõ ràng: cô ấy sẽ báo cho quản lý xưởng, còn Owen sẽ kiểm tra hàng tồn kho dự phòng ở Khu vực số 4 (\"while you verify the Bay Four inventory\").",
-      "translationVi": "Câu hỏi: Owen nhiều khả năng sẽ làm gì tiếp theo? → Đáp án đúng (A): Kiểm tra lượng linh kiện dự phòng ở Khu vực số 4.",
-      "distractorAnalysisVi": "Loại (B) vì người phụ nữ mới là người liên hệ đơn vị vận tải; loại (C) là việc người phụ nữ đảm nhận (bẫy nhầm người làm); loại (D) không được đề cập.",
+      "translationVi": "Câu hỏi: Owen nhiều khả năng sẽ làm gì tiếp theo? → Đáp án đúng (C): Kiểm tra lượng linh kiện dự phòng ở Khu vực số 4.",
+      "distractorAnalysisVi": "Loại (A) là việc người phụ nữ đảm nhận (bẫy nhầm người làm); loại (B) vì người phụ nữ mới là người liên hệ đơn vị vận tải; loại (D) không được đề cập.",
       "evidenceQuote": "I’ll notify the floor manager about shifting the production sequence while you verify the Bay Four inventory.",
-      "trapNoteVi": "Bẫy phân chia nhiệm vụ giữa 2 người: câu hỏi hỏi hành động của Owen (người đàn ông), nên tránh chọn nhầm việc của người phụ nữ ở (C).",
+      "trapNoteVi": "Bẫy phân chia nhiệm vụ giữa 2 người: câu hỏi hỏi hành động của Owen (người đàn ông), nên tránh chọn nhầm việc của người phụ nữ ở (A).",
       "theoryTitle": "Part 3 · Phân biệt Người thực hiện Hành động tiếp theo",
       "theoryFormula": "Nghe kỹ đại từ \"I’ll...\" vs. \"while you...\" ở 2 lượt lời cuối để tránh nhầm vai",
       "vocabItems": [
@@ -819,12 +819,12 @@
       ]
     },
     "35": {
-      "answer": "C",
+      "answer": "A",
       "explanationVi": "Daniel gọi cho bộ phận hỗ trợ kỹ thuật LedgerFlow vì kể từ bản cập nhật ứng dụng hôm thứ Ba, các hóa đơn định kỳ không thể đồng bộ sang bảng điều khiển thuế (\"won’t sync with our tax dashboard\").",
-      "translationVi": "Câu hỏi: Tại sao Daniel Morris gọi cho LedgerFlow? → Đáp án đúng (C): Để báo lỗi đồng bộ hóa đơn sau một bản cập nhật.",
-      "distractorAnalysisVi": "Loại (A) vì \"multi-currency accounts\" là loại tài khoản bị lỗi chứ anh không gọi để mua gói mới; loại (B) không nhắc tới tính phí trùng; loại (D) không đề cập chuyện đào tạo.",
+      "translationVi": "Câu hỏi: Tại sao Daniel Morris gọi cho LedgerFlow? → Đáp án đúng (A): Để báo lỗi đồng bộ hóa đơn sau một bản cập nhật.",
+      "distractorAnalysisVi": "Loại (B) không đề cập chuyện đào tạo; loại (C) không nhắc tới tính phí trùng; loại (D) vì \"multi-currency accounts\" là loại tài khoản bị lỗi chứ anh không gọi để mua gói mới.",
       "evidenceQuote": "Ever since Tuesday’s app update, our recurring client invoices won’t sync with our tax dashboard.",
-      "trapNoteVi": "Động từ viết tắt thông dụng trong công nghệ \"sync\" là dạng rút gọn của \"synchronization\" ở đáp án C.",
+      "trapNoteVi": "Động từ viết tắt thông dụng trong công nghệ \"sync\" là dạng rút gọn của \"synchronization\" ở đáp án A.",
       "theoryTitle": "Part 3 · Cuộc gọi Hỗ trợ Kỹ thuật & Mục đích cuộc gọi",
       "theoryFormula": "Mục đích cuộc gọi luôn nằm ngay lượt nói đầu tiên của khách hàng",
       "vocabItems": [
@@ -843,10 +843,10 @@
       ]
     },
     "36": {
-      "answer": "D",
+      "answer": "A",
       "explanationVi": "Trước đó Daniel nói hạn chốt sổ quý là 5 giờ chiều mai (thứ Năm), còn bản vá lỗi chính thức tận thứ Sáu mới có. Khi nói \"so let’s not wait for that\", cô hàm ý bản vá thứ Sáu sẽ quá muộn so với hạn chót của khách nên cần giải pháp tạm ngay.",
-      "translationVi": "Câu hỏi: Người phụ nữ hàm ý gì khi nói \"so let’s not wait for that\"? → Đáp án đúng (D): Bản sửa lỗi dự kiến vào thứ Sáu sẽ tới quá muộn cho hạn chót của ông Morris.",
-      "distractorAnalysisVi": "Loại (A) vì bản vá thứ Sáu vẫn theo lịch chứ không bị hủy; loại (B) vì cô không khuyên khách dời hạn nộp thuế; loại (C) vì tính năng đa tiền tệ không bị khai tử.",
+      "translationVi": "Câu hỏi: Người phụ nữ hàm ý gì khi nói \"so let’s not wait for that\"? → Đáp án đúng (A): Bản sửa lỗi dự kiến vào thứ Sáu sẽ tới quá muộn cho hạn chót của ông Morris.",
+      "distractorAnalysisVi": "Loại (B) vì cô không khuyên khách dời hạn nộp thuế; loại (C) vì tính năng đa tiền tệ không bị khai tử; loại (D) vì bản vá thứ Sáu vẫn theo lịch chứ không bị hủy.",
       "evidenceQuote": "A permanent patch is scheduled for Friday, so let’s not wait for that.",
       "trapNoteVi": "Với câu Implied Meaning, luôn nối dữ kiện câu ngay trước (\"quarter-end closing is tomorrow\") với câu chứa lời trích dẫn để thấy sự lệch mốc thời gian.",
       "theoryTitle": "Part 3 · Câu hỏi Ngụ ý (Implied Meaning)",
@@ -867,10 +867,10 @@
       ]
     },
     "37": {
-      "answer": "B",
+      "answer": "A",
       "explanationVi": "Người phụ nữ đề nghị xuất một tệp sổ cái CSV sạch từ hệ thống máy chủ và gửi qua email cho anh trong vòng 30 phút (\"email it to you within thirty minutes\" = \"within half an hour\").",
-      "translationVi": "Câu hỏi: Người phụ nữ đề xuất giải pháp gì cho ông Morris? → Đáp án đúng (B): Gửi email một tệp sổ cái xuất thủ công trong vòng nửa tiếng.",
-      "distractorAnalysisVi": "Loại (A) vì không hề nói chuyện hạ cấp phiên bản ứng dụng; loại (C) không nhắc tới cử kỹ sư tới tận nơi; loại (D) không đề cập hoàn tiền dịch vụ.",
+      "translationVi": "Câu hỏi: Người phụ nữ đề xuất giải pháp gì cho ông Morris? → Đáp án đúng (A): Gửi email một tệp sổ cái xuất thủ công trong vòng nửa tiếng.",
+      "distractorAnalysisVi": "Loại (B) không nhắc tới cử kỹ sư tới tận nơi; loại (C) không đề cập hoàn tiền dịch vụ; loại (D) vì không hề nói chuyện hạ cấp phiên bản ứng dụng.",
       "evidenceQuote": "I can export a clean CSV ledger from our backend and email it to you within thirty minutes.",
       "trapNoteVi": "Paraphrase thời gian quen thuộc: \"thirty minutes\" = \"half an hour\".",
       "theoryTitle": "Part 3 · Bắt giải pháp thay thế tạm thời",
@@ -891,10 +891,10 @@
       ]
     },
     "38": {
-      "answer": "A",
+      "answer": "B",
       "explanationVi": "Ngay câu đầu, người điều phối nêu rõ mục tiêu cuộc họp trước khi ra mắt các gói cước di động doanh nghiệp thứ Hai tới là chốt giá cước và quyền lợi đi kèm cho gói doanh nghiệp quy mô vừa.",
-      "translationVi": "Câu hỏi: Những người nói chủ yếu đang cố gắng quyết định điều gì? → Đáp án đúng (A): Mức giá và tính năng của gói cước không dây doanh nghiệp mới.",
-      "distractorAnalysisVi": "Loại (B) vì không nhắc tới họp báo; loại (C) không bàn chuyện chọn đối tác nước ngoài; loại (D) không phân bổ số lượng nhân viên kinh doanh.",
+      "translationVi": "Câu hỏi: Những người nói chủ yếu đang cố gắng quyết định điều gì? → Đáp án đúng (B): Mức giá và tính năng của gói cước không dây doanh nghiệp mới.",
+      "distractorAnalysisVi": "Loại (A) không bàn chuyện chọn đối tác nước ngoài; loại (C) vì không nhắc tới họp báo; loại (D) không phân bổ số lượng nhân viên kinh doanh.",
       "evidenceQuote": "Before we publish our new corporate wireless plans next Monday, we need to finalize the monthly rate for the mid-sized business tier.",
       "trapNoteVi": "Trong hội thoại 3 người, người mở lời đầu tiên gần như luôn tóm gọn chủ đề chính của cuộc họp ở câu 1.",
       "theoryTitle": "Part 3 · Hội thoại 3 người (Xác định Chủ đề & Tên nhân vật)",
@@ -918,7 +918,7 @@
       "answer": "C",
       "explanationVi": "Chloe phản đối đề xuất hạ giá xuống 1.900 đô la của Mark vì bộ phận Tài chính sẽ không duyệt gói chuyển vùng quốc tế miễn phí nữa, trong khi khách hàng doanh nghiệp vừa lại coi trọng tính năng này nhất.",
       "translationVi": "Câu hỏi: Tại sao Chloe phản đối đề xuất giá của Mark? → Đáp án đúng (C): Nó sẽ buộc nhóm phải bỏ đi một quyền lợi chuyển vùng được khách hàng đánh giá cao.",
-      "distractorAnalysisVi": "Loại (A) vì mức 1.900 đô của Mark thực tế thấp hơn đối thủ (2.000 đô); loại (B) không nhắc tới máy chủ mạng; loại (D) không nhắc tới vi phạm chính sách hợp đồng.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới máy chủ mạng; loại (B) không nhắc tới vi phạm chính sách hợp đồng; loại (D) vì mức 1.900 đô của Mark thực tế thấp hơn đối thủ (2.000 đô).",
       "evidenceQuote": "if we cut the rate that low, Finance won’t approve the complimentary international roaming add-on. Most mid-sized clients told us roaming matters more",
       "trapNoteVi": "Cẩn thận nghe cụm ngắt lời \"Hold on—\" trong hội thoại 3 người: đây là tín hiệu vàng báo hiệu ý kiến phản biện!",
       "theoryTitle": "Part 3 · Hội thoại 3 người (Tín hiệu phản biện)",
@@ -939,10 +939,10 @@
       ]
     },
     "40": {
-      "answer": "D",
+      "answer": "B",
       "explanationVi": "Ở lượt nói cuối, Mark đồng ý giữ mức giá 2.000 đô và cho biết anh sẽ cập nhật bảng so sánh trên bộ slide bán hàng (\"update the comparison chart on the sales deck\") trước cuộc họp ngày mai.",
-      "translationVi": "Câu hỏi: Mark sẽ làm gì trước cuộc họp ngày mai? → Đáp án đúng (D): Chỉnh sửa biểu đồ so sánh trong bài thuyết trình bán hàng.",
-      "distractorAnalysisVi": "Loại (A) vì khách hàng đã được khảo sát trước đó rồi; loại (B) không nhắc tới việc nộp cho Tài chính; loại (C) việc công bố diễn ra vào thứ Hai tuần sau.",
+      "translationVi": "Câu hỏi: Mark sẽ làm gì trước cuộc họp ngày mai? → Đáp án đúng (B): Chỉnh sửa biểu đồ so sánh trong bài thuyết trình bán hàng.",
+      "distractorAnalysisVi": "Loại (A) việc công bố diễn ra vào thứ Hai tuần sau; loại (C) vì khách hàng đã được khảo sát trước đó rồi; loại (D) không nhắc tới việc nộp cho Tài chính.",
       "evidenceQuote": "I’ll update the comparison chart on the sales deck before our meeting with the regional directors tomorrow.",
       "trapNoteVi": "Thuật ngữ công sở hiện đại: \"sales deck\" = \"sales presentation\" (bộ slide thuyết trình bán hàng).",
       "theoryTitle": "Part 3 · Paraphrase Thuật ngữ Văn phòng Hiện đại",
@@ -966,7 +966,7 @@
       "answer": "B",
       "explanationVi": "Người đàn ông nhắc ngay đến buổi kiểm toán chứng chỉ môi trường ISO 14001 vào thứ Năm với các đánh giá viên bên ngoài (\"external assessors\"), tương ứng hoàn toàn với đáp án B.",
       "translationVi": "Câu hỏi: Những người nói đang chuẩn bị cho sự kiện gì vào thứ Năm? → Đáp án đúng (B): Một cuộc thanh tra tuân thủ môi trường từ bên ngoài.",
-      "distractorAnalysisVi": "Loại (A) không nhắc tới diễn tập phòng cháy; loại (C) bẫy từ \"fleet\" nhưng không có hội thảo đào tạo tài xế; loại (D) bẫy từ \"water\" nhưng chỉ là hồ sơ lọc nước.",
+      "distractorAnalysisVi": "Loại (A) bẫy từ \"fleet\" nhưng không có hội thảo đào tạo tài xế; loại (C) không nhắc tới diễn tập phòng cháy; loại (D) bẫy từ \"water\" nhưng chỉ là hồ sơ lọc nước.",
       "evidenceQuote": "are all departments ready for Thursday’s ISO 14001 environmental certification audit? The external assessors arrive at eight-thirty sharp.",
       "trapNoteVi": "Paraphrase nhóm từ kiểm định: \"environmental certification audit\" + \"external assessors\" = \"external environmental compliance inspection\".",
       "theoryTitle": "Part 3 · Bối cảnh Kiểm toán & Chứng chỉ Chất lượng",
@@ -987,10 +987,10 @@
       ]
     },
     "42": {
-      "answer": "D",
+      "answer": "B",
       "explanationVi": "Sản xuất, Đóng gói và Cơ sở vật chất đều đã nộp xong hồ sơ. Khi người đàn ông hỏi tới bộ phận Logistics, Rachel xác nhận \"That’s the one gap left\" — đây là phòng ban duy nhất còn thiếu dữ liệu.",
-      "translationVi": "Câu hỏi: Phòng ban nào vẫn còn cần nộp tài liệu? → Đáp án đúng (D): Bộ phận Hậu cần (Logistics).",
-      "distractorAnalysisVi": "Loại (A), (B), và (C) vì Rachel đã xác nhận rõ Production, Packaging và Facilities đều đã hoàn tất tải lên và chốt hồ sơ sáng nay.",
+      "translationVi": "Câu hỏi: Phòng ban nào vẫn còn cần nộp tài liệu? → Đáp án đúng (B): Bộ phận Hậu cần (Logistics).",
+      "distractorAnalysisVi": "Loại (D), (C), và (A) vì Rachel đã xác nhận rõ Production, Packaging và Facilities đều đã hoàn tất tải lên và chốt hồ sơ sáng nay.",
       "evidenceQuote": "What about the Logistics division? ... That’s the one gap left.",
       "trapNoteVi": "Bẫy liệt kê nhiều phòng ban liên tiếp: Production, Packaging, Facilities đều được nhắc tới nhưng ở trạng thái ĐÃ XONG; chỉ Logistics là \"the one gap left\".",
       "theoryTitle": "Part 3 · Kỹ năng Lọc Chi tiết Phòng ban (Đã xong vs. Còn thiếu)",
@@ -1011,10 +1011,10 @@
       ]
     },
     "43": {
-      "answer": "A",
+      "answer": "D",
       "explanationVi": "Câu cuối cùng người đàn ông giải thích rõ mục đích in một cuốn hồ sơ tổng hợp: phòng trường hợp các đánh giá viên thích xem bản giấy (\"just in case the assessors prefer paper copies\").",
-      "translationVi": "Câu hỏi: Tại sao người đàn ông đề nghị in một tập hồ sơ tổng hợp? → Đáp án đúng (A): Các đánh giá viên tới làm việc có thể thích xem bản in giấy hơn.",
-      "distractorAnalysisVi": "Loại (B) vì không nhắc tới lỗi Wi-Fi phòng họp; loại (C) không nhắc tới quy định lưu trữ 5 năm; loại (D) không nói tệp bảng tính bị hỏng.",
+      "translationVi": "Câu hỏi: Tại sao người đàn ông đề nghị in một tập hồ sơ tổng hợp? → Đáp án đúng (D): Các đánh giá viên tới làm việc có thể thích xem bản in giấy hơn.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới quy định lưu trữ 5 năm; loại (B) vì không nhắc tới lỗi Wi-Fi phòng họp; loại (C) không nói tệp bảng tính bị hỏng.",
       "evidenceQuote": "let’s print a master binder for the conference room table just in case the assessors prefer paper copies.",
       "trapNoteVi": "Cụm đồng nghĩa công sở cơ bản: \"paper copies\" = \"hard copies\" (bản cứng/bản in giấy).",
       "theoryTitle": "Part 3 · Bắt lý do dự phòng (just in case)",
@@ -1038,7 +1038,7 @@
       "answer": "C",
       "explanationVi": "Nina cho biết nếu công ty của Liam cam kết ký hợp đồng 2 năm thay vì 12 tháng (\"commit to a two-year agreement instead of twelve months\"), cô có thể giữ trần mức tăng giá ở 4% thay vì 9%.",
       "translationVi": "Câu hỏi: Công ty của Liam có thể giảm mức tăng tiền thuê dự kiến bằng cách nào? → Đáp án đúng (C): Bằng cách ký hợp đồng thuê hai năm thay vì kỳ hạn một năm.",
-      "distractorAnalysisVi": "Loại (A) không nhắc tới việc trả trước cả năm; loại (B) không đề nghị chuyển sang phòng nhỏ hơn; loại (D) tiền điện nước là lý do tăng giá chứ không phải điều kiện giảm giá.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới việc trả trước cả năm; loại (B) tiền điện nước là lý do tăng giá chứ không phải điều kiện giảm giá; loại (D) không đề nghị chuyển sang phòng nhỏ hơn.",
       "evidenceQuote": "if you commit to a two-year agreement instead of twelve months, I can cap the increase at four percent.",
       "trapNoteVi": "Động từ tài chính B2 rất đắt giá: \"cap the increase at 4%\" = đặt mức trần tối đa mức tăng ở 4%.",
       "theoryTitle": "Part 3 · Đàm phán Hợp đồng & Câu điều kiện (If you commit to...)",
@@ -1059,10 +1059,10 @@
       ]
     },
     "45": {
-      "answer": "B",
+      "answer": "A",
       "explanationVi": "Thành ngữ \"bursting at the seams\" (chật ních như sắp bung chỉ) đi ngay sau câu nhóm đã tăng lên 18 người, hàm ý văn phòng hiện tại đã trở nên quá chật chội so với quy mô nhân sự — nên Nina lập tức tặng thêm 10 giờ dùng phòng họp lớn.",
-      "translationVi": "Câu hỏi: Liam muốn nói gì khi anh nói \"We’re bursting at the seams\"? → Đáp án đúng (B): Không gian văn phòng hiện tại của họ đã trở nên quá chật chội cho nhân viên.",
-      "distractorAnalysisVi": "Loại (A) vì không nói về vượt trần ngân sách; loại (C) là bẫy nghĩa đen của từ \"seams\" (đường may vải ghế); loại (D) bẫy hiểu nhầm sang quá tải công việc thay vì chật chỗ.",
+      "translationVi": "Câu hỏi: Liam muốn nói gì khi anh nói \"We’re bursting at the seams\"? → Đáp án đúng (A): Không gian văn phòng hiện tại của họ đã trở nên quá chật chội cho nhân viên.",
+      "distractorAnalysisVi": "Loại (B) bẫy hiểu nhầm sang quá tải công việc thay vì chật chỗ; loại (C) là bẫy nghĩa đen của từ \"seams\" (đường may vải ghế); loại (D) vì không nói về vượt trần ngân sách.",
       "evidenceQuote": "our team has grown to eighteen people. We’re bursting at the seams during client workshops.",
       "trapNoteVi": "Thành ngữ B2 kinh điển: \"bursting at the seams\" = chật cứng, không còn đủ chỗ chứa (cấm chọn nghĩa đen \"seams\" = đường khâu ở C!).",
       "theoryTitle": "Part 3 · Thành ngữ Công sở trong Câu hỏi Ngụ ý",
@@ -1083,10 +1083,10 @@
       ]
     },
     "46": {
-      "answer": "D",
-      "explanationVi": "Nina nói \"I can throw in ten extra complimentary hours per month in our large glass boardroom on the sixth floor\", hoàn toàn trùng khớp với đáp án D (\"large meeting room\" = \"large glass boardroom\").",
-      "translationVi": "Câu hỏi: Nina đề nghị bổ sung quyền lợi nào vào bản đề xuất sửa đổi? → Đáp án đúng (D): Thêm giờ sử dụng miễn phí tại một phòng họp lớn.",
-      "distractorAnalysisVi": "Loại (A), (B), và (C) vì trong toàn bộ hội thoại không hề nhắc tới bãi đỗ xe, hạn mức in ấn hay khu vực sân thượng.",
+      "answer": "C",
+      "explanationVi": "Nina nói \"I can throw in ten extra complimentary hours per month in our large glass boardroom on the sixth floor\", hoàn toàn trùng khớp với đáp án C (\"large meeting room\" = \"large glass boardroom\").",
+      "translationVi": "Câu hỏi: Nina đề nghị bổ sung quyền lợi nào vào bản đề xuất sửa đổi? → Đáp án đúng (C): Thêm giờ sử dụng miễn phí tại một phòng họp lớn.",
+      "distractorAnalysisVi": "Loại (B), (D), và (A) vì trong toàn bộ hội thoại không hề nhắc tới bãi đỗ xe, hạn mức in ấn hay khu vực sân thượng.",
       "evidenceQuote": "I can throw in ten extra complimentary hours per month in our large glass boardroom on the sixth floor.",
       "trapNoteVi": "Cụm động từ đàm phán rất hay: \"throw in\" = tặng kèm thêm miễn phí để chốt hợp đồng.",
       "theoryTitle": "Part 3 · Bắt quyền lợi bổ sung ở lượt chốt hội thoại",
@@ -1107,10 +1107,10 @@
       ]
     },
     "47": {
-      "answer": "A",
+      "answer": "C",
       "explanationVi": "Maya nói rõ ngân sách của nhóm chỉ đủ tuyển 3 thực tập sinh (\"Since we only have budget for three interns\"), dù có hơn 90 hồ sơ nộp và 12 ứng viên vào vòng cuối.",
-      "translationVi": "Câu hỏi: Những người nói dự định tuyển bao nhiêu thực tập sinh phân tích dữ liệu? → Đáp án đúng (A): Ba người.",
-      "distractorAnalysisVi": "Loại (B) vì 12 là số ứng viên lọt vào vòng cuối; loại (C) vì 4 là mốc giờ chiều (4:00) anh để lại nhận xét; loại (D) vì 90 là tổng số đơn ứng tuyển nhận được.",
+      "translationVi": "Câu hỏi: Những người nói dự định tuyển bao nhiêu thực tập sinh phân tích dữ liệu? → Đáp án đúng (C): Ba người.",
+      "distractorAnalysisVi": "Loại (A) vì 12 là số ứng viên lọt vào vòng cuối; loại (B) vì 4 là mốc giờ chiều (4:00) anh để lại nhận xét; loại (D) vì 90 là tổng số đơn ứng tuyển nhận được.",
       "evidenceQuote": "Since we only have budget for three interns",
       "trapNoteVi": "Bẫy nhiều con số trong cùng 1 hội thoại (90, 12, 3, 4): luôn gắn từng con số với đúng danh từ đi kèm để không chọn nhầm!",
       "theoryTitle": "Part 3 · Phân loại Nhiều Con số trong Hội thoại Tuyển dụng",
@@ -1131,10 +1131,10 @@
       ]
     },
     "48": {
-      "answer": "C",
+      "answer": "D",
       "explanationVi": "Người đàn ông giải thích lý do và Maya đồng tình ngay (\"Exactly\"): các ứng viên mùa hè năm ngoái có CV rất đẹp nhưng vài người lúng túng khi làm sạch bảng dữ liệu bán lẻ lộn xộn (\"cleaning messy retail sales spreadsheets\").",
-      "translationVi": "Câu hỏi: Tại sao Maya muốn các ứng viên vòng cuối làm bài tập thực hành? → Đáp án đúng (C): Để đánh giá kỹ năng thực tế trong việc làm sạch dữ liệu bán hàng thô.",
-      "distractorAnalysisVi": "Loại (A) vì không nhằm rút ngắn thời gian phỏng vấn; loại (B) đây là sáng kiến của Maya chứ không phải quy định HR; loại (D) không hề nhắc tới tạo dashboard di động.",
+      "translationVi": "Câu hỏi: Tại sao Maya muốn các ứng viên vòng cuối làm bài tập thực hành? → Đáp án đúng (D): Để đánh giá kỹ năng thực tế trong việc làm sạch dữ liệu bán hàng thô.",
+      "distractorAnalysisVi": "Loại (A) đây là sáng kiến của Maya chứ không phải quy định HR; loại (B) không hề nhắc tới tạo dashboard di động; loại (C) vì không nhằm rút ngắn thời gian phỏng vấn.",
       "evidenceQuote": "but a few struggled when cleaning messy retail sales spreadsheets.",
       "trapNoteVi": "Paraphrase chuyên ngành dữ liệu: \"messy retail sales spreadsheets\" = \"raw sales data\" và \"practical exercise\" = \"hands-on skills\".",
       "theoryTitle": "Part 3 · Xác nhận Lý do qua Lời đồng tình (\"Exactly\")",
@@ -1155,10 +1155,10 @@
       ]
     },
     "49": {
-      "answer": "B",
-      "explanationVi": "Maya nhờ người đàn ông xem qua thang chấm điểm vào chiều nay (\"Could you review the scoring rubric this afternoon\"), khớp paraphrase với \"Check the grading guidelines\" ở đáp án B.",
-      "translationVi": "Câu hỏi: Maya nhờ người đàn ông làm gì vào chiều nay? → Đáp án đúng (B): Kiểm tra hướng dẫn chấm điểm cho bài tập mẫu.",
-      "distractorAnalysisVi": "Loại (A) vì HR sẽ gửi bài vào sáng mai; loại (C) vì Maya đã chuẩn bị sẵn tệp ẩn danh rồi; loại (D) không đề cập việc đặt phòng họp.",
+      "answer": "A",
+      "explanationVi": "Maya nhờ người đàn ông xem qua thang chấm điểm vào chiều nay (\"Could you review the scoring rubric this afternoon\"), khớp paraphrase với \"Check the grading guidelines\" ở đáp án A.",
+      "translationVi": "Câu hỏi: Maya nhờ người đàn ông làm gì vào chiều nay? → Đáp án đúng (A): Kiểm tra hướng dẫn chấm điểm cho bài tập mẫu.",
+      "distractorAnalysisVi": "Loại (B) vì Maya đã chuẩn bị sẵn tệp ẩn danh rồi; loại (C) vì HR sẽ gửi bài vào sáng mai; loại (D) không đề cập việc đặt phòng họp.",
       "evidenceQuote": "Could you review the scoring rubric this afternoon so HR can send it out tomorrow morning?",
       "trapNoteVi": "Paraphrase B2 rất hay: \"scoring rubric\" (thang tiêu chí chấm điểm) = \"grading guidelines\".",
       "theoryTitle": "Part 3 · Câu nhờ vả \"Could you...?\" cho Câu hỏi Hành động tiếp theo",
@@ -1179,10 +1179,10 @@
       ]
     },
     "50": {
-      "answer": "D",
-      "explanationVi": "Ngay câu đầu, người đàn ông nói \"final checklist for Saturday’s electric-vehicle showroom opening\", khớp hoàn toàn với đáp án D (\"electric-vehicle\" = \"electric-car\").",
-      "translationVi": "Câu hỏi: Những người nói đang phối hợp tổ chức sự kiện gì? → Đáp án đúng (D): Lễ khai trương phòng trưng bày xe điện.",
-      "distractorAnalysisVi": "Loại (A) vì đội trải nhựa đường chỉ là yếu tố gây vướng mặt bằng ngoài trời; loại (B) không nhắc tới tái chế pin; loại (C) là khai trương showroom chứ không phải hội nghị thường niên.",
+      "answer": "C",
+      "explanationVi": "Ngay câu đầu, người đàn ông nói \"final checklist for Saturday’s electric-vehicle showroom opening\", khớp hoàn toàn với đáp án C (\"electric-vehicle\" = \"electric-car\").",
+      "translationVi": "Câu hỏi: Những người nói đang phối hợp tổ chức sự kiện gì? → Đáp án đúng (C): Lễ khai trương phòng trưng bày xe điện.",
+      "distractorAnalysisVi": "Loại (A) vì đội trải nhựa đường chỉ là yếu tố gây vướng mặt bằng ngoài trời; loại (B) là khai trương showroom chứ không phải hội nghị thường niên; loại (D) không nhắc tới tái chế pin.",
       "evidenceQuote": "Let’s run through the final checklist for Saturday’s electric-vehicle showroom opening.",
       "trapNoteVi": "Cụm \"ribbon cutting\" (lễ cắt băng khánh thành) ở cuối bài càng củng cố chắc chắn đây là lễ khai trương showroom.",
       "theoryTitle": "Part 3 · Hội thoại 3 người (Sự kiện & Phân công hậu cần)",
@@ -1203,10 +1203,10 @@
       ]
     },
     "51": {
-      "answer": "A",
+      "answer": "D",
       "explanationVi": "Claire nói rõ giấy phép đã được duyệt nhưng đội thi công mặt đường đến tận đêm thứ Sáu mới kẻ vạch lề phố Elm xong (\"won’t finish striping the curb along Elm Street until Friday night\"), nên phải chờ 6 giờ sáng thứ Bảy mới dựng lều được.",
-      "translationVi": "Câu hỏi: Tại sao việc dựng lều đăng ký phải hoãn tới sáng thứ Bảy? → Đáp án đúng (A): Công nhân làm đường sẽ chưa sơn kẻ lề phố xong cho tới tối thứ Sáu.",
-      "distractorAnalysisVi": "Loại (B) vì Claire đã phủ định ngay (\"No, the permit came through\"); loại (C) xe mẫu về lúc 4 giờ chiều nay không liên quan lều ngoài trời; loại (D) không nhắc tới thời tiết xấu.",
+      "translationVi": "Câu hỏi: Tại sao việc dựng lều đăng ký phải hoãn tới sáng thứ Bảy? → Đáp án đúng (D): Công nhân làm đường sẽ chưa sơn kẻ lề phố xong cho tới tối thứ Sáu.",
+      "distractorAnalysisVi": "Loại (A) vì Claire đã phủ định ngay (\"No, the permit came through\"); loại (B) không nhắc tới thời tiết xấu; loại (C) xe mẫu về lúc 4 giờ chiều nay không liên quan lều ngoài trời.",
       "evidenceQuote": "the paving crew won’t finish striping the curb along Elm Street until Friday night, so we can’t erect the registration tent there until six A.M. Saturday.",
       "trapNoteVi": "Bẫy phủ định nhanh trong hội thoại 3 người: Gavin đoán sai về giấy phép và Claire lập tức đính chính (\"No, the permit came through, but...\").",
       "theoryTitle": "Part 3 · Bắt lời đính chính sau dự đoán sai (No, ... but ...)",
@@ -1227,10 +1227,10 @@
       ]
     },
     "52": {
-      "answer": "C",
+      "answer": "B",
       "explanationVi": "Người đàn ông đầu nhờ Gavin mang thêm hai kỹ thuật viên sáng thứ Bảy để dựng lều kịp trước 9 giờ, và Gavin đáp ngay \"I’ll confirm their overtime shifts right after this call.\"",
-      "translationVi": "Câu hỏi: Gavin đồng ý làm gì ngay sau cuộc gọi? → Đáp án đúng (C): Sắp xếp ca làm thêm giờ cho các kỹ thuật viên dựng lều bổ sung.",
-      "distractorAnalysisVi": "Loại (A) không phải việc của Gavin; loại (B) không nhắc tới cư dân phố Elm; loại (D) không nói tới việc kiểm tra trạm sạc.",
+      "translationVi": "Câu hỏi: Gavin đồng ý làm gì ngay sau cuộc gọi? → Đáp án đúng (B): Sắp xếp ca làm thêm giờ cho các kỹ thuật viên dựng lều bổ sung.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới cư dân phố Elm; loại (C) không phải việc của Gavin; loại (D) không nói tới việc kiểm tra trạm sạc.",
       "evidenceQuote": "could you bring two extra technicians Saturday morning ... I’ll confirm their overtime shifts right after this call.",
       "trapNoteVi": "Cụm tiếng Anh giao tiếp công sở \"Already on it\" = Tôi đang xử lý ngay đây / Tôi đồng ý làm ngay.",
       "theoryTitle": "Part 3 · Hội thoại 3 người (Gắn đúng Hành động cho Tên riêng)",
@@ -1278,7 +1278,7 @@
       "answer": "D",
       "explanationVi": "Trevor phản ứng ngay khi nghe lỗi bung keo do ẩm: công ty không thể mạo hiểm để bưu kiện hư hỏng trên các tuyến vận chuyển ven biển (\"risk damaged parcels on our coastal shipping routes\").",
       "translationVi": "Câu hỏi: Tại sao Trevor đặc biệt lo ngại về lỗi này? → Đáp án đúng (D): Nhiều đơn hàng của khách đi qua các tuyến vận chuyển ven biển ẩm ướt.",
-      "distractorAnalysisVi": "Loại (A) không nhắc tới đồ bếp thủy tinh; loại (B) không nhắc chuyện hoàn phí mẫu; loại (C) không đề cập sửa điều hòa kho.",
+      "distractorAnalysisVi": "Loại (A) không đề cập sửa điều hòa kho; loại (B) không nhắc tới đồ bếp thủy tinh; loại (C) không nhắc chuyện hoàn phí mẫu.",
       "evidenceQuote": "we definitely can’t risk damaged parcels on our coastal shipping routes.",
       "trapNoteVi": "Kết nối nguyên nhân-hệ quả: lỗi keo bong trong môi trường ẩm -> rủi ro lớn trên tuyến giao hàng ven biển (\"coastal shipping routes\").",
       "theoryTitle": "Part 3 · Liên kết Chi tiết Kỹ thuật & Rủi ro Vận hành",
@@ -1299,10 +1299,10 @@
       ]
     },
     "55": {
-      "answer": "A",
+      "answer": "D",
       "explanationVi": "Ở câu cuối, người phụ nữ nói cô đã yêu cầu đại diện kinh doanh của GreenForm Materials gửi biểu chiết khấu đặt hàng số lượng lớn (\"requested a bulk-order discount schedule from their account rep\").",
-      "translationVi": "Câu hỏi: Người phụ nữ đã làm gì liên quan đến GreenForm Materials? → Đáp án đúng (A): Đã hỏi đại diện của họ về bảng giá chiết khấu theo số lượng lớn.",
-      "distractorAnalysisVi": "Loại (B) vì chưa hề ký hợp đồng; loại (C) không nhắc tới chuyến thăm nhà máy; loại (D) không đặt thêm nhãn dán.",
+      "translationVi": "Câu hỏi: Người phụ nữ đã làm gì liên quan đến GreenForm Materials? → Đáp án đúng (D): Đã hỏi đại diện của họ về bảng giá chiết khấu theo số lượng lớn.",
+      "distractorAnalysisVi": "Loại (A) vì chưa hề ký hợp đồng; loại (B) không nhắc tới chuyến thăm nhà máy; loại (C) không đặt thêm nhãn dán.",
       "evidenceQuote": "I’ve requested a bulk-order discount schedule from their account rep.",
       "trapNoteVi": "Paraphrase thương mại B2: \"bulk-order discount schedule\" = \"volume pricing tiers\" và \"account rep\" = \"representative\".",
       "theoryTitle": "Part 3 · Thì Hiện tại Hoàn thành (I’ve already...) cho Việc đã làm",
@@ -1323,10 +1323,10 @@
       ]
     },
     "56": {
-      "answer": "D",
+      "answer": "B",
       "explanationVi": "Nhân viên an ninh giải thích ban quản lý tòa nhà đã cập nhật phần mềm kiểm soát quyền truy cập tầng điều hành qua đêm, khiến một số thẻ từ đời cũ không chuyển đổi dữ liệu suôn sẻ (\"updated the executive-floor access firmware overnight, and a few older magnetic badges didn’t migrate cleanly\").",
-      "translationVi": "Câu hỏi: Điều gì khiến các thẻ từ ngừng hoạt động ở tầng 18? → Đáp án đúng (D): Một bản cập nhật phần mềm qua đêm đã không chuyển dữ liệu của vài thẻ đời cũ.",
-      "distractorAnalysisVi": "Loại (A) không nhắc tới kiểm tra cáp thang máy; loại (B) không phải hết hạn quyền truy cập cá nhân vì đồng nghiệp cũng bị; loại (C) không có sự cố mất điện.",
+      "translationVi": "Câu hỏi: Điều gì khiến các thẻ từ ngừng hoạt động ở tầng 18? → Đáp án đúng (B): Một bản cập nhật phần mềm qua đêm đã không chuyển dữ liệu của vài thẻ đời cũ.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới kiểm tra cáp thang máy; loại (C) không có sự cố mất điện; loại (D) không phải hết hạn quyền truy cập cá nhân vì đồng nghiệp cũng bị.",
       "evidenceQuote": "Building management updated the executive-floor access firmware overnight, and a few older magnetic badges didn’t migrate cleanly.",
       "trapNoteVi": "Paraphrase kỹ thuật: \"access firmware\" = \"software\", \"didn’t migrate cleanly\" = \"failed to transfer\".",
       "theoryTitle": "Part 3 · Sự cố Kỹ thuật Tòa nhà & Thuật ngữ IT Văn phòng",
@@ -1347,10 +1347,10 @@
       ]
     },
     "57": {
-      "answer": "C",
+      "answer": "B",
       "explanationVi": "Người đàn ông nhắc việc chỉ còn 10 phút nữa là tới cuộc họp hội đồng trên tầng 18 ngay trước câu hỏi \"is there a quick workaround?\", hàm ý anh cần cách vào tầng 18 ngay lập tức vì không thể chờ cấp lại thẻ lâu.",
-      "translationVi": "Câu hỏi: Người đàn ông hàm ý gì khi nói \"I have a board briefing up there in ten minutes\"? → Đáp án đúng (C): Anh ấy cần một cách tức thì để lên được tầng mười tám.",
-      "distractorAnalysisVi": "Loại (A) nhân viên an ninh không thể dời lịch họp hội đồng; loại (B) 10 phút là giờ họp chứ không phải thời gian cập nhật; loại (D) không hề mời bảo vệ dự họp.",
+      "translationVi": "Câu hỏi: Người đàn ông hàm ý gì khi nói \"I have a board briefing up there in ten minutes\"? → Đáp án đúng (B): Anh ấy cần một cách tức thì để lên được tầng mười tám.",
+      "distractorAnalysisVi": "Loại (A) 10 phút là giờ họp chứ không phải thời gian cập nhật; loại (C) nhân viên an ninh không thể dời lịch họp hội đồng; loại (D) không hề mời bảo vệ dự họp.",
       "evidenceQuote": "I have a board briefing up there in ten minutes—is there a quick workaround?",
       "trapNoteVi": "Danh từ B2 hay gặp trong công sở: \"workaround\" = giải pháp tình thế, cách xử lý tạm thời nhanh gọn.",
       "theoryTitle": "Part 3 · Implied Meaning qua Nêu Áp lực Thời gian",
@@ -1371,10 +1371,10 @@
       ]
     },
     "58": {
-      "answer": "B",
+      "answer": "D",
       "explanationVi": "Ở lượt cuối cùng, người đàn ông nói anh sẽ nhắn nhanh một thông báo trong nhóm chat phòng ban để mọi người hiểu nguyên nhân thẻ bị lỗi (\"drop a quick note in our department chat\").",
-      "translationVi": "Câu hỏi: Người đàn ông sẽ làm gì để giúp các đồng nghiệp của mình? → Đáp án đúng (B): Đăng một lời giải thích lên kênh nhắn tin của nhóm.",
-      "distractorAnalysisVi": "Loại (A) vì anh không gom thẻ hộ họ; loại (C) bảo vệ mới là người mở cửa từ xa, không phải anh đứng đợi ở sảnh; loại (D) không nhắc tới việc tạo phiếu yêu cầu IT.",
+      "translationVi": "Câu hỏi: Người đàn ông sẽ làm gì để giúp các đồng nghiệp của mình? → Đáp án đúng (D): Đăng một lời giải thích lên kênh nhắn tin của nhóm.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới việc tạo phiếu yêu cầu IT; loại (B) bảo vệ mới là người mở cửa từ xa, không phải anh đứng đợi ở sảnh; loại (C) vì anh không gom thẻ hộ họ.",
       "evidenceQuote": "I’ll drop a quick note in our department chat so everyone knows why their badges aren’t working.",
       "trapNoteVi": "Paraphrase tự nhiên: \"drop a quick note in our department chat\" = \"post an explanation in their team messaging channel\".",
       "theoryTitle": "Part 3 · Hành động bổ sung sau từ chuyển ý \"Actually\"",
@@ -1395,10 +1395,10 @@
       ]
     },
     "59": {
-      "answer": "A",
+      "answer": "C",
       "explanationVi": "Người phụ nữ nêu rõ bộ phận tài chính khống chế mức trần chi phí tiệc trà là 22 đô la mỗi người đã bao gồm phí dịch vụ (\"capped refreshments at twenty-two dollars per head\").",
-      "translationVi": "Câu hỏi: Số tiền tối đa công ty người phụ nữ có thể chi cho mỗi khách là bao nhiêu? → Đáp án đúng (A): 22 đô la.",
-      "distractorAnalysisVi": "Loại (B) vì 25 đô la là giá niêm yết gốc của gói Executive Tea Package trước khi giảm; loại (C) vì 80 là số lượng khách dự kiến; loại (D) vì 14 là ngày diễn ra hội nghị (14/5).",
+      "translationVi": "Câu hỏi: Số tiền tối đa công ty người phụ nữ có thể chi cho mỗi khách là bao nhiêu? → Đáp án đúng (C): 22 đô la.",
+      "distractorAnalysisVi": "Loại (A) vì 14 là ngày diễn ra hội nghị (14/5); loại (B) vì 25 đô la là giá niêm yết gốc của gói Executive Tea Package trước khi giảm; loại (D) vì 80 là số lượng khách dự kiến.",
       "evidenceQuote": "our finance team capped refreshments at twenty-two dollars per head, including service charges.",
       "trapNoteVi": "Cụm tài chính sự kiện hay gặp: \"per head\" = \"per guest / per person\" và \"ceiling / capped at\" = mức chi tối đa.",
       "theoryTitle": "Part 3 · Lọc Ngân sách & Con số Nhiễu trong Đặt tiệc Sự kiện",
@@ -1419,10 +1419,10 @@
       ]
     },
     "60": {
-      "answer": "D",
+      "answer": "B",
       "explanationVi": "Người đàn ông nói rõ lý do chấp nhận mức trần 22 đô: vì công ty của cô đã đặt thuê trọn ngày phòng Harbor Ballroom rồi (\"Since you already booked our Harbor Ballroom for the full day\").",
-      "translationVi": "Câu hỏi: Tại sao người đàn ông đồng ý giảm giá gói Tiệc trà Cao cấp? → Đáp án đúng (D): Công ty đã đặt trước một phòng đại tiệc cho cả ngày.",
-      "distractorAnalysisVi": "Loại (A) vì espresso vẫn nằm trong gói; loại (B) không nhắc tới mùa thấp điểm; loại (C) hội nghị tổ chức hàng quý (quarterly) chứ không phải hàng tháng.",
+      "translationVi": "Câu hỏi: Tại sao người đàn ông đồng ý giảm giá gói Tiệc trà Cao cấp? → Đáp án đúng (B): Công ty đã đặt trước một phòng đại tiệc cho cả ngày.",
+      "distractorAnalysisVi": "Loại (A) vì espresso vẫn nằm trong gói; loại (C) không nhắc tới mùa thấp điểm; loại (D) hội nghị tổ chức hàng quý (quarterly) chứ không phải hàng tháng.",
       "evidenceQuote": "Since you already booked our Harbor Ballroom for the full day, I can honor your twenty-two-dollar ceiling.",
       "trapNoteVi": "Động từ trang trọng trong dịch vụ khách hàng: \"honor (a price/ceiling/voucher)\" = chấp nhận áp dụng mức giá/ưu đãi đó.",
       "theoryTitle": "Part 3 · Bắt Lý do Chiết khấu sau Liên từ \"Since\"",
@@ -1443,10 +1443,10 @@
       ]
     },
     "61": {
-      "answer": "C",
+      "answer": "B",
       "explanationVi": "Người phụ nữ lưu ý có khoảng 10 khách cần đồ ăn không chứa gluten và yêu cầu bày riêng có dán nhãn trên một đĩa riêng (\"labeled on a separate platter\").",
-      "translationVi": "Câu hỏi: Người phụ nữ đưa ra yêu cầu đặc biệt gì về đồ ăn? → Đáp án đúng (C): Xếp các món không gluten có ghi nhãn rõ ràng lên một khay riêng.",
-      "distractorAnalysisVi": "Loại (A), (B), và (D) vì bài không hề đề cập việc phục vụ sớm, hộp mang về hay in logo lên khăn ăn.",
+      "translationVi": "Câu hỏi: Người phụ nữ đưa ra yêu cầu đặc biệt gì về đồ ăn? → Đáp án đúng (B): Xếp các món không gluten có ghi nhãn rõ ràng lên một khay riêng.",
+      "distractorAnalysisVi": "Loại (A), (C), và (D) vì bài không hề đề cập việc phục vụ sớm, hộp mang về hay in logo lên khăn ăn.",
       "evidenceQuote": "about ten attendees require gluten-free options, so could those be labeled on a separate platter?",
       "trapNoteVi": "Đồng nghĩa trong ngành nhà hàng-khách sạn: \"platter\" (đĩa bày thức ăn lớn) = \"tray\".",
       "theoryTitle": "Part 3 · Yêu cầu Đặc biệt về Ẩm thực/Dị ứng",
@@ -1467,10 +1467,10 @@
       ]
     },
     "62": {
-      "answer": "B",
+      "answer": "A",
       "explanationVi": "Đối chiếu 3 tiêu chí trong audio với bảng: sức chứa phải đủ cho 62 người (loại Maple Hall 45 người), phải có thiết bị phát trực tiếp tích hợp (\"Livestream Rig\", loại Oak Pavilion), và không cần vượt quá 1.000 đô/ngày hay buồng phiên dịch (loại Redwood Forum $1,450). Chỉ còn duy nhất Cedar Suite (75 chỗ, Livestream Rig, $980).",
-      "translationVi": "Câu hỏi: Nhìn vào bảng. Những người nói quyết định đặt phòng hội thảo nào? → Đáp án đúng (B): Cedar Suite.",
-      "distractorAnalysisVi": "Loại (A) Maple Hall vì chỉ chứa tối đa 45 người (< 62); loại (C) Oak Pavilion vì không có bộ thiết bị Livestream Rig; loại (D) Redwood Forum vì giá $1,450 vượt quá ngân sách dưới $1,000 và thừa buồng phiên dịch.",
+      "translationVi": "Câu hỏi: Nhìn vào bảng. Những người nói quyết định đặt phòng hội thảo nào? → Đáp án đúng (A): Cedar Suite.",
+      "distractorAnalysisVi": "Loại (B) Oak Pavilion vì không có bộ thiết bị Livestream Rig; loại (C) Redwood Forum vì giá $1,450 vượt quá ngân sách dưới $1,000 và thừa buồng phiên dịch; loại (D) Maple Hall vì chỉ chứa tối đa 45 người (< 62).",
       "evidenceQuote": "We have sixty-two registered attendees so far. ... we definitely need built-in livestreaming equipment. ... no reason to pay over a thousand dollars a day.",
       "trapNoteVi": "Đề đồ họa mức 750–850 luôn yêu cầu lọc chéo 3 cột liên tiếp (Sức chứa + Thiết bị AV + Giá thuê) để ra duy nhất 1 hàng khớp.",
       "theoryTitle": "Part 3 · Đồ họa Bảng biểu (Lọc đa tiêu chí 3 cột)",
@@ -1491,10 +1491,10 @@
       ]
     },
     "63": {
-      "answer": "A",
+      "answer": "C",
       "explanationVi": "Clara giải thích rõ vì các nhà phân phối ở nước ngoài không thể bay sang dự trực tiếp năm nay (\"our overseas distributors can’t fly in this year\"), nên cần thiết bị livestream tích hợp.",
-      "translationVi": "Câu hỏi: Tại sao những người nói cần thiết bị phát trực tiếp? → Đáp án đúng (A): Các nhà phân phối quốc tế không thể tham dự trực tiếp.",
-      "distractorAnalysisVi": "Loại (B) không nhắc tới diễn giả từ London; loại (C) không phát sóng cho đài truyền hình địa phương; loại (D) không nhắc tới yêu cầu bản ghi của khách nội địa.",
+      "translationVi": "Câu hỏi: Tại sao những người nói cần thiết bị phát trực tiếp? → Đáp án đúng (C): Các nhà phân phối quốc tế không thể tham dự trực tiếp.",
+      "distractorAnalysisVi": "Loại (A) không phát sóng cho đài truyền hình địa phương; loại (B) không nhắc tới diễn giả từ London; loại (D) không nhắc tới yêu cầu bản ghi của khách nội địa.",
       "evidenceQuote": "our overseas distributors can’t fly in this year, so we definitely need built-in livestreaming equipment.",
       "trapNoteVi": "Paraphrase tự nhiên: \"overseas distributors\" = \"international distributors\" và \"can’t fly in\" = \"unable to attend in person\".",
       "theoryTitle": "Part 3 · Bắt Lý do Yêu cầu Thiết bị trong Đoạn Đồ họa",
@@ -1515,10 +1515,10 @@
       ]
     },
     "64": {
-      "answer": "D",
+      "answer": "C",
       "explanationVi": "Câu cuối cùng người đàn ông nói khi gửi phiếu đặt cọc hôm nay, anh sẽ hỏi xem trung tâm có thể xếp ghế theo kiểu lớp học thay vì bàn tròn không (\"set up the chairs in classroom style instead of round tables\").",
-      "translationVi": "Câu hỏi: Người đàn ông sẽ kèm thêm yêu cầu gì khi liên hệ địa điểm tổ chức? → Đáp án đúng (D): Bố trí chỗ ngồi theo sơ đồ kiểu lớp học.",
-      "distractorAnalysisVi": "Loại (A) không yêu cầu thêm micro; loại (B) không gia hạn thêm giờ buổi tối; loại (C) không nhắc tới thẻ đỗ xe.",
+      "translationVi": "Câu hỏi: Người đàn ông sẽ kèm thêm yêu cầu gì khi liên hệ địa điểm tổ chức? → Đáp án đúng (C): Bố trí chỗ ngồi theo sơ đồ kiểu lớp học.",
+      "distractorAnalysisVi": "Loại (A) không gia hạn thêm giờ buổi tối; loại (B) không nhắc tới thẻ đỗ xe; loại (D) không yêu cầu thêm micro.",
       "evidenceQuote": "ask if they can set up the chairs in classroom style instead of round tables.",
       "trapNoteVi": "Paraphrase bố cục sự kiện: \"set up the chairs in classroom style\" = \"arranging the seating in classroom layout\".",
       "theoryTitle": "Part 3 · Câu hỏi Yêu cầu đi kèm khi Đặt dịch vụ",
@@ -1539,10 +1539,10 @@
       ]
     },
     "65": {
-      "answer": "C",
+      "answer": "A",
       "explanationVi": "Người phụ nữ chỉ ra có một quý chi phí sửa chữa khẩn cấp tăng hơn gấp đôi các quý khác (\"emergency repair bill more than doubled the other quarters\"), đồng thời người đàn ông nhắc sự cố xảy ra vào đợt nắng nóng tháng Bảy (\"July heat wave\"). Đối chiếu bảng: Quarter 3 vọt lên $18,400 (hơn gấp đôi Q1 $6,500, Q2 $7,200, Q4 $9,100).",
-      "translationVi": "Câu hỏi: Nhìn vào biểu đồ/bảng. Những người nói chủ yếu đang phân tích quý nào? → Đáp án đúng (C): Quý 3.",
-      "distractorAnalysisVi": "Loại (A), (B), và (D) vì chi phí sửa chữa khẩn cấp của Q1 ($6,500), Q2 ($7,200) và Q4 ($9,100) đều thấp hơn một nửa so với Q3 ($18,400) và tháng Bảy thuộc Quý 3.",
+      "translationVi": "Câu hỏi: Nhìn vào biểu đồ/bảng. Những người nói chủ yếu đang phân tích quý nào? → Đáp án đúng (A): Quý 3.",
+      "distractorAnalysisVi": "Loại (D), (C), và (B) vì chi phí sửa chữa khẩn cấp của Q1 ($6,500), Q2 ($7,200) và Q4 ($9,100) đều thấp hơn một nửa so với Q3 ($18,400) và tháng Bảy thuộc Quý 3.",
       "evidenceQuote": "one quarter’s emergency repair bill more than doubled the other quarters. ... during the July heat wave.",
       "trapNoteVi": "Dữ kiện kép cực chắc: cả phép so sánh số liệu (\"more than doubled\" -> $18,400) lẫn mốc tháng (\"July\" -> Q3) đều chỉ thẳng Quarter 3!",
       "theoryTitle": "Part 3 · Đồ họa Tài chính (Nhận diện Đỉnh biến động / Spike)",
@@ -1563,10 +1563,10 @@
       ]
     },
     "66": {
-      "answer": "B",
+      "answer": "D",
       "explanationVi": "Người đàn ông giải thích đợt tăng vọt xảy ra khi hai máy nén làm mát bị quá nhiệt trong đợt nắng nóng tháng Bảy (\"two cooling compressors overheated during the July heat wave\"), buộc công ty phải gửi van thay thế qua đêm bằng đường hàng không.",
-      "translationVi": "Câu hỏi: Điều gì đã gây ra mức tăng đột biến trong chi phí sửa chữa? → Đáp án đúng (B): Thiết bị làm mát bị quá nhiệt trong đợt thời tiết mùa hè khắc nghiệt.",
-      "distractorAnalysisVi": "Loại (A) vì chi phí bảo trì định kỳ (Planned Service) tăng nhẹ đều chứ không gây đột biến; loại (C) không nhắc tới lỗi kỹ thuật viên mới; loại (D) không đề cập sự cố tăng áp điện.",
+      "translationVi": "Câu hỏi: Điều gì đã gây ra mức tăng đột biến trong chi phí sửa chữa? → Đáp án đúng (D): Thiết bị làm mát bị quá nhiệt trong đợt thời tiết mùa hè khắc nghiệt.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới lỗi kỹ thuật viên mới; loại (B) vì chi phí bảo trì định kỳ (Planned Service) tăng nhẹ đều chứ không gây đột biến; loại (C) không đề cập sự cố tăng áp điện.",
       "evidenceQuote": "that huge spike happened when two cooling compressors overheated during the July heat wave.",
       "trapNoteVi": "Paraphrase tự nhiên: \"cooling compressors\" = \"cooling equipment\" và \"July heat wave\" = \"extreme summer weather\".",
       "theoryTitle": "Part 3 · Xác định Nguyên nhân Biến động Số liệu",
@@ -1587,12 +1587,12 @@
       ]
     },
     "67": {
-      "answer": "A",
+      "answer": "C",
       "explanationVi": "Người đàn ông đề xuất hai biện pháp: lắp cảm biến nhiệt độ thời gian thực lên cả sáu máy nén vào tháng Năm và trữ sẵn van dự phòng tại chỗ thay vì tốn tiền vận chuyển hàng không hỏa tốc.",
-      "translationVi": "Câu hỏi: Người đàn ông đề xuất gì để ngăn ngừa chi phí tương tự vào mùa hè tới? → Đáp án đúng (A): Lắp cảm biến nhiệt độ và dự trữ sẵn van thay thế tại chỗ.",
-      "distractorAnalysisVi": "Loại (B) không nhắc tới thuê nhà thầu giám sát ban đêm; loại (C) chỉ gắn cảm biến lên 6 máy nén chứ không thay mới cả 6 máy; loại (D) không đề xuất cắt giảm giờ hoạt động nhà máy.",
+      "translationVi": "Câu hỏi: Người đàn ông đề xuất gì để ngăn ngừa chi phí tương tự vào mùa hè tới? → Đáp án đúng (C): Lắp cảm biến nhiệt độ và dự trữ sẵn van thay thế tại chỗ.",
+      "distractorAnalysisVi": "Loại (A) chỉ gắn cảm biến lên 6 máy nén chứ không thay mới cả 6 máy; loại (B) không đề xuất cắt giảm giờ hoạt động nhà máy; loại (D) không nhắc tới thuê nhà thầu giám sát ban đêm.",
       "evidenceQuote": "I recommend installing real-time temperature sensors on all six compressors in May and stocking spare valves locally",
-      "trapNoteVi": "Cẩn thận bẫy ở (C): con số \"six compressors\" có xuất hiện trong bài nhưng hành động là \"installing sensors on\", KHÔNG phải \"replacing all six\"!",
+      "trapNoteVi": "Cẩn thận bẫy ở (A): con số \"six compressors\" có xuất hiện trong bài nhưng hành động là \"installing sensors on\", KHÔNG phải \"replacing all six\"!",
       "theoryTitle": "Part 3 · Bắt Giải pháp Phòng ngừa (I recommend + V-ing)",
       "theoryFormula": "Kiểm tra đúng động từ hành động đi với đối tượng (installing sensors ≠ replacing machines)",
       "vocabItems": [
@@ -1611,10 +1611,10 @@
       ]
     },
     "68": {
-      "answer": "D",
+      "answer": "A",
       "explanationVi": "Người đàn ông báo bộ phận bảo trì vừa đóng cổng Đông (\"East Gate\") để vá mặt đường nhựa, và Natalie xác nhận điều đó chặn lối ra của tủ lạnh, máy giặt tại cửa Docks 4–6. Tra sơ đồ: Docks 4–6 · East Gate chính là Zone B (Bulk Appliances).",
-      "translationVi": "Câu hỏi: Nhìn vào sơ đồ. Khu vực kho nào bị ảnh hưởng trực tiếp bởi việc đóng cổng? → Đáp án đúng (D): Khu B (Zone B).",
-      "distractorAnalysisVi": "Loại (A) Zone A (North Gate) vì đây là lối thoát thay thế được điều chuyển sang; loại (B) Zone C và (C) Zone D không hề bị đóng cổng.",
+      "translationVi": "Câu hỏi: Nhìn vào sơ đồ. Khu vực kho nào bị ảnh hưởng trực tiếp bởi việc đóng cổng? → Đáp án đúng (A): Khu B (Zone B).",
+      "distractorAnalysisVi": "Loại (B) Zone C và (C) Zone D không hề bị đóng cổng; loại (D) Zone A (North Gate) vì đây là lối thoát thay thế được điều chuyển sang.",
       "evidenceQuote": "Maintenance just closed the East Gate ... blocks direct exit for all the refrigerators and washing machines scheduled to leave Docks Four through Six.",
       "trapNoteVi": "Đọc kỹ câu hỏi hỏi khu vực BỊ ẢNH HƯỞNG (Zone B · East Gate), đừng nhầm sang khu vực ĐƯỢC CHUYỂN TẠM SANG (Zone A · North Gate)!",
       "theoryTitle": "Part 3 · Đồ họa Sơ đồ Kho bãi (Đối chiếu Cổng & Số cửa xuất)",
@@ -1635,10 +1635,10 @@
       ]
     },
     "69": {
-      "answer": "C",
+      "answer": "B",
       "explanationVi": "Natalie nhắc các tài xế phải ghé trạm cân trung tâm trước vì các kiện hàng thiết bị cồng kềnh vẫn bắt buộc phải có giấy chứng nhận trọng lượng trước khi ra cao tốc (\"oversized loads still require weight certificates\").",
-      "translationVi": "Câu hỏi: Tại sao các tài xế được yêu cầu dừng tại trạm cân trung tâm? → Đáp án đúng (C): Để lấy giấy chứng nhận trọng lượng bắt buộc cho hàng hóa cỡ lớn.",
-      "distractorAnalysisVi": "Loại (A) không nhắc tới thẻ ra vào cổng Bắc; loại (B) không nhắc tới đổ nhiên liệu; loại (D) không yêu cầu nộp biên lai ký nhận tại văn phòng điều phối.",
+      "translationVi": "Câu hỏi: Tại sao các tài xế được yêu cầu dừng tại trạm cân trung tâm? → Đáp án đúng (B): Để lấy giấy chứng nhận trọng lượng bắt buộc cho hàng hóa cỡ lớn.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới thẻ ra vào cổng Bắc; loại (C) không nhắc tới đổ nhiên liệu; loại (D) không yêu cầu nộp biên lai ký nhận tại văn phòng điều phối.",
       "evidenceQuote": "those oversized loads still require weight certificates before hitting the highway.",
       "trapNoteVi": "Paraphrase logistics B2: \"oversized loads\" = \"large cargo\" và \"require weight certificates\" = \"obtain mandatory weight documentation\".",
       "theoryTitle": "Part 3 · Bắt Yêu cầu Quy định Vận tải (because / require)",
@@ -1659,10 +1659,10 @@
       ]
     },
     "70": {
-      "answer": "B",
+      "answer": "C",
       "explanationVi": "Ở câu cuối cùng, người đàn ông phân biệt rõ cách liên lạc với hai nhóm: gọi bộ đàm cho giám sát cửa kho và gửi ghim tuyến đường cập nhật tới máy tính bảng của tài xế (\"send an updated route pin to the drivers’ tablets\").",
-      "translationVi": "Câu hỏi: Người đàn ông sẽ thông báo tuyến đường mới cho các tài xế bằng cách nào? → Đáp án đúng (B): Bằng cách gửi ghim tuyến đường cập nhật đến máy tính bảng của họ.",
-      "distractorAnalysisVi": "Loại (A) không nhắc tới dán biển báo in sẵn; loại (C) không tổ chức họp nhanh ở cổng Bắc; loại (D) gọi bộ đàm là dành cho giám sát cửa kho, không phải gọi điện thoại từng tài xế.",
+      "translationVi": "Câu hỏi: Người đàn ông sẽ thông báo tuyến đường mới cho các tài xế bằng cách nào? → Đáp án đúng (C): Bằng cách gửi ghim tuyến đường cập nhật đến máy tính bảng của họ.",
+      "distractorAnalysisVi": "Loại (A) không tổ chức họp nhanh ở cổng Bắc; loại (B) không nhắc tới dán biển báo in sẵn; loại (D) gọi bộ đàm là dành cho giám sát cửa kho, không phải gọi điện thoại từng tài xế.",
       "evidenceQuote": "I’ll radio the dock supervisors now and send an updated route pin to the drivers’ tablets.",
       "trapNoteVi": "Phân biệt hai đối tượng trong câu cuối: \"radio\" (gọi bộ đàm) cho giám sát cửa kho, còn \"send an updated route pin to tablets\" cho tài xế.",
       "theoryTitle": "Part 3 · Câu hỏi Cách thức Liên lạc (How will X communicate?)",
@@ -1686,7 +1686,7 @@
       "answer": "A",
       "explanationVi": "Ngay câu mở đầu, Derek Hollis từ công ty bảo hiểm ShieldGuard gọi để xác nhận hợp đồng bảo hiểm trách nhiệm kho bãi cập nhật cho kho Riverdale đã được thẩm định duyệt và có hiệu lực từ 0 giờ ngày 1 tháng 11.",
       "translationVi": "Câu hỏi: Mục đích chính của tin nhắn thoại của Derek Hollis là gì? → Đáp án đúng (A): Xác nhận việc phê duyệt hợp đồng bảo hiểm kho bãi.",
-      "distractorAnalysisVi": "Loại (B) vì hệ thống phun nước tự động đã được nâng cấp xong trước đó chứ không hẹn kiểm tra; loại (C) không nhắc tới tiền thuê trễ hạn; loại (D) bẫy ngược chiều (giảm giá 12%, không phải tăng phí 12%).",
+      "distractorAnalysisVi": "Loại (B) không nhắc tới tiền thuê trễ hạn; loại (C) bẫy ngược chiều (giảm giá 12%, không phải tăng phí 12%); loại (D) vì hệ thống phun nước tự động đã được nâng cấp xong trước đó chứ không hẹn kiểm tra.",
       "evidenceQuote": "I’m following up to confirm that your updated warehouse liability policy for the Riverdale depot has been underwritten",
       "trapNoteVi": "Thuật ngữ bảo hiểm B2: \"underwritten\" = đã được thẩm định rủi ro và chấp thuận bảo hiểm; \"premium\" = phí bảo hiểm.",
       "theoryTitle": "Part 4 · Tin nhắn thoại Doanh nghiệp (Mục đích cuộc gọi)",
@@ -1707,10 +1707,10 @@
       ]
     },
     "72": {
-      "answer": "D",
+      "answer": "C",
       "explanationVi": "Derek giải thích rõ nguyên nhân được giảm 12% phí bảo hiểm hàng năm: vì cơ sở gần đây đã nâng cấp hệ thống vòi phun nước chữa cháy tự động (\"upgraded its automated sprinkler network\").",
-      "translationVi": "Câu hỏi: Tại sao kho Riverdale đủ điều kiện hưởng mức phí bảo hiểm thấp hơn? → Đáp án đúng (D): Cơ sở đã hiện đại hóa hệ thống phun nước chữa cháy tự động.",
-      "distractorAnalysisVi": "Loại (A) vì từ \"flood\" chỉ xuất hiện trong phụ lục bổ sung cần ký tên chứ không phải chuyển khỏi vùng lũ; loại (B) không nhắc camera an ninh; loại (C) không nhắc hợp đồng nhiều năm.",
+      "translationVi": "Câu hỏi: Tại sao kho Riverdale đủ điều kiện hưởng mức phí bảo hiểm thấp hơn? → Đáp án đúng (C): Cơ sở đã hiện đại hóa hệ thống phun nước chữa cháy tự động.",
+      "distractorAnalysisVi": "Loại (A) không nhắc hợp đồng nhiều năm; loại (B) không nhắc camera an ninh; loại (D) vì từ \"flood\" chỉ xuất hiện trong phụ lục bổ sung cần ký tên chứ không phải chuyển khỏi vùng lũ.",
       "evidenceQuote": "Because your facility recently upgraded its automated sprinkler network, our underwriters applied a twelve percent safety discount to your annual premium.",
       "trapNoteVi": "Paraphrase rõ ràng: \"upgraded its automated sprinkler network\" = \"modernized its automated fire-sprinkler system\".",
       "theoryTitle": "Part 4 · Bắt Nguyên nhân Ưu đãi sau Liên từ \"Because\"",
@@ -1731,10 +1731,10 @@
       ]
     },
     "73": {
-      "answer": "C",
+      "answer": "D",
       "explanationVi": "Derek cho biết trước khi phát hành giấy chứng nhận bảo hiểm chính thức cho chủ kho, bên bảo hiểm chỉ cần chữ ký điện tử của bà Morales vào phụ lục điều khoản ngập lụt (\"digital signature on the flood-rider addendum\").",
-      "translationVi": "Câu hỏi: Bà Morales phải làm gì trước khi giấy chứng nhận bảo hiểm được gửi cho chủ kho? → Đáp án đúng (C): Ký điện tử vào một tài liệu phụ lục bảo hiểm ngập lụt bổ sung.",
-      "distractorAnalysisVi": "Loại (A) không nhắc chuyện chuyển khoản kỳ đầu; loại (B) không yêu cầu gửi bản sao hợp đồng thuê; loại (D) gọi máy lẻ 412 chỉ khi có thắc mắc chứ không bắt buộc.",
+      "translationVi": "Câu hỏi: Bà Morales phải làm gì trước khi giấy chứng nhận bảo hiểm được gửi cho chủ kho? → Đáp án đúng (D): Ký điện tử vào một tài liệu phụ lục bảo hiểm ngập lụt bổ sung.",
+      "distractorAnalysisVi": "Loại (A) không nhắc chuyện chuyển khoản kỳ đầu; loại (B) không yêu cầu gửi bản sao hợp đồng thuê; loại (C) gọi máy lẻ 412 chỉ khi có thắc mắc chứ không bắt buộc.",
       "evidenceQuote": "Before I release the finalized certificate of coverage to your landlord, we just need your digital signature on the flood-rider addendum",
       "trapNoteVi": "Paraphrase pháp lý: \"digital signature\" = \"sign electronically\" và \"addendum\" = \"additional document\".",
       "theoryTitle": "Part 4 · Điều kiện hoàn tất thủ tục (\"Before I release...\")",
@@ -1755,10 +1755,10 @@
       ]
     },
     "74": {
-      "answer": "B",
+      "answer": "D",
       "explanationVi": "Diễn giả thông báo từ thứ Hai tới, toàn bộ nhân viên đăng nhập email công ty hoặc không gian đám mây từ xa bắt buộc dùng ứng dụng xác thực mới cho bước xác minh hai lớp (\"use our new authenticator app for two-factor verification\").",
-      "translationVi": "Câu hỏi: Thay đổi nào sẽ có hiệu lực vào thứ Hai tuần tới? → Đáp án đúng (B): Nhân viên làm việc từ xa phải xác minh đăng nhập qua một ứng dụng xác thực.",
-      "distractorAnalysisVi": "Loại (A) không yêu cầu đổi máy tính xách tay; loại (C) không nhắc việc đổi mật khẩu hàng tháng; loại (D) mạng nội bộ vẫn hoạt động để nhân viên quét mã QR.",
+      "translationVi": "Câu hỏi: Thay đổi nào sẽ có hiệu lực vào thứ Hai tuần tới? → Đáp án đúng (D): Nhân viên làm việc từ xa phải xác minh đăng nhập qua một ứng dụng xác thực.",
+      "distractorAnalysisVi": "Loại (A) không nhắc việc đổi mật khẩu hàng tháng; loại (B) không yêu cầu đổi máy tính xách tay; loại (C) mạng nội bộ vẫn hoạt động để nhân viên quét mã QR.",
       "evidenceQuote": "Starting next Monday, all staff logging into company email or our cloud workspace remotely will be required to use our new authenticator app for two-factor verification.",
       "trapNoteVi": "Từ vựng công nghệ công sở rất thực tế: \"two-factor verification\" (xác thực 2 lớp - 2FA) và \"authenticator app\" (ứng dụng tạo mã xác thực).",
       "theoryTitle": "Part 4 · Thông báo Nội bộ IT (Mốc hiệu lực & Quy định mới)",
@@ -1779,10 +1779,10 @@
       ]
     },
     "75": {
-      "answer": "A",
+      "answer": "C",
       "explanationVi": "Người nói giải thích lý do bỏ mã đăng nhập qua tin nhắn SMS: vì các nhà mạng di động đã gặp nhiều sự cố tấn công giả mạo trong ngành hồi quý trước (\"mobile carriers experienced several phishing disruptions across our industry last quarter\").",
-      "translationVi": "Câu hỏi: Tại sao công ty loại bỏ dần mã đăng nhập qua tin nhắn văn bản? → Đáp án đúng (A): Các mạng viễn thông trong ngành đã gặp phải các sự cố bảo mật lừa đảo giả mạo.",
-      "distractorAnalysisVi": "Loại (B) không nhắc chi phí tin nhắn quốc tế; loại (C) không nhắc phàn nàn về tin nhắn đến chậm; loại (D) không hề nói nhà mạng hủy hợp đồng.",
+      "translationVi": "Câu hỏi: Tại sao công ty loại bỏ dần mã đăng nhập qua tin nhắn văn bản? → Đáp án đúng (C): Các mạng viễn thông trong ngành đã gặp phải các sự cố bảo mật lừa đảo giả mạo.",
+      "distractorAnalysisVi": "Loại (A) không nhắc phàn nàn về tin nhắn đến chậm; loại (B) không nhắc chi phí tin nhắn quốc tế; loại (D) không hề nói nhà mạng hủy hợp đồng.",
       "evidenceQuote": "We are retiring text-message login codes because mobile carriers experienced several phishing disruptions across our industry last quarter.",
       "trapNoteVi": "Paraphrase B2 chuẩn xác: \"retiring\" = \"phasing out\" (loại bỏ dần), \"mobile carriers\" = \"telecom networks\", \"industry\" = \"sector\".",
       "theoryTitle": "Part 4 · Paraphrase Động từ Loại bỏ dần & Lý do Bảo mật",
@@ -1803,10 +1803,10 @@
       ]
     },
     "76": {
-      "answer": "D",
+      "answer": "A",
       "explanationVi": "Câu cuối cùng hướng dẫn rõ: ai không dùng điện thoại thông minh của công ty thì ghé bàn hỗ trợ IT tầng hai để nhận thiết bị khóa phần cứng bỏ túi miễn phí (\"pick up a pocket hardware token at no cost\").",
-      "translationVi": "Câu hỏi: Nhân viên không có điện thoại thông minh công ty nên làm gì? → Đáp án đúng (D): Nhận một thiết bị khóa bảo mật phần cứng miễn phí tại bàn hỗ trợ IT.",
-      "distractorAnalysisVi": "Loại (A) không có chính sách xin miễn trừ; loại (B) mã tin nhắn SMS đang bị khai tử; loại (C) không nhắc tới bản ứng dụng máy tính để bàn.",
+      "translationVi": "Câu hỏi: Nhân viên không có điện thoại thông minh công ty nên làm gì? → Đáp án đúng (A): Nhận một thiết bị khóa bảo mật phần cứng miễn phí tại bàn hỗ trợ IT.",
+      "distractorAnalysisVi": "Loại (B) không có chính sách xin miễn trừ; loại (C) mã tin nhắn SMS đang bị khai tử; loại (D) không nhắc tới bản ứng dụng máy tính để bàn.",
       "evidenceQuote": "If you do not carry a corporate smartphone, stop by the IT help desk on the second floor to pick up a pocket hardware token at no cost.",
       "trapNoteVi": "Paraphrase quen thuộc: \"pick up\" = \"collect\" và \"at no cost\" = \"free\".",
       "theoryTitle": "Part 4 · Phương án Dự phòng cho Trường hợp Ngoại lệ",
@@ -1827,10 +1827,10 @@
       ]
     },
     "77": {
-      "answer": "C",
+      "answer": "B",
       "explanationVi": "Quảng cáo nêu rõ ngay câu thứ hai rằng StratosCloud Hosting được thiết kế riêng cho các doanh nghiệp vừa và nhỏ (\"built specifically for small and medium-sized enterprises\").",
-      "translationVi": "Câu hỏi: Dịch vụ được quảng cáo chủ yếu thiết kế cho đối tượng nào? → Đáp án đúng (C): Các doanh nghiệp quy mô nhỏ và vừa.",
-      "distractorAnalysisVi": "Loại (A) không nhắc tới nhà thiết kế tự do; loại (B) quảng cáo còn đối lập dịch vụ này với các nhà cung cấp doanh nghiệp lớn cứng nhắc; loại (D) không đề cập phòng lab đại học.",
+      "translationVi": "Câu hỏi: Dịch vụ được quảng cáo chủ yếu thiết kế cho đối tượng nào? → Đáp án đúng (B): Các doanh nghiệp quy mô nhỏ và vừa.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới nhà thiết kế tự do; loại (C) không đề cập phòng lab đại học; loại (D) quảng cáo còn đối lập dịch vụ này với các nhà cung cấp doanh nghiệp lớn cứng nhắc.",
       "evidenceQuote": "Switch to StratosCloud Hosting, built specifically for small and medium-sized enterprises.",
       "trapNoteVi": "Paraphrase đối tượng khách hàng chuẩn B2: \"small and medium-sized enterprises\" (SMEs) = \"small and mid-sized businesses\".",
       "theoryTitle": "Part 4 · Quảng cáo Radio (Xác định Khách hàng Mục tiêu)",
@@ -1851,10 +1851,10 @@
       ]
     },
     "78": {
-      "answer": "D",
+      "answer": "B",
       "explanationVi": "Khác với nhà cung cấp cứng nhắc ép mua công suất cố định cả năm, StratosCloud cho phép tăng giảm năng lực xử lý linh hoạt theo mùa cao điểm và chỉ trả tiền theo mức dùng thực tế (\"scale processing power up... dial it right back down... only pay for what you actually use\").",
-      "translationVi": "Câu hỏi: StratosCloud khẳng định lợi thế gì so với các nhà cung cấp doanh nghiệp truyền thống? → Đáp án đúng (D): Công suất máy chủ linh hoạt và tính phí theo mức sử dụng thực tế.",
-      "distractorAnalysisVi": "Loại (A) đây là dịch vụ đám mây thay thế phần cứng tại chỗ; loại (B) bẫy ngược nghĩa (tính phí linh hoạt theo mức dùng, không cố định 5 năm); loại (C) không nhắc máy tính tiền bán lẻ.",
+      "translationVi": "Câu hỏi: StratosCloud khẳng định lợi thế gì so với các nhà cung cấp doanh nghiệp truyền thống? → Đáp án đúng (B): Công suất máy chủ linh hoạt và tính phí theo mức sử dụng thực tế.",
+      "distractorAnalysisVi": "Loại (A) đây là dịch vụ đám mây thay thế phần cứng tại chỗ; loại (C) không nhắc máy tính tiền bán lẻ; loại (D) bẫy ngược nghĩa (tính phí linh hoạt theo mức dùng, không cố định 5 năm).",
       "evidenceQuote": "StratosCloud lets you scale processing power up during busy retail seasons and dial it right back down afterward—so you only pay for what you actually use.",
       "trapNoteVi": "Cặp cụm động từ đối lập trong công nghệ/tài chính: \"scale up\" (mở rộng quy mô) vs. \"dial down\" (giảm công suất xuống).",
       "theoryTitle": "Part 4 · Điểm khác biệt Sản phẩm sau từ \"Unlike...\"",
@@ -1875,12 +1875,12 @@
       ]
     },
     "79": {
-      "answer": "A",
+      "answer": "B",
       "explanationVi": "Câu cuối cùng nêu ưu đãi khi nhập mã LAUNCH30 trước cuối tháng Sáu: được miễn phí chuyển đổi dữ liệu kèm 30 ngày dùng dịch vụ lưu trữ miễn phí (\"complimentary data migration plus thirty days of hosting free\").",
-      "translationVi": "Câu hỏi: Người nghe nhận được ưu đãi gì khi dùng mã khuyến mãi LAUNCH30 trước hết tháng Sáu? → Đáp án đúng (A): Chuyển dữ liệu miễn phí và thời gian dùng thử ba mươi ngày.",
-      "distractorAnalysisVi": "Loại (B) vì số 30 là 30 ngày miễn phí chứ không phải giảm 30% trọn đời (bẫy số 30 rất dễ mắc!); loại (C) và (D) đều không có trong bài.",
+      "translationVi": "Câu hỏi: Người nghe nhận được ưu đãi gì khi dùng mã khuyến mãi LAUNCH30 trước hết tháng Sáu? → Đáp án đúng (B): Chuyển dữ liệu miễn phí và thời gian dùng thử ba mươi ngày.",
+      "distractorAnalysisVi": "Loại (A) và (C) đều không có trong bài; loại (D) vì số 30 là 30 ngày miễn phí chứ không phải giảm 30% trọn đời (bẫy số 30 rất dễ mắc!).",
       "evidenceQuote": "enter promo code LAUNCH30 to enjoy complimentary data migration plus thirty days of hosting free.",
-      "trapNoteVi": "Bẫy số liệu siêu kinh điển: mã \"LAUNCH30\" đi với \"thirty days free\" chứ KHÔNG phải \"thirty percent discount\" ở (B)!",
+      "trapNoteVi": "Bẫy số liệu siêu kinh điển: mã \"LAUNCH30\" đi với \"thirty days free\" chứ KHÔNG phải \"thirty percent discount\" ở (D)!",
       "theoryTitle": "Part 4 · Ưu đãi Khuyến mãi cuối Quảng cáo (Né bẫy % vs. Ngày)",
       "theoryFormula": "Kiểm tra kỹ đơn vị sau con số 30: days (ngày) ≠ percent (%); data migration = data transfer",
       "vocabItems": [
@@ -1902,7 +1902,7 @@
       "answer": "D",
       "explanationVi": "Người giới thiệu nêu rõ suốt 15 năm qua Tiến sĩ Henrik Lindqvist đã tư vấn cho các hãng vận tải biển lớn châu Âu chuyển đổi sang nhiên liệu methanol xanh và điện hóa cảng để cắt giảm 28% khí thải carbon.",
       "translationVi": "Câu hỏi: Lĩnh vực chuyên môn chính của Tiến sĩ Henrik Lindqvist là gì? → Đáp án đúng (D): Hỗ trợ hoạt động vận tải biển cắt giảm khí thải carbon.",
-      "distractorAnalysisVi": "Loại (A) không nhắc đường sắt cao tốc; loại (B) không nhắc hệ thống làm lạnh siêu thị; loại (C) không nhắc bao bì nông nghiệp.",
+      "distractorAnalysisVi": "Loại (A) không nhắc đường sắt cao tốc; loại (B) không nhắc bao bì nông nghiệp; loại (C) không nhắc hệ thống làm lạnh siêu thị.",
       "evidenceQuote": "advised major European shipping lines on transitioning from heavy marine fuel to green methanol propulsion. ... cut carbon emissions by twenty-eight percent across three Baltic terminals.",
       "trapNoteVi": "Từ vựng chuyên ngành vận tải biển: \"maritime logistics\" = vận tải hàng hải, \"propulsion\" = động lực đẩy tàu.",
       "theoryTitle": "Part 4 · Bài Giới thiệu Diễn giả (Tiểu sử & Thành tựu)",
@@ -1923,10 +1923,10 @@
       ]
     },
     "81": {
-      "answer": "B",
+      "answer": "A",
       "explanationVi": "Ngay sau khi ca ngợi thành tựu giảm 28% khí thải của diễn giả, người dẫn chương trình cười nói \"As you can imagine, our registration list filled up weeks ago!\" nhằm nhấn mạnh sức hút lớn và sự háo hức của khán giả muốn nghe ông chia sẻ.",
-      "translationVi": "Câu hỏi: Tại sao diễn giả nói \"our registration list filled up weeks ago\"? → Đáp án đúng (B): Để nhấn mạnh khán giả háo hức lắng nghe Tiến sĩ Lindqvist diễn thuyết đến mức nào.",
-      "distractorAnalysisVi": "Loại (A) không có lỗi kỹ thuật trang web; loại (C) không hề nhắc việc cấm người đi muộn vào hội trường; loại (D) không thông báo mở thêm hội thảo buổi chiều.",
+      "translationVi": "Câu hỏi: Tại sao diễn giả nói \"our registration list filled up weeks ago\"? → Đáp án đúng (A): Để nhấn mạnh khán giả háo hức lắng nghe Tiến sĩ Lindqvist diễn thuyết đến mức nào.",
+      "distractorAnalysisVi": "Loại (B) không thông báo mở thêm hội thảo buổi chiều; loại (C) không hề nhắc việc cấm người đi muộn vào hội trường; loại (D) không có lỗi kỹ thuật trang web.",
       "evidenceQuote": "As you can imagine, our registration list filled up weeks ago!",
       "trapNoteVi": "Cụm dẫn \"As you can imagine...\" + lời khen sự đông đảo đăng ký là mô-típ Implied Meaning kinh điển trong bài giới thiệu diễn giả nhằm tôn vinh uy tín khách mời!",
       "theoryTitle": "Part 4 · Câu hỏi Ngụ ý trong Bài Giới thiệu Diễn giả",
@@ -1947,10 +1947,10 @@
       ]
     },
     "82": {
-      "answer": "C",
+      "answer": "B",
       "explanationVi": "Câu áp chót nêu rõ sau bài chia sẻ bài học thực tế về cải tạo cảng của Tiến sĩ Lindqvist sẽ là phần hỏi đáp mở với khán giả (\"followed by an open question-and-answer session\").",
-      "translationVi": "Câu hỏi: Điều gì sẽ diễn ra ngay sau bài nói của Tiến sĩ Lindqvist? → Đáp án đúng (C): Một phiên hỏi đáp tương tác.",
-      "distractorAnalysisVi": "Loại (A) không nhắc chuyện ký tặng sách; loại (B) không có chuyến tham quan cảng thực tế; loại (D) không có lễ trao giải thưởng.",
+      "translationVi": "Câu hỏi: Điều gì sẽ diễn ra ngay sau bài nói của Tiến sĩ Lindqvist? → Đáp án đúng (B): Một phiên hỏi đáp tương tác.",
+      "distractorAnalysisVi": "Loại (A) không nhắc chuyện ký tặng sách; loại (C) không có chuyến tham quan cảng thực tế; loại (D) không có lễ trao giải thưởng.",
       "evidenceQuote": "Today, Dr. Lindqvist will share practical lessons from those port retrofits, followed by an open question-and-answer session.",
       "trapNoteVi": "Bắt ngay cụm chuyển trình tự sự kiện \"followed by...\" để trả lời chính xác câu hỏi \"What will happen immediately after...?\".",
       "theoryTitle": "Part 4 · Bắt Hoạt động Kế tiếp sau cụm \"followed by...\"",
@@ -1971,10 +1971,10 @@
       ]
     },
     "83": {
-      "answer": "A",
+      "answer": "C",
       "explanationVi": "Marcus giới thiệu ngay đầu bài rằng anh sẽ dẫn đoàn đi dọc theo lối đi quan sát trên cao trong 40 phút tới (\"guiding you along our elevated observation walkway\"), với dây chuyền sản xuất nằm ngay bên dưới (\"Below us on Line One\").",
-      "translationVi": "Câu hỏi: Khách tham quan sẽ quan sát quy trình lắp ráp từ đâu? → Đáp án đúng (A): Một lối đi quan sát trên cao nhìn xuống sàn nhà máy.",
-      "distractorAnalysisVi": "Loại (B) không nhắc phòng họp tầng trệt; loại (C) không nhắc xe điện chạy dọc dây chuyền; loại (D) họ quan sát trực tiếp chứ không xem qua màn hình camera.",
+      "translationVi": "Câu hỏi: Khách tham quan sẽ quan sát quy trình lắp ráp từ đâu? → Đáp án đúng (C): Một lối đi quan sát trên cao nhìn xuống sàn nhà máy.",
+      "distractorAnalysisVi": "Loại (A) không nhắc phòng họp tầng trệt; loại (B) họ quan sát trực tiếp chứ không xem qua màn hình camera; loại (D) không nhắc xe điện chạy dọc dây chuyền.",
       "evidenceQuote": "I’ll be guiding you along our elevated observation walkway for the next forty minutes. Below us on Line One",
       "trapNoteVi": "Paraphrase không gian cực hay: \"elevated observation walkway\" = \"raised observation walkway overlooking the floor\".",
       "theoryTitle": "Part 4 · Hướng dẫn Tham quan Nhà máy (Vị trí & Quy định)",
@@ -1995,10 +1995,10 @@
       ]
     },
     "84": {
-      "answer": "C",
+      "answer": "B",
       "explanationVi": "Marcus yêu cầu khách tắt chức năng chụp ảnh trong khu phòng sạch nhằm bảo vệ các thiết kế tế bào quang điện độc quyền của công ty (\"to protect our proprietary cell designs\").",
-      "translationVi": "Câu hỏi: Tại sao khách tham quan được yêu cầu không chụp ảnh trong khu vực phòng sạch? → Đáp án đúng (C): Công ty bảo mật công nghệ tế bào pin mặt trời độc quyền tại đó.",
-      "distractorAnalysisVi": "Loại (A) không nói đèn flash làm nhiễu cánh tay robot; loại (B) nhiệt độ lò ép chỉ gây tiếng ồn chứ không nhắc làm hỏng ống kính; loại (D) không phải vì quyền riêng tư công nhân.",
+      "translationVi": "Câu hỏi: Tại sao khách tham quan được yêu cầu không chụp ảnh trong khu vực phòng sạch? → Đáp án đúng (B): Công ty bảo mật công nghệ tế bào pin mặt trời độc quyền tại đó.",
+      "distractorAnalysisVi": "Loại (A) không nói đèn flash làm nhiễu cánh tay robot; loại (C) nhiệt độ lò ép chỉ gây tiếng ồn chứ không nhắc làm hỏng ống kính; loại (D) không phải vì quyền riêng tư công nhân.",
       "evidenceQuote": "Please also keep photography off inside the clean-room zone to protect our proprietary cell designs.",
       "trapNoteVi": "Từ vựng B2–C1 đắt giá hay xuất hiện trong đề TOEIC 750+: \"proprietary\" (thuộc sở hữu độc quyền) = \"confidential / trade-secret\".",
       "theoryTitle": "Part 4 · Bắt Lý do Cấm chụp ảnh/Quy định An toàn",
@@ -2019,10 +2019,10 @@
       ]
     },
     "85": {
-      "answer": "D",
+      "answer": "C",
       "explanationVi": "Câu cuối cùng mời khách sau khi tham quan bên trong xong có thể ra sân ngoài trời xem tận mắt một dàn pin mặt trời áp mái kích thước thật (\"inspect a full-scale rooftop array in our outdoor courtyard\").",
-      "translationVi": "Câu hỏi: Khách tham quan có thể xem gì sau khi hoàn tất chuyến tham quan trong nhà? → Đáp án đúng (D): Một hệ thống lắp đặt pin áp mái kích thước thực tế ngoài sân.",
-      "distractorAnalysisVi": "Loại (A) không nhắc nguyên mẫu lịch sử; loại (B) không có màn trình diễn bảo trì robot; loại (C) không nhắc cửa hàng quà tặng bán sạc năng lượng mặt trời.",
+      "translationVi": "Câu hỏi: Khách tham quan có thể xem gì sau khi hoàn tất chuyến tham quan trong nhà? → Đáp án đúng (C): Một hệ thống lắp đặt pin áp mái kích thước thực tế ngoài sân.",
+      "distractorAnalysisVi": "Loại (A) không nhắc cửa hàng quà tặng bán sạc năng lượng mặt trời; loại (B) không có màn trình diễn bảo trì robot; loại (D) không nhắc nguyên mẫu lịch sử.",
       "evidenceQuote": "Afterward, you’re welcome to inspect a full-scale rooftop array in our outdoor courtyard.",
       "trapNoteVi": "Paraphrase tự nhiên: \"full-scale rooftop array\" = \"full-sized rooftop panel installation\".",
       "theoryTitle": "Part 4 · Hoạt động kết thúc chuyến tham quan (\"Afterward...\")",
@@ -2043,10 +2043,10 @@
       ]
     },
     "86": {
-      "answer": "B",
+      "answer": "D",
       "explanationVi": "Thông báo sân bay nêu rõ lý do chuyển từ cổng B14 sang C22: do một máy bay đến bị trễ hiện vẫn đang đậu chiếm chỗ tại cổng B14 (\"Due to a delayed inbound aircraft currently occupying Gate B14\").",
-      "translationVi": "Câu hỏi: Tại sao chuyến bay 408 được chuyển sang cổng khởi hành khác? → Đáp án đúng (B): Một máy bay đến khác vẫn đang đỗ tại cổng ban đầu.",
-      "distractorAnalysisVi": "Loại (A) không nhắc tới rà soát an ninh; loại (C) không nhắc tới sửa chữa điện ống lồng; loại (D) không hề có yếu tố mưa lớn.",
+      "translationVi": "Câu hỏi: Tại sao chuyến bay 408 được chuyển sang cổng khởi hành khác? → Đáp án đúng (D): Một máy bay đến khác vẫn đang đỗ tại cổng ban đầu.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới rà soát an ninh; loại (B) không nhắc tới sửa chữa điện ống lồng; loại (C) không hề có yếu tố mưa lớn.",
       "evidenceQuote": "Due to a delayed inbound aircraft currently occupying Gate B14, our departure has been reassigned to Gate C22",
       "trapNoteVi": "Từ vựng hàng không B2: \"inbound aircraft\" = máy bay chiều đến (arriving airplane) và \"occupying\" = đang chiếm chỗ đỗ.",
       "theoryTitle": "Part 4 · Phát thanh Sân bay (Nguyên nhân đổi cổng)",
@@ -2067,10 +2067,10 @@
       ]
     },
     "87": {
-      "answer": "A",
+      "answer": "D",
       "explanationVi": "Thông báo nói giờ lên máy bay MỚI là 4:30 chiều, muộn hơn 20 phút so với giờ in ban đầu trên thẻ lên máy bay (\"at four-thirty P.M., twenty minutes later than originally printed\"). Lấy 4:30 trừ đi 20 phút ra đúng 4:10 P.M.",
-      "translationVi": "Câu hỏi: Việc lên máy bay ban đầu dự kiến bắt đầu lúc mấy giờ? → Đáp án đúng (A): 4 giờ 10 chiều.",
-      "distractorAnalysisVi": "Loại (C) vì 4:30 P.M. là giờ lên máy bay MỚI sau khi bị trễ (bẫy nghe trực tiếp con số trong audio!); loại (B) và (D) đều tính sai lệch phép trừ 20 phút.",
+      "translationVi": "Câu hỏi: Việc lên máy bay ban đầu dự kiến bắt đầu lúc mấy giờ? → Đáp án đúng (D): 4 giờ 10 chiều.",
+      "distractorAnalysisVi": "Loại (A) và (C) đều tính sai lệch phép trừ 20 phút; loại (B) vì 4:30 P.M. là giờ lên máy bay MỚI sau khi bị trễ (bẫy nghe trực tiếp con số trong audio!).",
       "evidenceQuote": "Boarding will now begin at four-thirty P.M., twenty minutes later than originally printed on your boarding passes.",
       "trapNoteVi": "Bài toán trừ thời gian siêu kinh điển mức 750+: đề đọc giờ MỚI (4:30) + độ trễ (20 phút muộn hơn) rồi hỏi giờ GỐC ban đầu → 4:30 - 20p = 4:10!",
       "theoryTitle": "Part 4 · Tính toán Giờ gốc vs. Giờ mới sau Trì hoãn",
@@ -2091,10 +2091,10 @@
       ]
     },
     "88": {
-      "answer": "D",
+      "answer": "A",
       "explanationVi": "Câu cuối cùng giải thích hành khách chuyến 408 có thể thưởng thức cà phê espresso và bánh ngọt miễn phí tại phòng chờ Emerald cạnh cổng C20 chỉ bằng cách quét thẻ lên máy bay ngay lối vào (\"by scanning their boarding pass at the entrance\").",
-      "translationVi": "Câu hỏi: Hành khách trên chuyến bay 408 có thể nhận đồ ăn nhẹ miễn phí bằng cách nào? → Đáp án đúng (D): Bằng cách quét thẻ lên máy bay tại lối vào phòng chờ Emerald.",
-      "distractorAnalysisVi": "Loại (A) không cần thẻ hội viên thân thiết vì áp dụng cho toàn bộ khách có vé chuyến 408; loại (B) không cần lấy phiếu giấy; loại (C) không nhắc đăng ký số ghế trên app.",
+      "translationVi": "Câu hỏi: Hành khách trên chuyến bay 408 có thể nhận đồ ăn nhẹ miễn phí bằng cách nào? → Đáp án đúng (A): Bằng cách quét thẻ lên máy bay tại lối vào phòng chờ Emerald.",
+      "distractorAnalysisVi": "Loại (B) không nhắc đăng ký số ghế trên app; loại (C) không cần lấy phiếu giấy; loại (D) không cần thẻ hội viên thân thiết vì áp dụng cho toàn bộ khách có vé chuyến 408.",
       "evidenceQuote": "enjoy complimentary espresso and pastries at the Emerald Lounge next to Gate C20 simply by scanning their boarding pass at the entrance.",
       "trapNoteVi": "Cụm chỉ cách thức \"simply by + V-ing\" ở cuối bài luôn trả lời trực tiếp cho câu hỏi \"How can...?\".",
       "theoryTitle": "Part 4 · Hướng dẫn Cách nhận Ưu đãi (simply by + V-ing)",
@@ -2115,10 +2115,10 @@
       ]
     },
     "89": {
-      "answer": "C",
+      "answer": "D",
       "explanationVi": "Bản tin dẫn nhận định của giới phân tích rằng việc hợp nhất đội xe tải lạnh của hai công ty sẽ giúp cắt giảm khoảng 9% chi phí giao hàng khu vực bắt đầu từ quý tới (\"cut regional delivery costs by roughly nine percent\").",
-      "translationVi": "Câu hỏi: Các nhà phân tích kỳ vọng lợi ích tài chính nào từ thương vụ sáp nhập vào quý tới? → Đáp án đúng (C): Giảm chi phí vận chuyển khu vực nhờ hợp nhất đội xe giao hàng.",
-      "distractorAnalysisVi": "Loại (A) không nhắc tới việc tăng phí hội viên ứng dụng; loại (B) bẫy ngược thông tin (ban lãnh đạo cam kết KHÔNG đóng cửa cửa hàng nào); loại (D) không nhắc tới tăng giá sỉ nông sản.",
+      "translationVi": "Câu hỏi: Các nhà phân tích kỳ vọng lợi ích tài chính nào từ thương vụ sáp nhập vào quý tới? → Đáp án đúng (D): Giảm chi phí vận chuyển khu vực nhờ hợp nhất đội xe giao hàng.",
+      "distractorAnalysisVi": "Loại (A) bẫy ngược thông tin (ban lãnh đạo cam kết KHÔNG đóng cửa cửa hàng nào); loại (B) không nhắc tới tăng giá sỉ nông sản; loại (C) không nhắc tới việc tăng phí hội viên ứng dụng.",
       "evidenceQuote": "combining both companies’ refrigerated trucking fleets will cut regional delivery costs by roughly nine percent starting next quarter.",
       "trapNoteVi": "Paraphrase kinh tế chuẩn mực: \"cut regional delivery costs\" = \"reduced regional shipping expenses\".",
       "theoryTitle": "Part 4 · Bản tin Kinh doanh (Lợi ích Tài chính sau Sáp nhập)",
@@ -2139,10 +2139,10 @@
       ]
     },
     "90": {
-      "answer": "D",
+      "answer": "B",
       "explanationVi": "Người dẫn bản tin nhắc tới nỗi lo phổ biến khi sáp nhập chuỗi bán lẻ (\"people naturally worry about store closures\") để làm bàn đạp chuyển sang chữ \"however\" ngay sau đó: ban lãnh đạo cam kết không đóng cửa bất kỳ địa điểm nào và giữ nguyên toàn bộ hợp đồng nhân viên cửa hàng.",
-      "translationVi": "Câu hỏi: Tại sao diễn giả nói \"people naturally worry about store closures\"? → Đáp án đúng (D): Để dẫn nhập lời trấn an của ban lãnh đạo rằng sẽ không có cửa hàng nào bị đóng cửa.",
-      "distractorAnalysisVi": "Loại (A) hoàn toàn trái ngược cam kết \"zero storefront locations will shut down\"; loại (B) không hề chỉ trích lãnh đạo; loại (C) không giải thích lý do thẩm định 6 tháng.",
+      "translationVi": "Câu hỏi: Tại sao diễn giả nói \"people naturally worry about store closures\"? → Đáp án đúng (B): Để dẫn nhập lời trấn an của ban lãnh đạo rằng sẽ không có cửa hàng nào bị đóng cửa.",
+      "distractorAnalysisVi": "Loại (A) không hề chỉ trích lãnh đạo; loại (C) hoàn toàn trái ngược cam kết \"zero storefront locations will shut down\"; loại (D) không giải thích lý do thẩm định 6 tháng.",
       "evidenceQuote": "people naturally worry about store closures—however, executives pledged this morning that zero storefront locations will shut down",
       "trapNoteVi": "Cấu trúc dẫn chuyện kinh điển trong bản tin: nêu lo ngại phổ biến + \"however\" + lời cam kết trấn an → Câu hỏi ngụ ý kiểm tra vai trò liên kết câu!",
       "theoryTitle": "Part 4 · Implied Meaning (Câu dẫn đối lập với \"however\")",
@@ -2163,10 +2163,10 @@
       ]
     },
     "91": {
-      "answer": "B",
+      "answer": "C",
       "explanationVi": "Câu cuối cùng nêu rõ việc tích hợp toàn diện hai ứng dụng khách hàng thân thiết dự kiến hoàn tất vào đầu mùa xuân (\"Full integration of the two loyalty apps is slated for early spring\").",
-      "translationVi": "Câu hỏi: Điều gì dự kiến sẽ diễn ra vào đầu mùa xuân? → Đáp án đúng (B): Hợp nhất hai ứng dụng khách hàng thân thiết của cả hai chuỗi.",
-      "distractorAnalysisVi": "Loại (A) không nhắc xây kho lạnh mới; loại (C) hợp đồng nhân viên được giữ nguyên vẹn; loại (D) mạng lưới ở miền Đông Canada và không đề cập mở rộng sang miền Tây.",
+      "translationVi": "Câu hỏi: Điều gì dự kiến sẽ diễn ra vào đầu mùa xuân? → Đáp án đúng (C): Hợp nhất hai ứng dụng khách hàng thân thiết của cả hai chuỗi.",
+      "distractorAnalysisVi": "Loại (A) mạng lưới ở miền Đông Canada và không đề cập mở rộng sang miền Tây; loại (B) không nhắc xây kho lạnh mới; loại (D) hợp đồng nhân viên được giữ nguyên vẹn.",
       "evidenceQuote": "Full integration of the two loyalty apps is slated for early spring.",
       "trapNoteVi": "Cụm bị động chỉ lịch trình cực hay gặp ở TOEIC 750–850: \"be slated for\" = \"be scheduled for\" (được lên lịch vào lúc).",
       "theoryTitle": "Part 4 · Paraphrase Lịch trình (\"is slated for\")",
@@ -2187,10 +2187,10 @@
       ]
     },
     "92": {
-      "answer": "A",
+      "answer": "D",
       "explanationVi": "Giảng viên đào tạo nhấn mạnh quy tắc đầu tiên là nhân viên phải nhận trách nhiệm đầu mối duy nhất, tuyệt đối không đẩy khách lòng vòng qua nhiều số máy lẻ (\"take single-point ownership—never bounce them across multiple extensions\").",
-      "translationVi": "Câu hỏi: Nguyên tắc chính nào được nhấn mạnh khi xử lý khách hàng hạng Premier đang bức xúc? → Đáp án đúng (A): Trực tiếp phụ trách xử lý vụ việc thay vì chuyển máy khách nhiều lần.",
-      "distractorAnalysisVi": "Loại (B) vì quy tắc cấm đẩy khách sang nhiều đầu mối và nhân viên có sẵn quyền cấp tín dụng mà không cần chờ sếp; loại (C) và (D) đều không có trong bài đào tạo.",
+      "translationVi": "Câu hỏi: Nguyên tắc chính nào được nhấn mạnh khi xử lý khách hàng hạng Premier đang bức xúc? → Đáp án đúng (D): Trực tiếp phụ trách xử lý vụ việc thay vì chuyển máy khách nhiều lần.",
+      "distractorAnalysisVi": "Loại (A) và (B) đều không có trong bài đào tạo; loại (C) vì quy tắc cấm đẩy khách sang nhiều đầu mối và nhân viên có sẵn quyền cấp tín dụng mà không cần chờ sếp.",
       "evidenceQuote": "your first rule is to take single-point ownership—never bounce them across multiple extensions.",
       "trapNoteVi": "Thành ngữ chăm sóc khách hàng thực tế: \"bounce someone across extensions\" = đá/chuyển máy khách lòng vòng qua nhiều bộ phận.",
       "theoryTitle": "Part 4 · Bài Đào tạo Nhân sự (Nguyên tắc Cốt lõi)",
@@ -2211,10 +2211,10 @@
       ]
     },
     "93": {
-      "answer": "B",
+      "answer": "D",
       "explanationVi": "Người đào tạo nhắc nhân viên được ủy quyền cấp ngay khoản tín dụng tài khoản tối đa 150 đô la mà không phải chờ quản lý phê duyệt (\"authorized to grant up to one hundred and fifty dollars in instant account credit without waiting for supervisor approval\").",
-      "translationVi": "Câu hỏi: Nhân viên chăm sóc khách hàng được phép đề xuất gì mà không cần sự phê duyệt của giám sát? → Đáp án đúng (B): Khoản tín dụng tài khoản ngay lập tức lên tới 150 đô la.",
-      "distractorAnalysisVi": "Loại (A) không được phép tự hủy hợp đồng năm; loại (C) khách đã thuộc hạng Premier rồi; loại (D) không nhắc tới việc cử chuyên viên đến tận nơi.",
+      "translationVi": "Câu hỏi: Nhân viên chăm sóc khách hàng được phép đề xuất gì mà không cần sự phê duyệt của giám sát? → Đáp án đúng (D): Khoản tín dụng tài khoản ngay lập tức lên tới 150 đô la.",
+      "distractorAnalysisVi": "Loại (A) không được phép tự hủy hợp đồng năm; loại (B) không nhắc tới việc cử chuyên viên đến tận nơi; loại (C) khách đã thuộc hạng Premier rồi.",
       "evidenceQuote": "representatives are authorized to grant up to one hundred and fifty dollars in instant account credit without waiting for supervisor approval.",
       "trapNoteVi": "Paraphrase quyền hạn: \"are authorized to grant\" = \"are permitted to offer\" và \"instant\" = \"immediate\".",
       "theoryTitle": "Part 4 · Thẩm quyền Nhân viên (be authorized to...)",
@@ -2235,12 +2235,12 @@
       ]
     },
     "94": {
-      "answer": "D",
+      "answer": "C",
       "explanationVi": "Câu cuối cùng yêu cầu các học viên bắt cặp để thực hành tình huống đóng vai trực tiếp ở trang 12 sổ tay (\"pair up and practice a live role-play scenario from page twelve\").",
-      "translationVi": "Câu hỏi: Các nhân viên tập sự sẽ làm gì tiếp theo? → Đáp án đúng (D): Làm việc theo cặp để thực hành một cuộc gọi giả định với khách hàng.",
-      "distractorAnalysisVi": "Loại (A) vì 15 phút là mốc thời gian phản hồi khách hàng, không phải bài kiểm tra viết; loại (B) không nghe băng ghi âm; loại (C) số 12 là trang 12 của sổ tay chứ không phải tầng 12.",
+      "translationVi": "Câu hỏi: Các nhân viên tập sự sẽ làm gì tiếp theo? → Đáp án đúng (C): Làm việc theo cặp để thực hành một cuộc gọi giả định với khách hàng.",
+      "distractorAnalysisVi": "Loại (A) vì 15 phút là mốc thời gian phản hồi khách hàng, không phải bài kiểm tra viết; loại (B) số 12 là trang 12 của sổ tay chứ không phải tầng 12; loại (D) không nghe băng ghi âm.",
       "evidenceQuote": "Now let’s pair up and practice a live role-play scenario from page twelve of your handbook.",
-      "trapNoteVi": "Bẫy chuyển đổi con số: \"page twelve\" (trang 12) bị gài thành \"twelfth floor\" ở (C), và \"fifteen minutes\" bị gài thành \"fifteen-minute quiz\" ở (A)!",
+      "trapNoteVi": "Bẫy chuyển đổi con số: \"page twelve\" (trang 12) bị gài thành \"twelfth floor\" ở (B), và \"fifteen minutes\" bị gài thành \"fifteen-minute quiz\" ở (A)!",
       "theoryTitle": "Part 4 · Hoạt động Thực hành Cuối buổi Đào tạo (\"Now let’s...\")",
       "theoryFormula": "pair up → work in pairs · role-play scenario → simulated customer call",
       "vocabItems": [
@@ -2259,10 +2259,10 @@
       ]
     },
     "95": {
-      "answer": "C",
+      "answer": "A",
       "explanationVi": "Đối chiếu audio với bảng: trung tâm không cần chi hơn $5,000 cho thiết bị dự phòng đặt tại chỗ (loại Enterprise 24/7 giá $5,200), nhưng thời gian ngừng máy không được vượt quá nửa ngày (12 giờ) và bắt buộc có máy cho mượn thay thế ngay trong ngày (\"same-day loaner coverage\"). Tra bảng: chỉ Surgical Pro (6 Hours · Same-Day Loaner · $3,400) đáp ứng trọn vẹn.",
-      "translationVi": "Câu hỏi: Nhìn vào bảng. Diễn giả khuyên trung tâm chẩn đoán hình ảnh chọn gói bảo hành nào? → Đáp án đúng (C): Gói Surgical Pro.",
-      "distractorAnalysisVi": "Loại (A) Basic Shield vì thời gian phản hồi tới 48 giờ và không có máy cho mượn; loại (B) Clinical Plus vì mất 24 giờ (> nửa ngày); loại (D) Enterprise 24/7 vì bị loại trực tiếp (\"don’t really need to spend over five thousand dollars\").",
+      "translationVi": "Câu hỏi: Nhìn vào bảng. Diễn giả khuyên trung tâm chẩn đoán hình ảnh chọn gói bảo hành nào? → Đáp án đúng (A): Gói Surgical Pro.",
+      "distractorAnalysisVi": "Loại (B) Basic Shield vì thời gian phản hồi tới 48 giờ và không có máy cho mượn; loại (C) Enterprise 24/7 vì bị loại trực tiếp (\"don’t really need to spend over five thousand dollars\"); loại (D) Clinical Plus vì mất 24 giờ (> nửa ngày).",
       "evidenceQuote": "you don’t really need to spend over five thousand dollars on a dedicated on-site backup unit. ... downtime exceeding half a day ... definitely require guaranteed same-day loaner coverage",
       "trapNoteVi": "Kết hợp 2 dữ kiện trong audio với 3 cột bảng: loại trần giá >$5,000 + đòi hỏi \"Same-Day Loaner\" và \"< half a day\" (6 Hours) → Surgical Pro!",
       "theoryTitle": "Part 4 · Đồ họa Bảng Gói dịch vụ (Đối chiếu Loại trừ)",
@@ -2286,7 +2286,7 @@
       "answer": "A",
       "explanationVi": "Người thuyết trình nói thêm gói lựa chọn đó còn bao gồm việc hiệu chuẩn đầu dò định kỳ hàng quý miễn phí (\"quarterly probe calibration at no additional charge\"), mà \"quarterly\" = 4 lần mỗi năm (\"four times a year\").",
       "translationVi": "Câu hỏi: Dịch vụ bổ sung nào được bao gồm miễn phí trong gói được khuyên chọn? → Đáp án đúng (A): Hiệu chuẩn đầu dò siêu âm bốn lần mỗi năm.",
-      "distractorAnalysisVi": "Loại (B), (C), và (D) vì bài thuyết trình không hề nhắc tới hội thảo cấp chứng chỉ, thay màn hình mòn hay tổng đài hỗ trợ 24/7.",
+      "distractorAnalysisVi": "Loại (D), (C), và (B) vì bài thuyết trình không hề nhắc tới hội thảo cấp chứng chỉ, thay màn hình mòn hay tổng đài hỗ trợ 24/7.",
       "evidenceQuote": "That option also includes quarterly probe calibration at no additional charge.",
       "trapNoteVi": "Paraphrase tần suất cực quen trong TOEIC 750+: \"quarterly\" (hàng quý) = \"four times a year\" (bốn lần một năm)!",
       "theoryTitle": "Part 4 · Paraphrase Tần suất (quarterly = four times a year)",
@@ -2307,10 +2307,10 @@
       ]
     },
     "97": {
-      "answer": "D",
+      "answer": "B",
       "explanationVi": "Câu kết thúc nêu ưu đãi nếu hội đồng thu mua duyệt hợp đồng trước thứ Sáu: công ty sẽ miễn phí kiểm định đầu vào ban đầu cho toàn bộ tám máy siêu âm (\"waive the initial onboarding inspection fee for all eight ultrasound units\").",
-      "translationVi": "Câu hỏi: Ưu đãi nào được áp dụng nếu hợp đồng được phê duyệt trước thứ Sáu? → Đáp án đúng (D): Miễn phí kiểm định ban đầu cho toàn bộ tám thiết bị.",
-      "distractorAnalysisVi": "Loại (A) không nhắc tới giảm 10% phí năm đầu; loại (B) không tặng thêm hai đầu dò; loại (C) không kéo dài kỳ hạn lên 15 tháng.",
+      "translationVi": "Câu hỏi: Ưu đãi nào được áp dụng nếu hợp đồng được phê duyệt trước thứ Sáu? → Đáp án đúng (B): Miễn phí kiểm định ban đầu cho toàn bộ tám thiết bị.",
+      "distractorAnalysisVi": "Loại (A) không nhắc tới giảm 10% phí năm đầu; loại (C) không tặng thêm hai đầu dò; loại (D) không kéo dài kỳ hạn lên 15 tháng.",
       "evidenceQuote": "If your procurement committee approves the contract by Friday, we’ll waive the initial onboarding inspection fee for all eight ultrasound units.",
       "trapNoteVi": "Động từ kinh doanh B2 rất quan trọng: \"waive (a fee)\" = miễn thu một khoản phí.",
       "theoryTitle": "Part 4 · Ưu đãi Chốt hợp đồng (If... by Friday, we’ll waive...)",
@@ -2331,10 +2331,10 @@
       ]
     },
     "98": {
-      "answer": "B",
+      "answer": "D",
       "explanationVi": "Ngay câu thứ hai, thông báo giải thích công ty điện lực thành phố sẽ thay thế máy biến áp cao thế chính cấp điện cho toàn khu văn phòng (\"municipal electric utility will replace the main high-voltage transformer\"), buộc phải cắt điện luân phiên.",
-      "translationVi": "Câu hỏi: Tại sao điện sẽ bị ngắt trên toàn khu văn phòng vào thứ Bảy? → Đáp án đúng (B): Công ty điện lực thành phố đang thay thế máy biến áp cao thế chính.",
-      "distractorAnalysisVi": "Loại (A) không nhắc lắp bộ biến tần điện mặt trời; loại (C) máy phát diesel dùng để cấp điện dự phòng chứ không phải nguyên nhân cắt điện; loại (D) không nhắc tới hư hại do bão.",
+      "translationVi": "Câu hỏi: Tại sao điện sẽ bị ngắt trên toàn khu văn phòng vào thứ Bảy? → Đáp án đúng (D): Công ty điện lực thành phố đang thay thế máy biến áp cao thế chính.",
+      "distractorAnalysisVi": "Loại (A) không nhắc lắp bộ biến tần điện mặt trời; loại (B) máy phát diesel dùng để cấp điện dự phòng chứ không phải nguyên nhân cắt điện; loại (C) không nhắc tới hư hại do bão.",
       "evidenceQuote": "the municipal electric utility will replace the main high-voltage transformer serving our campus",
       "trapNoteVi": "Paraphrase hành chính đô thị: \"municipal electric utility\" = \"city utility\" và \"main\" = \"primary\".",
       "theoryTitle": "Part 4 · Thông báo Cắt điện Bảo trì (Nguyên nhân kỹ thuật)",
@@ -2355,10 +2355,10 @@
       ]
     },
     "99": {
-      "answer": "C",
+      "answer": "B",
       "explanationVi": "Thông báo cảnh báo nhân viên làm việc ở tòa nhà có khung giờ cắt điện bắt đầu ngay sau buổi trưa (\"starting right after noon\") và chỉ duy trì đèn hành lang khẩn cấp (\"only emergency corridor lighting\") phải tắt máy trạm trước 12:15. Tra bảng: khung 12:30 P.M.–2:30 P.M. · Emergency Lights Only chính là Building C (Studio).",
-      "translationVi": "Câu hỏi: Nhìn vào lịch trình. Nhân viên của tòa nhà nào được khuyên tắt các máy trạm trước 12:15 trưa? → Đáp án đúng (C): Tòa nhà C (Building C).",
-      "distractorAnalysisVi": "Loại (A) Building A cắt điện buổi sáng 7:00–9:00; loại (B) Building B là phòng lab cắt lúc 9:30–12:00 và có máy phát đầy đủ; loại (D) Building D cắt từ 3:00–5:00 chiều.",
+      "translationVi": "Câu hỏi: Nhìn vào lịch trình. Nhân viên của tòa nhà nào được khuyên tắt các máy trạm trước 12:15 trưa? → Đáp án đúng (B): Tòa nhà C (Building C).",
+      "distractorAnalysisVi": "Loại (A) Building B là phòng lab cắt lúc 9:30–12:00 và có máy phát đầy đủ; loại (C) Building D cắt từ 3:00–5:00 chiều; loại (D) Building A cắt điện buổi sáng 7:00–9:00.",
       "evidenceQuote": "staff working in the building with the afternoon shutdown starting right after noon should save all files and shut down editing workstations by twelve-fifteen, because only emergency corridor lighting will remain active there.",
       "trapNoteVi": "Ba manh mối khớp 100% vào Building C: \"starting right after noon\" (12:30 P.M.) + \"editing workstations\" (Studio) + \"only emergency corridor lighting\" (Emergency Lights Only)!",
       "theoryTitle": "Part 4 · Đồ họa Lịch trình Bảo trì (Khớp Khung giờ & Chức năng)",
@@ -2382,7 +2382,7 @@
       "answer": "A",
       "explanationVi": "Câu cuối cùng nêu rõ bất kỳ khách thuê nào cần chỗ ngồi làm việc tạm trong thời gian mất điện đều có thể dùng phòng sinh hoạt chung tại Tòa nhà A sau 9:30 sáng (\"use the lounge in Building A after nine-thirty A.M.\") — khi Tòa nhà A đã có điện lại sau 9:00.",
       "translationVi": "Câu hỏi: Khách thuê có thể làm việc tạm thời ở đâu nếu tòa nhà của họ bị mất điện sau 9:30 sáng? → Đáp án đúng (A): Tại phòng sinh hoạt chung bên trong Tòa nhà A.",
-      "distractorAnalysisVi": "Loại (B) Building B chỉ dành cho kho lạnh và máy chủ phòng lab; loại (C) không nhắc tới văn phòng cửa kho Building D; loại (D) không đề cập văn phòng chia sẻ bên ngoài khuôn viên.",
+      "distractorAnalysisVi": "Loại (B) không đề cập văn phòng chia sẻ bên ngoài khuôn viên; loại (C) không nhắc tới văn phòng cửa kho Building D; loại (D) Building B chỉ dành cho kho lạnh và máy chủ phòng lab.",
       "evidenceQuote": "Any tenant needing temporary desk space during an outage may use the lounge in Building A after nine-thirty A.M.",
       "trapNoteVi": "Liên kết logic với bảng: Building A cắt điện sớm nhất (7:00–9:00) nên từ 9:30 sáng đã có điện ổn định để đón khách thuê các tòa nhà khác sang làm việc tạm!",
       "theoryTitle": "Part 4 · Câu chốt Phương án Hỗ trợ Khách thuê",

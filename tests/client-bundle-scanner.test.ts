@@ -7,6 +7,7 @@ import {
   scanChunkContent,
   scanClientImportGraph,
 } from '../scripts/verify-client-bundle-clean.mjs';
+import { AI_EXAM_ANSWER_KEYS } from '../src/lib/ai-exam-answer-keys.ts';
 
 function makeTempProject(files: Record<string, string>): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wn-bundle-scan-'));
@@ -134,15 +135,25 @@ test('ADV-3: Split letter array ["C","A","D","B","A","C","D","B"].join("") MUST 
   assert.ok(violations.some((v) => v.rule === 'SPLIT_LETTER_ARRAY_LEAK'));
 });
 
-test('ADV-4: Concatenated paid LC key "CADBAD"+"BACBAC" MUST FAIL Layer 2', () => {
-  // First 12 chars of toeic-ai-600-t1-lc are CADBADBACBAC
-  const violations = scanChunkContent('const s="CADBAD"+"BACBAC";', 'adv4.js');
+function getPaidKeyPrefix(examId: string, startQ: number, len = 12): string {
+  const map = AI_EXAM_ANSWER_KEYS[examId];
+  let out = '';
+  for (let i = 0; i < len; i++) out += map[startQ + i];
+  return out;
+}
+
+test('ADV-4: Concatenated paid LC key prefix MUST FAIL Layer 2', () => {
+  const prefix = getPaidKeyPrefix('toeic-ai-600-t1-lc', 1, 12);
+  const violations = scanChunkContent(
+    `const s="${prefix.slice(0, 6)}"+"${prefix.slice(6, 12)}";`,
+    'adv4.js'
+  );
   assert.ok(violations.some((v) => v.rule === 'COMPACT_PAID_KEY_WINDOW_LEAK'));
 });
 
-test('ADV-5: atob("Q0FEQkFEQkFDQkFD") base64 paid key MUST FAIL Layer 2', () => {
-  // Buffer.from('CADBADBACBAC').toString('base64') === 'Q0FEQkFEQkFDQkFD'
-  const violations = scanChunkContent('const s=atob("Q0FEQkFEQkFDQkFD");', 'adv5.js');
+test('ADV-5: atob(...) base64 paid key prefix MUST FAIL Layer 2', () => {
+  const b64 = Buffer.from(getPaidKeyPrefix('toeic-ai-600-t1-lc', 1, 12)).toString('base64');
+  const violations = scanChunkContent(`const s=atob("${b64}");`, 'adv5.js');
   assert.ok(violations.some((v) => v.rule === 'BASE64_PAID_KEY_LEAK'));
 });
 

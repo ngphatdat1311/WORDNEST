@@ -1,477 +1,477 @@
 {
   "examId": "toeic-ai-850-t2-lc",
-  "totalDurationSec": 3304,
+  "totalDurationSec": 2491,
   "segments": [
     {
       "qStart": 1,
       "qEnd": 6,
       "part": "Part 1",
       "startSec": 0,
-      "endSec": 22,
+      "endSec": 19,
       "text": "Listening Test. In the Listening test, you will be asked to demonstrate how well you understand spoken English. Part 1. Directions: For each question in this part, you will hear four statements about a picture in your test book. Select the one statement that best describes what you see in the picture."
     },
     {
       "qStart": 1,
       "qEnd": 1,
       "part": "Part 1",
-      "startSec": 22,
-      "endSec": 51,
-      "text": "Number 1. Look at the picture marked number 1 in your test book.\n[speaker1 · US] (A) She is sealing glass test tubes with rubber stoppers.\n[speaker1 · US] (B) A scientist is looking through a microscope in a laboratory.\n[speaker1 · US] (C) She is hanging a white lab coat on a wall hook.\n[speaker1 · US] (D) She is cleaning protective goggles with a cloth."
+      "startSec": 19,
+      "endSec": 41,
+      "text": "Number 1. Look at the picture marked number 1 in your test book.\n[speaker1 · US] (A) She is hanging a white lab coat on a wall hook.\n[speaker1 · US] (B) She is cleaning protective goggles with a cloth.\n[speaker1 · US] (C) She is sealing glass test tubes with rubber stoppers.\n[speaker1 · US] (D) A scientist is looking through a microscope in a laboratory."
     },
     {
       "qStart": 2,
       "qEnd": 2,
       "part": "Part 1",
-      "startSec": 51,
-      "endSec": 81,
-      "text": "Number 2. Look at the picture marked number 2 in your test book.\n[speaker1 · UK] (A) Workers are hoisting glass panels onto a steel frame.\n[speaker1 · UK] (B) Two people are rolling up blueprints beside a ladder.\n[speaker1 · UK] (C) Safety helmets have been stacked inside a wooden crate.\n[speaker1 · UK] (D) Two engineers are reviewing plans spread out on a table."
+      "startSec": 41,
+      "endSec": 63,
+      "text": "Number 2. Look at the picture marked number 2 in your test book.\n[speaker1 · UK] (A) Safety helmets have been stacked inside a wooden crate.\n[speaker1 · UK] (B) Workers are hoisting glass panels onto a steel frame.\n[speaker1 · UK] (C) Two people are rolling up blueprints beside a ladder.\n[speaker1 · UK] (D) Two engineers are reviewing plans spread out on a table."
     },
     {
       "qStart": 3,
       "qEnd": 3,
       "part": "Part 1",
-      "startSec": 81,
-      "endSec": 112,
-      "text": "Number 3. Look at the picture marked number 3 in your test book.\n[speaker1 · AU] (A) A worker is scanning boxes stacked on wooden pallets.\n[speaker1 · AU] (B) A worker is wrapping plastic film around a shipping container.\n[speaker1 · AU] (C) Empty pallets are being loaded onto a delivery truck.\n[speaker1 · AU] (D) An employee is taking off an insulated jacket in a hallway."
+      "startSec": 63,
+      "endSec": 86,
+      "text": "Number 3. Look at the picture marked number 3 in your test book.\n[speaker1 · AU] (A) An employee is taking off an insulated jacket in a hallway.\n[speaker1 · AU] (B) A worker is wrapping plastic film around a shipping container.\n[speaker1 · AU] (C) A worker is scanning boxes stacked on wooden pallets.\n[speaker1 · AU] (D) Empty pallets are being loaded onto a delivery truck."
     },
     {
       "qStart": 4,
       "qEnd": 4,
       "part": "Part 1",
-      "startSec": 112,
-      "endSec": 142,
-      "text": "Number 4. Look at the picture marked number 4 in your test book.\n[speaker1 · CA] (A) Audience members are handing microphones to the stage.\n[speaker1 · CA] (B) A presenter is unplugging a projector from a podium.\n[speaker1 · CA] (C) A speaker is gesturing toward a screen during a presentation.\n[speaker1 · CA] (D) Several folding chairs are being stacked at the back of the hall."
+      "startSec": 86,
+      "endSec": 108,
+      "text": "Number 4. Look at the picture marked number 4 in your test book.\n[speaker1 · CA] (A) Several folding chairs are being stacked at the back of the hall.\n[speaker1 · CA] (B) A presenter is unplugging a projector from a podium.\n[speaker1 · CA] (C) Audience members are handing microphones to the stage.\n[speaker1 · CA] (D) A speaker is gesturing toward a screen during a presentation."
     },
     {
       "qStart": 5,
       "qEnd": 5,
       "part": "Part 1",
-      "startSec": 142,
-      "endSec": 172,
-      "text": "Number 5. Look at the picture marked number 5 in your test book.\n[speaker1 · US] (A) Executive chairs are being pushed into a storage closet.\n[speaker1 · US] (B) Drinks are being poured into glasses by catering staff.\n[speaker1 · US] (C) Briefcases have been left open on the conference floor.\n[speaker1 · US] (D) Notebooks and glasses have been arranged around a conference table."
+      "startSec": 108,
+      "endSec": 131,
+      "text": "Number 5. Look at the picture marked number 5 in your test book.\n[speaker1 · US] (A) Notebooks and glasses have been arranged around a conference table.\n[speaker1 · US] (B) Briefcases have been left open on the conference floor.\n[speaker1 · US] (C) Drinks are being poured into glasses by catering staff.\n[speaker1 · US] (D) Executive chairs are being pushed into a storage closet."
     },
     {
       "qStart": 6,
       "qEnd": 6,
       "part": "Part 1",
-      "startSec": 172,
-      "endSec": 204,
-      "text": "Number 6. Look at the picture marked number 6 in your test book.\n[speaker1 · UK] (A) A librarian is climbing a stepladder to reach an upper shelf.\n[speaker1 · UK] (B) Two staff members are sorting folders on a metal cart.\n[speaker1 · UK] (C) Archive boxes are being taped shut on a wooden counter.\n[speaker1 · UK] (D) Two visitors are reading journals at a study table."
+      "startSec": 131,
+      "endSec": 155,
+      "text": "Number 6. Look at the picture marked number 6 in your test book.\n[speaker1 · UK] (A) Two visitors are reading journals at a study table.\n[speaker1 · UK] (B) Archive boxes are being taped shut on a wooden counter.\n[speaker1 · UK] (C) A librarian is climbing a stepladder to reach an upper shelf.\n[speaker1 · UK] (D) Two staff members are sorting folders on a metal cart."
     },
     {
       "qStart": 7,
       "qEnd": 31,
       "part": "Part 2",
-      "startSec": 204,
-      "endSec": 221,
+      "startSec": 155,
+      "endSec": 170,
       "text": "Part 2. Directions: You will hear a question or statement and three responses spoken in English. They will not be printed in your test book and will be spoken only one time. Select the best response to the question or statement."
     },
     {
       "qStart": 7,
       "qEnd": 7,
       "part": "Part 2",
-      "startSec": 221,
-      "endSec": 246,
-      "text": "Number 7.\n[speaker1 · AU] When will the ethics committee release its findings on the Phase Three trial?\n[speaker2 · CA] (A) In the third-floor clinical wing.\n[speaker2 · CA] (B) Dr. Patel chaired the review panel.\n[speaker2 · CA] (C) Not until the biostatisticians finish auditing the adverse-event logs."
+      "startSec": 170,
+      "endSec": 187,
+      "text": "Number 7.\n[speaker1 · AU] When will the ethics committee release its findings on the Phase Three trial?\n[speaker2 · CA] (A) In the third-floor clinical wing.\n[speaker2 · CA] (B) Not until the biostatisticians finish auditing the adverse-event logs.\n[speaker2 · CA] (C) Dr. Patel chaired the review panel."
     },
     {
       "qStart": 8,
       "qEnd": 8,
       "part": "Part 2",
-      "startSec": 246,
-      "endSec": 271,
-      "text": "Number 8.\n[speaker1 · CA] Who is authorized to countersign the exclusivity amendment with NordPharm?\n[speaker2 · US] (A) Only senior partners in our Zurich legal office.\n[speaker2 · US] (B) The sign above the reception desk was replaced.\n[speaker2 · US] (C) Yes, the amendment expires in November."
+      "startSec": 187,
+      "endSec": 205,
+      "text": "Number 8.\n[speaker1 · CA] Who is authorized to countersign the exclusivity amendment with NordPharm?\n[speaker2 · US] (A) The sign above the reception desk was replaced.\n[speaker2 · US] (B) Only senior partners in our Zurich legal office.\n[speaker2 · US] (C) Yes, the amendment expires in November."
     },
     {
       "qStart": 9,
       "qEnd": 9,
       "part": "Part 2",
-      "startSec": 271,
-      "endSec": 297,
-      "text": "Number 9.\n[speaker1 · UK] Didn't the cold-chain carrier install backup telemetry sensors on the refrigerated vans?\n[speaker2 · AU] (A) The carrier bag is by the loading gate.\n[speaker2 · AU] (B) They're waiting for customs to clear the replacement units.\n[speaker2 · AU] (C) Minus eighteen degrees Celsius throughout the route."
+      "startSec": 205,
+      "endSec": 225,
+      "text": "Number 9.\n[speaker1 · UK] Didn't the cold-chain carrier install backup telemetry sensors on the refrigerated vans?\n[speaker2 · AU] (A) The carrier bag is by the loading gate.\n[speaker2 · AU] (B) Minus eighteen degrees Celsius throughout the route.\n[speaker2 · AU] (C) They're waiting for customs to clear the replacement units."
     },
     {
       "qStart": 10,
       "qEnd": 10,
       "part": "Part 2",
-      "startSec": 297,
-      "endSec": 324,
+      "startSec": 225,
+      "endSec": 244,
       "text": "Number 10.\n[speaker1 · US] Should we structure the acquisition as a cash tender or an all-stock swap?\n[speaker2 · UK] (A) The warehouse is completely out of stock.\n[speaker2 · UK] (B) Yes, the merger was announced yesterday.\n[speaker2 · UK] (C) Our institutional shareholders strongly prefer liquidity right now."
     },
     {
       "qStart": 11,
       "qEnd": 11,
       "part": "Part 2",
-      "startSec": 324,
-      "endSec": 349,
-      "text": "Number 11.\n[speaker1 · AU] The municipal zoning board has already approved the rooftop solar array, haven't they?\n[speaker2 · CA] (A) Only contingent on an updated structural load report.\n[speaker2 · CA] (B) He boarded the afternoon flight to Geneva.\n[speaker2 · CA] (C) The rooftop garden opens at seven."
+      "startSec": 244,
+      "endSec": 263,
+      "text": "Number 11.\n[speaker1 · AU] The municipal zoning board has already approved the rooftop solar array, haven't they?\n[speaker2 · CA] (A) The rooftop garden opens at seven.\n[speaker2 · CA] (B) Only contingent on an updated structural load report.\n[speaker2 · CA] (C) He boarded the afternoon flight to Geneva."
     },
     {
       "qStart": 12,
       "qEnd": 12,
       "part": "Part 2",
-      "startSec": 349,
-      "endSec": 375,
-      "text": "Number 12.\n[speaker1 · CA] Why did the editorial desk hold back Dr. Sato's cardiology manuscript?\n[speaker2 · UK] (A) She holds a doctorate in molecular biology.\n[speaker2 · UK] (B) Two peer reviewers flagged inconsistencies in the control group.\n[speaker2 · UK] (C) Please leave the desk lamp turned on."
+      "startSec": 263,
+      "endSec": 281,
+      "text": "Number 12.\n[speaker1 · CA] Why did the editorial desk hold back Dr. Sato's cardiology manuscript?\n[speaker2 · UK] (A) She holds a doctorate in molecular biology.\n[speaker2 · UK] (B) Please leave the desk lamp turned on.\n[speaker2 · UK] (C) Two peer reviewers flagged inconsistencies in the control group."
     },
     {
       "qStart": 13,
       "qEnd": 13,
       "part": "Part 2",
-      "startSec": 375,
-      "endSec": 402,
-      "text": "Number 13.\n[speaker1 · UK] Our patent counsel thinks the competitor's filing infringes on our cooling-valve claim.\n[speaker2 · US] (A) Then we'd better request an injunction before their product ships.\n[speaker2 · US] (B) The city council meets every second Tuesday.\n[speaker2 · US] (C) No, the air conditioning feels comfortable in here."
+      "startSec": 281,
+      "endSec": 301,
+      "text": "Number 13.\n[speaker1 · UK] Our patent counsel thinks the competitor's filing infringes on our cooling-valve claim.\n[speaker2 · US] (A) No, the air conditioning feels comfortable in here.\n[speaker2 · US] (B) The city council meets every second Tuesday.\n[speaker2 · US] (C) Then we'd better request an injunction before their product ships."
     },
     {
       "qStart": 14,
       "qEnd": 14,
       "part": "Part 2",
-      "startSec": 402,
-      "endSec": 427,
-      "text": "Number 14.\n[speaker1 · US] Where are the signed non-disclosure agreements archived after a deal closes?\n[speaker2 · AU] (A) The gallery closes promptly at six.\n[speaker2 · AU] (B) Every consultant signed the attendance sheet.\n[speaker2 · AU] (C) Inside the encrypted compliance vault on SharePoint."
+      "startSec": 301,
+      "endSec": 319,
+      "text": "Number 14.\n[speaker1 · US] Where are the signed non-disclosure agreements archived after a deal closes?\n[speaker2 · AU] (A) Inside the encrypted compliance vault on SharePoint.\n[speaker2 · AU] (B) Every consultant signed the attendance sheet.\n[speaker2 · AU] (C) The gallery closes promptly at six."
     },
     {
       "qStart": 15,
       "qEnd": 15,
       "part": "Part 2",
-      "startSec": 427,
-      "endSec": 452,
-      "text": "Number 15.\n[speaker1 · AU] Hasn't the syndicate finalized the underwriting fee for the green-bond launch?\n[speaker2 · CA] (A) They launched a commuter ferry across the harbor.\n[speaker2 · CA] (B) Didn't Marcus circulate a revised term sheet an hour ago?\n[speaker2 · CA] (C) No, the ink on the banner is still wet."
+      "startSec": 319,
+      "endSec": 337,
+      "text": "Number 15.\n[speaker1 · AU] Hasn't the syndicate finalized the underwriting fee for the green-bond launch?\n[speaker2 · CA] (A) No, the ink on the banner is still wet.\n[speaker2 · CA] (B) Didn't Marcus circulate a revised term sheet an hour ago?\n[speaker2 · CA] (C) They launched a commuter ferry across the harbor."
     },
     {
       "qStart": 16,
       "qEnd": 16,
       "part": "Part 2",
-      "startSec": 452,
-      "endSec": 478,
+      "startSec": 337,
+      "endSec": 356,
       "text": "Number 16.\n[speaker1 · CA] How did the passive-cooling atrium perform during last week's heat wave?\n[speaker2 · US] (A) The string quartet performed magnificently.\n[speaker2 · US] (B) At least four storeys above street level.\n[speaker2 · US] (C) Indoor temperatures stayed six degrees below the municipal benchmark."
     },
     {
       "qStart": 17,
       "qEnd": 17,
       "part": "Part 2",
-      "startSec": 478,
-      "endSec": 504,
-      "text": "Number 17.\n[speaker1 · UK] The keynote abstract for the Basel symposium was due on Friday, wasn't it?\n[speaker2 · AU] (A) She collects abstract oil paintings.\n[speaker2 · AU] (B) Actually, the program chair granted a forty-eight-hour extension.\n[speaker2 · AU] (C) Yes, the flight to Basel takes two hours."
+      "startSec": 356,
+      "endSec": 376,
+      "text": "Number 17.\n[speaker1 · UK] The keynote abstract for the Basel symposium was due on Friday, wasn't it?\n[speaker2 · AU] (A) Actually, the program chair granted a forty-eight-hour extension.\n[speaker2 · AU] (B) Yes, the flight to Basel takes two hours.\n[speaker2 · AU] (C) She collects abstract oil paintings."
     },
     {
       "qStart": 18,
       "qEnd": 18,
       "part": "Part 2",
-      "startSec": 504,
-      "endSec": 531,
-      "text": "Number 18.\n[speaker1 · US] Would you mind walking the compliance auditors through the cold-storage batch records?\n[speaker2 · CA] (A) I'd be glad to—right after I wrap up this regulatory call.\n[speaker2 · CA] (B) It's a ten-minute walk from the subway station.\n[speaker2 · CA] (C) The auditorium seats nearly five hundred delegates."
+      "startSec": 376,
+      "endSec": 395,
+      "text": "Number 18.\n[speaker1 · US] Would you mind walking the compliance auditors through the cold-storage batch records?\n[speaker2 · CA] (A) It's a ten-minute walk from the subway station.\n[speaker2 · CA] (B) I'd be glad to—right after I wrap up this regulatory call.\n[speaker2 · CA] (C) The auditorium seats nearly five hundred delegates."
     },
     {
       "qStart": 19,
       "qEnd": 19,
       "part": "Part 2",
-      "startSec": 531,
-      "endSec": 558,
-      "text": "Number 19.\n[speaker1 · AU] I still haven't received the redlined indemnity clause from outside counsel.\n[speaker2 · UK] (A) The red line trains stop running at midnight.\n[speaker2 · UK] (B) Every clause was translated into French last spring.\n[speaker2 · UK] (C) Let me ping their associate before our afternoon markup session."
+      "startSec": 395,
+      "endSec": 415,
+      "text": "Number 19.\n[speaker1 · AU] I still haven't received the redlined indemnity clause from outside counsel.\n[speaker2 · UK] (A) Let me ping their associate before our afternoon markup session.\n[speaker2 · UK] (B) Every clause was translated into French last spring.\n[speaker2 · UK] (C) The red line trains stop running at midnight."
     },
     {
       "qStart": 20,
       "qEnd": 20,
       "part": "Part 2",
-      "startSec": 558,
-      "endSec": 584,
+      "startSec": 415,
+      "endSec": 434,
       "text": "Number 20.\n[speaker1 · CA] Can we reallocate unused lab funds to expedite the clinical sample assays?\n[speaker2 · US] (A) Grant guidelines prohibit shifting money between budget categories.\n[speaker2 · US] (B) The laboratory coats are stored in Locker Four.\n[speaker2 · US] (C) About two hundred blood vials per shipment."
     },
     {
       "qStart": 21,
       "qEnd": 21,
       "part": "Part 2",
-      "startSec": 584,
-      "endSec": 612,
-      "text": "Number 21.\n[speaker1 · UK] Isn't the architectural consortium presenting its smart-grid proposal to the mayor today?\n[speaker2 · AU] (A) The mayor's portrait hangs in the main foyer.\n[speaker2 · AU] (B) That hearing was bumped to next Wednesday due to the transit strike.\n[speaker2 · AU] (C) Yes, we bought a very thoughtful retirement present."
+      "startSec": 434,
+      "endSec": 454,
+      "text": "Number 21.\n[speaker1 · UK] Isn't the architectural consortium presenting its smart-grid proposal to the mayor today?\n[speaker2 · AU] (A) That hearing was bumped to next Wednesday due to the transit strike.\n[speaker2 · AU] (B) The mayor's portrait hangs in the main foyer.\n[speaker2 · AU] (C) Yes, we bought a very thoughtful retirement present."
     },
     {
       "qStart": 22,
       "qEnd": 22,
       "part": "Part 2",
-      "startSec": 612,
-      "endSec": 638,
+      "startSec": 454,
+      "endSec": 473,
       "text": "Number 22.\n[speaker1 · US] What valuation multiple did the advisory team use for the target company?\n[speaker2 · UK] (A) Multiple trains depart for Frankfurt every hour.\n[speaker2 · UK] (B) They hit their quarterly sales target in April.\n[speaker2 · UK] (C) You'll have to ask Priya—I wasn't looped into the final model."
     },
     {
       "qStart": 23,
       "qEnd": 23,
       "part": "Part 2",
-      "startSec": 638,
-      "endSec": 666,
-      "text": "Number 23.\n[speaker1 · AU] Every cold-chain freight forwarder has to submit thermal stability data, doesn't it?\n[speaker2 · CA] (A) Without exception, if the cargo contains biologic vaccines.\n[speaker2 · CA] (B) Please forward that brochure to the marketing intern.\n[speaker2 · CA] (C) No, the freight elevator is under inspection."
+      "startSec": 473,
+      "endSec": 493,
+      "text": "Number 23.\n[speaker1 · AU] Every cold-chain freight forwarder has to submit thermal stability data, doesn't it?\n[speaker2 · CA] (A) No, the freight elevator is under inspection.\n[speaker2 · CA] (B) Without exception, if the cargo contains biologic vaccines.\n[speaker2 · CA] (C) Please forward that brochure to the marketing intern."
     },
     {
       "qStart": 24,
       "qEnd": 24,
       "part": "Part 2",
-      "startSec": 666,
-      "endSec": 693,
-      "text": "Number 24.\n[speaker1 · CA] How many universities have committed to the open-access journal consortium so far?\n[speaker2 · US] (A) Yes, the campus library stays open until midnight.\n[speaker2 · US] (B) Fourteen have signed memoranda, with three more pending board approval.\n[speaker2 · US] (C) We published the winter issue two weeks ago."
+      "startSec": 493,
+      "endSec": 513,
+      "text": "Number 24.\n[speaker1 · CA] How many universities have committed to the open-access journal consortium so far?\n[speaker2 · US] (A) Fourteen have signed memoranda, with three more pending board approval.\n[speaker2 · US] (B) We published the winter issue two weeks ago.\n[speaker2 · US] (C) Yes, the campus library stays open until midnight."
     },
     {
       "qStart": 25,
       "qEnd": 25,
       "part": "Part 2",
-      "startSec": 693,
-      "endSec": 720,
-      "text": "Number 25.\n[speaker1 · UK] The cross-laminated timber supplier just warned us of a six-week mill backlog.\n[speaker2 · AU] (A) The wooden chairs match the oak paneling nicely.\n[speaker2 · AU] (B) We should line up a secondary Austrian mill before the crane arrives.\n[speaker2 · AU] (C) No, I haven't logged into my account this morning."
+      "startSec": 513,
+      "endSec": 533,
+      "text": "Number 25.\n[speaker1 · UK] The cross-laminated timber supplier just warned us of a six-week mill backlog.\n[speaker2 · AU] (A) We should line up a secondary Austrian mill before the crane arrives.\n[speaker2 · AU] (B) No, I haven't logged into my account this morning.\n[speaker2 · AU] (C) The wooden chairs match the oak paneling nicely."
     },
     {
       "qStart": 26,
       "qEnd": 26,
       "part": "Part 2",
-      "startSec": 720,
-      "endSec": 746,
-      "text": "Number 26.\n[speaker1 · US] Do you know whether the patent examiner accepted our narrowed claim language?\n[speaker2 · CA] (A) She speaks four European languages fluently.\n[speaker2 · CA] (B) The corridor is slightly too narrow for a forklift.\n[speaker2 · CA] (C) Legal won't receive the formal office action until Thursday morning."
+      "startSec": 533,
+      "endSec": 552,
+      "text": "Number 26.\n[speaker1 · US] Do you know whether the patent examiner accepted our narrowed claim language?\n[speaker2 · CA] (A) The corridor is slightly too narrow for a forklift.\n[speaker2 · CA] (B) She speaks four European languages fluently.\n[speaker2 · CA] (C) Legal won't receive the formal office action until Thursday morning."
     },
     {
       "qStart": 27,
       "qEnd": 27,
       "part": "Part 2",
-      "startSec": 746,
-      "endSec": 774,
-      "text": "Number 27.\n[speaker1 · AU] Wouldn't it be wiser to divest the non-core diagnostics unit before the audit?\n[speaker2 · UK] (A) Even if we wanted to, finding a qualified buyer takes months.\n[speaker2 · UK] (B) They wore reflective vests inside the depot.\n[speaker2 · UK] (C) Yes, the diagnostic software runs overnight."
+      "startSec": 552,
+      "endSec": 573,
+      "text": "Number 27.\n[speaker1 · AU] Wouldn't it be wiser to divest the non-core diagnostics unit before the audit?\n[speaker2 · UK] (A) Even if we wanted to, finding a qualified buyer takes months.\n[speaker2 · UK] (B) Yes, the diagnostic software runs overnight.\n[speaker2 · UK] (C) They wore reflective vests inside the depot."
     },
     {
       "qStart": 28,
       "qEnd": 28,
       "part": "Part 2",
-      "startSec": 774,
-      "endSec": 801,
-      "text": "Number 28.\n[speaker1 · CA] Which citation style does the European Pharmacology Review mandate for bibliographies?\n[speaker2 · US] (A) The renovation follows a minimalist architectural style.\n[speaker2 · US] (B) There's a downloadable template right on their author portal.\n[speaker2 · US] (C) The research site is located outside Zurich."
+      "startSec": 573,
+      "endSec": 593,
+      "text": "Number 28.\n[speaker1 · CA] Which citation style does the European Pharmacology Review mandate for bibliographies?\n[speaker2 · US] (A) The research site is located outside Zurich.\n[speaker2 · US] (B) The renovation follows a minimalist architectural style.\n[speaker2 · US] (C) There's a downloadable template right on their author portal."
     },
     {
       "qStart": 29,
       "qEnd": 29,
       "part": "Part 2",
-      "startSec": 801,
-      "endSec": 829,
-      "text": "Number 29.\n[speaker1 · UK] We shouldn't disclose the interim clinical numbers prior to the regulatory briefing, should we?\n[speaker2 · AU] (A) Please close the conference room door behind you.\n[speaker2 · AU] (B) The interim director stayed for six months.\n[speaker2 · AU] (C) Certainly not—premature disclosure could breach securities rules."
+      "startSec": 593,
+      "endSec": 613,
+      "text": "Number 29.\n[speaker1 · UK] We shouldn't disclose the interim clinical numbers prior to the regulatory briefing, should we?\n[speaker2 · AU] (A) Please close the conference room door behind you.\n[speaker2 · AU] (B) Certainly not—premature disclosure could breach securities rules.\n[speaker2 · AU] (C) The interim director stayed for six months."
     },
     {
       "qStart": 30,
       "qEnd": 30,
       "part": "Part 2",
-      "startSec": 829,
-      "endSec": 856,
-      "text": "Number 30.\n[speaker1 · US] Shall I book the dry-ice replenishment truck for the Frankfurt layover?\n[speaker2 · UK] (A) Let's confirm whether the airline shifted the cargo onto a direct flight first.\n[speaker2 · UK] (B) I prefer reading hardcover books during long flights.\n[speaker2 · UK] (C) The forecast calls for dry weather all week."
+      "startSec": 613,
+      "endSec": 632,
+      "text": "Number 30.\n[speaker1 · US] Shall I book the dry-ice replenishment truck for the Frankfurt layover?\n[speaker2 · UK] (A) Let's confirm whether the airline shifted the cargo onto a direct flight first.\n[speaker2 · UK] (B) The forecast calls for dry weather all week.\n[speaker2 · UK] (C) I prefer reading hardcover books during long flights."
     },
     {
       "qStart": 31,
       "qEnd": 31,
       "part": "Part 2",
-      "startSec": 856,
-      "endSec": 883,
-      "text": "Number 31.\n[speaker1 · AU] The sovereign wealth fund just asked for a forty-eight-hour extension on due diligence.\n[speaker2 · CA] (A) The charity fundraising dinner exceeded its goal.\n[speaker2 · CA] (B) As long as the closing date stays on schedule, I don't see an issue.\n[speaker2 · CA] (C) My library books are due next Friday."
+      "startSec": 632,
+      "endSec": 652,
+      "text": "Number 31.\n[speaker1 · AU] The sovereign wealth fund just asked for a forty-eight-hour extension on due diligence.\n[speaker2 · CA] (A) The charity fundraising dinner exceeded its goal.\n[speaker2 · CA] (B) My library books are due next Friday.\n[speaker2 · CA] (C) As long as the closing date stays on schedule, I don't see an issue."
     },
     {
       "qStart": 32,
       "qEnd": 70,
       "part": "Part 3",
-      "startSec": 883,
-      "endSec": 900,
+      "startSec": 652,
+      "endSec": 667,
       "text": "Part 3. Directions: You will hear some conversations between two or more people. You will be asked to answer three questions about what the speakers say in each conversation. Select the best response to each question."
     },
     {
       "qStart": 32,
       "qEnd": 34,
       "part": "Part 3",
-      "startSec": 900,
-      "endSec": 999,
+      "startSec": 667,
+      "endSec": 740,
       "text": "Questions 32 through 34 refer to the following conversation.\n[speaker1 · US] Elena, we just got the biweekly enrollment summary for the Phase Three cardiovascular trial, and our Munich hospital site is running thirty patients behind its recruitment quota.\n[speaker2 · UK] That tracks with what Dr. Weber told me on Tuesday. Several eligible volunteers dropped out during screening because the protocol requires three overnight inpatient observations.\n[speaker1 · US] If we miss the September lock-in date, our regulatory dossier submission slides into next fiscal year. Could we onboard a satellite clinic in Vienna to pick up the slack?\n[speaker2 · UK] Adding a brand-new site takes four months of ethics-board vetting. A faster remedy is filing a protocol addendum that lets low-risk participants use wearable cardiac monitors at home after night one.\n[speaker1 · US] Smart thinking. Draft the risk-mitigation memo for the ethics board this afternoon, and I will alert the biostatistics group to hold the interim database cutoff.\nNumber 32. Why has patient recruitment slowed down at the Munich site?\nNumber 33. Why does the woman argue against adding a clinic in Vienna?\nNumber 34. What will the man do next?"
     },
     {
       "qStart": 35,
       "qEnd": 37,
       "part": "Part 3",
-      "startSec": 999,
-      "endSec": 1101,
+      "startSec": 740,
+      "endSec": 815,
       "text": "Questions 35 through 37 refer to the following conversation.\n[speaker1 · AU] Grant, I just finished the freedom-to-operate review on your thermal-reflective glass coating before next month's licensing rollout.\n[speaker2 · CA] Let me guess—our legal clearance hit a snag? My materials team was already prepping the commercial demo panels for the trade partners.\n[speaker1 · AU] Unfortunately, yes. A Kyoto optics firm holds an active European patent covering the exact two-layer silver deposition step you use. If we commercialize as-is, we face an immediate infringement suit.\n[speaker2 · CA] Wait—we actually validated a single-layer titanium alternative last quarter, though its thermal efficiency is two percent lower. Still, two percent is barely noticeable in temperate climates.\n[speaker1 · AU] Let's not cross our fingers on patent litigation. Send me the titanium test data by noon so I can verify we sit well outside the Kyoto patent's claim boundaries.\nNumber 35. What problem did the woman uncover during her review?\nNumber 36. What does the woman imply when she says, \"Let's not cross our fingers on patent litigation\"?\nNumber 37. What does the woman ask Grant to send her by noon?"
     },
     {
       "qStart": 38,
       "qEnd": 40,
       "part": "Part 3",
-      "startSec": 1101,
-      "endSec": 1203,
+      "startSec": 815,
+      "endSec": 891,
       "text": "Questions 38 through 40 refer to the following conversation.\n[speaker1 · UK] Thanks for jumping on late, Nadia and Owen. Before we present our final bid for Helvetia Diagnostics to the investment committee tomorrow, are there any red flags left in the data room?\n[speaker2 · US] Actually, yes. While auditing their long-term debt schedules, I noticed a change-of-control covenant on their eighty-million-euro syndicated loan. If our acquisition closes, the lenders can demand full repayment within thirty days.\n[speaker3 · AU] That would squeeze our post-merger cash reserves immediately. Nadia, did Helvetia's treasury team mention whether the syndicate is open to waiving that clause?\n[speaker2 · US] They said two of the four banks are receptive, provided we refinance at fifty basis points higher—or we simply replace the facility using our own bridge credit line.\n[speaker1 · UK] Our bridge credit line is cheaper than paying a fifty-basis-point penalty. Owen, please model both refinancing scenarios in the valuation deck tonight so the committee can sign off cleanly.\nNumber 38. What risk did Nadia identify in Helvetia Diagnostics' financial records?\nNumber 39. Why does the first man favor using their own bridge credit line?\nNumber 40. What is Owen asked to prepare tonight?"
     },
     {
       "qStart": 41,
       "qEnd": 43,
       "part": "Part 3",
-      "startSec": 1203,
-      "endSec": 1314,
+      "startSec": 891,
+      "endSec": 974,
       "text": "Questions 41 through 43 refer to the following conversation.\n[speaker1 · CA] Martin, we just received an automated thermal alert from Pallet Fourteen at our Zurich transshipment hub. The biologics shipment climbed to nine degrees Celsius for forty minutes during tarmac transfer.\n[speaker2 · UK] Nine degrees? Our label threshold caps storage at eight degrees. Has quality assurance already quarantined that pallet so it doesn't get loaded onto the Milan flight?\n[speaker1 · CA] Yes, the ground supervisor pulled it into the hold cage immediately. What I need from stability engineering is the cumulative excursion budget—we have to know whether forty minutes at nine degrees compromises potency.\n[speaker2 · UK] Let me pull up the stability monograph for Batch B-409. Good news: that formulation tolerates up to two hours below twelve degrees, provided it returns to cold storage promptly. Still, we must attach a deviation report before releasing it.\n[speaker1 · CA] Relief! I'll notify our Milan hospital distributor that the lot will arrive on tomorrow morning's freighter instead, once QA signs the deviation paperwork.\nNumber 41. Why was Pallet Fourteen placed in quarantine at the Zurich hub?\nNumber 42. What does Martin confirm after checking the stability monograph?\nNumber 43. What must happen before the shipment is forwarded to Milan?"
     },
     {
       "qStart": 44,
       "qEnd": 46,
       "part": "Part 3",
-      "startSec": 1314,
-      "endSec": 1411,
+      "startSec": 974,
+      "endSec": 1046,
       "text": "Questions 44 through 46 refer to the following conversation.\n[speaker1 · US] Liam, the city building inspector just returned comments on our mass-timber civic library design, and she flagged the exposed spruce columns in the upper reading atrium.\n[speaker2 · AU] Let me see—we already sized those columns for a two-hour char rating under the national fire code. What else is she asking for?\n[speaker1 · US] The municipal code amended its high-occupancy rules last autumn, so anything above the fourth floor now requires non-combustible mineral-wool cladding or a thicker intumescent coating.\n[speaker2 · AU] Cladding would bury the warm timber look that won us the design competition in the first place. A clear intumescent seal keeps the grain visible and preserves our LEED Platinum embodied-carbon score.\n[speaker1 · US] Agreed, though it adds roughly forty-five thousand dollars to the finishing budget. I'll schedule a call with the city's project sponsor tomorrow to walk through the cost delta.\nNumber 44. Why must the architects revise the upper atrium columns?\nNumber 45. What does Liam imply when he says, \"Cladding would bury the warm timber look that won us the design competition in the first place\"?\nNumber 46. What will the woman do tomorrow?"
     },
     {
       "qStart": 47,
       "qEnd": 49,
       "part": "Part 3",
-      "startSec": 1411,
-      "endSec": 1506,
+      "startSec": 1046,
+      "endSec": 1115,
       "text": "Questions 47 through 49 refer to the following conversation.\n[speaker1 · UK] Arthur, our special oncology monograph is supposed to go to typesetting on May fifteenth, yet three of the twelve invited papers are still missing their second peer-review reports.\n[speaker2 · CA] That's becoming chronic this spring—senior oncologists are swamped with grant deadlines. Which referees are overdue?\n[speaker1 · UK] Two haven't responded to reminder emails in ten days, and the third just stepped down citing a conflict of interest with one of the co-authors.\n[speaker2 · CA] If we push back the print schedule, we'll miss the European Oncology Congress bookshop launch. Let's pull rapid-turnaround referees from our associate editorial board and offer them a modest honorarium.\n[speaker1 · UK] I'll check our freelance budget cap first—our managing publisher requires sign-off on any expedited review stipends over three hundred dollars.\nNumber 47. Why did one of the invited reviewers decline to finish the report?\nNumber 48. What does Arthur suggest doing to meet the printing deadline?\nNumber 49. What will the woman verify before implementing Arthur's plan?"
     },
     {
       "qStart": 50,
       "qEnd": 52,
       "part": "Part 3",
-      "startSec": 1506,
-      "endSec": 1606,
+      "startSec": 1115,
+      "endSec": 1189,
       "text": "Questions 50 through 52 refer to the following conversation.\n[speaker1 · AU] Welcome back, Devon and Mei. The metropolitan transit authority just reviewed our pilot route for the driverless electric shuttles around the waterfront innovation district.\n[speaker2 · US] Did they clear us to open passenger trials on the first of July? Our fleet firmware passed every closed-track braking test last Friday.\n[speaker1 · AU] Almost—they approved the daytime corridor, except at the Harbor Bridge intersection, where heavy sea fog occasionally degrades lidar reflectivity.\n[speaker3 · CA] We anticipated coastal fog! If we fuse thermal-imaging radar with the existing lidar array, detection stays rock-solid down to fifteen meters of visibility. The snag is we'll need ten days to recalibrate all six vehicles.\n[speaker2 · US] Ten days still leaves us a comfortable buffer before July first. Mei, start the hardware retrofit on Shuttle One tomorrow, and I'll submit the updated sensor-redundancy dossier to the regulators.\nNumber 50. Why did transit regulators express concern about the Harbor Bridge intersection?\nNumber 51. What technical solution does Mei propose?\nNumber 52. What will Devon do next?"
     },
     {
       "qStart": 53,
       "qEnd": 55,
       "part": "Part 3",
-      "startSec": 1606,
-      "endSec": 1707,
+      "startSec": 1189,
+      "endSec": 1263,
       "text": "Questions 53 through 55 refer to the following conversation.\n[speaker1 · CA] Clara, we fly to Zurich tomorrow night for the institutional roadshow on Veridian Energy's four-hundred-million-dollar green bond. Is the updated pitchbook ready for print?\n[speaker2 · UK] Almost—except our second-party ESG verifier just flagged Slide Fourteen. They want us to break out the wind-farm transmission spending separately from the battery-storage allocation.\n[speaker1 · CA] Fair enough—pension funds scrutinize use-of-proceeds tables line by line. Do we have the disaggregated capex numbers from Veridian's chief financial officer yet?\n[speaker2 · UK] He emailed the audited spreadsheet twenty minutes ago, though our graphics team is already swamped with two sovereign debt mandates.\n[speaker1 · CA] We can't walk into Swiss pension meetings with rough footnotes. I'll rebuild Slide Fourteen myself after lunch and send the final PDF straight to the Zurich hotel concierge for binding.\nNumber 53. Why does Slide Fourteen of the pitchbook need to be revised?\nNumber 54. What does Clara imply when she says, \"our graphics team is already swamped with two sovereign debt mandates\"?\nNumber 55. How will the speakers get printed copies of the revised pitchbook in time?"
     },
     {
       "qStart": 56,
       "qEnd": 58,
       "part": "Part 3",
-      "startSec": 1707,
-      "endSec": 1809,
+      "startSec": 1263,
+      "endSec": 1339,
       "text": "Questions 56 through 58 refer to the following conversation.\n[speaker1 · US] Hannah, we're down to the final two sticking points in the multi-year supply contract with ChemCore for our active pharmaceutical ingredients.\n[speaker2 · AU] Let me guess—liability caps and force-majeure triggers? Their general counsel pushed back hard on our recall indemnification clause last week.\n[speaker1 · US] Spot on. They want to cap their contamination liability at the annual value of the contract, whereas a nationwide product recall would easily cost us four times that figure.\n[speaker2 · AU] We can't budge on contamination caused by gross negligence—our board would never approve it. However, we could meet them halfway on force-majeure notice windows, stretching it from twenty-four to seventy-two hours for port disruptions.\n[speaker1 · US] That gives us a solid bargaining chip. I'll circulate a clean counter-proposal before tomorrow's negotiation call, and could you confirm whether our product-liability insurer covers any residual gap?\nNumber 56. Why is the man dissatisfied with ChemCore's proposed liability cap?\nNumber 57. What concession is Hannah willing to offer ChemCore?\nNumber 58. What does the man ask Hannah to check before tomorrow's call?"
     },
     {
       "qStart": 59,
       "qEnd": 61,
       "part": "Part 3",
-      "startSec": 1809,
-      "endSec": 1918,
+      "startSec": 1339,
+      "endSec": 1420,
       "text": "Questions 59 through 61 refer to the following conversation.\n[speaker1 · UK] Julian and Tessa, we have a scheduling headache for Friday's opening plenary at the Global Pharmacology Forum. The simultaneous-interpretation vendor just informed us two of their Japanese booths are stuck in Frankfurt customs.\n[speaker2 · CA] Wait—over ninety delegates from Osaka and Kyoto pre-registered for Japanese interpretation during the keynote. If we don't have acoustic booths on site, the interpreters can't broadcast cleanly without microphone bleed.\n[speaker3 · US] Hold on—remember that glass-walled broadcast control suite overlooking the main auditorium? We originally reserved it for overflow press cameras, but only two news crews confirmed attendance.\n[speaker1 · UK] That suite is completely soundproofed and has a direct sightline to the stage! Can our AV engineers patch the infrared headset transmitters straight into that room?\n[speaker2 · CA] Easily—it's wired into the main mixing console. Tessa, I wouldn't hold my breath waiting on Frankfurt customs, so let's clear the press suite with venue ops and test the audio channels by four today.\nNumber 59. What problem threatens Friday's opening plenary session?\nNumber 60. What does Julian mean when he says, \"I wouldn't hold my breath waiting on Frankfurt customs\"?\nNumber 61. Why is the broadcast control suite suitable as a backup?"
     },
     {
       "qStart": 62,
       "qEnd": 64,
       "part": "Part 3",
-      "startSec": 1918,
-      "endSec": 2024,
+      "startSec": 1420,
+      "endSec": 1500,
       "text": "Questions 62 through 64 refer to the following conversation and schedule.\n[speaker1 · AU] Ingrid, we just got an urgent dispatch from our regional compliance desk. One of our third-quarter regulatory reviews has been moved up by ten days because the agency's lead inspector is retiring in August.\n[speaker2 · UK] Wait—let me pull up the Q3 audit table. Please tell me it isn't the European privacy review next week; our encryption logs aren't even compiled yet.\n[speaker1 · AU] Relax, July fourteenth is untouched. It's the August fifth review—the one overseen by the Singapore oversight unit. They now want our third-party distributor hospitality ledgers uploaded by July twenty-sixth.\n[speaker2 · UK] That leaves us barely two weeks! Our Southeast Asia finance manager is on paternity leave, so none of the Kuala Lumpur agency receipts have been reconciled against the corporate cards.\n[speaker1 · AU] I've already requested two forensic accountants from our Sydney office to join a temporary sprint team. Could you grant them read-only access to the regional expense portal before five o'clock?\nNumber 62. Look at the graphic. Which audit track has been rescheduled earlier?\nNumber 63. Why is Ingrid especially concerned about the new deadline?\nNumber 64. What does the man ask Ingrid to do before five o'clock?"
     },
     {
       "qStart": 65,
       "qEnd": 67,
       "part": "Part 3",
-      "startSec": 2024,
-      "endSec": 2127,
+      "startSec": 1500,
+      "endSec": 1577,
       "text": "Questions 65 through 67 refer to the following conversation and rate table.\n[speaker1 · US] Victor, we need to lock in our shipping tier with PolarLink for the two containers of frozen peptide reagents heading to our Boston clinical depot next Tuesday.\n[speaker2 · CA] Let's check their rate sheet carefully. Because these reagents must stay strictly around minus twenty degrees Celsius, chilled two-to-eight-degree air freight is out of the question.\n[speaker1 · US] Right, and we also can't wait two weeks by sea because the Boston clinical trial begins dosing on Friday morning. On the other hand, ultra-deep freezing at minus seventy is unnecessary overkill for this compound.\n[speaker2 · CA] That narrows it down cleanly to a single option. Since we're booking two full containers on the same airway bill, PolarLink's account rep offered to waive the six-hundred-dollar dry-ice surcharge per unit.\n[speaker1 · US] Great—that saves us twelve hundred dollars right off the top. Please issue the purchase order today and request dual redundant data loggers inside each container.\nNumber 65. Look at the graphic. Which service tier will the speakers select?\nNumber 66. Why did PolarLink agree to waive the dry-ice surcharge?\nNumber 67. What special item does the woman ask Victor to include on the purchase order?"
     },
     {
       "qStart": 68,
       "qEnd": 70,
       "part": "Part 3",
-      "startSec": 2127,
-      "endSec": 2237,
+      "startSec": 1577,
+      "endSec": 1660,
       "text": "Questions 68 through 70 refer to the following conversation and floor map.\n[speaker1 · CA] Derek, we have a crowd-control issue at tomorrow's Biotech Summit. Forty extra academic research teams confirmed poster boards at the last minute, and our open academic exhibit hall is completely full.\n[speaker2 · US] Can we spill those extra boards into the private M&A suites across the lower corridor? Several investor tables are vacant until two o'clock.\n[speaker1 · CA] No chance—security restricted that wing exclusively to vetted venture partners with encrypted badges. What about the central concourse right between the upper and lower halls?\n[speaker2 · US] Fire marshals require keeping the central registration corridor unobstructed for foot traffic. However, the accredited media briefing hub on the far side of the concourse only has two press conferences scheduled tomorrow, leaving half its floor empty—and journalists actually love interviewing young researchers.\n[speaker1 · CA] Clever compromise! I'll confirm with the media-relations director right now, and please tell the signage crew to print directional arrows pointing delegates from the south pavilion to the media briefing hub.\nNumber 68. Look at the graphic. Where will the extra academic posters most likely be placed?\nNumber 69. Why can the overflow posters NOT be displayed in the Central Atrium?\nNumber 70. What does the woman ask Derek to tell the signage crew?"
     },
     {
       "qStart": 71,
       "qEnd": 100,
       "part": "Part 4",
-      "startSec": 2237,
-      "endSec": 2253,
+      "startSec": 1660,
+      "endSec": 1674,
       "text": "Part 4. Directions: You will hear some talks given by a single speaker. You will be asked to answer three questions about what the speaker says in each talk. Select the best response to each question."
     },
     {
       "qStart": 71,
       "qEnd": 73,
       "part": "Part 4",
-      "startSec": 2253,
-      "endSec": 2351,
+      "startSec": 1674,
+      "endSec": 1749,
       "text": "Questions 71 through 73 refer to the following telephone message.\n[speaker1 · UK] Good morning, Dr. Morales. This is Evelyn Shaw, senior intellectual-property partner at Whitaker and Vance. I am calling with an update on your provisional patent application for the sustained-release insulin polymer. Our international prior-art search came back clear across European and Japanese registries this morning, meaning no overlapping claims block our primary formulation. However, because your research team is presenting preliminary findings at the Lisbon Endocrinology Summit next Thursday, we must lodge the complete specification with the patent office no later than Wednesday at four P.M. Otherwise, your public lecture could jeopardize novelty in several key markets. Please review the claim amendments I just uploaded to the client portal and confirm your inventors' signatures by tomorrow evening so my paralegals can finalize the filing.\nNumber 71. What is the main purpose of Evelyn Shaw's call?\nNumber 72. Why must the patent specification be submitted by Wednesday afternoon?\nNumber 73. What is Dr. Morales asked to do by tomorrow evening?"
     },
     {
       "qStart": 74,
       "qEnd": 76,
       "part": "Part 4",
-      "startSec": 2351,
-      "endSec": 2449,
+      "startSec": 1749,
+      "endSec": 1824,
       "text": "Questions 74 through 76 refer to the following staff briefing.\n[speaker1 · US] Before we open patient enrollment for our Phase Two immunology study on Monday, I want to walk all site coordinators through a major change in our double-blind randomization workflow. Previously, regional pharmacies printed physical dosing codes on peel-off bottle labels, which created an unacceptable risk of accidental unblinding whenever a label smudged in cold storage. Starting this cohort, every infusion kit will carry an anonymized QR matrix generated by our central interactive response server—and only the independent safety monitoring board holds the decryption key. Now, I know some veteran nurses still prefer keeping handwritten dosage notebooks at the station. Let's leave paper shortcuts in the past. Any unverified manual log will trigger an automatic audit hold from our sponsor. Please complete the twenty-minute portal simulation before Friday at five so your login credentials activate on schedule.\nNumber 74. Why is the research team replacing printed peel-off bottle labels?\nNumber 75. What does the speaker imply when he says, \"Let's leave paper shortcuts in the past\"?\nNumber 76. What must coordinators complete by Friday at five?"
     },
     {
       "qStart": 77,
       "qEnd": 79,
       "part": "Part 4",
-      "startSec": 2449,
-      "endSec": 2554,
+      "startSec": 1824,
+      "endSec": 1905,
       "text": "Questions 77 through 79 refer to the following business report.\n[speaker1 · AU] This is Chloe Mercer with your weekly Cross-Border Capital Briefing. Mergers and acquisitions in Europe's utility-scale energy storage sector hit a five-year high this quarter, totaling fourteen billion euros across twenty-two completed deals. Unlike previous investment waves dominated by venture capital, sovereign infrastructure funds and pension conglomerates accounted for nearly seventy percent of buyer volume. Analysts attribute this surge to newly harmonized grid-balancing tariffs that lock in predictable twelve-year cash flows for battery operators, dramatically lowering financing risk. However, dealmakers caution that valuation multiples are starting to overheat, with smaller Nordic battery developers now commanding nearly eighteen times projected earnings. Next week, we'll sit down with Meridian Infrastructure's head of acquisitions to examine how institutional buyers are structuring earn-out clauses to avoid overpaying.\nNumber 77. Who drove the majority of recent acquisitions in European energy storage?\nNumber 78. What factor helped reduce financing risk for battery storage operators?\nNumber 79. What topic will be discussed in next week's broadcast?"
     },
     {
       "qStart": 80,
       "qEnd": 82,
       "part": "Part 4",
-      "startSec": 2554,
-      "endSec": 2650,
+      "startSec": 1905,
+      "endSec": 1979,
       "text": "Questions 80 through 82 refer to the following introduction.\n[speaker1 · CA] Good evening, delegates, and welcome to the opening plenary of the International Sustainable Cities Congress. Before we begin, a quick reminder that our mobile congress app carries live translated transcripts in six languages—just select Channel One for this hall. Tonight, it is my distinct honor to introduce Dr. Nadia Okafor, lead urban climatologist and co-founder of CivicShade Architecture. Over the past fifteen years, Dr. Okafor has pioneered heat-mitigating streetscapes across twelve subtropical metropolitan regions, combining permeable basalt pavements with wind-corridor high-rise zoning. Her municipal retrofit in Valencia cut peak afternoon pavement temperatures by nearly five degrees Celsius without adding mechanical air-conditioning load. Following her forty-minute keynote, Dr. Okafor will join our panel of city mayors on stage for an open question-and-answer forum. Please join me in giving her a warm welcome.\nNumber 80. What service is available through the congress mobile application?\nNumber 81. What did Dr. Nadia Okafor's urban retrofit in Valencia achieve?\nNumber 82. What will take place right after Dr. Okafor's forty-minute keynote?"
     },
     {
       "qStart": 83,
       "qEnd": 85,
       "part": "Part 4",
-      "startSec": 2650,
-      "endSec": 2756,
+      "startSec": 1979,
+      "endSec": 2061,
       "text": "Questions 83 through 85 refer to the following tour guide speech.\n[speaker1 · UK] Welcome to BioVault North, our automated ultra-cold vaccine distribution hub. Before we step onto the viewing mezzanine, please slip these disposable shoe covers over your footwear and confirm that your mobile phones are switched to airplane mode—stray wireless signals can interfere with our robotic retrieval cranes. Through the triple-glazed windows on your right, you can observe Vault Two, where robotic shuttles pick mRNA cartons at minus seventy-five degrees Celsius so human technicians never endure frostbite hazards. Notice the amber flashing beacon above Dock Four; that indicates a negative-pressure airlock cycle is actively purging humid outdoor air before a refrigerated trailer uncouples. Now, some visitors ask whether they can step inside the calibration bay for a closer look at the liquid-nitrogen manifolds. Let's just say our safety underwriters would have a field day with that. Instead, at the end of the corridor, you'll find an interactive cross-section display where you can inspect an unpressurized valve assembly up close.\nNumber 83. Why are visitors instructed to put their mobile phones in airplane mode?\nNumber 84. What does the guide imply when he says, \"Let's just say our safety underwriters would have a field day with that\"?\nNumber 85. What can visitors examine at the end of the corridor?"
     },
     {
       "qStart": 86,
       "qEnd": 88,
       "part": "Part 4",
-      "startSec": 2756,
-      "endSec": 2865,
+      "startSec": 2061,
+      "endSec": 2147,
       "text": "Questions 86 through 88 refer to the following webinar excerpt.\n[speaker1 · US] Thank you for joining this author-guidelines webinar for the Journal of Translational Medicine. Effective September first, we are adopting two structural updates designed to strengthen reproducibility across all clinical submissions. First, our peer-review workflow is shifting from single-blind to fully double-blind evaluation. That means authors must strip institutional affiliations, grant numbers, and self-identifying acknowledgments from the main manuscript PDF before uploading—any file that reveals an author's laboratory will be returned unreviewed by our intake desk. Second, all raw statistical code and anonymized patient datasets must be deposited in an accredited public repository, with a persistent digital object identifier cited in your methods section. If your study involves proprietary commercial algorithms that cannot be published openly, you may submit a formal exemption request during initial submission, provided an independent academic verifier can audit the code under a confidentiality pledge.\nNumber 86. What will happen if a submitted manuscript PDF includes the author's university name?\nNumber 87. What must authors include in the methods section of their papers starting September first?\nNumber 88. Under what condition can authors obtain an exemption from publishing commercial algorithms openly?"
     },
     {
       "qStart": 89,
       "qEnd": 91,
       "part": "Part 4",
-      "startSec": 2865,
-      "endSec": 2965,
+      "startSec": 2147,
+      "endSec": 2225,
       "text": "Questions 89 through 91 refer to the following announcement.\n[speaker1 · AU] Attention commercial property managers across the Metro Grid Authority service district. Starting October first, our agency is launching a two-year Grid-Flexibility Rebate Pilot aimed at easing summer substation bottlenecks in high-density business corridors. Under the program, office towers equipped with on-site battery banks or smart thermal-ice chillers can earn forty-five dollars per kilowatt-hour whenever they shift peak cooling loads off the municipal grid between two and six P.M. on extreme-heat alert days. Enrollment is capped at sixty buildings for the initial phase, and grants are allocated strictly on a first-come, first-served basis. Now, I've heard several asset managers say they'll wait until December's budget cycle to look at the paperwork. Well, thirty-eight towers already submitted engineering pre-qualifications this morning alone. Applications and metering blueprints are available at metrogrid.gov—and don't forget our mandatory virtual technical workshop next Wednesday at ten A.M.\nNumber 89. How can participating commercial buildings earn rebates under the pilot program?\nNumber 90. Why does the speaker say, \"thirty-eight towers already submitted engineering pre-qualifications this morning alone\"?\nNumber 91. What is scheduled for next Wednesday at ten A.M.?"
     },
     {
       "qStart": 92,
       "qEnd": 94,
       "part": "Part 4",
-      "startSec": 2965,
-      "endSec": 3075,
+      "startSec": 2225,
+      "endSec": 2311,
       "text": "Questions 92 through 94 refer to the following compliance training excerpt.\n[speaker1 · CA] Welcome back to Module Four of our Global Procurement Compliance certification. In this segment, we're focusing on enhanced due diligence when onboarding foreign customs brokers and regional distributors. Under international anti-bribery statutes, our parent corporation can be held legally liable for improper payments made by an independent subcontractor—even if nobody at headquarters knew about the transaction. That is why every prospective intermediary operating in high-risk jurisdictions must pass a beneficial-ownership screening before a single purchase order is issued. Specifically, you must verify who ultimately owns more than twenty-five percent of the vendor's shares, and confirm that no government official holds an undisclosed stake. Furthermore, never accept a vendor's standard boilerplate contract; our legal template includes a mandatory audit-rights clause allowing us to inspect their disbursement books within ten business days. Now, open Case Study Three in your digital workbook—we'll spend fifteen minutes spotting red flags in a sample distributor invoice.\nNumber 92. What key legal risk does the speaker emphasize regarding foreign subcontractors?\nNumber 93. Why must procurement officers reject a vendor's standard boilerplate contract?\nNumber 94. What will the trainees do during the next fifteen minutes?"
     },
     {
       "qStart": 95,
       "qEnd": 97,
       "part": "Part 4",
-      "startSec": 3075,
-      "endSec": 3182,
+      "startSec": 2311,
+      "endSec": 2394,
       "text": "Questions 95 through 97 refer to the following presentation and energy table.\n[speaker1 · US] Good morning, board members. I'm here to share the full-year performance audit of our sustainable retrofit at Solaris Civic Tower. As you can see on the quarterly energy table, our total electricity footprint declined steadily across all four quarters, finishing the year sixty thousand kilowatt-hours lower than where we started in January. The real milestone occurred during the peak summer months—normally our heaviest air-conditioning period. Right after we commissioned the closed-loop geothermal heat pumps at the end of June, our HVAC consumption dropped below two hundred twenty thousand kilowatt-hours for the very first time, even though tenant occupancy rose to ninety-four percent. Meanwhile, daylight-harvesting blinds shaved lighting and IT demand modestly every quarter. Based on these verified savings, our building now qualifies for the city's Net-Zero Green Bond interest discount. Next month, our facilities engineers will replicate this exact geothermal manifold design at our riverside annex.\nNumber 95. Look at the graphic. In which quarter did the building achieve the HVAC milestone mentioned by the speaker?\nNumber 96. What financial benefit has Solaris Civic Tower earned from its verified energy savings?\nNumber 97. What will the facilities engineers do next month?"
     },
     {
       "qStart": 98,
       "qEnd": 100,
       "part": "Part 4",
-      "startSec": 3182,
-      "endSec": 3297,
+      "startSec": 2394,
+      "endSec": 2485,
       "text": "Questions 98 through 100 refer to the following announcement and maintenance schedule.\n[speaker1 · UK] Attention all operations and legal personnel. This Sunday, our data-center infrastructure team will apply mandatory cryptographic firmware patches across all four enterprise server clusters to satisfy our annual ISO security certification. Please review the posted maintenance schedule carefully. Cold-chain logistics dispatchers and clinical trial monitors will experience zero service interruption, because both overnight clusters run live secondary mirrors throughout the patching process. Patent attorneys working early Sunday morning will still be able to view archived filings in read-only mode, though uploading new claims will pause until seven A.M. However, investment analysts relying on the cluster with no automatic failover must export any pending spreadsheets to encrypted local drives before seven-fifteen A.M., as that database will be completely unreachable for two hours. Once all four clusters clear post-patch verification at ten A.M., IT Operations will post a green-status banner on the intranet homepage.\nNumber 98. Why is the infrastructure team patching all four server clusters on Sunday?\nNumber 99. Look at the graphic. Which server cluster requires users to export pending spreadsheets before 7:15 A.M.?\nNumber 100. How will staff know that maintenance verification has been completed?"
     },
     {
       "qStart": 100,
       "qEnd": 100,
       "part": "Part 4",
-      "startSec": 3297,
-      "endSec": 3304,
+      "startSec": 2485,
+      "endSec": 2491,
       "text": "This is the end of the Listening test. Turn to Part 5 in your test book."
     }
   ]

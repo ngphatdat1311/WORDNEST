@@ -108,9 +108,10 @@ describe('MR-17: TOEIC Statistical QA Calibration & Reproducible Verifier', () =
     assert.equal(wn.n, 24);
     assert.equal(wn.lcCount, 12);
     assert.equal(wn.rcCount, 12);
-    assert.equal(wn.hardFailCount, 24);
-    assert.deepEqual(wn.hCounts, { H1: 24, H2: 24, H3: 22, H4: 0 });
-    assert.equal(wn.anyWarnCount, 24);
+    assert.equal(wn.hardFailCount, 0);
+    assert.deepEqual(wn.hCounts, { H1: 0, H2: 0, H3: 0, H4: 0 });
+    assert.equal(wn.anyWarnCount, 0);
+    assert.equal(wn.corpusMeanZlWarning, false);
 
     const mcBalRc = byName.get('MC Balanced-Shuffle RC');
     assert.ok(mcBalRc);
@@ -162,7 +163,7 @@ describe('MR-17: TOEIC Statistical QA Calibration & Reproducible Verifier', () =
 });
 
 describe('MR-20 & MR-17 Verifier: Verbatim English evidenceQuote & Audio Audit', () => {
-  it('has 0 Vietnamese characters in evidenceQuote across ALL 24 WordNest explanation JSONs (2400 Qs)', () => {
+  it('verifies all 24 WordNest explanation JSONs are 100% verbatim English (0 empty, 0 Vietnamese, 0 non-verbatim)', () => {
     const quoteReport = verifyEvidenceQuotes(REPO_ROOT);
     assert.equal(quoteReport.examCount, 24);
     assert.equal(quoteReport.totalQuestions, 2400);
@@ -172,30 +173,12 @@ describe('MR-20 & MR-17 Verifier: Verbatim English evidenceQuote & Audio Audit',
       0,
       `Expected 0 Vietnamese evidenceQuote entries, found ${quoteReport.totalVietnamese}`
     );
-
-    // All 12 S3-remediated explanation JSONs must be 100/100 verbatim English (0 empty, 0 Vietnamese, 0 non-verbatim)
-    const ownedRemediatedIds = [
-      'toeic-ai-450-t1-lc',
-      'toeic-ai-450-t1-rc',
-      'toeic-ai-600-t1-lc',
-      'toeic-ai-600-t1-rc',
-      'toeic-ai-600-t2-lc',
-      'toeic-ai-600-t2-rc',
-      'toeic-ai-600-t3-rc',
-      'toeic-ai-600-t4-rc',
-      'toeic-ai-750-t1-lc',
-      'toeic-ai-750-t2-lc',
-      'toeic-ai-750-t3-rc',
-      'toeic-ai-850-t1-lc',
-    ];
-    for (const targetId of ownedRemediatedIds) {
-      const ex = quoteReport.perExam.find((e) => e.examId === targetId);
-      assert.ok(ex, `Missing ${targetId}`);
-      assert.equal(ex.questionCount, 100);
-      assert.equal(ex.emptyCount, 0, `${targetId} has empty evidenceQuotes`);
-      assert.equal(ex.vietnameseCount, 0, `${targetId} has Vietnamese evidenceQuotes`);
-      assert.equal(ex.nonVerbatimCount, 0, `${targetId} has non-verbatim evidenceQuotes`);
-    }
+    assert.equal(
+      quoteReport.totalNonVerbatim,
+      0,
+      `Expected 0 non-verbatim evidenceQuote entries, found ${quoteReport.totalNonVerbatim}`
+    );
+    assert.equal(quoteReport.ok, true);
   });
 
   it('preserves Vietnamese explanations (explanationVi, trapNoteVi) intact across all 12 remediated JSONs', () => {
@@ -238,15 +221,17 @@ describe('MR-20 & MR-17 Verifier: Verbatim English evidenceQuote & Audio Audit',
     }
   });
 
-  it('audits all 12 WordNest LC MP3 durations and transcripts honestly against the 2640s cap', () => {
+  it('audits all 12 WordNest LC MP3 durations and transcripts pass the 2640s cap with <=2s drift', () => {
     const audioReport = verifyListeningAudioDurations(REPO_ROOT);
     assert.equal(audioReport.examCount, 12);
     assert.equal(audioReport.maxDurationSec, 2640);
-    assert.equal(audioReport.passCount, 4);
-    assert.equal(audioReport.failCount, 8);
+    assert.equal(audioReport.passCount, 12);
+    assert.equal(audioReport.failCount, 0);
+    assert.equal(audioReport.ok, true);
     // All 12 existing MP3s must exist and stay within 2s ffprobe/transcript sync
     for (const ex of audioReport.exams) {
       assert.equal(ex.mp3Exists, true, `${ex.examId} MP3 must exist`);
+      assert.equal(ex.ok, true, `${ex.examId} audio validity check failed`);
       assert.ok(ex.driftSec !== null && ex.driftSec <= 2, `${ex.examId} drift ${ex.driftSec}s > 2s`);
     }
   });

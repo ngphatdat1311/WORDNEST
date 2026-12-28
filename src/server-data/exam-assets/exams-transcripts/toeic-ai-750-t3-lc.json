@@ -1,477 +1,477 @@
 {
   "examId": "toeic-ai-750-t3-lc",
-  "totalDurationSec": 3035,
+  "totalDurationSec": 2371,
   "segments": [
     {
       "qStart": 1,
       "qEnd": 6,
       "part": "Part 1",
       "startSec": 0,
-      "endSec": 22,
+      "endSec": 20,
       "text": "Listening Test. In the Listening test, you will be asked to demonstrate how well you understand spoken English. Part 1. Directions: For each question in this part, you will hear four statements about a picture in your test book. Select the one statement that best describes what you see in the picture."
     },
     {
       "qStart": 1,
       "qEnd": 1,
       "part": "Part 1",
-      "startSec": 22,
-      "endSec": 53,
+      "startSec": 20,
+      "endSec": 44,
       "text": "Number 1. Look at the picture marked number 1 in your test book.\n[speaker1 · US] (A) A closed notebook is being opened beside a tall ceramic mug.\n[speaker1 · US] (B) A woman is typing on a wireless keyboard at a wooden desk.\n[speaker1 · US] (C) A woman is lifting a pink cup from a computer stand.\n[speaker1 · US] (D) Printed documents are scattered across a glass workstation."
     },
     {
       "qStart": 2,
       "qEnd": 2,
       "part": "Part 1",
-      "startSec": 53,
-      "endSec": 84,
-      "text": "Number 2. Look at the picture marked number 2 in your test book.\n[speaker1 · UK] (A) Pedestrians are waiting at a crosswalk beneath a steel bridge.\n[speaker1 · UK] (B) Maintenance crews are placing warning cones along a roadway.\n[speaker1 · UK] (C) Delivery trucks are parked in a row under a bright morning sky.\n[speaker1 · UK] (D) Traffic is moving beneath an overpass at night."
+      "startSec": 44,
+      "endSec": 69,
+      "text": "Number 2. Look at the picture marked number 2 in your test book.\n[speaker1 · UK] (A) Maintenance crews are placing warning cones along a roadway.\n[speaker1 · UK] (B) Delivery trucks are parked in a row under a bright morning sky.\n[speaker1 · UK] (C) Pedestrians are waiting at a crosswalk beneath a steel bridge.\n[speaker1 · UK] (D) Traffic is moving beneath an overpass at night."
     },
     {
       "qStart": 3,
       "qEnd": 3,
       "part": "Part 1",
-      "startSec": 84,
-      "endSec": 117,
-      "text": "Number 3. Look at the picture marked number 3 in your test book.\n[speaker1 · AU] (A) Rows of books are stocked along wall shelves beneath hanging lightbulbs.\n[speaker1 · AU] (B) Shoppers are browsing magazines around a wooden reading table.\n[speaker1 · AU] (C) A clerk is loading hardcover volumes onto a rolling cart.\n[speaker1 · AU] (D) All of the overhead lights have been switched off in the aisle."
+      "startSec": 69,
+      "endSec": 96,
+      "text": "Number 3. Look at the picture marked number 3 in your test book.\n[speaker1 · AU] (A) All of the overhead lights have been switched off in the aisle.\n[speaker1 · AU] (B) Rows of books are stocked along wall shelves beneath hanging lightbulbs.\n[speaker1 · AU] (C) Shoppers are browsing magazines around a wooden reading table.\n[speaker1 · AU] (D) A clerk is loading hardcover volumes onto a rolling cart."
     },
     {
       "qStart": 4,
       "qEnd": 4,
       "part": "Part 1",
-      "startSec": 117,
-      "endSec": 147,
-      "text": "Number 4. Look at the picture marked number 4 in your test book.\n[speaker1 · CA] (A) A woman is climbing up a metal ladder from the lake.\n[speaker1 · CA] (B) Several sailboats are tied along the edges of a wooden dock.\n[speaker1 · CA] (C) A woman is seated at the end of a wooden pier overlooking the water.\n[speaker1 · CA] (D) Two hikers are strolling together beside a rocky shoreline."
+      "startSec": 96,
+      "endSec": 120,
+      "text": "Number 4. Look at the picture marked number 4 in your test book.\n[speaker1 · CA] (A) A woman is climbing up a metal ladder from the lake.\n[speaker1 · CA] (B) Two hikers are strolling together beside a rocky shoreline.\n[speaker1 · CA] (C) A woman is seated at the end of a wooden pier overlooking the water.\n[speaker1 · CA] (D) Several sailboats are tied along the edges of a wooden dock."
     },
     {
       "qStart": 5,
       "qEnd": 5,
       "part": "Part 1",
-      "startSec": 147,
-      "endSec": 178,
-      "text": "Number 5. Look at the picture marked number 5 in your test book.\n[speaker1 · AU] (A) A sound engineer is plugging audio cables behind a desk.\n[speaker1 · AU] (B) A white coffee mug has been placed on top of a speaker.\n[speaker1 · AU] (C) Several studio microphones are suspended from a ceiling rack.\n[speaker1 · AU] (D) A speaker rests on a wooden stand next to a computer monitor."
+      "startSec": 120,
+      "endSec": 146,
+      "text": "Number 5. Look at the picture marked number 5 in your test book.\n[speaker1 · AU] (A) A speaker rests on a wooden stand next to a computer monitor.\n[speaker1 · AU] (B) A sound engineer is plugging audio cables behind a desk.\n[speaker1 · AU] (C) A white coffee mug has been placed on top of a speaker.\n[speaker1 · AU] (D) Several studio microphones are suspended from a ceiling rack."
     },
     {
       "qStart": 6,
       "qEnd": 6,
       "part": "Part 1",
-      "startSec": 178,
-      "endSec": 210,
-      "text": "Number 6. Look at the picture marked number 6 in your test book.\n[speaker1 · CA] (A) A customer is stirring a hot beverage with a metal spoon.\n[speaker1 · CA] (B) A cup of coffee on a saucer sits beside a smartphone and earphones.\n[speaker1 · CA] (C) An open laptop computer has been set beside a stack of menus.\n[speaker1 · CA] (D) An empty ceramic cup has been turned upside down on a table."
+      "startSec": 146,
+      "endSec": 172,
+      "text": "Number 6. Look at the picture marked number 6 in your test book.\n[speaker1 · CA] (A) A customer is stirring a hot beverage with a metal spoon.\n[speaker1 · CA] (B) An empty ceramic cup has been turned upside down on a table.\n[speaker1 · CA] (C) An open laptop computer has been set beside a stack of menus.\n[speaker1 · CA] (D) A cup of coffee on a saucer sits beside a smartphone and earphones."
     },
     {
       "qStart": 7,
       "qEnd": 31,
       "part": "Part 2",
-      "startSec": 210,
-      "endSec": 228,
+      "startSec": 172,
+      "endSec": 188,
       "text": "Part 2. Directions: You will hear a question or statement and three responses spoken in English. They will not be printed in your test book and will be spoken only one time. Select the best response to the question or statement."
     },
     {
       "qStart": 7,
       "qEnd": 7,
       "part": "Part 2",
-      "startSec": 228,
-      "endSec": 253,
-      "text": "Number 7.\n[speaker1 · US] When will the audio mastering for the autumn podcast series wrap up?\n[speaker2 · UK] (A) Our lead engineer just sent the final track for review.\n[speaker2 · UK] (B) In Studio B on the third floor.\n[speaker2 · UK] (C) We wrapped the microphones in foam cases."
+      "startSec": 188,
+      "endSec": 206,
+      "text": "Number 7.\n[speaker1 · US] When will the audio mastering for the autumn podcast series wrap up?\n[speaker2 · UK] (A) Our lead engineer just sent the final track for review.\n[speaker2 · UK] (B) We wrapped the microphones in foam cases.\n[speaker2 · UK] (C) In Studio B on the third floor."
     },
     {
       "qStart": 8,
       "qEnd": 8,
       "part": "Part 2",
-      "startSec": 253,
-      "endSec": 277,
+      "startSec": 206,
+      "endSec": 224,
       "text": "Number 8.\n[speaker1 · AU] Could you check the lane closure schedule before we dispatch the freight vans?\n[speaker2 · CA] (A) The delivery van needs new tires.\n[speaker2 · CA] (B) Check-in starts at two o’clock.\n[speaker2 · CA] (C) Sure, I’ll review the highway bulletin right away."
     },
     {
       "qStart": 9,
       "qEnd": 9,
       "part": "Part 2",
-      "startSec": 277,
-      "endSec": 303,
-      "text": "Number 9.\n[speaker1 · UK] Where did the bookstore manager store the promotional posters for Friday’s author signing?\n[speaker2 · US] (A) The author signed forty hardcover copies.\n[speaker2 · US] (B) Didn’t Hannah move them into the supply closet behind the register?\n[speaker2 · US] (C) Friday evening at six-thirty."
+      "startSec": 224,
+      "endSec": 244,
+      "text": "Number 9.\n[speaker1 · UK] Where did the bookstore manager store the promotional posters for Friday’s author signing?\n[speaker2 · US] (A) Friday evening at six-thirty.\n[speaker2 · US] (B) Didn’t Hannah move them into the supply closet behind the register?\n[speaker2 · US] (C) The author signed forty hardcover copies."
     },
     {
       "qStart": 10,
       "qEnd": 10,
       "part": "Part 2",
-      "startSec": 303,
-      "endSec": 330,
-      "text": "Number 10.\n[speaker1 · CA] Should we schedule the lakeside boat inspection for Tuesday morning or Wednesday afternoon?\n[speaker2 · AU] (A) Yes, the ferry holds eighty passengers.\n[speaker2 · AU] (B) Wednesday works better since the mechanics are off on Tuesday.\n[speaker2 · AU] (C) We inspected the resort lobby yesterday."
+      "startSec": 244,
+      "endSec": 265,
+      "text": "Number 10.\n[speaker1 · CA] Should we schedule the lakeside boat inspection for Tuesday morning or Wednesday afternoon?\n[speaker2 · AU] (A) We inspected the resort lobby yesterday.\n[speaker2 · AU] (B) Yes, the ferry holds eighty passengers.\n[speaker2 · AU] (C) Wednesday works better since the mechanics are off on Tuesday."
     },
     {
       "qStart": 11,
       "qEnd": 11,
       "part": "Part 2",
-      "startSec": 330,
-      "endSec": 356,
-      "text": "Number 11.\n[speaker1 · US] The specialty coffee roaster in Portland passed its safety inspection, didn’t it?\n[speaker2 · CA] (A) No, I prefer a dark roast in the morning.\n[speaker2 · CA] (B) About twenty kilograms of beans per batch.\n[speaker2 · CA] (C) Actually, the inspector asked for one more ventilation test."
+      "startSec": 265,
+      "endSec": 285,
+      "text": "Number 11.\n[speaker1 · US] The specialty coffee roaster in Portland passed its safety inspection, didn’t it?\n[speaker2 · CA] (A) Actually, the inspector asked for one more ventilation test.\n[speaker2 · CA] (B) No, I prefer a dark roast in the morning.\n[speaker2 · CA] (C) About twenty kilograms of beans per batch."
     },
     {
       "qStart": 12,
       "qEnd": 12,
       "part": "Part 2",
-      "startSec": 356,
-      "endSec": 381,
-      "text": "Number 12.\n[speaker1 · AU] Who is coordinating the regional barista training workshop next month?\n[speaker2 · UK] (A) Nadia Chen from Human Resources is leading it.\n[speaker2 · UK] (B) At the flagship cafe downtown.\n[speaker2 · UK] (C) It lasts two full days."
+      "startSec": 285,
+      "endSec": 303,
+      "text": "Number 12.\n[speaker1 · AU] Who is coordinating the regional barista training workshop next month?\n[speaker2 · UK] (A) It lasts two full days.\n[speaker2 · UK] (B) Nadia Chen from Human Resources is leading it.\n[speaker2 · UK] (C) At the flagship cafe downtown."
     },
     {
       "qStart": 13,
       "qEnd": 13,
       "part": "Part 2",
-      "startSec": 381,
-      "endSec": 407,
-      "text": "Number 13.\n[speaker1 · CA] Why was the pedestrian footbridge over Cedar Avenue closed early today?\n[speaker2 · US] (A) You should ask the municipal transport office—they issued the notice.\n[speaker2 · US] (B) Yes, it’s quite close to the train station.\n[speaker2 · US] (C) The bridge was painted light gray last year."
+      "startSec": 303,
+      "endSec": 323,
+      "text": "Number 13.\n[speaker1 · CA] Why was the pedestrian footbridge over Cedar Avenue closed early today?\n[speaker2 · US] (A) The bridge was painted light gray last year.\n[speaker2 · US] (B) You should ask the municipal transport office—they issued the notice.\n[speaker2 · US] (C) Yes, it’s quite close to the train station."
     },
     {
       "qStart": 14,
       "qEnd": 14,
       "part": "Part 2",
-      "startSec": 407,
-      "endSec": 433,
-      "text": "Number 14.\n[speaker1 · UK] Didn’t you forward the paperback print proof to the editorial director?\n[speaker2 · AU] (A) Our office printer ran out of toner.\n[speaker2 · AU] (B) No, the novel has three hundred pages.\n[speaker2 · AU] (C) I’m waiting for the cover designer to fix a typo first."
+      "startSec": 323,
+      "endSec": 342,
+      "text": "Number 14.\n[speaker1 · UK] Didn’t you forward the paperback print proof to the editorial director?\n[speaker2 · AU] (A) No, the novel has three hundred pages.\n[speaker2 · AU] (B) Our office printer ran out of toner.\n[speaker2 · AU] (C) I’m waiting for the cover designer to fix a typo first."
     },
     {
       "qStart": 15,
       "qEnd": 15,
       "part": "Part 2",
-      "startSec": 433,
-      "endSec": 458,
-      "text": "Number 15.\n[speaker1 · US] Are the soundproof panels in Recording Booth Two ready for this afternoon’s narration?\n[speaker2 · CA] (A) The panel discussion was very informative.\n[speaker2 · CA] (B) Yes, the installers finished sealing them an hour ago.\n[speaker2 · CA] (C) Only for two speakers at a time."
+      "startSec": 342,
+      "endSec": 361,
+      "text": "Number 15.\n[speaker1 · US] Are the soundproof panels in Recording Booth Two ready for this afternoon’s narration?\n[speaker2 · CA] (A) Only for two speakers at a time.\n[speaker2 · CA] (B) The panel discussion was very informative.\n[speaker2 · CA] (C) Yes, the installers finished sealing them an hour ago."
     },
     {
       "qStart": 16,
       "qEnd": 16,
       "part": "Part 2",
-      "startSec": 458,
-      "endSec": 486,
-      "text": "Number 16.\n[speaker1 · AU] Our regional espresso supplier just notified us that oat milk shipments will be delayed by three days.\n[speaker2 · UK] (A) Then we’d better source a backup batch from the local dairy distributor.\n[speaker2 · UK] (B) I’ll take mine with almond milk, please.\n[speaker2 · UK] (C) The shipment departed from the harbor."
+      "startSec": 361,
+      "endSec": 383,
+      "text": "Number 16.\n[speaker1 · AU] Our regional espresso supplier just notified us that oat milk shipments will be delayed by three days.\n[speaker2 · UK] (A) I’ll take mine with almond milk, please.\n[speaker2 · UK] (B) The shipment departed from the harbor.\n[speaker2 · UK] (C) Then we’d better source a backup batch from the local dairy distributor."
     },
     {
       "qStart": 17,
       "qEnd": 17,
       "part": "Part 2",
-      "startSec": 486,
-      "endSec": 511,
-      "text": "Number 17.\n[speaker1 · CA] How long does the guided kayak tour across Mirror Lake usually take?\n[speaker2 · US] (A) The tour guide speaks three languages.\n[speaker2 · US] (B) It’s about four kilometers wide.\n[speaker2 · US] (C) Roughly ninety minutes, including a short shoreline break."
+      "startSec": 383,
+      "endSec": 402,
+      "text": "Number 17.\n[speaker1 · CA] How long does the guided kayak tour across Mirror Lake usually take?\n[speaker2 · US] (A) It’s about four kilometers wide.\n[speaker2 · US] (B) Roughly ninety minutes, including a short shoreline break.\n[speaker2 · US] (C) The tour guide speaks three languages."
     },
     {
       "qStart": 18,
       "qEnd": 18,
       "part": "Part 2",
-      "startSec": 511,
-      "endSec": 538,
-      "text": "Number 18.\n[speaker1 · UK] Which acoustic consultant did the media agency hire to upgrade the mixing room?\n[speaker2 · AU] (A) The agency hired six new interns last spring.\n[speaker2 · AU] (B) The contract is still sitting on Marcus’s desk unsigned.\n[speaker2 · AU] (C) By replacing the ceiling tiles with thicker foam."
+      "startSec": 402,
+      "endSec": 424,
+      "text": "Number 18.\n[speaker1 · UK] Which acoustic consultant did the media agency hire to upgrade the mixing room?\n[speaker2 · AU] (A) By replacing the ceiling tiles with thicker foam.\n[speaker2 · AU] (B) The contract is still sitting on Marcus’s desk unsigned.\n[speaker2 · AU] (C) The agency hired six new interns last spring."
     },
     {
       "qStart": 19,
       "qEnd": 19,
       "part": "Part 2",
-      "startSec": 538,
-      "endSec": 566,
+      "startSec": 424,
+      "endSec": 445,
       "text": "Number 19.\n[speaker1 · US] Did the regional HR team finalize the holiday shift roster for all twelve cafes?\n[speaker2 · CA] (A) Every cafe closes at ten on weekdays.\n[speaker2 · CA] (B) No, I took my holiday in August.\n[speaker2 · CA] (C) Only the downtown branches have confirmed their availability so far."
     },
     {
       "qStart": 20,
       "qEnd": 20,
       "part": "Part 2",
-      "startSec": 566,
-      "endSec": 592,
-      "text": "Number 20.\n[speaker1 · AU] Our lakeside resort pass includes complimentary bicycle rentals, doesn’t it?\n[speaker2 · UK] (A) Only for guests booked in the waterfront suites.\n[speaker2 · UK] (B) Yes, you can pass the brochure over here.\n[speaker2 · UK] (C) The bicycle path runs along the ridge."
+      "startSec": 445,
+      "endSec": 465,
+      "text": "Number 20.\n[speaker1 · AU] Our lakeside resort pass includes complimentary bicycle rentals, doesn’t it?\n[speaker2 · UK] (A) Yes, you can pass the brochure over here.\n[speaker2 · UK] (B) The bicycle path runs along the ridge.\n[speaker2 · UK] (C) Only for guests booked in the waterfront suites."
     },
     {
       "qStart": 21,
       "qEnd": 21,
       "part": "Part 2",
-      "startSec": 592,
-      "endSec": 617,
+      "startSec": 465,
+      "endSec": 483,
       "text": "Number 21.\n[speaker1 · CA] What time does the last express shuttle depart from the book festival pavilion?\n[speaker2 · US] (A) Pavilion C is right beside the fountain.\n[speaker2 · US] (B) It runs every half hour until nine-thirty tonight.\n[speaker2 · US] (C) Tickets are ten dollars at the gate."
     },
     {
       "qStart": 22,
       "qEnd": 22,
       "part": "Part 2",
-      "startSec": 617,
-      "endSec": 644,
-      "text": "Number 22.\n[speaker1 · UK] Isn’t the highway resurfacing crew supposed to clear the eastbound lane before rush hour?\n[speaker2 · CA] (A) They ran into a drainage leak, so it’ll stay blocked until seven.\n[speaker2 · CA] (B) No, the crew wears reflective safety vests.\n[speaker2 · CA] (C) I usually take the westbound train."
+      "startSec": 483,
+      "endSec": 504,
+      "text": "Number 22.\n[speaker1 · UK] Isn’t the highway resurfacing crew supposed to clear the eastbound lane before rush hour?\n[speaker2 · CA] (A) They ran into a drainage leak, so it’ll stay blocked until seven.\n[speaker2 · CA] (B) I usually take the westbound train.\n[speaker2 · CA] (C) No, the crew wears reflective safety vests."
     },
     {
       "qStart": 23,
       "qEnd": 23,
       "part": "Part 2",
-      "startSec": 644,
-      "endSec": 668,
-      "text": "Number 23.\n[speaker1 · US] I can’t get the wireless condenser microphone to pair with the portable recorder.\n[speaker2 · AU] (A) A pair of headphones is in the drawer.\n[speaker2 · AU] (B) That recording won a journalism award.\n[speaker2 · AU] (C) Have you tried swapping out the rechargeable battery pack?"
+      "startSec": 504,
+      "endSec": 524,
+      "text": "Number 23.\n[speaker1 · US] I can’t get the wireless condenser microphone to pair with the portable recorder.\n[speaker2 · AU] (A) Have you tried swapping out the rechargeable battery pack?\n[speaker2 · AU] (B) A pair of headphones is in the drawer.\n[speaker2 · AU] (C) That recording won a journalism award."
     },
     {
       "qStart": 24,
       "qEnd": 24,
       "part": "Part 2",
-      "startSec": 668,
-      "endSec": 695,
-      "text": "Number 24.\n[speaker1 · UK] Would you mind covering the bookstore checkout counter while I unload the courier delivery?\n[speaker2 · US] (A) The hardcover edition costs twenty-four dollars.\n[speaker2 · US] (B) Not at all—go ahead and take care of the boxes.\n[speaker2 · US] (C) I don’t mind reading historical fiction."
+      "startSec": 524,
+      "endSec": 544,
+      "text": "Number 24.\n[speaker1 · UK] Would you mind covering the bookstore checkout counter while I unload the courier delivery?\n[speaker2 · US] (A) I don’t mind reading historical fiction.\n[speaker2 · US] (B) Not at all—go ahead and take care of the boxes.\n[speaker2 · US] (C) The hardcover edition costs twenty-four dollars."
     },
     {
       "qStart": 25,
       "qEnd": 25,
       "part": "Part 2",
-      "startSec": 695,
-      "endSec": 721,
-      "text": "Number 25.\n[speaker1 · AU] How much are we budgeting for the acoustic booth renovation at the north studio?\n[speaker2 · CA] (A) Finance won’t release the ceiling figure until Monday’s board review.\n[speaker2 · CA] (B) The north studio has much better natural light.\n[speaker2 · CA] (C) We renovated the break room two years ago."
+      "startSec": 544,
+      "endSec": 564,
+      "text": "Number 25.\n[speaker1 · AU] How much are we budgeting for the acoustic booth renovation at the north studio?\n[speaker2 · CA] (A) Finance won’t release the ceiling figure until Monday’s board review.\n[speaker2 · CA] (B) We renovated the break room two years ago.\n[speaker2 · CA] (C) The north studio has much better natural light."
     },
     {
       "qStart": 26,
       "qEnd": 26,
       "part": "Part 2",
-      "startSec": 721,
-      "endSec": 749,
-      "text": "Number 26.\n[speaker1 · CA] Would you rather host the poetry reading in the courtyard or inside the mezzanine lounge?\n[speaker2 · UK] (A) Yes, I read her latest collection last week.\n[speaker2 · UK] (B) Let’s hold it indoors—the forecast calls for evening showers.\n[speaker2 · UK] (C) The mezzanine overlooks the fiction aisle."
+      "startSec": 564,
+      "endSec": 586,
+      "text": "Number 26.\n[speaker1 · CA] Would you rather host the poetry reading in the courtyard or inside the mezzanine lounge?\n[speaker2 · UK] (A) Let’s hold it indoors—the forecast calls for evening showers.\n[speaker2 · UK] (B) Yes, I read her latest collection last week.\n[speaker2 · UK] (C) The mezzanine overlooks the fiction aisle."
     },
     {
       "qStart": 27,
       "qEnd": 27,
       "part": "Part 2",
-      "startSec": 749,
-      "endSec": 776,
-      "text": "Number 27.\n[speaker1 · US] Why didn’t the regional manager attend the cafe supervisors’ quarterly briefing?\n[speaker2 · AU] (A) Because the briefing handout was twelve pages long.\n[speaker2 · AU] (B) Every quarter we review waste reduction goals.\n[speaker2 · AU] (C) Her connecting flight from Vancouver was canceled due to fog."
+      "startSec": 586,
+      "endSec": 607,
+      "text": "Number 27.\n[speaker1 · US] Why didn’t the regional manager attend the cafe supervisors’ quarterly briefing?\n[speaker2 · AU] (A) Every quarter we review waste reduction goals.\n[speaker2 · AU] (B) Her connecting flight from Vancouver was canceled due to fog.\n[speaker2 · AU] (C) Because the briefing handout was twelve pages long."
     },
     {
       "qStart": 28,
       "qEnd": 28,
       "part": "Part 2",
-      "startSec": 776,
-      "endSec": 803,
-      "text": "Number 28.\n[speaker1 · UK] The ferry operators have already posted the autumn departure timetable online, haven’t they?\n[speaker2 · CA] (A) Yes, it went live on the tourism portal this morning.\n[speaker2 · CA] (B) No, the operator is on another line right now.\n[speaker2 · CA] (C) Autumn is our busiest season by the lake."
+      "startSec": 607,
+      "endSec": 628,
+      "text": "Number 28.\n[speaker1 · UK] The ferry operators have already posted the autumn departure timetable online, haven’t they?\n[speaker2 · CA] (A) No, the operator is on another line right now.\n[speaker2 · CA] (B) Autumn is our busiest season by the lake.\n[speaker2 · CA] (C) Yes, it went live on the tourism portal this morning."
     },
     {
       "qStart": 29,
       "qEnd": 29,
       "part": "Part 2",
-      "startSec": 803,
-      "endSec": 830,
-      "text": "Number 29.\n[speaker1 · AU] Shouldn’t we order extra paper sleeves before the specialty roast launch next week?\n[speaker2 · US] (A) The sleeves on my jacket are a little too long.\n[speaker2 · US] (B) Didn’t Priya already double our packaging order on Tuesday?\n[speaker2 · US] (C) Next week’s launch is at the waterfront branch."
+      "startSec": 628,
+      "endSec": 648,
+      "text": "Number 29.\n[speaker1 · AU] Shouldn’t we order extra paper sleeves before the specialty roast launch next week?\n[speaker2 · US] (A) Didn’t Priya already double our packaging order on Tuesday?\n[speaker2 · US] (B) Next week’s launch is at the waterfront branch.\n[speaker2 · US] (C) The sleeves on my jacket are a little too long."
     },
     {
       "qStart": 30,
       "qEnd": 30,
       "part": "Part 2",
-      "startSec": 830,
-      "endSec": 856,
-      "text": "Number 30.\n[speaker1 · CA] Can we reserve the private listening lounge for a client demo on Thursday afternoon?\n[speaker2 · UK] (A) The client lives near the downtown terminal.\n[speaker2 · UK] (B) Thanks, I’m listening very carefully.\n[speaker2 · UK] (C) It’s open after two o’clock once the podcast team wraps up."
+      "startSec": 648,
+      "endSec": 668,
+      "text": "Number 30.\n[speaker1 · CA] Can we reserve the private listening lounge for a client demo on Thursday afternoon?\n[speaker2 · UK] (A) The client lives near the downtown terminal.\n[speaker2 · UK] (B) It’s open after two o’clock once the podcast team wraps up.\n[speaker2 · UK] (C) Thanks, I’m listening very carefully."
     },
     {
       "qStart": 31,
       "qEnd": 31,
       "part": "Part 2",
-      "startSec": 856,
-      "endSec": 884,
-      "text": "Number 31.\n[speaker1 · US] Our commuter rail bridge retrofit just finished three weeks ahead of schedule.\n[speaker2 · AU] (A) That’ll be a huge relief for everyone taking the morning train into the city center.\n[speaker2 · AU] (B) The schedule is posted near the ticket counter.\n[speaker2 · AU] (C) Yes, the new bridge is three lanes wide."
+      "startSec": 668,
+      "endSec": 690,
+      "text": "Number 31.\n[speaker1 · US] Our commuter rail bridge retrofit just finished three weeks ahead of schedule.\n[speaker2 · AU] (A) That’ll be a huge relief for everyone taking the morning train into the city center.\n[speaker2 · AU] (B) Yes, the new bridge is three lanes wide.\n[speaker2 · AU] (C) The schedule is posted near the ticket counter."
     },
     {
       "qStart": 32,
       "qEnd": 70,
       "part": "Part 3",
-      "startSec": 884,
-      "endSec": 901,
+      "startSec": 690,
+      "endSec": 705,
       "text": "Part 3. Directions: You will hear some conversations between two or more people. You will be asked to answer three questions about what the speakers say in each conversation. Select the best response to each question."
     },
     {
       "qStart": 32,
       "qEnd": 34,
       "part": "Part 3",
-      "startSec": 901,
-      "endSec": 991,
+      "startSec": 705,
+      "endSec": 773,
       "text": "Questions 32 through 34 refer to the following conversation.\n[speaker1 · US] Liam, are we still on track to deliver the third episode of the urban history podcast to the sponsor this week?\n[speaker2 · UK] We hit a minor delay during mixing this morning. Our guest historian recorded his interview remotely, and there is a faint electrical hum running underneath his vocal track.\n[speaker1 · US] Oh no—the sponsor asked for the finished episode within forty-eight hours of today’s noon check-in, so we really have to get it to them by Thursday midday.\n[speaker2 · UK] Don’t worry, we won’t need to re-record the interview. I’ll run specialized noise-reduction software over his audio track tonight and upload a cleaned sample for you by ten tomorrow morning.\n[speaker1 · US] That sounds great. Once I confirm the voice sounds crisp, I’ll finalize the episode notes and send the master file over.\nNumber 32. Why is the podcast episode behind schedule?\nNumber 33. When does the sponsor need the finished episode?\nNumber 34. What does the man offer to do tonight?"
     },
     {
       "qStart": 35,
       "qEnd": 37,
       "part": "Part 3",
-      "startSec": 991,
-      "endSec": 1088,
+      "startSec": 773,
+      "endSec": 849,
       "text": "Questions 35 through 37 refer to the following conversation.\n[speaker1 · AU] Hello, Alder Press distribution? This is Gareth Owen calling from Harborline Books. Our box of forty signed copies of the coastal travel memoir still hasn’t arrived.\n[speaker2 · CA] Let me pull up your tracking number, Mr. Owen. Oh, I see what happened—the freight hub accidentally misrouted your pallet to Ottawa instead of Halifax.\n[speaker1 · AU] That’s a big problem because our book club launch event is this Saturday afternoon, and forty readers already prepaid for those signed editions.\n[speaker2 · CA] I completely understand. If we wait for the courier to redirect that pallet, it won’t reach you until Monday—and Monday won’t do us any good. Let me pull forty signed copies from our regional showroom and send them by overnight express courier today.\n[speaker1 · AU] That would be a lifesaver. Please email me the new express tracking code as soon as the driver picks them up.\nNumber 35. Why is the man calling Alder Press?\nNumber 36. What does the woman imply when she says, \"Monday won’t do us any good\"?\nNumber 37. How will the woman resolve the problem?"
     },
     {
       "qStart": 38,
       "qEnd": 40,
       "part": "Part 3",
-      "startSec": 1088,
-      "endSec": 1180,
+      "startSec": 849,
+      "endSec": 919,
       "text": "Questions 38 through 40 refer to the following conversation.\n[speaker1 · UK] Thanks for coming in, Devon and Mei. Before our two new specialty coffee bars open next month, we need to finalize our staffing plan across the district.\n[speaker2 · US] Since training brand-new hires takes time, I was thinking of transferring six senior baristas from our flagship downtown cafes to run the new espresso bars.\n[speaker3 · AU] Wait a second—if we pull six experienced staff out of downtown right before the autumn street festival, our busiest shops will be seriously short-handed.\n[speaker1 · UK] Mei makes a fair point. What if we assign just one senior trainer to each new branch and bring in part-time seasonal staff to cover register and prep shifts downtown?\n[speaker2 · US] That strikes a much better balance. I’ll post the seasonal job listings on our careers portal this afternoon.\nNumber 38. What are the speakers mainly discussing?\nNumber 39. Why does Mei disagree with Devon’s initial proposal?\nNumber 40. What will Devon do this afternoon?"
     },
     {
       "qStart": 41,
       "qEnd": 43,
       "part": "Part 3",
-      "startSec": 1180,
-      "endSec": 1261,
+      "startSec": 919,
+      "endSec": 979,
       "text": "Questions 41 through 43 refer to the following conversation.\n[speaker1 · CA] Nadia, the structural engineers just uploaded the annual ultrasonic inspection report for the Harbor View Viaduct.\n[speaker2 · US] Great—how did the main load-bearing piers hold up after such a harsh winter?\n[speaker1 · CA] Piers One through Three came back completely sound, with zero internal cracks. However, Pier Four is showing noticeable concrete flaking along its lower collar from heavy road-salt runoff.\n[speaker2 · US] We’d better schedule overnight epoxy patching next week before moisture penetrates the steel rebar. Since one express lane will close after midnight, I’ll notify the regional bus authority right away so they can update their late-night stops.\nNumber 41. What are the speakers reviewing?\nNumber 42. What issue was discovered on Pier Four?\nNumber 43. What will the woman most likely do next?"
     },
     {
       "qStart": 44,
       "qEnd": 46,
       "part": "Part 3",
-      "startSec": 1261,
-      "endSec": 1352,
+      "startSec": 979,
+      "endSec": 1048,
       "text": "Questions 44 through 46 refer to the following conversation.\n[speaker1 · UK] Elena, bookings for our guided sunset bird-watching canoe tours have doubled since the travel magazine featured our eco-lodge last month.\n[speaker2 · AU] I’m glad guests love the wetlands, though it’s getting tricky to launch everyone smoothly from our single wooden boathouse dock.\n[speaker1 · UK] Do you think we could run two separate tour groups launching together at five o’clock on weekends?\n[speaker2 · AU] Honestly, we’re already elbow-to-elbow at five o’clock. Trying to load twenty-four paddlers at the exact same minute would create a safety hazard.\n[speaker1 · UK] Fair enough. For now, let’s stagger departures thirty minutes apart—at four-thirty and five—and I’ll request a second floating launch pad in our spring capital budget.\nNumber 44. What resort activity has seen a sharp increase in bookings?\nNumber 45. What does the woman mean when she says, \"we’re already elbow-to-elbow at five o’clock\"?\nNumber 46. What immediate adjustment do the speakers agree to make?"
     },
     {
       "qStart": 47,
       "qEnd": 49,
       "part": "Part 3",
-      "startSec": 1352,
-      "endSec": 1443,
+      "startSec": 1048,
+      "endSec": 1118,
       "text": "Questions 47 through 49 refer to the following conversation.\n[speaker1 · US] Hi, I compose documentary scores from a home studio, and I’m looking to upgrade my near-field monitor speakers. Right now, my concrete walls are causing muddy low-frequency reflections whenever I mix bass lines.\n[speaker2 · CA] That’s very common in smaller concrete rooms. Instead of rear-ported speakers that bounce air off the back wall, I’d suggest our compact front-ported five-inch monitors—and pairing them with foam bass traps in the two front corners.\n[speaker1 · US] They sound crisp here in the showroom, though acoustics at home are always unpredictable.\n[speaker2 · CA] No problem at all. We offer a seven-day studio trial, so you can test the monitors in your own mixing room and return or exchange them for a full refund if the bass response still feels uneven.\nNumber 47. What acoustic issue does the man mention about his home studio?\nNumber 48. What accessory does the woman recommend buying alongside the speakers?\nNumber 49. What store policy does the woman mention?"
     },
     {
       "qStart": 50,
       "qEnd": 52,
       "part": "Part 3",
-      "startSec": 1443,
-      "endSec": 1535,
+      "startSec": 1118,
+      "endSec": 1188,
       "text": "Questions 50 through 52 refer to the following conversation.\n[speaker1 · AU] Liam, Owen, thanks for meeting quickly. Are we still set to have our illustrated architecture anthology printed before the Toronto Book Fair?\n[speaker2 · UK] Actually, Tessa, the paper mill just alerted me that our shipment of recycled matte paper stock has been delayed by five business days due to a customs backlog.\n[speaker3 · CA] Could we switch the first print run to coated glossy stock instead? The printer already has glossy rolls sitting in the warehouse, so we wouldn’t miss the fair.\n[speaker1 · AU] I’d rather not compromise on the paper finish, Owen. Glossy pages create harsh glare under exhibition lights and ruin fine ink architectural sketches. Let’s keep the matte stock for the main run and print fifty advance digital proof copies to display at our Toronto booth.\nNumber 50. What setback does Liam report?\nNumber 51. Why does Tessa reject Owen’s suggestion to use glossy paper?\nNumber 52. How will the team prepare for the Toronto Book Fair?"
     },
     {
       "qStart": 53,
       "qEnd": 55,
       "part": "Part 3",
-      "startSec": 1535,
-      "endSec": 1619,
+      "startSec": 1188,
+      "endSec": 1252,
       "text": "Questions 53 through 55 refer to the following conversation.\n[speaker1 · US] Martin, did you finish running shelf-life tests on the new compostable coffee bags from GreenLeaf Packaging?\n[speaker2 · UK] Yes, and the degassing valves kept our Ethiopian single-origin beans remarkably fresh over six weeks. The only catch is that our rotary heat-sealer runs slightly too hot for this plant-based film, which leaves tiny wrinkles along the top seam.\n[speaker1 · US] That sounds easy enough to fix. Can your technicians dial the sealing temperature down by ten degrees?\n[speaker2 · UK] Already calibrated a test preset. Tomorrow morning we’ll run a two-hundred-bag pilot batch on Line Two, and if the seals look clean, we’ll place our full quarterly order on Friday.\nNumber 53. What are the speakers evaluating?\nNumber 54. What minor technical adjustment is needed during packaging?\nNumber 55. What will happen tomorrow morning?"
     },
     {
       "qStart": 56,
       "qEnd": 58,
       "part": "Part 3",
-      "startSec": 1619,
-      "endSec": 1709,
+      "startSec": 1252,
+      "endSec": 1321,
       "text": "Questions 56 through 58 refer to the following conversation.\n[speaker1 · AU] Hi Claire, this is Trevor calling from the Station Plaza coffee branch. Several of my baristas who open at five-thirty A.M. are excited about the new commuter transit subsidy, and they asked how to claim it.\n[speaker2 · CA] Glad to hear it, Trevor! Any hourly staff member scheduled before six A.M. qualifies for sixty dollars a month toward regional bus or rail passes.\n[speaker1 · AU] Do they need to collect paper fare receipts and email scans to your office every Friday?\n[speaker2 · CA] Oh, please no—my inbox is already drowning in mileage forms! We built a much simpler setup: employees just log into the HR portal once, type in their digital transit card number, and payroll automatically adds the credit each month.\nNumber 56. Why is Trevor calling the Human Resources office?\nNumber 57. What does Claire imply when she says, \"my inbox is already drowning in mileage forms\"?\nNumber 58. How should eligible employees receive the monthly subsidy?"
     },
     {
       "qStart": 59,
       "qEnd": 61,
       "part": "Part 3",
-      "startSec": 1709,
-      "endSec": 1803,
+      "startSec": 1321,
+      "endSec": 1394,
       "text": "Questions 59 through 61 refer to the following conversation.\n[speaker1 · UK] Hello, Pinecrest Lakeside Lodge? I’m organizing a two-day corporate sustainability summit for sixty executives next month, and we’d love to host our keynote lunches on your lakeside terrace.\n[speaker2 · US] We’d be delighted to welcome your group! Our terrace easily seats eighty guests with built-in wireless microphones and shade canopies.\n[speaker1 · UK] Wonderful. My only concern is unpredictable autumn weather—if a sudden rainstorm rolls across the lake, would we have to pay extra to move indoors?\n[speaker2 · US] Not at all. Every outdoor conference booking automatically includes our Glass Boathouse Hall as a complimentary rain backup. Also, since your theme is sustainability, you’ll be pleased to know our chef sources all produce and dairy from family farms within forty kilometers.\nNumber 59. What type of event is the woman organizing?\nNumber 60. What backup arrangement does the lodge include at no extra charge?\nNumber 61. What does the man highlight about the lodge’s catering menu?"
     },
     {
       "qStart": 62,
       "qEnd": 64,
       "part": "Part 3",
-      "startSec": 1803,
-      "endSec": 1899,
+      "startSec": 1394,
+      "endSec": 1469,
       "text": "Questions 62 through 64 refer to the following conversation and road maintenance schedule.\n[speaker1 · AU] Hannah, I’m checking tonight’s overnight overpass closures before our book-and-coffee delivery fleet leaves the central warehouse at twelve-thirty A.M.\n[speaker2 · US] Good thinking. Our drivers won’t be affected by the lighting upgrade or the guardrail repair since those are on completely different corridors.\n[speaker1 · AU] Wait—looking at the schedule, our main southbound freight run goes straight across the span closed for joint sealing between eleven and four.\n[speaker2 · US] That’s right, so your crew will need to follow that listed detour tonight. Just remember there is a strict vehicle height clearance of four-point-one meters on that alternate route, so our tall box trucks won’t fit.\n[speaker1 · AU] Thanks for catching that. I’ll reassign tonight’s pallets to our low-roof cargo vans and send the revised GPS coordinates to the drivers’ tablets before nine P.M.\nNumber 62. Look at the graphic. Which detour route must the company’s vehicles use tonight?\nNumber 63. Why will the man assign smaller cargo vans for tonight’s deliveries?\nNumber 64. What will the man do before 9:00 P.M.?"
     },
     {
       "qStart": 65,
       "qEnd": 67,
       "part": "Part 3",
-      "startSec": 1899,
-      "endSec": 2000,
+      "startSec": 1469,
+      "endSec": 1547,
       "text": "Questions 65 through 67 refer to the following conversation and studio rate sheet.\n[speaker1 · CA] Hello, Soundwave Studios? I’m producing a four-person roundtable episode this Friday afternoon, and I’d like to reserve a room equipped with dynamic microphones to cut down on room echo.\n[speaker2 · UK] Let me check our Friday calendar. That exact suite is open from one to four P.M. Since you’re booking three consecutive hours, you automatically qualify for our fifteen percent multi-hour discount, plus complimentary underground parking.\n[speaker1 · CA] That works nicely for our budget. Does the standard rate also include an on-site audio engineer to monitor levels during the session?\n[speaker2 · UK] The room rate covers equipment only, though you can add a dedicated engineer for forty-five dollars per hour.\n[speaker1 · CA] Go ahead and add the engineer—I want to focus on moderating the conversation rather than watching the mixing console.\nNumber 65. Look at the graphic. What is the standard hourly rate for the room the woman wants to book?\nNumber 66. Why does the woman qualify for a fifteen percent discount?\nNumber 67. What optional add-on does the woman decide to include?"
     },
     {
       "qStart": 68,
       "qEnd": 70,
       "part": "Part 3",
-      "startSec": 2000,
-      "endSec": 2094,
+      "startSec": 1547,
+      "endSec": 1619,
       "text": "Questions 68 through 70 refer to the following conversation and festival floor map.\n[speaker1 · AU] Marcus, I just got to the festival grounds with the morning volunteers. Is everything set for our nine o’clock Saturday opening?\n[speaker2 · CA] Almost—except a burst water pipe near the southwest corner forced the parks department to rope off that entire section until noon while plumbers patch the line.\n[speaker1 · AU] Oh no, we have three morning family reading sessions scheduled over there! Where can we move them?\n[speaker2 · CA] We already cleared a sheltered seating area right beside the northeast press booths for the morning sessions. Could you station two volunteers at the shuttle drop-off to hand out revised map flyers so families don’t walk all the way to the closed corner?\n[speaker1 · AU] Consider it done. I’ll grab the box of updated flyers from the information desk right now.\nNumber 68. Look at the graphic. Which festival area is temporarily closed on Saturday morning?\nNumber 69. Why was the festival area closed off?\nNumber 70. Where will volunteers distribute updated map flyers?"
     },
     {
       "qStart": 71,
       "qEnd": 100,
       "part": "Part 4",
-      "startSec": 2094,
-      "endSec": 2110,
+      "startSec": 1619,
+      "endSec": 1634,
       "text": "Part 4. Directions: You will hear some talks given by a single speaker. You will be asked to answer three questions about what the speaker says in each talk. Select the best response to each question."
     },
     {
       "qStart": 71,
       "qEnd": 73,
       "part": "Part 4",
-      "startSec": 2110,
-      "endSec": 2195,
+      "startSec": 1634,
+      "endSec": 1700,
       "text": "Questions 71 through 73 refer to the following telephone message.\n[speaker1 · US] Hello Ms. Sato, this is Rachel Morales calling from Crestline Audio Mastering. I’m letting you know that our engineers have completed final mastering for all twelve tracks of your corporate audiobook series ahead of Friday’s deadline. Because you submitted raw studio files recorded in a quiet acoustic booth, we didn’t need any extra restoration work, which brings your final balance down by two hundred dollars below our original estimate. Before we release the broadcast-ready WAV files to your publishing distributor, please log into our client portal and confirm the chapter titles and voice-actor credits. Call me back at extension three-one-eight if you spot any spelling corrections.\nNumber 71. Why is Rachel Morales calling Ms. Sato?\nNumber 72. Why is the final invoice lower than the original estimate?\nNumber 73. What is Ms. Sato asked to do before the files are released?"
     },
     {
       "qStart": 74,
       "qEnd": 76,
       "part": "Part 4",
-      "startSec": 2195,
-      "endSec": 2283,
+      "startSec": 1700,
+      "endSec": 1769,
       "text": "Questions 74 through 76 refer to the following announcement.\n[speaker1 · UK] Attention all commuters boarding regional express coaches at Platform Four. Beginning next Monday, the city transport bureau is activating an automated electronic toll lane across the Riverbend Suspension Bridge to eliminate morning bottleneck delays. Consequently, our Route Forty-Two coaches will no longer stop at the cash toll plaza and are expected to trim roughly twelve minutes off the downtown morning commute. Please note that while weekday departure times remain unchanged, the express bus stop at Elm Street will shift one block north to Maple Plaza during pedestrian sidewalk widening. Drivers will distribute pocket route cards on board all week so everyone can check the temporary boarding point.\nNumber 74. What improvement is taking effect at the Riverbend Suspension Bridge next Monday?\nNumber 75. How will Route 42 passengers benefit from the change?\nNumber 76. Why is the Elm Street express bus stop temporarily relocating?"
     },
     {
       "qStart": 77,
       "qEnd": 79,
       "part": "Part 4",
-      "startSec": 2283,
-      "endSec": 2382,
+      "startSec": 1769,
+      "endSec": 1850,
       "text": "Questions 77 through 79 refer to the following radio advertisement.\n[speaker1 · AU] Tired of scrolling endlessly through algorithm-generated reading lists that all recommend the exact same bestsellers? Discover Lantern Leaf Books, the independent bookstore collective with six cozy neighborhood locations across the bay. Every week, our staff librarians hand-pick hidden gems in translated fiction, regional history, and graphic journalism—complete with handwritten shelf notes explaining why each book deserves your weekend. Best of all, our new Night Owl Reading Hours run every Thursday and Friday until eleven P.M., featuring quiet reading booths and complimentary herbal tea. Visit lanternleafbooks.com before Sunday midnight and enter code AUTUMN20 to receive twenty percent off your first online order plus free same-day bicycle delivery within city limits.\nNumber 77. What sets Lantern Leaf Books apart from automated online recommendations?\nNumber 78. What takes place on Thursday and Friday evenings at the bookstores?\nNumber 79. What bonus is offered to customers who use promo code AUTUMN20 by Sunday?"
     },
     {
       "qStart": 80,
       "qEnd": 82,
       "part": "Part 4",
-      "startSec": 2382,
-      "endSec": 2467,
+      "startSec": 1850,
+      "endSec": 1916,
       "text": "Questions 80 through 82 refer to the following introduction.\n[speaker1 · CA] Good morning, delegates, and welcome to the opening keynote of the Civic Mobility Forum. It is my pleasure to introduce our speaker, Dr. Priya Subramanian, chief structural planner for the Northern Transit Corridor. Over the past fifteen years, Dr. Subramanian has pioneered modular steel overpass designs that allow aging city bridges to be reinforced overnight without shutting down daytime commuter traffic. Now, we originally reserved the second-floor seminar room for eighty people, and we had to move upstairs to this grand ballroom—so I think you can tell how eager cities are to hear her blueprint. Following her thirty-five-minute address, Dr. Subramanian will take questions from the audience using the aisle microphones.\nNumber 80. What is Dr. Priya Subramanian known for?\nNumber 81. Why does the speaker say, \"we had to move upstairs to this grand ballroom\"?\nNumber 82. What will happen right after Dr. Subramanian finishes speaking?"
     },
     {
       "qStart": 83,
       "qEnd": 85,
       "part": "Part 4",
-      "startSec": 2467,
-      "endSec": 2555,
+      "startSec": 1916,
+      "endSec": 1985,
       "text": "Questions 83 through 85 refer to the following tour guide speech.\n[speaker1 · US] Welcome aboard the Clearview Eco-Reserve trail walk! Before we step onto the cedar boardwalk overlooking Willow Lake, please make sure your camera flashes and phone ringers are switched completely off. We are entering a protected nesting corridor for rare migratory herons, and sudden flashes or loud rings can startle the birds away from their shoreline nests. Our elevated boardwalk loops two kilometers through the marsh without disturbing native reeds below. About halfway around the loop, we will pause for fifteen minutes inside the glass-fronted wildlife blind, where high-powered spotting scopes are already set up for close-up views. When we return to the visitor center at noon, feel free to sample locally harvested wildflower honey at the tasting counter.\nNumber 83. Why are visitors asked to turn off camera flashes and phone ringers?\nNumber 84. What will visitors find halfway along the boardwalk loop?\nNumber 85. What can visitors do after returning to the visitor center at noon?"
     },
     {
       "qStart": 86,
       "qEnd": 88,
       "part": "Part 4",
-      "startSec": 2555,
-      "endSec": 2650,
+      "startSec": 1985,
+      "endSec": 2062,
       "text": "Questions 86 through 88 refer to the following meeting excerpt.\n[speaker1 · UK] Thanks for logging onto this monthly store-managers’ call. First, I’d like to congratulate all fourteen branches on achieving a ninety-four percent customer satisfaction score last quarter—our highest rating since launching the mobile pre-order app. However, exit interviews from recent part-time departures show one clear concern: newer baristas felt overwhelmed when switching straight from morning prep to solo espresso-bar shifts. Starting next month, we are introducing a paid two-week shadowing program so every new hire pairs with a certified shift lead before running the espresso machine solo. Managers should submit their nominations for certified shift leads through the HR dashboard by five P.M. this Friday, as trainer stipends will take effect on the first payroll cycle of next month.\nNumber 86. What recent achievement does the speaker congratulate managers on?\nNumber 87. What problem was identified through recent exit interviews?\nNumber 88. What are store managers instructed to submit by Friday afternoon?"
     },
     {
       "qStart": 89,
       "qEnd": 91,
       "part": "Part 4",
-      "startSec": 2650,
-      "endSec": 2747,
+      "startSec": 2062,
+      "endSec": 2139,
       "text": "Questions 89 through 91 refer to the following business report.\n[speaker1 · CA] This is Clara Lind with your morning media and publishing brief. NorthStar Audio, a Vancouver-based podcast network, announced today that it has acquired Meridian Independent Press, a forty-year-old publisher of non-fiction books. Analysts say the deal gives NorthStar instant rights to adapt over six hundred bestselling biographies and investigative titles directly into scripted audio documentaries, dramatically lowering its original-content licensing costs. Now, whenever a digital media company buys a traditional print house, bookshop owners naturally fear that print runs will be slashed—yet NorthStar’s chief executive confirmed this morning that Meridian’s entire print catalog and bookstore distribution team will remain untouched. The two companies plan to release their first joint audio-and-hardcover title in early October.\nNumber 89. What strategic advantage will NorthStar Audio gain from acquiring Meridian Press?\nNumber 90. Why does the speaker say, \"bookshop owners naturally fear that print runs will be slashed\"?\nNumber 91. What is scheduled for early October?"
     },
     {
       "qStart": 92,
       "qEnd": 94,
       "part": "Part 4",
-      "startSec": 2747,
-      "endSec": 2832,
+      "startSec": 2139,
+      "endSec": 2207,
       "text": "Questions 92 through 94 refer to the following training session excerpt.\n[speaker1 · AU] Welcome to the second afternoon module of our field-recording workshop for junior media producers. Tomorrow you’ll all be interviewing ferry captains and bridge engineers outdoors, where unpredictable gusts of wind can ruin dialogue in seconds. Your most important habit before hitting record is to conduct a thirty-second ambient silence check—listen carefully through closed-back headphones for distant traffic rumble or generator hum so you can reposition your subject away from the noise source. Also, remember never to rely solely on foam microphone covers near open water; always slip a furry windscreen over the capsule whenever wind speeds exceed ten kilometers per hour. Now let’s step out onto the studio courtyard in pairs to test wind-shielding angles before we break at four.\nNumber 92. Who is the intended audience for this training session?\nNumber 93. What does the speaker advise trainees to do right before starting a recording?\nNumber 94. What will the trainees do next?"
     },
     {
       "qStart": 95,
       "qEnd": 97,
       "part": "Part 4",
-      "startSec": 2832,
-      "endSec": 2927,
+      "startSec": 2207,
+      "endSec": 2284,
       "text": "Questions 95 through 97 refer to the following announcement and tour boat schedule.\n[speaker1 · US] Good morning, guests at the Emerald Lake Pier. Before boarding begins, we have a brief operational update regarding today’s sightseeing vessels. Because dense morning mist is still lifting off the northern wetlands, our first sailing of the day departed fifteen minutes behind schedule, though it is now smoothly under way. More importantly, due to a routine battery-bank inspection ordered by the harbor master, our mid-afternoon sailing to Waterfall Cove has been canceled for today. Passengers holding tickets for that sailing may transfer free of charge to the late-morning Lighthouse Island excursion—and we will refund the price difference right at the ticket kiosk—or rebook for tomorrow’s afternoon trip with a complimentary picnic voucher. Please bring your printed or mobile boarding code to Window Two for immediate assistance.\nNumber 95. Look at the graphic. Which vessel’s departure has been canceled today?\nNumber 96. Why was the sailing canceled?\nNumber 97. What will affected passengers receive if they transfer to the late-morning excursion?"
     },
     {
       "qStart": 98,
       "qEnd": 100,
       "part": "Part 4",
-      "startSec": 2927,
-      "endSec": 3027,
+      "startSec": 2284,
+      "endSec": 2365,
       "text": "Questions 98 through 100 refer to the following presentation and branch revenue chart.\n[speaker1 · UK] Let’s wrap up our third-quarter regional review by looking at the branch performance table on your screen. Overall, three of our four specialty coffee shops exceeded their quarterly revenue targets, driven largely by strong demand for cold-brew bottles and whole-bean gift tins. The standout performer was our academic-district shop, which beat its goal by more than thirteen thousand dollars despite having only eleven staff members. However, our one underperforming location fell short by more than thirteen thousand dollars because streetcar track construction blocked its main walkway for six straight weeks. To help that branch recover foot traffic before the holiday rush, marketing has approved a targeted neighborhood coupon campaign plus a sidewalk espresso sampling cart starting Monday morning. Please send your local staffing requests for the fourth quarter to my assistant by Wednesday noon.\nNumber 98. What product category contributed strongly to third-quarter revenue growth?\nNumber 99. Look at the graphic. Which branch will receive a targeted coupon campaign and sampling cart?\nNumber 100. What are listeners asked to submit by Wednesday noon?"
     },
     {
       "qStart": 100,
       "qEnd": 100,
       "part": "Part 4",
-      "startSec": 3027,
-      "endSec": 3035,
+      "startSec": 2365,
+      "endSec": 2371,
       "text": "This is the end of the Listening test. Turn to Part 5 in your test book."
     }
   ]

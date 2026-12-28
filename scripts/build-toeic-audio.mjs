@@ -40,6 +40,7 @@ const require = createRequire(import.meta.url);
 
 export const MAX_LISTENING_AUDIO_DURATION_SEC = 2640; // 44m00s hard cap (leaves >=60s buffer inside 45m00s Listening window)
 export const MAX_AUDIO_TRANSCRIPT_DRIFT_SEC = 2;
+const TTS_CONCURRENCY = Math.max(1, Number(process.env.TTS_CONCURRENCY) || 4);
 
 function formatMmSs(sec) {
   const safe = Math.max(0, Math.round(Number(sec) || 0));
@@ -224,11 +225,13 @@ function makeSilenceWav(ffmpegBin, outPath, durationMs) {
 }
 
 function toNormalizedWav(ffmpegBin, srcMp3, dstWav) {
-  // Trim trailing Edge Neural silence padding gently while preserving clean speech endings
+  // Trim trailing Edge Neural silence padding (~0.75-0.85s) gently while preserving clean speech endings (0.08s tail)
   execFileSync(ffmpegBin, [
     '-y',
     '-i',
     srcMp3,
+    '-af',
+    'areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08,areverse',
     '-ar',
     '24000',
     '-ac',
@@ -237,6 +240,21 @@ function toNormalizedWav(ffmpegBin, srcMp3, dstWav) {
     'pcm_s16le',
     dstWav,
   ], { stdio: 'ignore' });
+  // Safety fallback if an ultra-short/quiet clip ever trimmed empty
+  if (!fs.existsSync(dstWav) || fs.statSync(dstWav).size < 2000) {
+    execFileSync(ffmpegBin, [
+      '-y',
+      '-i',
+      srcMp3,
+      '-ar',
+      '24000',
+      '-ac',
+      '1',
+      '-c:a',
+      'pcm_s16le',
+      dstWav,
+    ], { stdio: 'ignore' });
+  }
 }
 
 async function synthLineWithRetry(text, voice, rate, outMp3, retries = 7) {
@@ -253,18 +271,40 @@ async function synthLineWithRetry(text, voice, rate, outMp3, retries = 7) {
       });
       await tts.ttsPromise(text, outMp3);
       if (fs.existsSync(outMp3) && fs.statSync(outMp3).size > 400) {
-        await new Promise((r) => setTimeout(r, 180));
+        await new Promise((r) => setTimeout(r, 120));
         return;
       }
       throw new Error('Synthesized audio file too small');
     } catch (err) {
       lastErr = err;
       const is429 = String(err?.message || err || '').includes('429');
-      const waitMs = is429 ? Math.min(25000, 3500 * attempt) : 1000 * attempt;
+      const jitterMs = Math.floor(Math.random() * 600);
+      const waitMs = (is429 ? Math.min(25000, 3500 * attempt) : 1000 * attempt) + jitterMs;
       await new Promise((r) => setTimeout(r, waitMs));
     }
   }
   throw lastErr;
+}
+
+async function runWithConcurrency(tasks, concurrency, workerFn) {
+  let nextIdx = 0;
+  let completed = 0;
+  const total = tasks.length;
+  const workerCount = Math.min(Math.max(1, concurrency), total || 1);
+
+  async function worker() {
+    while (true) {
+      const idx = nextIdx++;
+      if (idx >= total) return;
+      await workerFn(tasks[idx], idx);
+      completed++;
+      if (completed % 40 === 0 || completed === total) {
+        console.log(`TTS synthesized ${completed}/${total} lines (concurrency=${workerCount})`);
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
 }
 
 async function main() {
@@ -279,6 +319,7 @@ async function main() {
   const spec = JSON.parse(fs.readFileSync(path.resolve(scriptPath), 'utf8'));
   const examId = String(spec.examId || path.basename(outputMp3, '.mp3'));
   const baseRate = spec.rate || LEVEL_RATE_MAP[spec.targetLevel] || '+0%';
+  const narratorRate = spec.narratorRate || '+0%';
   const items = Array.isArray(spec.items) ? spec.items : [];
   if (items.length === 0) throw new Error('Script JSON has no items.');
 
@@ -287,27 +328,43 @@ async function main() {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wn-toeic-audio-'));
 
   try {
+    // Phase 1: Collect all spoken lines and synthesize raw MP3s with bounded concurrency
+    const synthTasks = [];
+    const itemLineEntries = items.map((item) => {
+      const entries = [];
+      for (const line of item.lines || []) {
+        const cleanText = String(line.text || '').trim();
+        if (!cleanText) continue;
+        const taskIdx = synthTasks.length;
+        const voice = pickVoice(line);
+        const rate = line.rate || (line.role === 'narrator' ? narratorRate : baseRate);
+        const rawMp3 = path.join(workDir, `clip-${String(taskIdx).padStart(4, '0')}.mp3`);
+        const normWav = path.join(workDir, `clip-${String(taskIdx).padStart(4, '0')}.wav`);
+        const entry = { line, cleanText, voice, rate, rawMp3, normWav };
+        synthTasks.push(entry);
+        entries.push(entry);
+      }
+      return entries;
+    });
+
+    await runWithConcurrency(synthTasks, TTS_CONCURRENCY, async (task) => {
+      await synthLineWithRetry(task.cleanText, task.voice, task.rate, task.rawMp3);
+    });
+
+    // Phase 2: Deterministic sequential WAV normalization, silence insertion & exact timestamp assembly
     const concatFiles = [];
     const transcriptSegments = [];
     let cursorSec = 0;
-    let clipIdx = 0;
+    let silIdx = 0;
 
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       const segStartSec = Math.round(cursorSec);
       const textParts = [];
 
-      for (const line of item.lines || []) {
-        const cleanText = String(line.text || '').trim();
-        if (!cleanText) continue;
+      for (const entry of itemLineEntries[i]) {
+        const { line, cleanText, rawMp3, normWav } = entry;
 
-        const voice = pickVoice(line);
-        const rate = line.rate || (line.role === 'narrator' ? '+0%' : baseRate);
-        const rawMp3 = path.join(workDir, `clip-${String(clipIdx).padStart(4, '0')}.mp3`);
-        const normWav = path.join(workDir, `clip-${String(clipIdx).padStart(4, '0')}.wav`);
-        clipIdx++;
-
-        await synthLineWithRetry(cleanText, voice, rate, rawMp3);
         toNormalizedWav(ffmpegBin, rawMp3, normWav);
         const dur = getDurationSec(ffprobeBin, ffmpegBin, normWav);
         concatFiles.push(normWav);
@@ -321,8 +378,7 @@ async function main() {
 
         const pauseMs = Number(line.pauseAfterMs) || 650;
         if (pauseMs >= 100) {
-          const silWav = path.join(workDir, `sil-${String(clipIdx).padStart(4, '0')}.wav`);
-          clipIdx++;
+          const silWav = path.join(workDir, `sil-${String(silIdx++).padStart(4, '0')}.wav`);
           makeSilenceWav(ffmpegBin, silWav, pauseMs);
           concatFiles.push(silWav);
           cursorSec += pauseMs / 1000;
@@ -331,8 +387,7 @@ async function main() {
 
       const endPauseMs = Number(item.endPauseMs) || 0;
       if (endPauseMs >= 100) {
-        const silWav = path.join(workDir, `end-${String(clipIdx).padStart(4, '0')}.wav`);
-        clipIdx++;
+        const silWav = path.join(workDir, `end-${String(silIdx++).padStart(4, '0')}.wav`);
         makeSilenceWav(ffmpegBin, silWav, endPauseMs);
         concatFiles.push(silWav);
         cursorSec += endPauseMs / 1000;
@@ -352,7 +407,7 @@ async function main() {
 
       if ((i + 1) % 10 === 0 || i === items.length - 1) {
         console.log(
-          `Synthesized ${i + 1}/${items.length} blocks (cursor: ${Math.floor(cursorSec / 60)}:${String(Math.floor(cursorSec % 60)).padStart(2, '0')})`
+          `Assembled ${i + 1}/${items.length} blocks (cursor: ${Math.floor(cursorSec / 60)}:${String(Math.floor(cursorSec % 60)).padStart(2, '0')})`
         );
       }
     }
