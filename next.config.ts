@@ -52,6 +52,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['node-edge-tts', 'ws'],
   outputFileTracingIncludes: {
     '/opengraph-image': ['./src/assets/fonts/**/*'],
+    ...(!isElectronBuild
+      ? { '/api/exam-explanations': ['./src/server-data/exam-explanations/**/*'] }
+      : {}),
   },
   outputFileTracingExcludes: {
     '*': [

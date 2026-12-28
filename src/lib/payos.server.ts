@@ -3,6 +3,8 @@ import QRCode from 'qrcode';
 import { SUPPORT_EMAIL } from './app-config.ts';
 import {
   dbFindUserById,
+  getD1EndpointUrl,
+  getRequestBearerToken,
   isCloudGatewayMode,
   type PlanTier,
   type PublicAuthUser,
@@ -60,8 +62,9 @@ export function getPayosConfig(): {
 /**
  * MR-24 Production Fail-Closed Guard:
  * Blocks the legacy direct-D1 PayOS path in production unless explicitly opted-in via
- * `WORDNEST_ALLOW_LEGACY_DIRECT_PAYOS=1`. Production deployments should route PayOS
- * through the Cloudflare Worker Cloud Gateway (`isCloudGatewayMode() === true`).
+ * `WORDNEST_ALLOW_LEGACY_DIRECT_PAYOS=1`. Production deployments route PayOS through
+ * the Cloudflare Worker `/public/billing/*` gateway (both Desktop Cloud Gateway mode
+ * and Web `cloudflare_d1` mode when a user Bearer token is present).
  */
 export function isLegacyDirectPayosBlockedInProduction(): boolean {
   return (
@@ -69,6 +72,27 @@ export function isLegacyDirectPayosBlockedInProduction(): boolean {
     !isCloudGatewayMode() &&
     String(process.env.WORDNEST_ALLOW_LEGACY_DIRECT_PAYOS || '').trim() !== '1'
   );
+}
+
+/**
+ * Returns true when interactive billing calls (checkout, order poll, club redeem)
+ * should route through Cloudflare Worker `/public/billing/*` endpoints:
+ * - Always true in Desktop Cloud Gateway mode (`isCloudGatewayMode() === true`).
+ * - True in Web `cloudflare_d1` mode whenever `getD1EndpointUrl()` is configured AND
+ *   a user session `bearerToken` is available (so Web production never hits the blocked
+ *   legacy direct-D1 PayOS path or needs `PAYOS_*` secrets inside the Next.js server).
+ * - Always false when explicitly in `local_file` dev/test mode.
+ */
+export function shouldUseWorkerBillingGateway(bearerToken?: string): boolean {
+  if ((process.env.WORDNEST_AUTH_MODE || '').trim().toLowerCase() === 'local_file') {
+    return false;
+  }
+  if (isCloudGatewayMode()) {
+    return true;
+  }
+  const workerUrl = getD1EndpointUrl();
+  const token = (bearerToken || getRequestBearerToken() || '').trim();
+  return Boolean(workerUrl && token);
 }
 
 /**
@@ -337,9 +361,10 @@ export async function createVietQrCheckout(params: {
   acknowledgePlanSwitch?: boolean;
   bearerToken?: string;
 }): Promise<CreateCheckoutResult> {
-  // Phase 3 Desktop Cloud Gateway path: delegate checkout strictly to Cloudflare Worker
-  // `/public/billing/checkout` (PayOS secrets NEVER exist in Electron or Next.js local runtime).
-  if (isCloudGatewayMode()) {
+  // Worker Billing Gateway path (Desktop Cloud Gateway + Web `cloudflare_d1` with Bearer token):
+  // delegate checkout strictly to Cloudflare Worker `/public/billing/checkout`
+  // (PayOS secrets live strictly in Cloudflare Worker secrets, never in Electron or Next.js).
+  if (shouldUseWorkerBillingGateway(params.bearerToken)) {
     const cloudRes = await commercialCheckoutCloudGateway({
       skuId: params.skuId,
       couponCode: params.couponCode,
@@ -695,7 +720,7 @@ export async function redeemClubActivationCode(params: {
   retryAfterSec?: number;
   error?: string;
 }> {
-  if (isCloudGatewayMode()) {
+  if (shouldUseWorkerBillingGateway(params.bearerToken)) {
     return commercialRedeemClubCodeCloudGateway(params.code, params.bearerToken);
   }
   if (isLegacyDirectPayosBlockedInProduction()) {

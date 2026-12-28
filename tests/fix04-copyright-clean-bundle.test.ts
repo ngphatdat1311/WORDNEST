@@ -169,15 +169,19 @@ test('Fix 04 (T1-02/T4-03): ExamView & ai-generated-exams have 0 static imports 
 test('Fix 04 (T4-04/T10-02): Next.js 16 src/proxy.ts blocks all third-party static exam assets with 404 and allows WordNest exclusive assets', async () => {
   const allowedFromDisk = collectCommercialAllowedRelativePaths();
   const allowedStaticSet = getExclusiveWordNestAssetSet();
-  // Owner Ruling C-3 (free two-sample policy):
-  // - Every LC/RC pair in AI_GENERATED_EXAM_SPECS contributes 5 declared URLs (2 .tex + 1 shared cover + 1 audio + 1 transcript).
-  // - Only the free operational sample .tex files exist on disk in public/exams-latex/, so only free Listening samples contribute 6 Part 1 images.
+  // Owner Ruling C-3 (strict free two-sample public/ policy):
+  // - All 12 book covers (`exam-covers/*`) are public catalog art.
+  // - ONLY the 2 free operational sample exams (`FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS`) are allowed in `public/`:
+  //   2 .tex + 1 audio + 1 transcript + 6 Part 1 images = 10 free sample files -> 22 total allowed in public/.
   assert.equal(FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS.size, 2);
   const freeListeningSampleCount = AI_GENERATED_EXAM_SPECS.filter(
     (spec) => FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS.has(spec.id) && spec.skill === 'listening'
   ).length;
+  const uniqueCoverCount = new Set(
+    AI_GENERATED_EXAM_SPECS.map((spec) => spec.coverImageUrl).filter(Boolean)
+  ).size;
   const expectedAllowedFromDiskCount =
-    (AI_GENERATED_EXAM_SPECS.length / 2) * 5 + freeListeningSampleCount * 6;
+    uniqueCoverCount + FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS.size + freeListeningSampleCount * 8;
   assert.equal(allowedFromDisk.size, expectedAllowedFromDiskCount);
   assert.equal(allowedStaticSet.size, (AI_GENERATED_EXAM_SPECS.length / 2) * 11);
   assert.deepEqual(

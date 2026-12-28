@@ -1882,6 +1882,7 @@ export async function cloudGatewaySaveProgress(
     updatedAt?: string | null;
     payloadJson?: string | null;
     payload?: unknown;
+    maxBytes?: number;
   };
   if (res.status === 409 && body.conflict === true) {
     const payloadJson =
@@ -1898,7 +1899,12 @@ export async function cloudGatewaySaveProgress(
   }
   if (res.status === 413) {
     const payloadBytes = Buffer.byteLength(JSON.stringify(payload ?? {}), 'utf8');
-    throw new ProgressPayloadTooLargeError(payloadBytes, resolveMaxProgressBytes());
+    const workerMaxBytes = Number(body?.maxBytes);
+    const effectiveMaxBytes =
+      Number.isFinite(workerMaxBytes) && Number.isInteger(workerMaxBytes) && workerMaxBytes > 0
+        ? workerMaxBytes
+        : resolveMaxProgressBytes();
+    throw new ProgressPayloadTooLargeError(payloadBytes, effectiveMaxBytes);
   }
   if (!res.ok || !body.progress) {
     throw new Error(

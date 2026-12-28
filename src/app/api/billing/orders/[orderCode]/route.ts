@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { isCloudGatewayMode } from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
   commercialGetOrderByCode,
   commercialPollOrderCloudGateway,
 } from '@/lib/commercial-db.server';
-import { fulfillPaidOrderOnce, queryPayosOrderLiveStatus } from '@/lib/payos.server';
+import {
+  fulfillPaidOrderOnce,
+  queryPayosOrderLiveStatus,
+  shouldUseWorkerBillingGateway,
+} from '@/lib/payos.server';
 import { SlidingWindowRateLimiter } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -40,10 +43,11 @@ export async function GET(
   try {
     const { orderCode } = await context.params;
 
-    // Phase 3 Desktop Cloud Gateway path: forward authenticated poll to Worker
-    // `/public/billing/orders/:orderCode` (Worker runs live PayOS rescue + atomic D1 fulfillment;
-    // `commercialPollOrderCloudGateway` invalidates `cloudMe` cache immediately when Worker confirms `paid`).
-    if (isCloudGatewayMode()) {
+    // Worker Billing Gateway path (Desktop Cloud Gateway + Web `cloudflare_d1` with Bearer token):
+    // forward authenticated poll to Worker `/public/billing/orders/:orderCode` (Worker runs live
+    // PayOS rescue + atomic D1 fulfillment; `commercialPollOrderCloudGateway` invalidates
+    // `cloudMe` & D1 user caches immediately when Worker confirms `paid`).
+    if (shouldUseWorkerBillingGateway(auth.sessionToken)) {
       const cloudRes = await commercialPollOrderCloudGateway({
         orderCode,
         bearerToken: auth.sessionToken,

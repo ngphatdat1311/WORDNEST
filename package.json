@@ -1,7 +1,7 @@
 {
   "name": "wordnest",
   "version": "3.2.0",
-  "description": "WordNest v3.2 — Nền tảng tự học TOEIC thực chiến 450–990: 2.000+ từ vựng FSRS v5, 10 Bộ Đề Thực Chiến độc quyền 2.000 câu, 367 câu Đi chợ tự lắp đề, Cổng Giáo viên/CLB & Gia sư 1-1 Cô My.",
+  "description": "WordNest v3.2 — Nền tảng tự học TOEIC thực chiến 450–990: 2.000+ từ vựng FSRS v5, 12 Bộ Đề Thực Chiến độc quyền 2.400 câu, 367 câu Đi chợ tự lắp đề, Cổng Giáo viên/CLB & Gia sư 1-1 Cô My.",
   "main": "electron/main.js",
   "author": "ngphatdat1311",
   "license": "MIT",
@@ -22,8 +22,12 @@
     "dist:dir": "npm run build:electron && electron-builder --dir",
     "publish:exams": "node --experimental-strip-types scripts/publish-exam-pack.mjs --upload --confirm-public-metadata-only",
     "verify:commercial": "node --experimental-strip-types scripts/verify-commercial-clean.mjs",
+    "verify:bundle": "node --experimental-strip-types scripts/verify-client-bundle-clean.mjs",
+    "verify:toeic": "node scripts/verify-toeic-validity.mjs --strict",
     "upload:r2": "node --experimental-strip-types scripts/upload-media-to-r2.mjs",
-    "build:commercial": "COMMERCIAL_BUILD=true NEXT_PUBLIC_COMMERCIAL_BUILD=true next build && node --experimental-strip-types scripts/verify-commercial-clean.mjs --check-chunks .next/static/chunks --scrub-dir .next/standalone/public"
+    "upload:r2:private": "node --experimental-strip-types scripts/upload-media-to-r2.mjs --target private",
+    "upload:r2:all": "node --experimental-strip-types scripts/upload-media-to-r2.mjs --target all",
+    "build:commercial": "COMMERCIAL_BUILD=true NEXT_PUBLIC_COMMERCIAL_BUILD=true next build && node --experimental-strip-types scripts/verify-commercial-clean.mjs --check-chunks .next/static/chunks --scrub-dir .next/standalone/public && node --experimental-strip-types scripts/verify-client-bundle-clean.mjs --chunks-dir .next/static/chunks"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",

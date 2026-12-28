@@ -14,7 +14,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AI_GENERATED_EXAM_SPECS } from '../src/lib/ai-generated-exams.ts';
+import {
+  AI_GENERATED_EXAM_SPECS,
+  FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS,
+} from '../src/lib/ai-generated-exams.ts';
+import { LOCAL_EXAM_CATALOG_MANIFEST } from '../src/lib/exam-catalog-version.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -42,14 +46,41 @@ const MANAGED_EXAM_PUBLIC_DIRS = [
   'exams-transcripts',
   'exam-explanations',
   'exams',
+  'audio',
 ];
 
+const ALLOWED_FREE_PUBLIC_AUDIO_RE =
+  /^audio\/(?:dictation-toeic-[a-z0-9-]+|placement-l\d+)\.mp3$/i;
+
+function isAllowedPublicAssetRelativePath(rel, allowedExamAssets) {
+  return allowedExamAssets.has(rel) || ALLOWED_FREE_PUBLIC_AUDIO_RE.test(rel);
+}
+
+/**
+ * Returns the strict commercial public/ exam asset allowlist:
+ * - All 12 WordNest book covers (`exam-covers/*`)
+ * - Free operational sample exam assets ONLY (`FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS`:
+ *   `toeic-ai-450-t1-lc` & `toeic-ai-450-t1-rc` latex/audio/transcript/6 Part 1 photos).
+ * Paid exam assets NEVER live in `public/` (they live in `src/server-data/exam-assets/` & Private R2).
+ */
 export function collectCommercialAllowedRelativePaths() {
   const allowed = new Set();
   for (const spec of AI_GENERATED_EXAM_SPECS) {
+    if (
+      spec.coverImageUrl &&
+      !spec.coverImageUrl.startsWith('http://') &&
+      !spec.coverImageUrl.startsWith('https://') &&
+      !spec.coverImageUrl.startsWith('/api/')
+    ) {
+      allowed.add(spec.coverImageUrl.replace(/^\/+/, ''));
+    }
+
+    if (!FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS.has(spec.id)) {
+      continue;
+    }
+
     for (const u of [
       spec.latexUrl,
-      spec.coverImageUrl,
       spec.audioUrl,
       spec.transcriptSegmentsUrl,
       spec.pdfUrl,
@@ -132,7 +163,7 @@ export function findThirdPartyAssetsInDir(targetPublicDir) {
     if (!fs.existsSync(fullSub)) continue;
     for (const entry of fs.readdirSync(fullSub)) {
       const rel = `${sub}/${entry}`;
-      if (!allowed.has(rel)) {
+      if (!isAllowedPublicAssetRelativePath(rel, allowed)) {
         leaked.push(rel);
       }
     }
@@ -150,7 +181,7 @@ export function scrubThirdPartyAssetsInDir(targetPublicDir) {
     for (const entry of fs.readdirSync(fullSub)) {
       const rel = `${sub}/${entry}`;
       const fullEntry = path.join(fullSub, entry);
-      if (!allowed.has(rel)) {
+      if (!isAllowedPublicAssetRelativePath(rel, allowed)) {
         fs.rmSync(fullEntry, { recursive: true, force: true });
         removedCount += 1;
       }
@@ -167,8 +198,8 @@ export function writeCommercialManifestInDir(targetPublicDir) {
     : path.join(PUBLIC_DIR, 'exams-manifest.json');
 
   let baseManifest = {
-    catalogVersion: '2026.12.26-4',
-    updatedAt: new Date().toISOString().slice(0, 10),
+    catalogVersion: LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion,
+    updatedAt: LOCAL_EXAM_CATALOG_MANIFEST.updatedAt || new Date().toISOString().slice(0, 10),
     highlights: [],
   };
   if (fs.existsSync(sourceManifestPath)) {
@@ -189,8 +220,14 @@ export function writeCommercialManifestInDir(targetPublicDir) {
     : [];
 
   const commercialManifest = {
-    catalogVersion: String(baseManifest.catalogVersion || '2026.12.26-4'),
-    updatedAt: String(baseManifest.updatedAt || new Date().toISOString().slice(0, 10)),
+    catalogVersion: String(
+      baseManifest.catalogVersion || LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion
+    ),
+    updatedAt: String(
+      baseManifest.updatedAt ||
+        LOCAL_EXAM_CATALOG_MANIFEST.updatedAt ||
+        new Date().toISOString().slice(0, 10)
+    ),
     totalExams: AI_GENERATED_EXAM_SPECS.length,
     totalMediaFiles: allowed.size,
     highlights: cleanHighlights,

@@ -10,6 +10,7 @@ import {
   dbListUserDevices,
   dbUpdateUser,
   getCloudGatewayUrl,
+  getD1EndpointUrl,
   getLocalAuthDbPath,
   getRequestBearerToken,
   getStorageMode,
@@ -1014,7 +1015,7 @@ export async function commercialCheckoutCloudGateway(params: {
   acknowledgePlanSwitch?: boolean;
   bearerToken?: string;
 }): Promise<CloudGatewayCheckoutResult> {
-  const cloudUrl = getCloudGatewayUrl();
+  const cloudUrl = getD1EndpointUrl();
   if (!cloudUrl) {
     return {
       ok: false,
@@ -1131,10 +1132,11 @@ export async function commercialCheckoutCloudGateway(params: {
   }
 
   const instantActivated = body.instantActivated === true && orderObj.status === 'paid';
-  // ONLY invalidate cloudMe cache when Worker explicitly confirmed instant activation (`paid`),
+  // ONLY invalidate cloudMe & D1 user caches when Worker explicitly confirmed instant activation (`paid`),
   // NEVER when returning a pending VietQR code or checkoutUrl.
   if (instantActivated) {
     invalidateCloudMeCache(token);
+    invalidateD1UsersCache();
   }
 
   const rawBank =
@@ -1187,7 +1189,7 @@ export async function commercialPollOrderCloudGateway(params: {
   if (!code) {
     return { ok: false, httpStatus: 400, error: 'Mã đơn hàng không hợp lệ.' };
   }
-  const cloudUrl = getCloudGatewayUrl();
+  const cloudUrl = getD1EndpointUrl();
   if (!cloudUrl) {
     return {
       ok: false,
@@ -1279,6 +1281,7 @@ export async function commercialPollOrderCloudGateway(params: {
   const confirmedPaid = body.paid === true && mappedOrder.status === 'paid';
   if (confirmedPaid) {
     invalidateCloudMeCache(token);
+    invalidateD1UsersCache();
   }
 
   return {
@@ -1309,7 +1312,7 @@ export async function commercialRedeemClubCodeCloudGateway(
   if (!cleanCode) {
     return { ok: false, httpStatus: 400, error: 'Vui lòng nhập mã kích hoạt Lớp / CLB.' };
   }
-  const cloudUrl = getCloudGatewayUrl();
+  const cloudUrl = getD1EndpointUrl();
   if (!cloudUrl) {
     return {
       ok: false,
@@ -1382,6 +1385,7 @@ export async function commercialRedeemClubCodeCloudGateway(
   }
 
   invalidateCloudMeCache(token);
+  invalidateD1UsersCache();
   return {
     ok: true,
     httpStatus: 200,

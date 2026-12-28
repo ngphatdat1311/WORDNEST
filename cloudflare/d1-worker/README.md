@@ -1,36 +1,106 @@
-# WordNest — Hướng dẫn triển khai Cloudflare D1 + Worker (5GB Miễn phí, Không bao giờ ngủ đông)
+# WordNest v3.2.0 — Hướng Dẫn Triển Khai Cloudflare D1 + Private R2 + Worker
 
-WordNest tự động hỗ trợ **2 chế độ Database**:
+WordNest hỗ trợ **2 chế độ Database**:
 1. **Chế độ Local DB (mặc định khi chạy thử trên máy):** Lưu tại `data/wordnest-auth-db.json` — chạy ngay không cần cấu hình.
-2. **Chế độ Cloudflare D1 (khuyên dùng cho 3+ học viên đồng bộ đa máy):** 5GB miễn phí vĩnh viễn, không tự pause như Supabase.
+2. **Chế độ Cloudflare D1 + Worker (bắt buộc cho Thương mại Web & Desktop):** 5GB D1 miễn phí vĩnh viễn, không tự ngủ đông, đồng bộ đa thiết bị, chạy cổng thanh toán **PayOS VietQR** tập trung (Webhook + Cron đối soát mỗi 5 phút) và phát **160 tệp đề trả phí riêng tư (186 MB)** từ Private R2 có kiểm tra gói học viên.
 
-## Triển khai trong 3 phút (4 câu lệnh)
+---
+
+## 1. Tạo Database D1 & 2 Kho R2 (5 phút, làm đúng 1 lần)
+
+```bash
+# Đăng nhập Cloudflare (chỉ làm 1 lần)
+npx wrangler login
+
+# 1. Tạo Database D1 (copy `database_id` in ra rồi dán vào cloudflare/d1-worker/wrangler.toml)
+npx wrangler d1 create wordnest-db
+
+# 2. Tạo 2 R2 bucket:
+#    - wordnest-media (công khai: gắn Custom Domain media.wordnest.vn cho 19 tệp · 13.58 MB)
+#    - wordnest-exam-assets-private (riêng tư: KHÔNG bật Public Access, chỉ Worker đọc qua binding EXAM_ASSETS cho 160 tệp · 186 MB)
+npx wrangler r2 bucket create wordnest-media
+npx wrangler r2 bucket create wordnest-exam-assets-private
+```
+
+Mở `cloudflare/d1-worker/wrangler.toml`:
+1. Thay `database_id = "<YOUR_CLOUDFLARE_D1_DATABASE_ID>"` bằng ID thật vừa tạo.
+2. Bỏ dấu `#` ở khối Private R2 cuối file:
+   ```toml
+   [[r2_buckets]]
+   binding = "EXAM_ASSETS"
+   bucket_name = "wordnest-exam-assets-private"
+   ```
+
+---
+
+## 2. Khởi Tạo hoặc Nâng Cấp Bảng Dữ Liệu D1
+
+### Trường hợp A — Cài mới hoàn toàn (Database D1 trống vừa tạo)
+Chỉ chạy **1 lệnh duy nhất** (`schema.sql` đã bao gồm toàn bộ bảng thương mại v3.2.0: `users`, `user_progress`, `audit_logs`, `ai_keys`, `email_otps`, `user_devices`, `subscriptions`, `orders`, `coupons`, `coupon_redemptions`, `quota_counters`, `question_feedback`, `waitlist`):
+
+```bash
+npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/schema.sql
+```
+
+### Trường hợp B — Nâng cấp Database D1 đã chạy từ phiên bản cũ
+Chạy lần lượt các file migration trong `cloudflare/d1-worker/migrations/`:
+
+```bash
+npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0002_commercial_v3.sql
+npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0003_subscriptions_source_order_unique.sql
+npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0004_coupon_redemptions.sql
+```
+
+---
+
+## 3. Đẩy Đề Thi & Media Lên 2 Kho R2 (1 Lệnh Duy Nhất)
+
+Chạy từ thư mục gốc dự án WordNest:
+
+```bash
+# Kiểm tra thử trước (không tải lên thật):
+npm run upload:r2:all -- --dry-run
+
+# Tải lên thật: 19 tệp công khai (13.58 MB) -> wordnest-media
+#               160 tệp đề trả phí riêng tư (186 MB) -> wordnest-exam-assets-private
+R2_BUCKET=wordnest-media R2_PRIVATE_BUCKET=wordnest-exam-assets-private npm run upload:r2:all
+```
+
+*(Hoặc chạy riêng từng kho bằng `npm run upload:r2` cho kho công khai và `npm run upload:r2:private` cho kho riêng tư.)*
+
+---
+
+## 4. Nạp Khóa Bí Mật & Deploy Worker
 
 ```bash
 cd cloudflare/d1-worker
 
-# 1. Đăng nhập Cloudflare (chỉ làm 1 lần)
-npx wrangler login
-
-# 2. Tạo Database D1 (copy database_id in ra rồi dán vào wrangler.toml)
-npx wrangler d1 create wordnest-db
-
-# 3. Khởi tạo bảng dữ liệu (users, user_progress, audit_logs)
-npx wrangler d1 execute wordnest-db --remote --file=./schema.sql
-
-# 4. Tạo khóa bí mật bảo vệ Worker & Deploy
+# Bảo mật xác thực & mã hóa (trùng với các biến tương ứng trên hosting Web)
 npx wrangler secret put WORKER_SECRET
+npx wrangler secret put SESSION_SECRET
+npx wrangler secret put SECRETS_ENC_KEY
+npx wrangler secret put CRON_SECRET
+npx wrangler secret put APP_RECONCILE_URL       # https://app.wordnest.vn/api/billing/reconcile
+
+# Thanh toán PayOS VietQR (chỉ lưu trên Worker, không cần đặt trong Desktop/Next.js)
+npx wrangler secret put PAYOS_CLIENT_ID
+npx wrangler secret put PAYOS_API_KEY
+npx wrangler secret put PAYOS_CHECKSUM_KEY
+npx wrangler secret put PAYOS_RETURN_BASE_URL   # https://app.wordnest.vn
+
+# Gia sư AI Cô My (cho Cloud Gateway / Gemini Proxy)
+npx wrangler secret put GEMINI_API_KEY
+
+# Deploy Worker (kèm Cron tự đối soát PayOS mỗi 5 phút)
 npx wrangler deploy
 ```
 
-## Kết nối vào WordNest
+---
 
-Dán 2 dòng sau vào file `.env.local` (hoặc biến môi trường trên Vercel / VPS):
+## 5. Kết Nối PayOS Webhook & Web Production
 
-```env
-WORDNEST_D1_WORKER_URL=https://wordnest-d1-api.<subdomain>.workers.dev
-WORDNEST_D1_API_SECRET=<chuỗi WORKER_SECRET bạn vừa đặt ở bước 4>
-WORDNEST_SESSION_SECRET=<chuỗi ngẫu nhiên dài tối thiểu 32 ký tự>
-```
-
-Khởi động lại WordNest — hệ thống sẽ tự động nhận diện **`Cloudflare D1`** trong trang **Quản trị DB** và tự tạo sẵn 1 tài khoản `admin` + 3 tài khoản học viên (`hocvien1`, `hocvien2`, `hocvien3`) ngay lần đăng nhập đầu tiên!
+1. **Trên PayOS Dashboard ([my.payos.vn](https://my.payos.vn))**, dán Webhook URL:
+   - `https://wordnest-d1-api.<ten-tai-khoan>.workers.dev/webhooks/payos`
+   - *(Hoặc `https://api.wordnest.vn/webhooks/payos` nếu bạn gắn Custom Domain cho Worker.)*
+2. **Trên Vercel / VPS Web**, dán đầy đủ các biến môi trường theo mẫu tại `docs/launch-playbook/ENV_PRODUCTION_TEMPLATE.md` (`WORDNEST_AUTH_MODE=cloudflare_d1`, `WORDNEST_D1_WORKER_URL`, `WORDNEST_D1_API_SECRET`, `WORDNEST_SESSION_SECRET`, `WORDNEST_SECRETS_ENC_KEY`, `NEXT_PUBLIC_MEDIA_BASE_URL=https://media.wordnest.vn`, ...).
+3. Khởi động lại WordNest — Web sẽ tự động định tuyến toàn bộ giao dịch PayOS (`/api/billing/checkout`, `/api/billing/orders/:orderCode`, `/api/billing/redeem`) qua Cloudflare Worker và phát 12 Bộ Đề Thực Chiến (24 đề · 2.400 câu) + 367 câu Tự lắp đề an toàn tuyệt đối!

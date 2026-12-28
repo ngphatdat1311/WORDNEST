@@ -137,10 +137,11 @@ export type AdminAuthResult =
 // Provisional progress payload byte cap pending D9 live D1 row/export measurement (MR-15).
 export const PROVISIONAL_MAX_PROGRESS_BYTES = 900 * 1024; // 900 KB
 export const MAX_PROGRESS_BYTES = PROVISIONAL_MAX_PROGRESS_BYTES;
+export const MAX_PROGRESS_BYTES_UPPER_BOUND = 5 * 1024 * 1024; // 5 MB ceiling (parity with Next.js auth-storage.server.ts)
 
 export function resolveMaxProgressBytes(env?: Pick<Env, 'MAX_PROGRESS_BYTES'>): number {
   const parsed = Number(env?.MAX_PROGRESS_BYTES);
-  if (Number.isFinite(parsed) && parsed >= 1024) {
+  if (Number.isFinite(parsed) && parsed >= 1024 && parsed <= MAX_PROGRESS_BYTES_UPPER_BOUND) {
     return Math.floor(parsed);
   }
   return PROVISIONAL_MAX_PROGRESS_BYTES;

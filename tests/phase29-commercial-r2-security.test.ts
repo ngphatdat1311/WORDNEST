@@ -39,8 +39,8 @@ test('Phase 29: Commercial audit passes with 0 third-party books & scrubber remo
   assert.deepEqual(errors, []);
 
   const allowed = collectCommercialAllowedRelativePaths();
-  // Paid exam payloads are server-only; public allowlist holds catalog metadata plus free sample assets.
-  assert.equal(allowed.size, 66);
+  // Paid exam payloads NEVER live in public/; allowlist holds ONLY 12 book covers + 10 free sample assets (22 total).
+  assert.equal(allowed.size, 22);
 
   const r2Files = listR2CommercialMediaFiles();
   // Only the one free sample MP3, 6 free sample photos, and 12 public covers can use public R2.
