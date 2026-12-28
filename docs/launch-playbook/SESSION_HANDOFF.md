@@ -6,6 +6,16 @@
 
 ---
 
+## Bàn giao 28/12/2026 — W2A đã nhập `main` local, nghiệm thu code đạt; chưa phát hành
+- **Nhánh và commit hiện tại:** worktree `/home/nguyendat/.gemini/antigravity/scratch/WORDNEST-main-w2a`, nhánh `main`, commit `1f92498` (`test(e2e): respect private exam catalog cache`). `main` local đang ahead `origin/main`; **chưa push, chưa deploy**.
+- **Đã nhập W2A:** cô lập dữ liệu desktop theo tài khoản, niêm phong phiên đăng nhập offline, phân quyền gói đề trả phí phía máy chủ, luồng OTA, xử lý hàng đợi khi mất mạng và giao diện xử lý dữ liệu đề cũ. Antigravity đã review W2A, đóng các phát hiện; sau đó review độc lập sửa bài E2E dưới đây và kết luận PASS.
+- **Kiểm chứng trên đúng `main`:** `npx tsc --noEmit` đạt; `npm run lint` đạt; `npm test` **666 đạt, 0 lỗi, 1 bỏ qua**; `npm run build:electron` đạt, quét đóng gói **2.436 tệp**, không thấy rò secret/dữ liệu runtime/tài sản trả phí; `npm run test:e2e` **9/9 nhóm**, **0 lỗi trang, 0 lỗi console**, desktop/mobile không tràn ngang.
+- **Sửa trong phiên này:** `scripts/e2e-verify.mjs` trước đó đòi `/api/exam-catalog` có ETag/public cache, trái với hợp đồng dữ liệu riêng tư theo tài khoản. Đổi assertion để kiểm tra endpoint này có `private`, `no-store`, không ETag; giữ nguyên ETag/304 công khai cho `/api/auth/providers`. E2E chạy lại và đạt. Commit chứa sửa này là `1f92498`.
+- **Server local:** đã bật lại ở `http://localhost:3000` bằng auto-login local. Hãy kiểm tra tiến trình/HTTP trước khi giả định server còn chạy ở phiên sau.
+- **Giới hạn còn lại:** không có API key Gemini trong môi trường nên chưa test AI bằng model thật. Worktree chỉ có `.env.example`; các credential/endpoint production còn thiếu gồm Cloudflare D1/R2, Gemini, Resend, Google OAuth và PayOS. Windows/macOS installer, ký số và triển khai production chưa được xác minh/thực hiện.
+- **Bước kế tiếp:** app đang ở giai đoạn nghiệm thu local, **không phải đã phát hành**. Không cần mở thêm hạng mục tối ưu code nếu chưa có lỗi cụ thể. Bước tiếp là cấu hình hạ tầng production và chạy live checks với tài khoản/credentials thật theo `ENV_PRODUCTION_TEMPLATE.md` và `FOUNDER_LAUNCH_HANDBOOK.md`; thao tác deploy, push, bật thanh toán hoặc chuyển tiền cần quyền riêng và chưa được thực hiện.
+- **Lưu ý lịch sử:** các mục `Đợt 30/30` bên dưới là nhật ký cũ của v3.0.0, không khẳng định `main` hiện tại đã ra mắt thương mại.
+
 ## Đợt 30 / 30 (HOÀN TẤT 100% LỘ TRÌNH 30 ĐỢT — PHÁT HÀNH `WordNest v3.0.0`) — 26/12/2026 — Build Thương Mại Sạch Bản Quyền · Stress Test 20 Người Dùng Đồng Thời · Sổ Tay Ra Mắt 1 Trang A4
 - **Nhiệm vụ đã hoàn thành:**
   - [x] **Chốt phiên bản phát hành chính thức `WordNest v3.0.0`:**
