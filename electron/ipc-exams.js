@@ -2,6 +2,11 @@
 
 const fs = require('fs');
 const path = require('path');
+const {
+  getActivePartitionUidHash,
+  isValidUidHash,
+  resolveUserPartitionDir,
+} = require('./durable-storage');
 
 const MAX_EXAM_JSON_BYTES = 32 * 1024 * 1024; // 32 MiB JSON payload guard (T8-16)
 const MAX_PDF_BYTES = 50 * 1024 * 1024; // 50 MiB PDF binary cap
@@ -29,21 +34,34 @@ function setupPdfExamsIpc({
   ipcMain,
   userDataDir,
   isTrustedIpcSender,
+  getActiveUidHash = () => getActivePartitionUidHash(userDataDir),
   maxJsonBytes = MAX_EXAM_JSON_BYTES,
   maxPdfBytes = MAX_PDF_BYTES,
 }) {
-  const examsDir = path.join(userDataDir, 'exams');
+  function resolveActiveExamsDir() {
+    const uidHash = typeof getActiveUidHash === 'function' ? getActiveUidHash() : null;
+    if (!isValidUidHash(uidHash)) {
+      return null;
+    }
+    const partitionDir = resolveUserPartitionDir(userDataDir, uidHash);
+    return path.join(partitionDir, 'exams');
+  }
 
-  const ensureDir = () => {
+  function ensureActiveDir() {
+    const examsDir = resolveActiveExamsDir();
+    if (!examsDir) return null;
     if (!fs.existsSync(examsDir)) {
       fs.mkdirSync(examsDir, { recursive: true, mode: 0o700 });
     }
-  };
+    return examsDir;
+  }
 
   ipcMain.handle('wordnest:pdf-exams-list', (event) => {
     if (!isTrustedIpcSender(event)) return [];
+    const examsDir = resolveActiveExamsDir();
+    if (!examsDir) return [];
     try {
-      ensureDir();
+      if (!fs.existsSync(examsDir)) return [];
       const papers = [];
       for (const file of fs.readdirSync(examsDir)) {
         if (!file.endsWith('.meta.json')) continue;
@@ -70,6 +88,9 @@ function setupPdfExamsIpc({
     const safeId = sanitizeExamFileId(paper.id);
     if (!safeId) return { ok: false, error: 'Invalid exam ID' };
     const safeStorageId = paper.pdfStorageId ? sanitizeExamFileId(paper.pdfStorageId) : null;
+    if (paper.pdfStorageId && !safeStorageId) {
+      return { ok: false, error: 'Invalid pdfStorageId' };
+    }
 
     try {
       const metaJson = JSON.stringify(paper);
@@ -78,7 +99,11 @@ function setupPdfExamsIpc({
         return { ok: false, error: jsonSizeCheck.error };
       }
 
-      ensureDir();
+      const examsDir = ensureActiveDir();
+      if (!examsDir) {
+        return { ok: false, error: 'PARTITION_LOCKED' };
+      }
+
       if (safeStorageId && bytes) {
         const buf = Buffer.isBuffer(bytes)
           ? bytes
@@ -108,6 +133,8 @@ function setupPdfExamsIpc({
 
   ipcMain.handle('wordnest:pdf-exams-load-bytes', (event, storageId) => {
     if (!isTrustedIpcSender(event)) return null;
+    const examsDir = resolveActiveExamsDir();
+    if (!examsDir) return null;
     const safeStorageId = sanitizeExamFileId(storageId);
     if (!safeStorageId) return null;
     try {
@@ -122,6 +149,8 @@ function setupPdfExamsIpc({
 
   ipcMain.handle('wordnest:pdf-exams-remove', (event, examId, storageId) => {
     if (!isTrustedIpcSender(event)) return { ok: false };
+    const examsDir = resolveActiveExamsDir();
+    if (!examsDir) return { ok: false, error: 'PARTITION_LOCKED' };
     const safeId = sanitizeExamFileId(examId);
     const safeStorageId = storageId ? sanitizeExamFileId(storageId) : null;
     try {
@@ -141,6 +170,8 @@ function setupPdfExamsIpc({
 
   ipcMain.handle('wordnest:pdf-exams-update-meta', (event, examId, patch) => {
     if (!isTrustedIpcSender(event)) return { ok: false };
+    const examsDir = resolveActiveExamsDir();
+    if (!examsDir) return { ok: false, error: 'PARTITION_LOCKED' };
     const safeId = sanitizeExamFileId(examId);
     if (!safeId || !patch || typeof patch !== 'object') return { ok: false };
     try {

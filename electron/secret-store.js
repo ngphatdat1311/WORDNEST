@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { isValidUidHash, resolveUserPartitionDir } = require('./durable-storage');
 
 const SECRET_FIELDS = ['accessToken', 'refreshToken', 'geminiApiKey'];
 const SECRETS_FILENAME = 'wordnest-secrets.enc';
@@ -31,17 +32,65 @@ function isStrongSafeStorageAvailable(safeStorage) {
  * Separates sensitive credentials (Supabase OAuth accessToken/refreshToken & Gemini API key)
  * out of plaintext Zustand storage files (.json / .prev / daily backups / pre-update snapshots)
  * and seals them in an OS-Keychain-encrypted file (Electron safeStorage) with 0o600 permissions.
+ *
+ * Supports per-user partitioning (`users/<uidHash>/wordnest-secrets.enc`) with fail-closed locking.
  */
-function createDesktopSecretStore({ userDataDir, safeStorage }) {
-  const secretsPath = path.join(userDataDir, SECRETS_FILENAME);
+function createDesktopSecretStore({
+  userDataDir,
+  safeStorage,
+  partitioned = false,
+  uidHash = null,
+}) {
+  const isPartitioned = Boolean(partitioned || uidHash);
+  let activeUidHash = uidHash || null;
+  if (uidHash && !isValidUidHash(uidHash)) {
+    throw new Error('Invalid uidHash provided to createDesktopSecretStore');
+  }
+
   let lastSealedJson = null;
+
+  function isLocked() {
+    return isPartitioned && !activeUidHash;
+  }
+
+  function getActiveDir() {
+    if (isPartitioned) {
+      if (!activeUidHash) return null;
+      return resolveUserPartitionDir(userDataDir, activeUidHash);
+    }
+    return userDataDir;
+  }
+
+  function getSecretsPath() {
+    const dir = getActiveDir();
+    return dir ? path.join(dir, SECRETS_FILENAME) : null;
+  }
+
+  function setActivePartition(nextUidHash) {
+    lastSealedJson = null;
+    if (nextUidHash === null || nextUidHash === undefined) {
+      activeUidHash = null;
+      return null;
+    }
+    if (!isValidUidHash(nextUidHash)) {
+      throw new Error('Invalid uidHash format');
+    }
+    activeUidHash = nextUidHash;
+    return activeUidHash;
+  }
+
+  function getActivePartition() {
+    return activeUidHash;
+  }
 
   function canEncrypt() {
     return isStrongSafeStorageAvailable(safeStorage);
   }
 
   function readSealedSecrets() {
-    if (!canEncrypt() || !fs.existsSync(secretsPath)) return null;
+    if (isLocked() || !canEncrypt()) return null;
+    const secretsPath = getSecretsPath();
+    if (!secretsPath || !fs.existsSync(secretsPath)) return null;
     try {
       const cipherBuf = fs.readFileSync(secretsPath);
       if (!cipherBuf || cipherBuf.length === 0) return null;
@@ -61,7 +110,11 @@ function createDesktopSecretStore({ userDataDir, safeStorage }) {
   }
 
   function writeSealedSecrets(secretsObj) {
-    if (!canEncrypt()) return false;
+    if (isLocked() || !canEncrypt()) return false;
+    const activeDir = getActiveDir();
+    const secretsPath = getSecretsPath();
+    if (!activeDir || !secretsPath) return false;
+
     const cleaned = {};
     let hasAny = false;
     for (const field of SECRET_FIELDS) {
@@ -84,7 +137,7 @@ function createDesktopSecretStore({ userDataDir, safeStorage }) {
 
     let tmpPath = null;
     try {
-      fs.mkdirSync(userDataDir, { recursive: true });
+      fs.mkdirSync(activeDir, { recursive: true, mode: 0o700 });
       const encrypted = safeStorage.encryptString(serialized);
       tmpPath = `${secretsPath}.tmp.${process.pid}.${Date.now()}`;
       fs.writeFileSync(tmpPath, encrypted, { mode: 0o600 });
@@ -111,6 +164,8 @@ function createDesktopSecretStore({ userDataDir, safeStorage }) {
 
   function clearSecrets() {
     lastSealedJson = null;
+    const secretsPath = getSecretsPath();
+    if (!secretsPath) return;
     try {
       if (fs.existsSync(secretsPath)) {
         fs.unlinkSync(secretsPath);
@@ -120,12 +175,31 @@ function createDesktopSecretStore({ userDataDir, safeStorage }) {
     }
   }
 
+  function clearSecretsForPartition(targetUidHash) {
+    if (!isValidUidHash(targetUidHash)) return false;
+    if (activeUidHash === targetUidHash) {
+      lastSealedJson = null;
+    }
+    try {
+      const targetPath = path.join(resolveUserPartitionDir(userDataDir, targetUidHash), SECRETS_FILENAME);
+      if (fs.existsSync(targetPath)) {
+        fs.unlinkSync(targetPath);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /**
    * Extracts sensitive fields from a persisted Zustand JSON payload, seals them in
    * safeStorage, and returns a scrubbed JSON string safe to write to disk/backups.
    * Falls back to returning rawJson unchanged if strong OS encryption is unavailable.
    */
   function stripAndSealFromStorageJson(rawJson) {
+    if (isLocked()) {
+      return scrubSecretsOnly(rawJson);
+    }
     if (typeof rawJson !== 'string' || !canEncrypt()) {
       return rawJson;
     }
@@ -146,7 +220,6 @@ function createDesktopSecretStore({ userDataDir, safeStorage }) {
       }
 
       if (!writeSealedSecrets(extracted)) {
-        // Do not strip secrets if sealing failed, otherwise user session would be lost
         return rawJson;
       }
 
@@ -175,7 +248,7 @@ function createDesktopSecretStore({ userDataDir, safeStorage }) {
    * hydrates from desktop storage. Also transparently migrates any legacy plaintext secrets.
    */
   function rehydrateIntoStorageJson(rawJson) {
-    if (typeof rawJson !== 'string' || !canEncrypt()) {
+    if (isLocked() || typeof rawJson !== 'string' || !canEncrypt()) {
       return rawJson;
     }
     try {
@@ -194,7 +267,6 @@ function createDesktopSecretStore({ userDataDir, safeStorage }) {
         const plainVal = typeof cloudSync[field] === 'string' ? cloudSync[field] : '';
         const sealedVal = typeof sealed[field] === 'string' ? sealed[field] : '';
         if (plainVal) {
-          // Legacy unmigrated plaintext secret found in main JSON -> keep it and seal immediately
           mergedSecrets[field] = plainVal;
           if (plainVal !== sealedVal) {
             needsMigrationSeal = true;
@@ -219,7 +291,6 @@ function createDesktopSecretStore({ userDataDir, safeStorage }) {
   /**
    * Returns a copy of rawJson with all sensitive cloudSync fields blanked out,
    * WITHOUT modifying or deleting the sealed secrets file on disk.
-   * Use this for backups, vault snapshots, and pre-update flushes reading already-scrubbed disk state.
    */
   function scrubSecretsOnly(rawJson) {
     if (typeof rawJson !== 'string') {
@@ -250,14 +321,27 @@ function createDesktopSecretStore({ userDataDir, safeStorage }) {
     }
   }
 
-  return {
+  const store = {
     canEncrypt,
-    secretsPath,
+    getSecretsPath,
+    setActivePartition,
+    getActivePartition,
+    isLocked,
     stripAndSealFromStorageJson,
     scrubSecretsOnly,
     rehydrateIntoStorageJson,
     clearSecrets,
+    clearSecretsForPartition,
   };
+
+  Object.defineProperty(store, 'secretsPath', {
+    enumerable: true,
+    get() {
+      return getSecretsPath();
+    },
+  });
+
+  return store;
 }
 
 module.exports = {

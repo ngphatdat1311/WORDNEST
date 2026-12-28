@@ -49,6 +49,7 @@ registerHooks({
 
 const { createStorageAndVaultIpc, MAX_STORAGE_SET_BYTES } = require('../electron/ipc-storage.js');
 const { setupPdfExamsIpc, MAX_EXAM_JSON_BYTES } = require('../electron/ipc-exams.js');
+const { deriveUserPartitionHash } = require('../electron/durable-storage.js');
 const { createExtensionCaptureServer } = require('../electron/capture-server.js');
 const {
   allocateEphemeralPort,
@@ -153,6 +154,8 @@ describe('Fix 22 — Electron Modularity, Bridge Fail-Closed, Extension Hardenin
 
   it('T8-16: IPC storage-set and pdf-exams-save reject oversized JSON payloads with explicit errors', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wn-fix22-ipc-'));
+    const userDataDir = path.join(tmpDir, 'userData');
+    let storageIpc: ReturnType<typeof createStorageAndVaultIpc> | null = null;
     try {
       assert.equal(MAX_STORAGE_SET_BYTES, 16 * 1024 * 1024);
       assert.equal(MAX_EXAM_JSON_BYTES, 32 * 1024 * 1024);
@@ -162,7 +165,7 @@ describe('Fix 22 — Electron Modularity, Bridge Fail-Closed, Extension Hardenin
         getPath: (name: string) => path.join(tmpDir, name),
         getVersion: () => '3.0.0',
       };
-      const storageIpc = createStorageAndVaultIpc({
+      storageIpc = createStorageAndVaultIpc({
         ipcMain,
         app: mockApp,
         dialog: {},
@@ -175,8 +178,52 @@ describe('Fix 22 — Electron Modularity, Bridge Fail-Closed, Extension Hardenin
 
       const storageSetHandler = ipcMain.handlers.get('wordnest:storage-set');
       const storageSetSyncHandler = ipcMain.listeners.get('wordnest:storage-set-sync');
+      const partitionSetActive = ipcMain.handlers.get('wordnest:partition-set-active');
       assert.ok(storageSetHandler, 'wordnest:storage-set handler must be registered');
       assert.ok(storageSetSyncHandler, 'wordnest:storage-set-sync listener must be registered');
+      assert.ok(partitionSetActive, 'wordnest:partition-set-active handler must be registered');
+
+      // PDF exams IPC JSON size cap (shares the same userDataDir partition state)
+      const examsIpcMain = createMockIpcMain();
+      setupPdfExamsIpc({
+        ipcMain: examsIpcMain,
+        userDataDir,
+        isTrustedIpcSender: () => true,
+        maxJsonBytes: 1024,
+      });
+      const pdfSave = examsIpcMain.handlers.get('wordnest:pdf-exams-save');
+      const pdfUpdateMeta = examsIpcMain.handlers.get('wordnest:pdf-exams-update-meta');
+      assert.ok(pdfSave, 'wordnest:pdf-exams-save must be registered');
+      assert.ok(pdfUpdateMeta, 'wordnest:pdf-exams-update-meta must be registered');
+
+      // Unmounted partition MUST fail closed before any user partition is mounted
+      await assert.rejects(
+        () => Promise.resolve(storageSetHandler({}, 'wordnest-v2-storage', JSON.stringify({ ok: true }))),
+        /PARTITION_LOCKED/
+      );
+      const lockedSyncEvent: { returnValue?: unknown } = {};
+      storageSetSyncHandler(lockedSyncEvent, 'wordnest-v2-storage', JSON.stringify({ ok: true }));
+      assert.equal(lockedSyncEvent.returnValue, false);
+
+      const lockedExamRes = (await pdfSave(
+        {},
+        { id: 'exam_locked_01', title: 'Locked Exam' },
+        null
+      )) as { ok: boolean; error?: string };
+      assert.equal(lockedExamRes.ok, false);
+      assert.equal(lockedExamRes.error, 'PARTITION_LOCKED');
+
+      const lockedPatchRes = (await pdfUpdateMeta({}, 'exam_locked_01', {
+        latexSource: '\\section*{Locked}',
+      })) as { ok: boolean; error?: string };
+      assert.equal(lockedPatchRes.ok, false);
+      assert.equal(lockedPatchRes.error, 'PARTITION_LOCKED');
+
+      // Mount an authorized per-user partition before verifying valid small-payload writes & size rejection
+      const uidHash = deriveUserPartitionHash('fix22-ipc-test-user');
+      const mountRes = (await partitionSetActive({}, uidHash)) as { ok: boolean; uidHash?: string };
+      assert.equal(mountRes.ok, true);
+      assert.equal(mountRes.uidHash, uidHash);
 
       const oversizedPayload = JSON.stringify({ big: 'x'.repeat(2048) });
       await assert.rejects(
@@ -188,26 +235,13 @@ describe('Fix 22 — Electron Modularity, Bridge Fail-Closed, Extension Hardenin
       storageSetSyncHandler(syncEvent, 'wordnest-v2-storage', oversizedPayload);
       assert.equal(syncEvent.returnValue, false);
 
-      // Valid payload within byte cap succeeds
+      // Valid payload within byte cap succeeds once partition is mounted
       const smallOk = await storageSetHandler(
         {},
         'wordnest-v2-storage',
         JSON.stringify({ ok: true })
       );
       assert.equal(smallOk, true);
-
-      // PDF exams IPC JSON size cap
-      const examsIpcMain = createMockIpcMain();
-      setupPdfExamsIpc({
-        ipcMain: examsIpcMain,
-        userDataDir: tmpDir,
-        isTrustedIpcSender: () => true,
-        maxJsonBytes: 1024,
-      });
-      const pdfSave = examsIpcMain.handlers.get('wordnest:pdf-exams-save');
-      const pdfUpdateMeta = examsIpcMain.handlers.get('wordnest:pdf-exams-update-meta');
-      assert.ok(pdfSave, 'wordnest:pdf-exams-save must be registered');
-      assert.ok(pdfUpdateMeta, 'wordnest:pdf-exams-update-meta must be registered');
 
       const bigExamRes = (await pdfSave(
         {},
@@ -230,6 +264,9 @@ describe('Fix 22 — Electron Modularity, Bridge Fail-Closed, Extension Hardenin
       assert.equal(bigPatchRes.ok, false);
       assert.match(bigPatchRes.error || '', /vượt quá giới hạn/i);
     } finally {
+      if (storageIpc) {
+        await storageIpc.lockActivePartition().catch(() => {});
+      }
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });

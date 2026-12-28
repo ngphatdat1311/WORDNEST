@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wordnest-v3-offline-v2';
+const CACHE_NAME = 'wordnest-v3-offline-v3';
 const PRECACHE_URLS = [
   '/',
   '/manifest.json',
@@ -120,13 +120,13 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// MR-05: Exam content paths (`/exams-latex/`, `/exams-transcripts/`, `/exam-images/`, `/exams-keys/`)
-// are intentionally excluded from Service Worker caching to prevent cross-account & entitlement leakage.
+// MR-05 & PR-MED-5: Exam content & gated media paths (`/exams/`, `/exams-latex/`, `/exams-transcripts/`,
+// `/exam-images/`, `/exams-keys/`, `/exam-audio/`, `/audio/mini-lc-`) are intentionally excluded from
+// Service Worker caching to prevent cross-account & entitlement leakage.
 function isCacheableStaticPath(pathname) {
   return (
     pathname.startsWith('/_next/static/') ||
     pathname.startsWith('/lessons/') ||
-    pathname.startsWith('/exams/') ||
     pathname.startsWith('/exam-covers/') ||
     pathname.startsWith('/images/') ||
     pathname.startsWith('/icons/') ||
@@ -142,10 +142,13 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Never intercept cross-origin requests, API calls, gated exam content, Service Worker script, or Next.js RSC payloads
+  // Never intercept cross-origin requests, API calls, gated exam content/media, Service Worker script, or Next.js RSC payloads
   if (
     url.origin !== self.location.origin ||
     url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/exams/') ||
+    url.pathname.startsWith('/exam-audio/') ||
+    url.pathname.startsWith('/audio/mini-lc-') ||
     url.pathname.startsWith('/exam-explanations/') ||
     url.pathname.startsWith('/exams-latex/') ||
     url.pathname.startsWith('/exams-transcripts/') ||

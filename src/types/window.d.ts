@@ -49,6 +49,59 @@ export interface WordNestDesktopStorageBridge {
   removeItem: (key: string) => Promise<boolean>;
 }
 
+export interface WordNestDesktopAccountBridge {
+  beginSessionPurgeSync?: () => boolean;
+  setActivePartition: (uidHash: string) => Promise<{ ok: boolean; uidHash?: string; error?: string }>;
+  lockActivePartition: (opts?: {
+    purgeSecrets?: boolean;
+    purgePaidPacks?: boolean;
+  }) => Promise<{ ok: boolean; locked?: boolean; error?: string }>;
+  deleteUserPartition: (opts: {
+    uidHash?: string;
+    confirmDelete: boolean;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  getActivePartition: () => Promise<{ uidHash: string | null; locked: boolean } | null>;
+  clearSessionHttpCache: () => Promise<{ ok: boolean; skipped?: boolean; error?: string }>;
+}
+
+export interface WordNestLegacyQuarantineSummary {
+  wordCount: number;
+  pdfCount: number;
+  hasSecretsFile: boolean;
+  totalFiles: number;
+  totalBytes: number;
+}
+
+export interface WordNestLegacyQuarantineStatus {
+  hasQuarantinedData: boolean;
+  phase: string;
+  dismissed: boolean;
+  summary: WordNestLegacyQuarantineSummary;
+}
+
+export interface WordNestDesktopLegacyQuarantineBridge {
+  getStatus: () => Promise<WordNestLegacyQuarantineStatus | null>;
+  claim: (opts: {
+    confirmedOwnerIdentifier: string;
+    includeSecrets?: boolean;
+    conflictPolicy?: 'abort' | 'non_destructive_merge';
+  }) => Promise<{
+    ok: boolean;
+    phase?: string;
+    code?: string;
+    conflictingRelPaths?: string[];
+    claimedFiles?: number;
+    skippedFiles?: number;
+    mergedImportPaths?: string[];
+    error?: string;
+  }>;
+  dismiss: () => Promise<{ ok: boolean; error?: string }>;
+  deletePermanent: (opts: {
+    confirmed: boolean;
+    confirmPhrase: string;
+  }) => Promise<{ ok: boolean; phase?: string; code?: string; error?: string }>;
+}
+
 export interface WordNestDesktopExtensionBridge {
   drainPending?: () => Promise<WordNestCapturedWordItem[]>;
   getPairingToken?: () => Promise<string>;
@@ -86,6 +139,8 @@ export interface WordNestDesktopBridge {
   isDesktop?: boolean;
   platform?: string;
   storage?: WordNestDesktopStorageBridge;
+  account?: WordNestDesktopAccountBridge;
+  legacyQuarantine?: WordNestDesktopLegacyQuarantineBridge;
   extension?: WordNestDesktopExtensionBridge;
   updater?: WordNestDesktopUpdaterBridge;
   pdfExams?: WordNestDesktopPdfExamsBridge;

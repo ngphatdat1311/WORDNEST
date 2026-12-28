@@ -9,6 +9,20 @@ contextBridge.exposeInMainWorld('wordnestDesktop', {
     setItem: (key, value) => ipcRenderer.invoke('wordnest:storage-set', key, value),
     removeItem: (key) => ipcRenderer.invoke('wordnest:storage-remove', key),
   },
+  account: {
+    beginSessionPurgeSync: () => ipcRenderer.sendSync('wordnest:session-begin-purge-sync'),
+    setActivePartition: (uidHash) => ipcRenderer.invoke('wordnest:partition-set-active', uidHash),
+    lockActivePartition: (opts) => ipcRenderer.invoke('wordnest:partition-lock', opts),
+    deleteUserPartition: (opts) => ipcRenderer.invoke('wordnest:partition-delete', opts),
+    getActivePartition: () => ipcRenderer.invoke('wordnest:partition-get-active'),
+    clearSessionHttpCache: () => ipcRenderer.invoke('wordnest:session-clear-http-cache'),
+  },
+  legacyQuarantine: {
+    getStatus: () => ipcRenderer.invoke('wordnest:legacy-quarantine-status'),
+    claim: (opts) => ipcRenderer.invoke('wordnest:legacy-quarantine-claim', opts),
+    dismiss: () => ipcRenderer.invoke('wordnest:legacy-quarantine-dismiss'),
+    deletePermanent: (opts) => ipcRenderer.invoke('wordnest:legacy-quarantine-delete', opts),
+  },
   extension: {
     drainPending: () => ipcRenderer.invoke('wordnest:extension-drain'),
     getPairingToken: () => ipcRenderer.invoke('wordnest:extension-pairing-token'),

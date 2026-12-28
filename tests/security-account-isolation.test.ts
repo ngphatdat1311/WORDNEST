@@ -96,6 +96,8 @@ const {
 )) as typeof import('../src/lib/exam-static-explanations.ts');
 const {
   LAST_AUTH_UID_STORAGE_KEY,
+  PENDING_EXAM_GRADES_STORAGE_KEY,
+  executeBoundedLogout,
   hydrateUserProgressWithIsolation,
   purgeLocalUserSessionData,
 } = (await import(
@@ -186,14 +188,22 @@ function installBrowserEnvironment() {
       onLine: true,
       serviceWorker: {
         controller: {
-          postMessage: (msg: unknown) => {
+          postMessage: (msg: unknown, transfer?: unknown[]) => {
             swMessages.push(msg);
+            const port = Array.isArray(transfer) ? (transfer[0] as { postMessage?: (d: unknown) => void }) : null;
+            if (port && typeof port.postMessage === 'function') {
+              port.postMessage({ ok: true, type: 'CLEAR_USER_CACHES_DONE' });
+            }
           },
         },
         getRegistration: async () => ({
           active: {
-            postMessage: (msg: unknown) => {
+            postMessage: (msg: unknown, transfer?: unknown[]) => {
               swMessages.push(msg);
+              const port = Array.isArray(transfer) ? (transfer[0] as { postMessage?: (d: unknown) => void }) : null;
+              if (port && typeof port.postMessage === 'function') {
+                port.postMessage({ ok: true, type: 'CLEAR_USER_CACHES_DONE' });
+              }
             },
           },
         }),
@@ -312,6 +322,7 @@ function seedDirtyUserAState(lsMap: Map<string, string>, ssMap: Map<string, stri
 
   lsMap.set('wordnest_exam_drafts_v1', JSON.stringify({ 'toeic-1': { examId: 'toeic-1', answeredCount: 5, answers: { '1': 'A' }, updatedAt: '2026-12-27T09:00:00.000Z' } }));
   lsMap.set('wordnest_exam_draft_tombstones_v1', JSON.stringify({ 'toeic-old': '2026-12-27T08:00:00.000Z' }));
+  lsMap.set(PENDING_EXAM_GRADES_STORAGE_KEY, JSON.stringify([{ attemptId: 'att_1', examId: 'toeic-ai-600-t1-rc' }]));
   lsMap.set('wordnest_sw_prompt_drafts_v1', JSON.stringify({ 'writing:p1': { skill: 'writing', promptId: 'p1', text: 'Private draft A', updatedAt: '2026-12-27T09:00:00.000Z' } }));
   lsMap.set('wordnest-arcade-profile-v1', JSON.stringify({ xp: 999, coins: 500, daily: { date: '2026-12-27', gamesPlayed: 5, maxCombo: 10, correctWords: 20, claimedIds: ['q_play2'] } }));
   lsMap.set('wordnest-arcade-scores-v1', JSON.stringify({ wordle: { bestScore: 800, bestStreak: 8, gamesPlayed: 12 } }));
@@ -387,6 +398,7 @@ describe('MR-04: Cross-Account & Logout Local Session Isolation', () => {
       for (const k of [
         'wordnest_exam_drafts_v1',
         'wordnest_exam_draft_tombstones_v1',
+        PENDING_EXAM_GRADES_STORAGE_KEY,
         'wordnest_sw_prompt_drafts_v1',
         'wordnest-arcade-profile-v1',
         'wordnest-arcade-scores-v1',
@@ -714,8 +726,8 @@ function createSwSandbox(origin = 'https://wordnest.vn') {
   };
 }
 
-describe('MR-05: Service Worker v2 Isolation, Private/No-Store Guard & CLEAR_USER_CACHES', () => {
-  it('bumps cache to wordnest-v3-offline-v2, evicts v1 on activate, and excludes exam LaTeX/transcripts/images/keys', async () => {
+describe('MR-05 & PR-MED-5: Service Worker v3 Isolation, Media Bypass, Private/No-Store Guard & CLEAR_USER_CACHES', () => {
+  it('bumps cache to wordnest-v3-offline-v3, evicts v1/v2 on activate, and excludes exam PDFs, audio, mini-lc, LaTeX, transcripts, images, and keys', async () => {
     const sw = createSwSandbox();
     const v1Map = new Map();
     v1Map.set('https://wordnest.vn/exams-latex/secret.tex', {
@@ -723,15 +735,20 @@ describe('MR-05: Service Worker v2 Isolation, Private/No-Store Guard & CLEAR_USE
       res: sw.makeRes('old-v1-exam'),
     });
     sw.cacheStore.set('wordnest-v3-offline-v1', v1Map);
+    sw.cacheStore.set('wordnest-v3-offline-v2', new Map());
 
     await sw.dispatchLifecycle('install');
     await sw.dispatchLifecycle('activate');
 
     assert.equal(sw.cacheStore.has('wordnest-v3-offline-v1'), false, 'Old v1 cache must be deleted on activate');
-    assert.equal(sw.cacheStore.has('wordnest-v3-offline-v2'), true, 'New v2 cache must be active');
+    assert.equal(sw.cacheStore.has('wordnest-v3-offline-v2'), false, 'Old v2 cache must be deleted on activate');
+    assert.equal(sw.cacheStore.has('wordnest-v3-offline-v3'), true, 'New v3 cache must be active');
 
-    // Exam content paths MUST NOT be intercepted or cached
+    // Exam content & gated media paths MUST NOT be intercepted or cached
     for (const excludedPath of [
+      '/exams/paid-exam.pdf',
+      '/exam-audio/toeic-ai-600-t1-lc.mp3',
+      '/audio/mini-lc-01.mp3',
       '/exams-latex/toeic-ai-600-t1-rc.tex',
       '/exams-transcripts/toeic-ai-600-t1-lc.json',
       '/exam-images/part1-q1.jpg',
@@ -770,7 +787,7 @@ describe('MR-05: Service Worker v2 Isolation, Private/No-Store Guard & CLEAR_USE
     await sw.dispatchFetch('/lessons/private-lesson.json');
     await sw.dispatchFetch('/_next/static/chunks/no-store-chunk.js');
 
-    const bucket = sw.cacheStore.get('wordnest-v3-offline-v2');
+    const bucket = sw.cacheStore.get('wordnest-v3-offline-v3');
     assert.equal(bucket?.has('https://wordnest.vn/lessons/private-lesson.json') ?? false, false);
     assert.equal(
       bucket?.has('https://wordnest.vn/_next/static/chunks/no-store-chunk.js') ?? false,
@@ -799,13 +816,14 @@ describe('MR-05: Service Worker v2 Isolation, Private/No-Store Guard & CLEAR_USE
     await sw.dispatchFetch('/lessons/l1.json');
     await sw.dispatchFetch('/_next/static/chunks/app-hash123.js');
 
-    const bucket = sw.cacheStore.get('wordnest-v3-offline-v2')!;
+    const bucket = sw.cacheStore.get('wordnest-v3-offline-v3')!;
     assert.equal(bucket.has('https://wordnest.vn/bang-gia'), true);
     assert.equal(bucket.has('https://wordnest.vn/lessons/l1.json'), true);
     assert.equal(bucket.has('https://wordnest.vn/_next/static/chunks/app-hash123.js'), true);
 
     const replies = await sw.dispatchMessage({ type: 'CLEAR_USER_CACHES' });
-    assert.equal((replies[0] as { ok?: boolean })?.ok, true);
+    assert.equal((replies[0] as { ok?: boolean; type?: string })?.ok, true);
+    assert.equal((replies[0] as { type?: string })?.type, 'CLEAR_USER_CACHES_DONE');
 
     assert.equal(bucket.has('https://wordnest.vn/bang-gia'), false, 'Navigation HTML must be purged');
     assert.equal(bucket.has('https://wordnest.vn/lessons/l1.json'), false, 'Dynamic lesson cache must be purged');
@@ -815,5 +833,73 @@ describe('MR-05: Service Worker v2 Isolation, Private/No-Store Guard & CLEAR_USE
       true,
       'Immutable hashed static chunks may remain'
     );
+  });
+});
+
+describe('F9: Single-Deadline Parallel Logout (< 4,000 ms under simultaneous hung fetch + hung IPC + silent SW)', () => {
+  it('completes local logout in < 4,000 ms even when fetch, Desktop IPC, and Service Worker all hang forever', async () => {
+    const env = installBrowserEnvironment();
+    try {
+      seedDirtyUserAState(env.ls.map, env.ss.map);
+
+      // Silent SW that NEVER replies to CLEAR_USER_CACHES
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: {
+          onLine: true,
+          serviceWorker: {
+            controller: {
+              postMessage: () => {
+                // Intentionally silent
+              },
+            },
+            getRegistration: async () => null,
+          },
+        },
+      });
+
+      const neverResolve = () => new Promise<never>(() => {});
+      let purgeSyncCalled = false;
+
+      const t0 = Date.now();
+      const result = await executeBoundedLogout({
+        mode: 'normal',
+        userId: 'user_a',
+        shouldSyncBeforeLogout: true,
+        isOnline: true,
+        hasPendingMutations: true,
+        syncBeforeLogout: neverResolve,
+        fetchImpl: neverResolve as unknown as typeof fetch,
+        desktopAccountBridge: {
+          beginSessionPurgeSync: () => {
+            purgeSyncCalled = true;
+            return true;
+          },
+          setActivePartition: neverResolve,
+          lockActivePartition: neverResolve,
+          deleteUserPartition: neverResolve,
+          getActivePartition: neverResolve,
+          clearSessionHttpCache: neverResolve,
+        },
+      });
+      const wallMs = Date.now() - t0;
+
+      assert.equal(purgeSyncCalled, true, 'Phase 0 must synchronously invoke beginSessionPurgeSync');
+      assert.ok(
+        wallMs < 4_000,
+        `Single-deadline parallel logout MUST finish in < 4,000 ms even under simultaneous hangs (got ${wallMs} ms)`
+      );
+      assert.equal(result.fetchTimedOut, true);
+      assert.equal(result.desktopIpcTimedOut, true);
+      assert.equal(result.swAckTimedOut, true);
+
+      // Local Zustand, secrets, and pending exam grades MUST still be wiped unconditionally
+      assert.deepEqual(useWordNestStore.getState().words, []);
+      assert.deepEqual(readClientSecrets(), {});
+      assert.equal(env.ls.map.has(PENDING_EXAM_GRADES_STORAGE_KEY), false);
+      assert.equal(env.ls.map.has(LAST_AUTH_UID_STORAGE_KEY), false);
+    } finally {
+      env.restore();
+    }
   });
 });
