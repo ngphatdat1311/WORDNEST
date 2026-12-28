@@ -61,7 +61,7 @@ export function StarterChecklistCard() {
       },
       {
         id: 'step-deck',
-        label: 'Nạp bộ từ vựng khởi đầu vào sổ ôn FSRS',
+        label: 'Nạp bộ từ vựng khởi đầu vào sổ ôn tập',
         done: words.length > 0,
         actionLabel: 'Mở bộ từ sẵn',
         onAction: () => {
@@ -85,7 +85,7 @@ export function StarterChecklistCard() {
       },
       {
         id: 'step-exam',
-        label: 'Thử 1 bài Luyện đề hoặc Đi chợ tự lắp đề',
+        label: 'Thử 1 Đề TOEIC chuẩn hoặc bài Luyện theo chủ đề',
         done: examHistory.length > 0,
         actionLabel: 'Mở phòng thi',
         onAction: () => setActiveTab('exam'),
@@ -153,8 +153,12 @@ export function StarterChecklistCard() {
             <button
               type="button"
               onClick={nextStep.onAction}
-              className="min-h-[40px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-xl text-[11px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer hover:opacity-90 shrink-0"
-              style={{ backgroundColor: 'var(--accent)' }}
+              className="min-h-[40px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-90 shrink-0"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--border2)',
+                color: 'var(--accent-text)',
+              }}
             >
               <span>{nextStep.actionLabel}</span>
               <ArrowRight className="w-3 h-3" />

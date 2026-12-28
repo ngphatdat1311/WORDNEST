@@ -35,6 +35,7 @@ export const VALID_NAV_TABS: readonly NavTab[] = [
   'wordlist',
   'add',
   'progress',
+  'messages',
   'admin',
 ] as const;
 

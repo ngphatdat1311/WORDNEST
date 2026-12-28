@@ -1,0 +1,927 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  Compass,
+  GraduationCap,
+  Headphones,
+  Lightbulb,
+  Loader2,
+  Lock,
+  ShoppingBasket,
+  Sparkles,
+  Star,
+  Swords,
+  Target,
+  Trophy,
+} from 'lucide-react';
+import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
+import {
+  computeJourneySummary,
+  GAME_JOURNEY_STAGES,
+  getJourneyStageStatus,
+  getNextNodeForStage,
+  getRecommendedStartStageId,
+  getStageCompletedNodesCount,
+  getStageRecord,
+  isJourneyStageUnlocked,
+  JOURNEY_STAGE_STATUS_LABELS_VI,
+  type GameJourneyStage,
+} from '@/lib/game-journey';
+import { savePendingBuilderPreset } from '@/lib/knowledge-links';
+import { STUDY_GOAL_TRACKS } from '@/lib/placement-test';
+import { getVocabDeckById, loadVocabDeckWords } from '@/lib/vocab-deck-catalog';
+import { useWordNestStore } from '@/store/useWordNestStore';
+import type { StudyGoalTrack } from '@/types/wordnest';
+import { JourneyBossModal } from './JourneyBossModal';
+
+interface JourneyMapCardProps {
+  compact?: boolean;
+}
+
+const VISITED_NODES_STORAGE_KEY = 'wn_journey_visited_nodes_v1';
+
+function readVisitedJourneyNodes(): Record<string, true> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.sessionStorage.getItem(VISITED_NODES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const out: Record<string, true> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (v) out[k] = true;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function markVisitedJourneyNode(stageId: string, node: 'listening' | 'practice'): Record<string, true> {
+  const next = { ...readVisitedJourneyNodes(), [`${stageId}:${node}`]: true as const };
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(VISITED_NODES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage restrictions
+    }
+  }
+  return next;
+}
+
+export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
+  const studyGoalTrack = useWordNestStore((s) => s.studyGoalTrack);
+  const setStudyGoalTrack = useWordNestStore((s) => s.setStudyGoalTrack);
+  const placementProfile = useWordNestStore((s) => s.placementProfile);
+  const roadmapProgress = useWordNestStore((s) => s.roadmapProgress);
+  const dictationProgress = useWordNestStore((s) => s.dictationProgress);
+  const words = useWordNestStore((s) => s.words);
+  const folders = useWordNestStore((s) => s.folders);
+  const setActiveJourneyStage = useWordNestStore((s) => s.setActiveJourneyStage);
+  const completeJourneyNode = useWordNestStore((s) => s.completeJourneyNode);
+  const importCuratedDeck = useWordNestStore((s) => s.importCuratedDeck);
+  const openDictationLesson = useWordNestStore((s) => s.openDictationLesson);
+  const setActiveTab = useWordNestStore((s) => s.setActiveTab);
+  const showToast = useWordNestStore((s) => s.showToast);
+
+  const journey = roadmapProgress.journey;
+  const summary = useMemo(
+    () => computeJourneySummary(journey, studyGoalTrack, placementProfile),
+    [journey, studyGoalTrack, placementProfile]
+  );
+
+  const [selectedStageId, setSelectedStageId] = useState<string | null>(null);
+  const [lockNoticeVi, setLockNoticeVi] = useState<string | null>(null);
+  const [lessonExpanded, setLessonExpanded] = useState<boolean>(true);
+  const [loadingVocab, setLoadingVocab] = useState<boolean>(false);
+  const [bossStage, setBossStage] = useState<GameJourneyStage | null>(null);
+  const [visitedNodes, setVisitedNodes] = useState<Record<string, true>>(() =>
+    readVisitedJourneyNodes()
+  );
+
+  const activeStage = useMemo(() => {
+    if (
+      selectedStageId &&
+      isJourneyStageUnlocked(selectedStageId, journey, studyGoalTrack, placementProfile)
+    ) {
+      const found = GAME_JOURNEY_STAGES.find((s) => s.id === selectedStageId);
+      if (found) return found;
+    }
+    return summary.activeStage;
+  }, [selectedStageId, journey, studyGoalTrack, placementProfile, summary.activeStage]);
+
+  const activeStageStatus = getJourneyStageStatus(
+    activeStage.id,
+    journey,
+    studyGoalTrack,
+    placementProfile
+  );
+
+  const activeDictProg = dictationProgress[activeStage.dictationLessonId];
+  const activeDictCompletedCount = activeDictProg?.completedSegmentIds.length || 0;
+  const activeStageRawRecord = getStageRecord(journey, activeStage.id);
+  const autoListeningQualified = Boolean(
+    activeDictProg && (activeDictProg.completedSegmentIds.length >= 2 || activeDictProg.attempts >= 2)
+  );
+
+  // Sync real Dictation completion into Journey store so Node 2 awards real XP & feedback on return
+  useEffect(() => {
+    if (autoListeningQualified && !activeStageRawRecord.listeningDone) {
+      completeJourneyNode(activeStage.id, 'listening');
+      showToast(`Hoàn thành Ải 2 (${activeStage.shortName}) +20 XP!`, 'success');
+    }
+  }, [
+    autoListeningQualified,
+    activeStageRawRecord.listeningDone,
+    activeStage.id,
+    activeStage.shortName,
+    completeJourneyNode,
+    showToast,
+  ]);
+
+  const activeRecord = useMemo(() => {
+    return {
+      ...activeStageRawRecord,
+      listeningDone: Boolean(activeStageRawRecord.listeningDone || autoListeningQualified),
+    };
+  }, [activeStageRawRecord, autoListeningQualified]);
+
+  const hasVisitedListening = Boolean(visitedNodes[`${activeStage.id}:listening`]) || activeDictCompletedCount > 0;
+  const hasVisitedPractice = Boolean(visitedNodes[`${activeStage.id}:practice`]);
+
+  const nextNode = getNextNodeForStage(activeRecord);
+  const completedNodes = getStageCompletedNodesCount(activeRecord);
+
+  const activeDeckMeta = getVocabDeckById(activeStage.vocabDeckId);
+  const haveWordsInDeckFolder = useMemo(() => {
+    if (!activeDeckMeta) return 0;
+    const folder = folders.find(
+      (f) => f.name.trim().toLowerCase() === activeDeckMeta.folderName.trim().toLowerCase()
+    );
+    if (!folder) return 0;
+    return words.filter((w) => w.folderIds.includes(folder.id)).length;
+  }, [activeDeckMeta, folders, words]);
+
+  const handleSelectStage = (stage: GameJourneyStage) => {
+    const unlocked = isJourneyStageUnlocked(stage.id, journey, studyGoalTrack, placementProfile);
+    if (!unlocked) {
+      const msg = `Cần vượt Boss Chặng ${stage.order - 1} (≥ 70%) để mở ${stage.shortName}. Nếu bạn đã có nền tảng cao hơn, hãy bấm "Đánh giá trình độ 3p" hoặc chọn mục tiêu tương ứng ở thanh phía trên.`;
+      setLockNoticeVi(msg);
+      showToast(`Vượt Boss Chặng ${stage.order - 1} để mở ${stage.shortName} nhé!`, 'default');
+      return;
+    }
+    setLockNoticeVi(null);
+    setSelectedStageId(stage.id);
+    setActiveJourneyStage(stage.id);
+    setLessonExpanded(!getStageRecord(journey, stage.id).lessonDone);
+  };
+
+  const handleGoalChange = (nextTrack: StudyGoalTrack) => {
+    setStudyGoalTrack(nextTrack);
+    const nextStartId = getRecommendedStartStageId(nextTrack);
+    setSelectedStageId(nextStartId);
+    setLockNoticeVi(null);
+    setLessonExpanded(!getStageRecord(journey, nextStartId).lessonDone);
+  };
+
+  const handleOpenPlacementTest = () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('wordnest:open-onboarding', { detail: { startAtTest: true } })
+      );
+    }
+  };
+
+  const handleImportStageVocab = async () => {
+    if (!activeDeckMeta || loadingVocab) return;
+    setLoadingVocab(true);
+    try {
+      const items = await loadVocabDeckWords(activeDeckMeta.id);
+      const res = importCuratedDeck(
+        { folderName: activeDeckMeta.folderName, category: activeDeckMeta.category },
+        items,
+        15
+      );
+      if (res.added > 0) {
+        showToast(
+          `Đã nạp ${res.added} từ ${activeStage.shortName} vào "${res.folderName}"!`,
+          'success'
+        );
+      } else {
+        showToast(`Bộ từ ${activeStage.shortName} đã có sẵn trong sổ ôn của bạn!`, 'default');
+      }
+      completeJourneyNode(activeStage.id, 'lesson');
+    } catch {
+      showToast('Không tải được bộ từ lúc này, bạn thử lại sau nhé!', 'error');
+    } finally {
+      setLoadingVocab(false);
+    }
+  };
+
+  const handleOpenStageDictation = () => {
+    setVisitedNodes(markVisitedJourneyNode(activeStage.id, 'listening'));
+    openDictationLesson(activeStage.dictationLessonId);
+  };
+
+  const handleOpenStagePractice = () => {
+    setVisitedNodes(markVisitedJourneyNode(activeStage.id, 'practice'));
+    savePendingBuilderPreset({
+      ...activeStage.practicePreset,
+      journeyStageId: activeStage.id,
+    });
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.setItem('wn_exam_initial_shelf', 'builder');
+      } catch {
+        // ignore
+      }
+    }
+    setActiveTab('exam');
+  };
+
+  const handleOpenStandardExam = (examId: string) => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.setItem('wn_exam_initial_shelf', 'library');
+        window.sessionStorage.setItem('wn_exam_jump_id', examId);
+      } catch {
+        // ignore
+      }
+    }
+    setActiveTab('exam');
+  };
+
+  return (
+    <section
+      data-testid="journey-map-card"
+      className="rounded-2xl border overflow-hidden"
+      style={{
+        backgroundColor: 'var(--card)',
+        borderColor: 'var(--border)',
+        boxShadow: 'var(--shadow-sm)',
+      }}
+    >
+      {/* Top Journey HUD */}
+      <div
+        className="px-4 py-3.5 sm:px-5 sm:py-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+      >
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span
+              className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+            >
+              <Compass className="w-3.5 h-3.5" />
+              Hành trình 6 Chặng · {summary.rankTitleVi}
+            </span>
+            <span className="text-[11px] font-semibold" style={{ color: 'var(--text3)' }}>
+              Dẫn tới 4 mức Đề TOEIC chuẩn (450–990)
+            </span>
+          </div>
+          {!compact && (
+            <h2 className="font-serif-display text-lg sm:text-xl font-semibold leading-snug">
+              Học từng chặng, vượt Boss 10 câu rồi chinh phục Đề chuẩn
+            </h2>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <span
+            data-testid="journey-hud-cleared"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs font-semibold tabular-nums"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
+          >
+            <Trophy className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+            {summary.clearedCount}/{summary.totalStages} chặng
+          </span>
+          <span
+            data-testid="journey-hud-stars"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs font-semibold tabular-nums"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: '#B45309' }}
+          >
+            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+            {summary.totalStars}/{summary.maxStars}
+          </span>
+          <span
+            data-testid="journey-hud-xp"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs font-bold tabular-nums"
+            style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--border2)', color: 'var(--accent-text)' }}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            {summary.xp} XP
+          </span>
+        </div>
+      </div>
+
+      <div className="p-4 sm:p-5 space-y-4">
+        {/* Entry & Placement Bar: Lets advanced learners jump cleanly without faking earlier stages */}
+        <div
+          data-testid="journey-entry-bar"
+          className="rounded-xl border px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+        >
+          <div className="min-w-0 space-y-0.5">
+            <div className="font-semibold" style={{ color: 'var(--text)' }}>
+              Xuất phát từ Chặng {summary.entryOrder} · Vượt Boss (≥ 70%) để mở chặng tiếp theo
+            </div>
+            <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+              {summary.entryOrder > 1
+                ? 'Đã có nền tảng? Bạn đang xuất phát ở chặng cao hơn — các chặng trước vẫn giữ nguyên chưa hoàn thành để bạn tự chọn ôn lại nếu cần.'
+                : 'Đã có nền tảng 600–900+? Làm bài đánh giá 3 phút hoặc chọn mục tiêu để bắt đầu thẳng ở chặng phù hợp.'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <select
+              aria-label="Chọn mục tiêu điểm xuất phát hành trình"
+              data-testid="journey-goal-select"
+              value={studyGoalTrack}
+              onChange={(e) => handleGoalChange(e.target.value as StudyGoalTrack)}
+              className="min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-semibold outline-none cursor-pointer"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border2)',
+                color: 'var(--text)',
+              }}
+            >
+              {STUDY_GOAL_TRACKS.filter(
+                (t) => SHOW_IELTS_TRACK || t.id !== 'ielts_65' || t.id === studyGoalTrack
+              ).map((t) => (
+                <option key={t.id} value={t.id}>
+                  Mục tiêu: {t.shortTitle}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              data-testid="btn-journey-placement-test"
+              onClick={handleOpenPlacementTest}
+              className="min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--border2)',
+                color: 'var(--accent-text)',
+              }}
+            >
+              <Target className="w-3.5 h-3.5" />
+              <span>Đánh giá 3p</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Inline Lock Notice (when learner taps a locked stage) */}
+        {lockNoticeVi && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="journey-lock-notice"
+            className="rounded-xl border px-3.5 py-2.5 flex items-start justify-between gap-2.5 text-xs"
+            style={{
+              backgroundColor: 'rgba(245,158,11,0.08)',
+              borderColor: 'rgba(217,119,6,0.35)',
+              color: 'var(--text)',
+            }}
+          >
+            <div className="flex items-start gap-2">
+              <Lock className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+              <span className="leading-relaxed">{lockNoticeVi}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLockNoticeVi(null)}
+              className="text-[11px] font-semibold underline shrink-0 cursor-pointer"
+              style={{ color: 'var(--text2)' }}
+            >
+              Đóng
+            </button>
+          </div>
+        )}
+
+        {/* Visual 6-Stage Stepping Map */}
+        <div
+          data-testid="journey-stage-map"
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"
+        >
+          {GAME_JOURNEY_STAGES.map((stage) => {
+            const rec = getStageRecord(journey, stage.id);
+            const status = getJourneyStageStatus(stage.id, journey, studyGoalTrack, placementProfile);
+            const isSelected = stage.id === activeStage.id;
+            const isCleared = status === 'cleared';
+            const isLocked = status === 'locked';
+            const isSkipped = status === 'skipped_entry';
+            const stars = rec.bossStars || 0;
+            const statusBadgeLabel = isCleared
+              ? JOURNEY_STAGE_STATUS_LABELS_VI.cleared
+              : isLocked
+                ? JOURNEY_STAGE_STATUS_LABELS_VI.locked
+                : isSelected
+                  ? 'Đang học'
+                  : isSkipped
+                    ? JOURNEY_STAGE_STATUS_LABELS_VI.skipped_entry
+                    : JOURNEY_STAGE_STATUS_LABELS_VI.unlocked;
+            return (
+              <button
+                key={stage.id}
+                type="button"
+                data-testid={`journey-stage-node-${stage.order}`}
+                data-stage-status={status}
+                aria-current={isSelected ? 'step' : undefined}
+                aria-label={
+                  isLocked
+                    ? `${stage.shortName}: ${stage.title} (${JOURNEY_STAGE_STATUS_LABELS_VI.locked} — vượt Boss Chặng ${stage.order - 1} để mở)`
+                    : `${stage.shortName}: ${stage.title} (${statusBadgeLabel})`
+                }
+                onClick={() => handleSelectStage(stage)}
+                className={`min-h-[84px] rounded-xl border p-2.5 text-left flex flex-col justify-between gap-2 transition-all cursor-pointer ${
+                  isLocked ? 'opacity-65 hover:opacity-80' : 'hover:shadow-xs'
+                }`}
+                style={{
+                  backgroundColor: isSelected
+                    ? 'var(--accent-soft)'
+                    : isCleared
+                      ? 'var(--green-soft)'
+                      : isLocked
+                        ? 'var(--bg2)'
+                        : 'var(--bg)',
+                  borderColor: isSelected
+                    ? 'var(--accent)'
+                    : isCleared
+                      ? 'var(--green)'
+                      : 'var(--border)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span
+                    className="w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0"
+                    style={{
+                      backgroundColor: isCleared
+                        ? 'var(--green)'
+                        : isSelected
+                          ? 'var(--accent)'
+                          : 'var(--card)',
+                      color: isCleared || isSelected ? '#fff' : isLocked ? 'var(--text3)' : 'var(--text2)',
+                      border: isCleared || isSelected ? 'none' : '1px solid var(--border2)',
+                    }}
+                  >
+                    {isCleared ? (
+                      <Check className="w-3.5 h-3.5" />
+                    ) : isLocked ? (
+                      <Lock className="w-3 h-3" />
+                    ) : (
+                      stage.order
+                    )}
+                  </span>
+                  <span
+                    className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md tabular-nums"
+                    style={{ backgroundColor: 'var(--card)', color: 'var(--text2)' }}
+                  >
+                    {stage.targetExamLevel}
+                  </span>
+                </div>
+
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold truncate" style={{ color: 'var(--text)' }}>
+                    {stage.shortName}
+                  </div>
+                  <div className="text-[10.5px] line-clamp-1" style={{ color: 'var(--text2)' }}>
+                    {stage.title}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-0.5">
+                  {[1, 2, 3].map((n) => (
+                    <Star
+                      key={n}
+                      className="w-3 h-3"
+                      style={{
+                        color: n <= stars ? '#D97706' : 'var(--border2)',
+                        fill: n <= stars ? '#F59E0B' : 'transparent',
+                      }}
+                    />
+                  ))}
+                  <span className="ml-auto text-[10px] font-semibold" style={{ color: 'var(--text3)' }}>
+                    {statusBadgeLabel}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Selected Stage Detail Panel (4 Clear Sequential Nodes) */}
+        <div
+          data-testid="journey-active-stage-panel"
+          className="rounded-2xl border p-4 space-y-3.5"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)' }}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span
+                  className="text-[11px] font-bold px-2 py-0.5 rounded-full"
+                  style={{ backgroundColor: 'var(--accent)', color: '#fff' }}
+                >
+                  {activeStage.shortName} / 6
+                </span>
+                <span className="text-xs font-semibold" style={{ color: 'var(--accent-text)' }}>
+                  {activeStage.targetExamRoleVi}
+                </span>
+                {activeStageStatus === 'skipped_entry' && (
+                  <span
+                    data-testid="journey-skipped-stage-badge"
+                    className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full border"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border2)', color: 'var(--text2)' }}
+                  >
+                    Chặng trước điểm xuất phát · Chưa học
+                  </span>
+                )}
+              </div>
+              <h3 className="font-serif-display text-base sm:text-lg font-bold leading-snug">
+                {activeStage.title}
+              </h3>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                {activeStage.goalSummaryVi}
+              </p>
+            </div>
+            <span
+              className="text-xs font-semibold tabular-nums px-2.5 py-1 rounded-xl border shrink-0 self-start"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
+                color: completedNodes === 4 ? 'var(--green-text)' : 'var(--text2)',
+              }}
+            >
+              {completedNodes}/4 ải chặng
+            </span>
+          </div>
+
+          {/* 4 Nodes List */}
+          <div className="space-y-2">
+            {/* NODE 1: Micro-lesson + Vocab Pack */}
+            <div
+              data-testid="journey-node-lesson"
+              className="rounded-xl border overflow-hidden"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: nextNode === 'lesson' ? 'var(--accent)' : 'var(--border)',
+              }}
+            >
+              <div className="p-3 flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+                    style={{
+                      backgroundColor: activeRecord.lessonDone ? 'var(--green)' : 'var(--accent-soft)',
+                      color: activeRecord.lessonDone ? '#fff' : 'var(--accent-text)',
+                    }}
+                  >
+                    {activeRecord.lessonDone ? <Check className="w-4 h-4" /> : <Lightbulb className="w-4 h-4" />}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                      Ải 1 · Bài học ngắn &amp; Từ vựng cốt lõi
+                    </div>
+                    <p className="text-[11px] truncate" style={{ color: 'var(--text2)' }}>
+                      2 công thức hay bẫy + Bộ từ {activeStage.vocabDeckLabel}
+                      {activeDeckMeta ? ` (đã có ${Math.min(haveWordsInDeckFolder, activeDeckMeta.wordCount)}/${activeDeckMeta.wordCount} từ)` : ''}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  data-testid="btn-toggle-stage-lesson"
+                  onClick={() => setLessonExpanded((v) => !v)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold shrink-0 cursor-pointer"
+                  style={{
+                    backgroundColor: nextNode === 'lesson' ? 'var(--accent)' : 'var(--bg)',
+                    borderColor: nextNode === 'lesson' ? 'var(--accent)' : 'var(--border2)',
+                    color: nextNode === 'lesson' ? '#fff' : 'var(--text)',
+                  }}
+                >
+                  {lessonExpanded ? 'Thu gọn' : activeRecord.lessonDone ? 'Xem lại' : 'Học ngay'}
+                </button>
+              </div>
+
+              {lessonExpanded && (
+                <div
+                  data-testid="journey-micro-lesson-body"
+                  className="px-3 pb-3 pt-2 border-t space-y-2.5"
+                  style={{ borderColor: 'var(--border)' }}
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {activeStage.lessonPoints.map((pt) => (
+                      <div
+                        key={pt.title}
+                        className="rounded-xl border p-2.5 space-y-1 text-xs"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                      >
+                        <div className="font-bold" style={{ color: 'var(--text)' }}>
+                          {pt.title}
+                        </div>
+                        <div
+                          className="font-mono text-[11px] px-2 py-1 rounded-md"
+                          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                        >
+                          {pt.formula}
+                        </div>
+                        <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text2)' }}>
+                          <strong>Tránh bẫy:</strong> {pt.trapVi}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      data-testid="btn-stage-import-vocab"
+                      disabled={loadingVocab}
+                      onClick={() => void handleImportStageVocab()}
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-60"
+                      style={{
+                        backgroundColor: 'var(--accent-soft)',
+                        borderColor: 'var(--border2)',
+                        color: 'var(--accent-text)',
+                      }}
+                    >
+                      {loadingVocab ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <BookOpen className="w-3.5 h-3.5" />
+                      )}
+                      <span>Nạp +15 từ vào sổ ôn</span>
+                    </button>
+                    {!activeRecord.lessonDone && (
+                      <button
+                        type="button"
+                        data-testid="btn-stage-complete-lesson"
+                        onClick={() => {
+                          completeJourneyNode(activeStage.id, 'lesson');
+                          setLessonExpanded(false);
+                          showToast(`Hoàn thành Ải 1 (${activeStage.shortName}) +20 XP!`, 'success');
+                        }}
+                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Đã hiểu kiến thức (+20 XP)</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* NODE 2: Pure-Audio TOEIC Dictation */}
+            <div
+              data-testid="journey-node-listening"
+              className="rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: nextNode === 'listening' ? 'var(--accent)' : 'var(--border)',
+              }}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: activeRecord.listeningDone ? 'var(--green)' : 'var(--bg2)',
+                    color: activeRecord.listeningDone ? '#fff' : 'var(--teal-text)',
+                  }}
+                >
+                  {activeRecord.listeningDone ? <Check className="w-4 h-4" /> : <Headphones className="w-4 h-4" />}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                    Ải 2 · Nghe phản xạ công sở (~25 giây)
+                  </div>
+                  <p className="text-[11px] truncate" style={{ color: 'var(--text2)' }}>
+                    {activeStage.dictationLessonLabel}
+                    {activeDictCompletedCount > 0 ? ` · Đã chép ${activeDictCompletedCount}/5 câu` : ''}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                {!activeRecord.listeningDone && hasVisitedListening && (
+                  <button
+                    type="button"
+                    data-testid="btn-stage-confirm-listening"
+                    onClick={() => {
+                      completeJourneyNode(activeStage.id, 'listening');
+                      showToast(`Hoàn thành Ải 2 (${activeStage.shortName}) +20 XP!`, 'success');
+                    }}
+                    className="min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
+                    style={{
+                      backgroundColor: 'var(--green-soft)',
+                      borderColor: 'var(--green)',
+                      color: 'var(--green-text)',
+                    }}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Đã nghe xong (+20 XP)</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-testid="btn-stage-open-listening"
+                  onClick={handleOpenStageDictation}
+                  className="min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer hover:opacity-90"
+                  style={{
+                    backgroundColor: nextNode === 'listening' ? 'var(--accent)' : 'var(--bg)',
+                    borderColor: nextNode === 'listening' ? 'var(--accent)' : 'var(--border2)',
+                    color: nextNode === 'listening' ? '#fff' : 'var(--text)',
+                  }}
+                >
+                  <span>{activeRecord.listeningDone ? 'Nghe lại' : hasVisitedListening ? 'Nghe tiếp' : 'Nghe ngay'}</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              </div>
+            </div>
+
+            {/* NODE 3: Contextual 10-question Practice */}
+            <div
+              data-testid="journey-node-practice"
+              className="rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: nextNode === 'practice' ? 'var(--accent)' : 'var(--border)',
+              }}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: activeRecord.practiceDone ? 'var(--green)' : 'var(--bg2)',
+                    color: activeRecord.practiceDone ? '#fff' : 'var(--wood)',
+                  }}
+                >
+                  {activeRecord.practiceDone ? <Check className="w-4 h-4" /> : <ShoppingBasket className="w-4 h-4" />}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                    Ải 3 · Luyện thực hành 10 câu cùng dạng
+                  </div>
+                  <p className="text-[11px] truncate" style={{ color: 'var(--text2)' }}>
+                    {activeStage.practicePreset.reasonLabelVi}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                {!activeRecord.practiceDone && hasVisitedPractice && (
+                  <button
+                    type="button"
+                    data-testid="btn-stage-confirm-practice"
+                    onClick={() => {
+                      completeJourneyNode(activeStage.id, 'practice');
+                      showToast(`Hoàn thành Ải 3 (${activeStage.shortName}) +30 XP!`, 'success');
+                    }}
+                    className="min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
+                    style={{
+                      backgroundColor: 'var(--green-soft)',
+                      borderColor: 'var(--green)',
+                      color: 'var(--green-text)',
+                    }}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Đã luyện xong (+30 XP)</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-testid="btn-stage-open-practice"
+                  onClick={handleOpenStagePractice}
+                  className="min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer hover:opacity-90"
+                  style={{
+                    backgroundColor: nextNode === 'practice' ? 'var(--accent)' : 'var(--bg)',
+                    borderColor: nextNode === 'practice' ? 'var(--accent)' : 'var(--border2)',
+                    color: nextNode === 'practice' ? '#fff' : 'var(--text)',
+                  }}
+                >
+                  <span>{activeRecord.practiceDone ? 'Luyện thêm' : 'Luyện 10 câu'}</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              </div>
+            </div>
+
+            {/* NODE 4: End-of-Stage Boss Challenge */}
+            <div
+              data-testid="journey-node-boss"
+              className="rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+              style={{
+                backgroundColor: activeRecord.bossCleared ? 'var(--green-soft)' : 'var(--card)',
+                borderColor: activeRecord.bossCleared
+                  ? 'var(--green)'
+                  : nextNode === 'boss'
+                    ? 'var(--accent)'
+                    : 'var(--border2)',
+              }}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: activeRecord.bossCleared ? 'var(--green)' : 'var(--accent)',
+                    color: '#fff',
+                  }}
+                >
+                  {activeRecord.bossCleared ? <Trophy className="w-4 h-4" /> : <Swords className="w-4 h-4" />}
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text)' }}>
+                      Ải 4 · {activeStage.boss.bossNameVi}
+                    </span>
+                    <span
+                      className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full border"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text3)' }}
+                    >
+                      Ải game · Khác Đề chuẩn
+                    </span>
+                  </div>
+                  <p className="text-[11px]" style={{ color: 'var(--text2)' }}>
+                    {activeRecord.bossCleared
+                      ? `Đã vượt (${activeRecord.bossBestPct || 70}% · ${activeRecord.bossStars || 1}★) · Có thể đấu lại để săn 3 sao`
+                      : `${activeStage.boss.bossTitleVi} · Đạt ≥ ${activeStage.boss.passPercent}% để vượt chặng (+${activeStage.xpReward} XP)`}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="btn-open-stage-boss"
+                onClick={() => {
+                  if (!isJourneyStageUnlocked(activeStage.id, journey, studyGoalTrack, placementProfile)) {
+                    showToast(`Cần vượt Boss Chặng ${activeStage.order - 1} trước nhé!`, 'default');
+                    return;
+                  }
+                  setBossStage(activeStage);
+                }}
+                className="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer hover:opacity-92"
+                style={{ backgroundColor: activeRecord.bossCleared ? 'var(--green)' : 'var(--accent)' }}
+              >
+                <Swords className="w-3.5 h-3.5" />
+                <span>{activeRecord.bossCleared ? 'Đấu lại săn 3★' : `Đấu Boss ${activeStage.shortName}`}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Standard TOEIC Exam Independent Milestone Bridge */}
+          <div
+            data-testid="journey-standard-exam-bridge"
+            className="rounded-xl border px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span
+                  className="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
+                  style={{ backgroundColor: 'var(--bg2)', color: 'var(--text)' }}
+                >
+                  Đề TOEIC chuẩn · Mức {activeStage.targetExamLevel}
+                </span>
+                <span className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
+                  {activeStage.standardExamLabel}
+                </span>
+              </div>
+              <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                Đề chuẩn giữ nguyên cấu trúc &amp; độ khó thi thật (độc lập với Ải Boss) để bạn tự kiểm tra năng lực bất cứ lúc nào.
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="btn-stage-open-standard-exam"
+              onClick={() => handleOpenStandardExam(activeStage.standardExamId)}
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--bg)',
+                borderColor: 'var(--border2)',
+                color: 'var(--accent-text)',
+              }}
+            >
+              <GraduationCap className="w-3.5 h-3.5" />
+              <span>Làm Đề chuẩn ngay</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Boss Challenge Modal */}
+      {bossStage && (
+        <JourneyBossModal
+          stage={bossStage}
+          onClose={() => {
+            setBossStage(null);
+            setSelectedStageId(null);
+          }}
+          onReviewStageLesson={() => setLessonExpanded(true)}
+          onOpenStandardExam={(examId) => handleOpenStandardExam(examId)}
+        />
+      )}
+    </section>
+  );
+}

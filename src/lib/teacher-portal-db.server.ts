@@ -176,6 +176,11 @@ async function writeStore(store: TeacherPortalStoreFile): Promise<void> {
   await fs.rename(tmp, filePath);
 }
 
+export async function listTeacherClassesRawLocal(): Promise<TeacherClassroom[]> {
+  const store = await readStore();
+  return store.classes;
+}
+
 export interface LearnerClassMembership {
   classId: string;
   className: string;

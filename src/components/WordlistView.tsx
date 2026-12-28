@@ -237,7 +237,7 @@ export function WordlistView() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
         <div>
-          <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold">Sổ từ của tôi</h1>
+          <h2 className="font-serif-display text-lg sm:text-xl font-semibold">Sổ từ của tôi</h2>
           <p className="text-sm mt-1" style={{ color: 'var(--text3)' }}>
             {words.length} từ vựng · {masteryStats.masteredCount} đã thuộc · {masteryStats.dueCount} đến hạn ôn hôm nay
           </p>
@@ -613,7 +613,7 @@ export function WordlistView() {
             words.length === 0 ? (
               <EmptyVocabState
                 title="Sổ từ của bạn chưa có từ nào"
-                description="Chọn ngay một bộ từ có sẵn theo mục tiêu Giao tiếp, TOEIC hoặc IELTS để bắt đầu ôn nhớ lâu bằng thẻ FSRS, hoặc tự thêm từ bạn muốn học."
+                description="Chọn ngay một bộ từ có sẵn theo mục tiêu Giao tiếp hoặc TOEIC để bắt đầu ôn nhớ lâu bằng thẻ thông minh, hoặc tự thêm từ bạn muốn học."
               />
             ) : (
               <div className="bg-warm-card rounded-2xl p-10 text-center">

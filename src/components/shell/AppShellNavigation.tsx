@@ -6,6 +6,7 @@ import {
   Flame,
   HelpCircle,
   LogOut,
+  MessageCircle,
   Moon,
   Search,
   Shield,
@@ -71,6 +72,8 @@ export function WordNestLogo({ size = 34 }: { size?: number }) {
 interface DesktopSidebarProps {
   currentUser: PublicAuthUser;
   primaryNavItems: PrimaryNavItem[];
+  activeTab: NavTab;
+  chatUnreadCount: number;
   effectiveStreak: number;
   theme: 'light' | 'dark';
   hasAvailableUpdate: boolean;
@@ -89,6 +92,8 @@ interface DesktopSidebarProps {
 export function DesktopSidebar({
   currentUser,
   primaryNavItems,
+  activeTab,
+  chatUnreadCount,
   effectiveStreak,
   theme,
   hasAvailableUpdate,
@@ -228,6 +233,55 @@ export function DesktopSidebar({
             </button>
           );
         })}
+
+        {/* In-App Learning Chat Entry (non-intrusive secondary destination below 5 core study tabs) */}
+        <div className="pt-3 mt-3 border-t" style={{ borderColor: 'var(--border)' }}>
+          <button
+            type="button"
+            data-testid="nav-messages"
+            aria-current={activeTab === 'messages' ? 'page' : undefined}
+            onPointerEnter={() => prefetchTabView('messages')}
+            onFocus={() => prefetchTabView('messages')}
+            onClick={() => onSelectTab('messages')}
+            className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer ${
+              activeTab === 'messages' ? 'font-semibold' : 'font-medium hover:bg-black/[0.025]'
+            }`}
+            style={{
+              backgroundColor: activeTab === 'messages' ? 'var(--accent-soft)' : 'transparent',
+              color: activeTab === 'messages' ? 'var(--accent-text)' : 'var(--text2)',
+            }}
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <MessageCircle
+                className="w-4.5 h-4.5 shrink-0"
+                style={{
+                  color: activeTab === 'messages' ? 'var(--accent-text)' : 'var(--text3)',
+                }}
+              />
+              <span className="min-w-0">
+                <span className="block text-[14px] leading-tight truncate">Tin nhắn</span>
+                <span
+                  className="block text-[11px] font-normal leading-tight mt-0.5 truncate"
+                  style={{
+                    color: activeTab === 'messages' ? 'var(--accent-text)' : 'var(--text3)',
+                    opacity: activeTab === 'messages' ? 0.85 : 1,
+                  }}
+                >
+                  Hỗ trợ · Lớp học · Bạn bè
+                </span>
+              </span>
+            </span>
+            {chatUnreadCount > 0 && (
+              <span
+                data-testid="desktop-chat-unread-badge"
+                className="text-[10.5px] font-bold px-2 py-0.5 rounded-full shrink-0 tabular-nums text-white"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                {chatUnreadCount > 99 ? '99+' : chatUnreadCount}
+              </span>
+            )}
+          </button>
+        </div>
       </nav>
 
       {/* Minimized Update Pill */}
@@ -370,12 +424,14 @@ export function DesktopSidebar({
 interface MobileTopHeaderProps {
   currentUser: PublicAuthUser;
   activeTab: NavTab;
+  chatUnreadCount: number;
   effectiveStreak: number;
   theme: 'light' | 'dark';
   hasAvailableUpdate: boolean;
   updateModalOpen: boolean;
   latestVersion?: string | null;
   onSelectHome: () => void;
+  onOpenMessages: () => void;
   onBackToAdmin: () => void;
   onOpenUpdateModal: () => void;
   onOpenQuickHelp: () => void;
@@ -387,12 +443,14 @@ interface MobileTopHeaderProps {
 export function MobileTopHeader({
   currentUser,
   activeTab,
+  chatUnreadCount,
   effectiveStreak,
   theme,
   hasAvailableUpdate,
   updateModalOpen,
   latestVersion,
   onSelectHome,
+  onOpenMessages,
   onBackToAdmin,
   onOpenUpdateModal,
   onOpenQuickHelp,
@@ -451,6 +509,32 @@ export function MobileTopHeader({
             v{latestVersion}
           </button>
         )}
+
+        <button
+          type="button"
+          data-testid="mobile-nav-messages"
+          onPointerEnter={() => prefetchTabView('messages')}
+          onClick={onOpenMessages}
+          className="relative w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
+          style={{
+            backgroundColor: activeTab === 'messages' ? 'var(--accent-soft)' : 'var(--bg2)',
+            borderColor: activeTab === 'messages' ? 'var(--border2)' : 'var(--border)',
+            color: activeTab === 'messages' ? 'var(--accent-text)' : 'var(--text2)',
+          }}
+          aria-label="Mở Tin nhắn"
+          title="Tin nhắn"
+        >
+          <MessageCircle className="w-4 h-4" />
+          {chatUnreadCount > 0 && (
+            <span
+              data-testid="mobile-chat-unread-badge"
+              className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold text-white flex items-center justify-center tabular-nums"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              {chatUnreadCount > 99 ? '99+' : chatUnreadCount}
+            </span>
+          )}
+        </button>
 
         <button
           type="button"

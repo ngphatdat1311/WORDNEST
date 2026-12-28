@@ -164,28 +164,28 @@ export default function LandingPage() {
                   WordNest kết nối Sổ từ vựng, Nghe chép video, Kho Đề Thực Chiến và Gia sư Cô My trong một bàn học duy nhất. Mở lên là biết hôm nay cần ôn gì và sửa đúng lỗi hay mắc.
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <Link
-                    href="/"
-                    className="group px-6 py-3.5 rounded-xl text-sm font-semibold text-white inline-flex items-center gap-2 transition-all hover:opacity-95 shadow-sm"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    <span>Bắt đầu học miễn phí</span>
-                    <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </Link>
-                  <LandingTrialButton />
-                  <Link
-                    href="/bang-gia"
-                    className="px-6 py-3.5 rounded-xl text-sm font-semibold border inline-flex items-center gap-2 transition-all hover:-translate-y-0.5"
-                    style={{
-                      backgroundColor: 'var(--card)',
-                      borderColor: 'var(--border2)',
-                      color: 'var(--text)',
-                      boxShadow: 'var(--shadow-sm)',
-                    }}
-                  >
-                    <span>Xem các gói học</span>
-                  </Link>
+                <div className="space-y-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Link
+                      href="/"
+                      className="group px-6 py-3.5 rounded-xl text-sm font-semibold text-white inline-flex items-center gap-2 transition-all hover:opacity-95 shadow-sm"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      <span>Bắt đầu học miễn phí</span>
+                      <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </Link>
+                    <LandingTrialButton />
+                  </div>
+                  <div>
+                    <Link
+                      href="/bang-gia"
+                      className="text-xs sm:text-sm font-semibold inline-flex items-center gap-1 hover:underline"
+                      style={{ color: 'var(--accent-text)' }}
+                    >
+                      <span>Xem bảng giá &amp; so sánh các gói</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
                 </div>
 
                 <div

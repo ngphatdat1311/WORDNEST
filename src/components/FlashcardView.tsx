@@ -10,6 +10,7 @@ import {
   ChevronRight,
   RotateCcw,
   Shuffle,
+  SlidersHorizontal,
   Undo2,
   Volume2,
 } from 'lucide-react';
@@ -124,6 +125,7 @@ export function FlashcardView() {
   const [sessionDone, setSessionDone] = useState(false);
   const [index, setIndex] = useState(restoredSession?.index || 0);
   const [flipped, setFlipped] = useState(false);
+  const [showStudyOptions, setShowStudyOptions] = useState(false);
   const [dragOffsetX, setDragOffsetX] = useState(0);
   const [undoStack, setUndoStack] = useState<FlashcardUndoSnapshot[]>([]);
   const advanceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -433,140 +435,246 @@ export function FlashcardView() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="max-w-2xl mx-auto space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-serif-display text-2xl font-semibold">Flashcard</h1>
-        <div className="flex items-center gap-1.5">
-          {(
-            [
-              { id: 'en-vi', label: 'Anh → Việt' },
-              { id: 'vi-en', label: 'Việt → Anh' },
-              { id: 'audio', label: 'Chỉ nghe' },
-            ] as const
-          ).map((dir) => {
-            const active = studyDir === dir.id;
-            return (
+    <div className="max-w-2xl mx-auto space-y-3.5">
+      {/* Unified Compact Toolbar (Single row on Desktop AND Mobile — zero wrapping!) */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2 flex-nowrap">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar scroll-fade-x pr-4 sm:pr-0">
+            {(
+              [
+                { id: 'srs', label: 'Đến hạn' },
+                { id: 'all', label: 'Tất cả' },
+                { id: 'new', label: 'Từ mới' },
+                { id: 'review', label: 'Đang học' },
+              ] as const
+            ).map((tab) => {
+              const active = modeFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setModeFilter(tab.id);
+                    startSession(tab.id, folderFilter, shuffleSeed);
+                  }}
+                  className="px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                  style={{
+                    backgroundColor: active ? 'var(--accent)' : 'var(--card)',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    color: active ? '#fff' : 'var(--text2)',
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {undoStack.length > 0 && (
               <button
-                key={dir.id}
                 type="button"
-                onClick={() => {
-                  setStudyDir(dir.id);
-                  setFlipped(false);
-                }}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors"
+                data-testid="flashcard-undo-btn"
+                onClick={handleUndo}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-85"
                 style={{
-                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--card)',
-                  borderColor: active ? 'var(--accent)' : 'var(--border)',
-                  color: active ? 'var(--accent)' : 'var(--text2)',
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--accent)',
+                  color: 'var(--accent-text)',
+                }}
+                title="Hoàn tác đánh giá vừa rồi (Ctrl+Z)"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Hoàn tác</span>
+                <span>({undoStack.length})</span>
+              </button>
+            )}
+
+            {/* Desktop inline Direction + Folder + Shuffle/Reset */}
+            <select
+              aria-label="Chế độ học thẻ"
+              value={studyDir}
+              onChange={(e) => {
+                setStudyDir(e.target.value as 'en-vi' | 'vi-en' | 'audio');
+                setFlipped(false);
+              }}
+              className="hidden sm:block h-8 px-2.5 rounded-xl text-xs font-medium border outline-none cursor-pointer"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
+                color: 'var(--text2)',
+              }}
+            >
+              <option value="en-vi">Anh → Việt</option>
+              <option value="vi-en">Việt → Anh</option>
+              <option value="audio">Chỉ nghe</option>
+            </select>
+
+            {folders.length > 0 && (
+              <select
+                aria-label="Lọc theo thư mục"
+                value={folderFilter}
+                onChange={(e) => {
+                  const nextFolder = e.target.value;
+                  setFolderFilter(nextFolder);
+                  startSession(modeFilter, nextFolder, shuffleSeed);
+                }}
+                className="hidden sm:block h-8 px-2.5 rounded-xl text-xs border outline-none cursor-pointer max-w-[160px]"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: folderFilter !== 'all' ? 'var(--accent)' : 'var(--border)',
+                  color: 'var(--text2)',
                 }}
               >
-                {dir.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+                <option value="all">Mọi thư mục</option>
+                {folders.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+            )}
 
-      {/* Compact Filter Row */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {(
-          [
-            { id: 'all', label: 'Tất cả' },
-            { id: 'srs', label: 'Đến hạn' },
-            { id: 'new', label: 'Từ mới' },
-            { id: 'review', label: 'Đang học' },
-          ] as const
-        ).map((tab) => {
-          const active = modeFilter === tab.id;
-          return (
             <button
-              key={tab.id}
               type="button"
               onClick={() => {
-                setModeFilter(tab.id);
-                startSession(tab.id, folderFilter, shuffleSeed);
+                const nextSeed = shuffleSeed + 1;
+                setShuffleSeed(nextSeed);
+                startSession(modeFilter, folderFilter, nextSeed);
+                showToast('Đã xáo trộn bộ thẻ!');
               }}
-              className="px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors"
-              style={{
-                backgroundColor: active ? 'var(--accent)' : 'var(--card)',
-                borderColor: active ? 'var(--accent)' : 'var(--border)',
-                color: active ? '#fff' : 'var(--text2)',
-              }}
+              className="hidden sm:inline-flex w-8 h-8 rounded-xl border items-center justify-center cursor-pointer"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+              title="Xáo trộn"
+              aria-label="Xáo trộn bộ thẻ"
             >
-              {tab.label}
+              <Shuffle className="w-3.5 h-3.5" />
             </button>
-          );
-        })}
-
-        {folders.length > 0 && (
-          <select
-            aria-label="Lọc theo thư mục"
-            value={folderFilter}
-            onChange={(e) => {
-              const nextFolder = e.target.value;
-              setFolderFilter(nextFolder);
-              startSession(modeFilter, nextFolder, shuffleSeed);
-            }}
-            className="px-3 py-1.5 rounded-full text-xs border outline-none cursor-pointer"
-            style={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
-              color: 'var(--text2)',
-            }}
-          >
-            <option value="all">Tất cả thư mục</option>
-            {folders.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-        )}
-
-        <div className="ml-auto flex items-center gap-1.5">
-          {undoStack.length > 0 && (
             <button
               type="button"
-              data-testid="flashcard-undo-btn"
-              onClick={handleUndo}
-              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-85"
-              style={{
-                backgroundColor: 'var(--accent-soft)',
-                borderColor: 'var(--accent)',
-                color: 'var(--accent-text)',
-              }}
-              title="Hoàn tác đánh giá vừa rồi (Ctrl+Z)"
+              onClick={() => startSession(modeFilter, folderFilter, shuffleSeed)}
+              className="hidden sm:inline-flex w-8 h-8 rounded-xl border items-center justify-center cursor-pointer"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+              title="Học lại từ đầu"
+              aria-label="Học lại từ đầu"
             >
-              <Undo2 className="w-3.5 h-3.5" />
-              <span>Hoàn tác ({undoStack.length})</span>
+              <RotateCcw className="w-3.5 h-3.5" />
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              const nextSeed = shuffleSeed + 1;
-              setShuffleSeed(nextSeed);
-              startSession(modeFilter, folderFilter, nextSeed);
-              showToast('Đã xáo trộn bộ thẻ!');
-            }}
-            className="p-2 rounded-xl border cursor-pointer"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-            title="Xáo trộn"
-            aria-label="Xáo trộn bộ thẻ"
-          >
-            <Shuffle className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => startSession(modeFilter, folderFilter, shuffleSeed)}
-            className="p-2 rounded-xl border cursor-pointer"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-            title="Học lại từ đầu"
-            aria-label="Học lại từ đầu"
-          >
-            <RotateCcw className="w-4 h-4" />
-          </button>
+
+            {/* Mobile compact Tùy chỉnh toggle (keeps 3D Flashcard front & center!) */}
+            <button
+              type="button"
+              onClick={() => setShowStudyOptions((v) => !v)}
+              aria-expanded={showStudyOptions}
+              aria-label="Tùy chỉnh chế độ ôn thẻ"
+              className="sm:hidden h-8 px-2.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+              style={{
+                backgroundColor:
+                  showStudyOptions || studyDir !== 'en-vi' || folderFilter !== 'all'
+                    ? 'var(--accent-soft)'
+                    : 'var(--card)',
+                borderColor:
+                  showStudyOptions || studyDir !== 'en-vi' || folderFilter !== 'all'
+                    ? 'var(--accent)'
+                    : 'var(--border)',
+                color:
+                  showStudyOptions || studyDir !== 'en-vi' || folderFilter !== 'all'
+                    ? 'var(--accent-text)'
+                    : 'var(--text2)',
+              }}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Tùy chỉnh</span>
+            </button>
+          </div>
         </div>
+
+        {/* Mobile Expandable Study Options */}
+        {showStudyOptions && (
+          <div
+            className="sm:hidden rounded-2xl border p-3 space-y-2.5"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { id: 'en-vi', label: 'Anh → Việt' },
+                  { id: 'vi-en', label: 'Việt → Anh' },
+                  { id: 'audio', label: 'Chỉ nghe' },
+                ] as const
+              ).map((dir) => {
+                const active = studyDir === dir.id;
+                return (
+                  <button
+                    key={dir.id}
+                    type="button"
+                    onClick={() => {
+                      setStudyDir(dir.id);
+                      setFlipped(false);
+                    }}
+                    className="py-2 rounded-xl text-xs font-medium border cursor-pointer"
+                    style={{
+                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                      borderColor: active ? 'var(--accent)' : 'var(--border)',
+                      color: active ? 'var(--accent-text)' : 'var(--text2)',
+                    }}
+                  >
+                    {dir.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-2">
+              {folders.length > 0 && (
+                <select
+                  aria-label="Lọc theo thư mục"
+                  value={folderFilter}
+                  onChange={(e) => {
+                    const nextFolder = e.target.value;
+                    setFolderFilter(nextFolder);
+                    startSession(modeFilter, nextFolder, shuffleSeed);
+                  }}
+                  className="flex-1 h-9 px-3 rounded-xl text-xs border outline-none"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  <option value="all">Tất cả thư mục</option>
+                  {folders.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const nextSeed = shuffleSeed + 1;
+                  setShuffleSeed(nextSeed);
+                  startSession(modeFilter, folderFilter, nextSeed);
+                  showToast('Đã xáo trộn bộ thẻ!');
+                }}
+                className="h-9 px-3 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+              >
+                <Shuffle className="w-3.5 h-3.5" />
+                Trộn
+              </button>
+              <button
+                type="button"
+                onClick={() => startSession(modeFilter, folderFilter, shuffleSeed)}
+                className="h-9 px-3 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Lại
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Progress bar */}
@@ -628,7 +736,7 @@ export function FlashcardView() {
         words.length === 0 ? (
           <EmptyVocabState
             title="Chưa có thẻ từ nào để ôn hôm nay"
-            description="Hãy chọn một bộ từ vựng khởi đầu hoặc lưu từ mới khi luyện đề / nghe video — thẻ ôn FSRS sẽ tự động sắp lịch cho bạn."
+            description="Hãy chọn một bộ từ vựng khởi đầu hoặc lưu từ mới khi luyện đề / nghe video — lịch ôn thông minh sẽ tự động nhắc bạn đúng lúc."
           />
         ) : (
           <div className="bg-warm-card rounded-3xl p-12 text-center space-y-3">
@@ -923,7 +1031,7 @@ export function FlashcardView() {
                         className="px-2 py-0.5 rounded-full text-[11px] font-medium"
                         style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
                       >
-                        FSRS · Mới
+                        Độ nhớ · Mới
                       </span>
                     );
                   }
@@ -931,9 +1039,9 @@ export function FlashcardView() {
                     <span
                       className="px-2 py-0.5 rounded-full text-[11px] font-medium tabular-nums"
                       style={{ backgroundColor: 'var(--bg2)', color: 'var(--text3)' }}
-                      title="Xác suất nhớ theo FSRS"
+                      title="Xác suất nhớ ước tính hôm nay"
                     >
-                      FSRS · {Math.round(ret * 100)}%
+                      Độ nhớ · {Math.round(ret * 100)}%
                     </span>
                   );
                 })()}

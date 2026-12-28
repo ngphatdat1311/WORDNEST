@@ -51,6 +51,8 @@ npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrati
 npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0004_coupon_redemptions.sql
 npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0005_expand_user_roles.sql
 npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0006_teacher_portal.sql
+npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0007_in_app_chat.sql
+npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0008_chat_friends.sql
 ```
 
 ---

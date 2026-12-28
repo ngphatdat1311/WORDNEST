@@ -3,12 +3,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import confetti from 'canvas-confetti';
-import { BookOpen, MessageCircle, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { installMobileAudioUnlock, stopAllAudioChannels } from '@/lib/audio-coordinator';
 import {
   gradeExamAttempt,
   isCustomExamPaper,
-  SKILL_TAG_LABELS_VI,
 } from '@/lib/exam-catalog';
 import {
   fetchExamAnswerKeysFromServer,
@@ -19,9 +18,15 @@ import {
   getStaticQuestionExplanation,
   loadStaticExamExplanations,
 } from '@/lib/exam-static-explanations';
+import type { BuilderPracticePreset } from '@/lib/knowledge-links';
+import {
+  buildStudioLearnerProfile,
+  consumePendingJourneyPracticeStage,
+  ExamMobilePaneToggle,
+  ExamReturnToDraftBanner,
+} from './studio/ExamReturnToDraftBanner';
 import { canAccessExam, getPlanEntitlements } from '@/lib/plan-entitlements';
 import { trackProductEvent } from '@/lib/observability.client';
-import { isLeechWord } from '@/lib/srs';
 import { TEACHER_PERSONAS } from '@/lib/teacher-defaults';
 import { getContextualQuickPrompts } from '@/lib/tutor-quick-prompts';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -90,6 +95,8 @@ interface ExamStudioProps {
   onBack: () => void;
   onMockSessionActiveChange?: (active: boolean) => void;
   externalLeaveRequestTick?: number;
+  onPracticeSimilar?: (preset: BuilderPracticePreset) => void;
+  onResumeDraftExam?: (examId: string, mode: 'tutor' | 'mock', questionId?: string) => void;
 }
 
 export function ExamStudio({
@@ -100,6 +107,8 @@ export function ExamStudio({
   onBack,
   onMockSessionActiveChange,
   externalLeaveRequestTick = 0,
+  onPracticeSimilar,
+  onResumeDraftExam,
 }: ExamStudioProps) {
   const [mode, setMode] = useState<ExamMode>(initialMode);
   const [isPaused, setIsPaused] = useState(false);
@@ -193,6 +202,7 @@ export function ExamStudio({
   const teacherSettings = useWordNestStore((s) => s.teacherSettings);
   const updateTeacherSettings = useWordNestStore((s) => s.updateTeacherSettings);
   const recordExamAttempt = useWordNestStore((s) => s.recordExamAttempt);
+  const completeJourneyNode = useWordNestStore((s) => s.completeJourneyNode);
   const createFolder = useWordNestStore((s) => s.createFolder);
   const bulkAddWords = useWordNestStore((s) => s.bulkAddWords);
   const showToast = useWordNestStore((s) => s.showToast);
@@ -203,28 +213,10 @@ export function ExamStudio({
   const examMistakes = useWordNestStore((s) => s.examMistakes);
 
   // Compact persistent Learner Profile fed to Cô My
-  const learnerProfile = useMemo(() => {
-    const leechWords = words
-      .filter((w) => isLeechWord(w))
-      .slice(0, 6)
-      .map((w) => w.word);
-    const skillCounts = new Map<string, number>();
-    for (const m of examMistakes.slice(0, 40)) {
-      for (const tag of m.skillTags || []) {
-        skillCounts.set(tag, (skillCounts.get(tag) || 0) + 1);
-      }
-    }
-    const weakSkills = Array.from(skillCounts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 4)
-      .map(([tag]) => SKILL_TAG_LABELS_VI[tag] || tag);
-    return {
-      level: learnerLevel,
-      weakSkills,
-      leechWords,
-      recentMistakeCount: examMistakes.length,
-    };
-  }, [learnerLevel, words, examMistakes]);
+  const learnerProfile = useMemo(
+    () => buildStudioLearnerProfile(learnerLevel, words, examMistakes),
+    [learnerLevel, words, examMistakes]
+  );
 
   // Workspace layout & fullscreen
   const [expandedWorkspace, setExpandedWorkspace] = useState(false);
@@ -684,6 +676,12 @@ export function ExamStudio({
       ) => {
         recordExamAttempt(summary, mistakes);
         clearDraftOnSubmit();
+        if (isCustomExam) {
+          const completedStageName = consumePendingJourneyPracticeStage(completeJourneyNode);
+          if (completedStageName) {
+            showToast(`Hoàn thành Ải 3 (${completedStageName}) +30 XP!`, 'success');
+          }
+        }
         trackProductEvent('exam_submitted', { exam_id: exam.id, mode: initialMode, auto_submitted: autoSubmitted, correct_count: summary.correctCount, total_count: summary.totalCount, duration_sec: elapsedSec });
         setAttemptResult({ summary, perQuestionCorrect });
         setMode('review');
@@ -734,6 +732,7 @@ export function ExamStudio({
       abortTutorTurn,
       getElapsedExamSec,
       recordExamAttempt,
+      completeJourneyNode,
       clearDraftOnSubmit,
       appendTeacherMessage,
       rawExam.id,
@@ -1310,35 +1309,19 @@ export function ExamStudio({
         />
       )}
 
-      {/* Mobile Pane Toggle */}
-      <div className="flex lg:hidden gap-1.5 shrink-0">
-        <button
-          type="button"
-          onClick={() => setMobilePane('paper')}
-          className="flex-1 min-h-[40px] py-1.5 px-2.5 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer"
-          style={{
-            borderColor: mobilePane === 'paper' ? 'var(--accent)' : 'var(--border)',
-            backgroundColor: mobilePane === 'paper' ? 'var(--accent-soft)' : 'var(--card)',
-            color: mobilePane === 'paper' ? 'var(--accent-text)' : 'var(--text2)',
-          }}
-        >
-          <BookOpen className="w-3.5 h-3.5 shrink-0" />
-          Đề thi ({paperMode === 'word' ? 'LaTeX' : 'PDF'})
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobilePane('sheet')}
-          className="flex-1 min-h-[40px] py-1.5 px-2.5 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer"
-          style={{
-            borderColor: mobilePane === 'sheet' ? 'var(--accent)' : 'var(--border)',
-            backgroundColor: mobilePane === 'sheet' ? 'var(--accent-soft)' : 'var(--card)',
-            color: mobilePane === 'sheet' ? 'var(--accent-text)' : 'var(--text2)',
-          }}
-        >
-          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-          Cô My ({answeredCount}/{exam.questions.length})
-        </button>
-      </div>
+      <ExamReturnToDraftBanner
+        isCustomExam={isCustomExam}
+        mode={mode}
+        onResumeDraftExam={onResumeDraftExam}
+      />
+
+      <ExamMobilePaneToggle
+        mobilePane={mobilePane}
+        paperMode={paperMode}
+        answeredCount={answeredCount}
+        totalQuestions={exam.questions.length}
+        onSelectPane={setMobilePane}
+      />
 
       {/* ═══ MAIN RESIZABLE 2-PANE WORKSPACE ═══ */}
       <div
@@ -1451,6 +1434,7 @@ export function ExamStudio({
         <TutorDrawerPanel
           visibleOnMobile={mobilePane === 'sheet'}
           examId={exam.id}
+          targetLevel={exam.targetLevel}
           questions={displayQuestions}
           currentQuestion={displayQuestions[qIndex] || displayQuestions[0]}
           currentQuestionOrder={currentQuestionOrder}
@@ -1492,6 +1476,7 @@ export function ExamStudio({
           onOpenUpgrade={() => setShowUpgradeModal(true)}
           onToggleMobilePane={() => setMobilePane((p) => (p === 'paper' ? 'sheet' : 'paper'))}
           onHighlightEvidence={handleHighlightEvidence}
+          onPracticeSimilar={onPracticeSimilar}
         />
       </div>
 

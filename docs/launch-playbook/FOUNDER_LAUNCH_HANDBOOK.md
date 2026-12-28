@@ -1,6 +1,6 @@
 # WordNest v3.2.0 — Sổ Tay Ra Mắt & Vận Hành 1 Trang A4 Cho Chủ Dự Án
 
-> **Chúc mừng bạn!** Toàn bộ phần mềm **WordNest v3.2.0**, 2.000+ từ vựng FSRS v5, **12 Bộ Đề Thực Chiến TOEIC Độc Quyền (24 đề · 2.400 câu có 100% lời giải tĩnh 4 lớp, 72 ảnh Part 1 & 12 Audio 4 giọng Mỹ·Anh·Úc·Canada)**, **367 câu Tự lắp đề (kèm 50 Mini-Listening MP3)**, phòng TOEIC Speaking & Writing, Cổng Giáo Viên/CLB, Gia sư 1-1 Cô My, Đăng ký Email/Google, Thanh toán VietQR PayOS qua Cloudflare Worker, Cổng Quản Trị Doanh Thu, 3 trang Pháp lý và bản dựng sạch 100% bản quyền (`COMMERCIAL_BUILD=true`) đã hoàn thiện sẵn sàng mở bán.
+> **Chúc mừng bạn!** Toàn bộ phần mềm **WordNest v3.2.0**, 2.000+ từ vựng FSRS v5, **Hành trình học game 6 Chặng** gắn chặt với **12 Bộ Đề Thực Chiến TOEIC Độc Quyền (24 đề · 2.400 câu có 100% lời giải tĩnh 4 lớp, 72 ảnh Part 1 & 12 Audio 4 giọng Mỹ·Anh·Úc·Canada)**, **373 câu Tự lắp đề (kèm 50 Mini-Listening MP3)**, **Chat trong app (Hỗ trợ Admin · Lớp học · Lời mời kết bạn theo `@username`)**, phòng TOEIC Speaking & Writing, Cổng Giáo Viên/CLB, Gia sư 1-1 Cô My, Đăng ký Email/Google, Thanh toán VietQR PayOS qua Cloudflare Worker, Cổng Quản Trị Doanh Thu, 3 trang Pháp lý và bản dựng sạch 100% bản quyền (`COMMERCIAL_BUILD=true`) đã hoàn thiện sẵn sàng mở bán.
 >
 > Dưới đây là **6 bước bấm nút duy nhất** để bạn đưa WordNest lên tên miền thật và **quy trình 5 phút mỗi sáng** sau khi mở bán.
 
@@ -41,6 +41,8 @@
      npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0004_coupon_redemptions.sql
      npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0005_expand_user_roles.sql
      npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0006_teacher_portal.sql
+     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0007_in_app_chat.sql
+     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0008_chat_friends.sql
      ```
 4. **Đẩy toàn bộ 19 tệp công khai (13.58 MB) + 160 tệp trả phí riêng tư (186 MB) lên R2 chỉ bằng 1 lệnh:**
    ```bash

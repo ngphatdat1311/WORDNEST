@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
+  ArrowRight,
   BookmarkCheck,
   BookmarkPlus,
   CheckCircle2,
@@ -18,12 +19,17 @@ import {
   getStaticQuestionExplanation,
   type StaticExplanationVocabItem,
 } from '@/lib/exam-static-explanations';
+import {
+  inferPracticePresetFromQuestion,
+  type BuilderPracticePreset,
+} from '@/lib/knowledge-links';
 import { canViewStaticExplanation, type EffectivePlanTier } from '@/lib/plan-entitlements';
 import { useWordNestStore } from '@/store/useWordNestStore';
-import type { ActiveTheoryCard, ExamMode, ExamQuestion } from '@/types/exam';
+import type { ActiveTheoryCard, AiExamTargetLevel, ExamMode, ExamQuestion } from '@/types/exam';
 
 interface QuickExplanationCardProps {
   examId: string;
+  targetLevel?: AiExamTargetLevel;
   question: ExamQuestion;
   questionOrder: number;
   userChoice: string;
@@ -35,10 +41,12 @@ interface QuickExplanationCardProps {
   onAskCoMy: (question: ExamQuestion, userChoice: string) => void;
   onOpenUpgrade?: () => void;
   onHighlightEvidence?: (quote: string, questionNumber: number) => void;
+  onPracticeSimilar?: (preset: BuilderPracticePreset) => void;
 }
 
 export const QuickExplanationCard = React.memo(function QuickExplanationCard({
   examId,
+  targetLevel,
   question,
   questionOrder,
   userChoice,
@@ -50,6 +58,7 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
   onAskCoMy,
   onOpenUpgrade,
   onHighlightEvidence,
+  onPracticeSimilar,
 }: QuickExplanationCardProps) {
   const words = useWordNestStore((s) => s.words);
   const addWord = useWordNestStore((s) => s.addWord);
@@ -103,7 +112,7 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
       folderIds: folder ? [folder.id] : undefined,
     });
     setSavedLocal((prev) => ({ ...prev, [key]: true }));
-    showToast(`Đã lưu "${item.word}" vào Sổ từ FSRS!`, 'success');
+    showToast(`Đã lưu "${item.word}" vào Sổ từ ôn tập!`, 'success');
   };
 
   return (
@@ -356,6 +365,45 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
                   </button>
                 );
               })}
+            </div>
+          )}
+
+          {/* Contextual Knowledge Link: Practice 10 similar questions directly from this explanation */}
+          {onPracticeSimilar && (
+            <div
+              data-testid="tier1-practice-similar-row"
+              className="pt-1.5 mt-1 border-t flex items-center justify-between gap-2"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <span className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+                Muốn nắm chắc dạng câu này?
+              </span>
+              <button
+                type="button"
+                data-testid="btn-practice-similar-from-expl"
+                onClick={() =>
+                  onPracticeSimilar(
+                    inferPracticePresetFromQuestion({
+                      questionNumber: question.number,
+                      partLabel: question.partLabel,
+                      theoryTitle: staticExpl.theoryTitle,
+                      explanationVi: staticExpl.explanationVi,
+                      skillTags: question.skillTags,
+                      targetLevel,
+                      sourceLabel: `Luyện thêm dạng câu Câu ${question.number}`,
+                    })
+                  )
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10.5px] font-semibold cursor-pointer hover:opacity-85 shrink-0"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border2)',
+                  color: 'var(--accent-text)',
+                }}
+              >
+                <span>Luyện thêm 10 câu cùng dạng</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
             </div>
           )}
         </div>

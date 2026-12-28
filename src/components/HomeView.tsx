@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   ArrowRight,
@@ -8,8 +8,11 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
   Clock,
+  Flag,
   Flame,
   Gamepad2,
   GraduationCap,
@@ -27,6 +30,13 @@ import {
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import { listExamDrafts } from '@/lib/exam-draft-storage';
 import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
+import { computeJourneySummary } from '@/lib/game-journey';
+import {
+  evaluateTrackMilestoneStatus,
+  getRoadmapWeekKnowledgeLink,
+  inferPracticePresetFromQuestion,
+  savePendingBuilderPreset,
+} from '@/lib/knowledge-links';
 import { getLessonSegmentCount } from '@/lib/lesson-loader';
 import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
 import { getEffectiveStreakCount, isSrsDue, localDateKey } from '@/lib/srs';
@@ -37,6 +47,10 @@ import { StarterChecklistCard } from './StarterChecklistCard';
 
 const RoadmapStepperCard = dynamic(
   () => import('./RoadmapStepperCard').then((m) => ({ default: m.RoadmapStepperCard })),
+  { ssr: false }
+);
+const JourneyMapCard = dynamic(
+  () => import('./journey/JourneyMapCard').then((m) => ({ default: m.JourneyMapCard })),
   { ssr: false }
 );
 
@@ -80,6 +94,9 @@ export function HomeView() {
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const openDictationLesson = useWordNestStore((s) => s.openDictationLesson);
   const [showStreakPopover, setShowStreakPopover] = useState(false);
+  const [showRoadmapOnHome, setShowRoadmapOnHome] = useState(false);
+  const [homeJourneyTab, setHomeJourneyTab] = useState<'game' | 'weekly'>('game');
+  const roadmapSectionRef = useRef<HTMLDivElement | null>(null);
   const [classAssignments, setClassAssignments] = useState<
     Array<{
       classId: string;
@@ -216,9 +233,28 @@ export function HomeView() {
   );
 
   const dailyMissionPct = Math.round((dailyPlan.completedCount / dailyPlan.missions.length) * 100);
+  const firstPendingMissionKey = dailyPlan.missions.find((m) => !m.done)?.key || null;
 
-  const openMarketBuilder = () => {
+  const weekKnowledgeLink = useMemo(
+    () => getRoadmapWeekKnowledgeLink(studyGoalTrack, dailyPlan.currentWeek.week),
+    [studyGoalTrack, dailyPlan.currentWeek.week]
+  );
+
+  const trackMilestone = useMemo(
+    () => evaluateTrackMilestoneStatus(studyGoalTrack, examHistory, dailyPlan.currentWeek.week),
+    [studyGoalTrack, examHistory, dailyPlan.currentWeek.week]
+  );
+
+  const journeySummary = useMemo(
+    () => computeJourneySummary(roadmapProgress.journey, studyGoalTrack, placementProfile),
+    [roadmapProgress.journey, studyGoalTrack, placementProfile]
+  );
+
+  const openMarketBuilder = (withWeekPreset = false) => {
     try {
+      if (withWeekPreset) {
+        savePendingBuilderPreset(weekKnowledgeLink.builderPreset);
+      }
       window.sessionStorage.setItem('wn_exam_initial_shelf', 'builder');
     } catch {
       // ignore storage restrictions
@@ -226,30 +262,42 @@ export function HomeView() {
     setActiveTab('exam');
   };
 
+  const openStandardExamById = (examId?: string) => {
+    try {
+      window.sessionStorage.setItem('wn_exam_initial_shelf', 'library');
+      if (examId) {
+        window.sessionStorage.setItem('wn_exam_jump_id', examId);
+      }
+    } catch {
+      // ignore storage restrictions
+    }
+    setActiveTab('exam');
+  };
+
   return (
-    <div className="space-y-6" data-testid="home-editorial-desk">
+    <div className="space-y-5" data-testid="home-editorial-desk">
       {/* ═══ EDITORIAL HEADER BAR (Calm typography + inline daily goal progress) ═══ */}
       <header
-        className="pb-5 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-4"
+        className="pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3.5"
         style={{ borderColor: 'var(--border)' }}
       >
-        <div className="space-y-1">
+        <div className="space-y-0.5">
           <p className="text-xs font-medium" style={{ color: 'var(--text3)' }}>
             {dateLabel}
           </p>
-          <h1 className="font-serif-display text-2xl sm:text-[32px] font-semibold tracking-tight leading-tight">
+          <h1 className="font-serif-display text-2xl sm:text-[28px] font-semibold tracking-tight leading-tight">
             {greeting}
           </h1>
         </div>
 
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <button
             type="button"
             onClick={() => setActiveTab('progress')}
-            className="rounded-xl border px-3.5 py-2 flex items-center gap-3 cursor-pointer transition-colors hover:opacity-90 text-left"
+            className="rounded-xl border px-3 py-2 flex items-center gap-2.5 cursor-pointer transition-colors hover:opacity-90 text-left"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
-            <div className="space-y-1 min-w-[144px]">
+            <div className="space-y-1 min-w-[136px]">
               <div className="flex items-center justify-between gap-3 text-[11px]">
                 <span style={{ color: 'var(--text3)' }}>Mục tiêu hôm nay</span>
                 <span className="font-semibold tabular-nums" style={{ color: 'var(--text)' }}>
@@ -333,165 +381,175 @@ export function HomeView() {
         </div>
       </header>
 
-      {/* ═══ PINNED QUICK-START STRIP (Resume Draft + 2 1-Tap Thumb Buttons — UX-202) ═══ */}
-      <div className="space-y-2.5" data-testid="home-quick-start-strip">
-        {latestDraft && (
-          <div
-            data-testid="home-resume-draft-banner"
-            className="rounded-2xl border px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-            style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--border2)' }}
-          >
-            <div className="min-w-0 space-y-0.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--accent-text)' }}>
-                Tiếp tục bài làm dở ({latestDraft.answeredCount}/{latestDraft.totalQuestions} câu)
+      {/* ═══ PINNED QUICK-START STRIP (Resume Draft + 2 Mobile 1-Tap Thumb Buttons) ═══ */}
+      {(latestDraft || true) && (
+        <div className="space-y-2.5" data-testid="home-quick-start-strip">
+          {latestDraft && (
+            <div
+              data-testid="home-resume-draft-banner"
+              className="rounded-2xl border px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+              style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--border2)' }}
+            >
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--accent-text)' }}>
+                  Tiếp tục bài làm dở ({latestDraft.answeredCount}/{latestDraft.totalQuestions} câu)
+                </div>
+                <div className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text)' }}>
+                  {latestDraft.examTitle}
+                </div>
               </div>
-              <div className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text)' }}>
-                {latestDraft.examTitle}
-              </div>
+              <button
+                type="button"
+                data-testid="home-resume-draft-btn"
+                onClick={() => {
+                  try {
+                    window.sessionStorage.setItem('wn_exam_resume_id', latestDraft.examId);
+                  } catch {
+                    // ignore storage restrictions
+                  }
+                  setActiveTab('exam');
+                }}
+                className="min-h-[44px] sm:min-h-0 px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 hover:opacity-90"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>Làm tiếp ngay</span>
+              </button>
             </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2 sm:hidden">
             <button
               type="button"
-              data-testid="home-resume-draft-btn"
+              data-testid="home-mobile-quick-vocab"
               onClick={() => {
-                try {
-                  window.sessionStorage.setItem('wn_exam_resume_id', latestDraft.examId);
-                } catch {
-                  // ignore storage restrictions
+                if (words.length === 0 && typeof window !== 'undefined') {
+                  try {
+                    window.sessionStorage.setItem('wn_vocab_initial_section', 'decks');
+                  } catch {
+                    // ignore
+                  }
+                  window.dispatchEvent(new CustomEvent('wordnest:open-vocab-decks'));
                 }
-                setActiveTab('exam');
+                setActiveTab('flashcard');
               }}
-              className="min-h-[44px] sm:min-h-0 px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 hover:opacity-90"
-              style={{ backgroundColor: 'var(--accent)' }}
+              className="min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border2)', color: 'var(--text)' }}
             >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Làm tiếp ngay</span>
+              <Layers className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+              <span className="truncate">{dueCount > 0 ? `Ôn ${dueCount} thẻ` : 'Ôn thẻ ngay'}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="home-mobile-quick-market"
+              onClick={() => openMarketBuilder(true)}
+              className="min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border2)', color: 'var(--text)' }}
+            >
+              <ShoppingBasket className="w-4 h-4 shrink-0" style={{ color: 'var(--wood)' }} />
+              <span className="truncate">Luyện nhanh 10 câu</span>
             </button>
           </div>
-        )}
-
-        <div className="grid grid-cols-2 gap-2.5 sm:hidden">
-          <button
-            type="button"
-            data-testid="home-mobile-quick-vocab"
-            onClick={() => {
-              if (words.length === 0 && typeof window !== 'undefined') {
-                try {
-                  window.sessionStorage.setItem('wn_vocab_initial_section', 'decks');
-                } catch {
-                  // ignore
-                }
-                window.dispatchEvent(new CustomEvent('wordnest:open-vocab-decks'));
-              }
-              setActiveTab('flashcard');
-            }}
-            className="min-h-[48px] px-3 py-2.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border2)', color: 'var(--text)' }}
-          >
-            <Layers className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
-            <span className="truncate">{dueCount > 0 ? `Ôn ${dueCount} thẻ` : 'Ôn thẻ ngay'}</span>
-          </button>
-          <button
-            type="button"
-            data-testid="home-mobile-quick-market"
-            onClick={openMarketBuilder}
-            className="min-h-[48px] px-3 py-2.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border2)', color: 'var(--text)' }}
-          >
-            <ShoppingBasket className="w-4 h-4 shrink-0" style={{ color: 'var(--wood)' }} />
-            <span className="truncate">Đi chợ 10 câu</span>
-          </button>
         </div>
-      </div>
+      )}
 
-      {/* ═══ PLACEMENT TEST INVITE OR ASSESSED LEVEL STRIP ═══ */}
-      {!placementProfile ? (
-        <section
-          data-testid="home-placement-banner"
-          className="rounded-2xl border px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      {/* ═══ 2-PATH LEARNING ENTRY (Học theo Hành trình từng bước ↔ Luyện đề TOEIC chuẩn) ═══ */}
+      <section
+        data-testid="home-two-paths-entry"
+        aria-label="Chọn cách học phù hợp"
+        className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+      >
+        <button
+          type="button"
+          data-testid="home-path-journey"
+          onClick={() => {
+            setShowRoadmapOnHome(true);
+            if (typeof window !== 'undefined') {
+              window.requestAnimationFrame(() => {
+                roadmapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              });
+            }
+          }}
+          className="rounded-2xl border p-3.5 sm:p-4 text-left flex items-center justify-between gap-3 cursor-pointer transition-all hover:shadow-xs"
+          style={{
+            backgroundColor: 'var(--accent-soft)',
+            borderColor: 'var(--accent)',
+          }}
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              <Flag className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text)' }}>
+                  1. Học theo Hành trình
+                </span>
+                <span
+                  className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                  style={{ backgroundColor: 'var(--card)', color: 'var(--accent-text)' }}
+                >
+                  {journeySummary.activeStage.shortName}/{journeySummary.totalStages} · {journeySummary.xp} XP
+                </span>
+              </div>
+              <p className="text-[11.5px] mt-0.5 line-clamp-1" style={{ color: 'var(--text2)' }}>
+                Đi qua 6 chặng &amp; Ải Boss 10 câu để sẵn sàng chinh phục Đề chuẩn {trackMilestone.targetScore}+.
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+        </button>
+
+        <button
+          type="button"
+          data-testid="home-path-direct-exam"
+          onClick={() => openStandardExamById()}
+          className="rounded-2xl border p-3.5 sm:p-4 text-left flex items-center justify-between gap-3 cursor-pointer transition-all hover:shadow-xs"
           style={{
             backgroundColor: 'var(--card)',
             borderColor: 'var(--border2)',
           }}
         >
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
             <div
               className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
               style={{
-                backgroundColor: 'var(--accent-soft)',
+                backgroundColor: 'var(--bg)',
                 borderColor: 'var(--border)',
                 color: 'var(--accent-text)',
               }}
             >
-              <Target className="w-4.5 h-4.5" />
+              <GraduationCap className="w-4.5 h-4.5" />
             </div>
-            <div className="space-y-0.5">
-              <div className="text-xs sm:text-sm font-semibold" style={{ color: 'var(--text)' }}>
-                Chưa biết mình đang ở mức nào? Làm bài kiểm tra đầu vào 3 phút
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text)' }}>
+                  2. Luyện đề TOEIC chuẩn ngay
+                </span>
+                <span
+                  className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                  style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
+                >
+                  12 Bộ · 450–990
+                </span>
               </div>
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
-                10 câu Nghe – Từ vựng – Ngữ pháp để WordNest xếp đúng lộ trình và gợi ý bộ từ vừa sức nhất.
+              <p className="text-[11.5px] mt-0.5 line-clamp-1" style={{ color: 'var(--text2)' }}>
+                Vào thẳng phòng thi chuẩn bấm giờ hoặc chọn luyện riêng từng Part 1–7.
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            data-testid="home-start-placement-btn"
-            onClick={() => {
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(
-                  new CustomEvent('wordnest:open-onboarding', { detail: { startAtTest: true } })
-                );
-              }
-            }}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 hover:opacity-92"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            <span>Làm test 3 phút</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </section>
-      ) : (
-        <section
-          data-testid="home-placement-summary"
-          className="rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-        >
-          <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className="px-2.5 py-0.5 rounded-full font-semibold"
-              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-            >
-              {placementProfile.estimatedCefr}
-            </span>
-            <span style={{ color: 'var(--text2)' }}>
-              Đầu vào: <strong style={{ color: 'var(--text)' }}>{placementProfile.score}/{placementProfile.total}</strong> · Mục tiêu:{' '}
-              <strong style={{ color: 'var(--text)' }}>
-                {STUDY_GOAL_TRACK_MAP[studyGoalTrack]?.shortTitle || 'TOEIC 550+'}
-              </strong>
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(
-                  new CustomEvent('wordnest:open-onboarding', { detail: { startAtTest: false } })
-                );
-              }
-            }}
-            className="font-semibold hover:underline cursor-pointer"
-            style={{ color: 'var(--accent-text)' }}
-          >
-            Đổi mục tiêu / Đo lại
-          </button>
-        </section>
-      )}
+          <ArrowRight className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+        </button>
+      </section>
 
       {/* ═══ MAIN 2-COLUMN ASYMMETRIC STUDY DESK ═══ */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT MAIN COLUMN (8 cols): Daily Missions + Newcomer Checklist + Exam Focus + Roadmap */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* ═══ DAILY MISSION DESK (3 Guided Steps for Today) ═══ */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* LEFT MAIN COLUMN (8 cols): Primary Daily Missions -> Placement/Checklist -> Compact Shortcuts -> Collapsible Roadmap */}
+        <div className="lg:col-span-8 space-y-5">
+          {/* ═══ TIER 1 HERO: DAILY MISSION DESK (3 Guided Steps, 1 Clear Primary CTA) ═══ */}
           <section
             data-testid="daily-missions-card"
             className="rounded-2xl border overflow-hidden"
@@ -510,8 +568,8 @@ export function HomeView() {
                     : 'var(--accent)',
               }}
             />
-            <div className="p-5 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="p-4 sm:p-5 space-y-3.5">
+              <div className="flex flex-wrap items-start justify-between gap-2.5">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
@@ -557,86 +615,168 @@ export function HomeView() {
               </div>
 
               <div className="space-y-2">
-                {dailyPlan.missions.map((mission) => (
-                  <div
-                    key={mission.key}
-                    data-testid={`daily-mission-${mission.key}`}
-                    className="rounded-xl border px-3 py-2.5 sm:px-3.5 sm:py-3 min-h-[56px] flex items-center justify-between gap-2.5 sm:gap-3 transition-colors"
-                    style={{
-                      backgroundColor: mission.done ? 'var(--bg)' : 'var(--card)',
-                      borderColor: mission.done ? 'var(--border)' : 'var(--border2)',
-                    }}
-                  >
-                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                      <button
-                        type="button"
-                        data-testid={`daily-mission-toggle-${mission.key}`}
-                        onClick={() => toggleDailyMission(mission.key, todayKey)}
-                        aria-label={`Đánh dấu hoàn thành ${mission.title}`}
-                        className="min-w-[44px] min-h-[44px] -ml-2 -my-1.5 inline-flex items-center justify-center shrink-0 cursor-pointer rounded-xl hover:bg-black/[0.03] transition-colors"
-                      >
-                        <span
-                          className="w-6 h-6 rounded-full border flex items-center justify-center transition-colors"
-                          style={{
-                            backgroundColor: mission.done ? 'var(--green)' : 'var(--bg)',
-                            borderColor: mission.done ? 'var(--green)' : 'var(--border2)',
-                            color: mission.done ? '#fff' : 'var(--text3)',
-                          }}
-                        >
-                          {mission.done ? (
-                            <Check className="w-3.5 h-3.5" />
-                          ) : (
-                            <span className="text-[11px] font-bold">{mission.order}</span>
-                          )}
-                        </span>
-                      </button>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span
-                            className={`text-xs sm:text-sm font-semibold ${mission.done ? 'line-through opacity-70' : ''}`}
-                            style={{ color: mission.done ? 'var(--text3)' : 'var(--text)' }}
-                          >
-                            {mission.title}
-                          </span>
-                          <span className="text-[10.5px] font-medium" style={{ color: 'var(--text3)' }}>
-                            · {mission.minutesLabel}
-                          </span>
-                        </div>
-                        <p className="text-[11.5px] truncate mt-0.5" style={{ color: 'var(--text2)' }}>
-                          {mission.subtitle}
-                        </p>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      data-testid={`daily-mission-go-${mission.key}`}
-                      onClick={() => {
-                        if (mission.openVocabDecks && typeof window !== 'undefined') {
-                          try {
-                            window.sessionStorage.setItem('wn_vocab_initial_section', 'decks');
-                          } catch {
-                            // ignore
-                          }
-                          window.dispatchEvent(new CustomEvent('wordnest:open-vocab-decks'));
-                        }
-                        if (mission.openExamBuilder) {
-                          openMarketBuilder();
-                        } else {
-                          setActiveTab(mission.targetTab);
-                        }
-                      }}
-                      className="min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold shrink-0 inline-flex items-center gap-1 cursor-pointer transition-opacity hover:opacity-90"
+                {dailyPlan.missions.map((mission) => {
+                  const isNextPrimary = !mission.done && mission.key === firstPendingMissionKey;
+                  return (
+                    <div
+                      key={mission.key}
+                      data-testid={`daily-mission-${mission.key}`}
+                      className="rounded-xl border px-3 py-2.5 sm:px-3.5 sm:py-3 min-h-[56px] flex items-center justify-between gap-2.5 sm:gap-3 transition-colors"
                       style={{
-                        backgroundColor: mission.done ? 'var(--bg2)' : 'var(--accent)',
-                        color: mission.done ? 'var(--text2)' : '#fff',
+                        backgroundColor: isNextPrimary
+                          ? 'var(--card-hover)'
+                          : mission.done
+                            ? 'var(--bg)'
+                            : 'var(--card)',
+                        borderColor: isNextPrimary
+                          ? 'var(--accent)'
+                          : mission.done
+                            ? 'var(--border)'
+                            : 'var(--border)',
                       }}
                     >
-                      <span>{mission.done ? 'Làm thêm' : mission.actionLabel}</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
+                      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                        <button
+                          type="button"
+                          data-testid={`daily-mission-toggle-${mission.key}`}
+                          onClick={() => toggleDailyMission(mission.key, todayKey)}
+                          aria-label={`Đánh dấu hoàn thành ${mission.title}`}
+                          className="min-w-[44px] min-h-[44px] -ml-2 -my-1.5 inline-flex items-center justify-center shrink-0 cursor-pointer rounded-xl hover:bg-black/[0.03] transition-colors"
+                        >
+                          <span
+                            className="w-6 h-6 rounded-full border flex items-center justify-center transition-colors"
+                            style={{
+                              backgroundColor: mission.done
+                                ? 'var(--green)'
+                                : isNextPrimary
+                                  ? 'var(--accent-soft)'
+                                  : 'var(--bg)',
+                              borderColor: mission.done
+                                ? 'var(--green)'
+                                : isNextPrimary
+                                  ? 'var(--accent)'
+                                  : 'var(--border2)',
+                              color: mission.done
+                                ? '#fff'
+                                : isNextPrimary
+                                  ? 'var(--accent-text)'
+                                  : 'var(--text3)',
+                            }}
+                          >
+                            {mission.done ? (
+                              <Check className="w-3.5 h-3.5" />
+                            ) : (
+                              <span className="text-[11px] font-bold">{mission.order}</span>
+                            )}
+                          </span>
+                        </button>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span
+                              className={`text-xs sm:text-sm font-semibold ${mission.done ? 'line-through opacity-70' : ''}`}
+                              style={{ color: mission.done ? 'var(--text3)' : 'var(--text)' }}
+                            >
+                              {mission.title}
+                            </span>
+                            <span className="text-[10.5px] font-medium" style={{ color: 'var(--text3)' }}>
+                              · {mission.minutesLabel}
+                            </span>
+                          </div>
+                          <p className="text-[11.5px] truncate mt-0.5" style={{ color: 'var(--text2)' }}>
+                            {mission.subtitle}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        data-testid={`daily-mission-go-${mission.key}`}
+                        onClick={() => {
+                          if (mission.openVocabDecks && typeof window !== 'undefined') {
+                            try {
+                              window.sessionStorage.setItem('wn_vocab_initial_section', 'decks');
+                            } catch {
+                              // ignore
+                            }
+                            window.dispatchEvent(new CustomEvent('wordnest:open-vocab-decks'));
+                          }
+                          if (mission.openExamBuilder) {
+                            openMarketBuilder(true);
+                          } else {
+                            setActiveTab(mission.targetTab);
+                          }
+                        }}
+                        className="min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold shrink-0 inline-flex items-center gap-1 cursor-pointer transition-opacity hover:opacity-90 border"
+                        style={{
+                          backgroundColor: isNextPrimary
+                            ? 'var(--accent)'
+                            : mission.done
+                              ? 'var(--bg2)'
+                              : 'var(--bg)',
+                          borderColor: isNextPrimary
+                            ? 'var(--accent)'
+                            : mission.done
+                              ? 'var(--border)'
+                              : 'var(--border2)',
+                          color: isNextPrimary
+                            ? '#fff'
+                            : mission.done
+                              ? 'var(--text2)'
+                              : 'var(--text)',
+                        }}
+                      >
+                        <span>{mission.done ? 'Làm thêm' : mission.actionLabel}</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Milestone Connection Bar: Bridges Game-like Journey -> Standard TOEIC Exam */}
+              <div
+                data-testid="home-milestone-bar"
+                className="rounded-xl border px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                style={{
+                  backgroundColor: trackMilestone.achieved ? 'var(--green-soft)' : 'var(--bg)',
+                  borderColor: trackMilestone.achieved ? 'var(--green)' : 'var(--border)',
+                }}
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span
+                      className="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
+                      style={{
+                        backgroundColor: trackMilestone.achieved ? 'var(--green)' : 'var(--accent-soft)',
+                        color: trackMilestone.achieved ? '#fff' : 'var(--accent-text)',
+                      }}
+                    >
+                      {trackMilestone.achieved
+                        ? `Đạt mốc ${trackMilestone.targetScore}+`
+                        : `Mốc Đề chuẩn · ${trackMilestone.targetScore}+`}
+                    </span>
+                    <span className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
+                      {trackMilestone.milestoneExamLabel}
+                    </span>
                   </div>
-                ))}
+                  <p className="text-[11px] leading-snug line-clamp-2" style={{ color: 'var(--text2)' }}>
+                    {trackMilestone.adviceVi}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-testid="home-milestone-exam-btn"
+                  onClick={() => openStandardExamById(trackMilestone.milestoneExamId)}
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer hover:opacity-90"
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: 'var(--border2)',
+                    color: 'var(--accent-text)',
+                  }}
+                >
+                  <span>Thử Đề chuẩn</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
           </section>
@@ -653,7 +793,7 @@ export function HomeView() {
               }}
             >
               <div className="h-1 w-full" style={{ backgroundColor: 'var(--wood)' }} />
-              <div className="p-5 sm:p-6 space-y-3.5">
+              <div className="p-4 sm:p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-0.5">
                     <span
@@ -731,246 +871,386 @@ export function HomeView() {
             </section>
           )}
 
-          {/* 5-Step Newcomer Checklist (auto-checks real progress, dismissible anytime) */}
-          <StarterChecklistCard />
-
-          {/* Staircase Study Roadmap (Compact view with 1-click expand all weeks) */}
-          <RoadmapStepperCard compact />
-
-          {/* Primary Focus: Exam Room & Custom Builder */}
-          <section
-            className="rounded-2xl border overflow-hidden"
-            style={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
-              boxShadow: 'var(--shadow-sm)',
-            }}
-          >
-            <div className="h-1 w-full" style={{ backgroundColor: 'var(--accent)' }} />
-            <div className="p-5 sm:p-6 space-y-4">
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div
-                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
-                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-                  >
-                    <GraduationCap className="w-3.5 h-3.5" />
-                    <span>Phòng luyện đề thực chiến</span>
-                  </div>
-                  <h2 className="font-serif-display text-xl sm:text-2xl font-semibold leading-snug">
-                    Luyện sát cấu trúc đề thi &amp; ôn từ vựng ngay trước khi làm bài
-                  </h2>
-                  <p className="text-xs sm:text-[13px] leading-relaxed max-w-xl" style={{ color: 'var(--text2)' }}>
-                    Chọn làm đề trọn bộ như thi thật, hoặc tự lắp đề theo chủ đề từ vựng và cấu trúc ngữ pháp bạn đang yếu. Có sẵn giải thích chi tiết từng câu và Cô My đồng hành khi cần.
-                  </p>
-                </div>
-              </div>
-
-              {lastExam && (
-                <div
-                  className="rounded-xl px-3.5 py-2.5 border flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3 text-xs"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                >
-                  <span className="truncate" style={{ color: 'var(--text2)' }}>
-                    Bài gần nhất: <strong style={{ color: 'var(--text)' }}>{lastExam.examTitle}</strong>
-                  </span>
-                  <span className="font-semibold shrink-0 text-[11px] sm:text-xs" style={{ color: 'var(--accent-text)' }}>
-                    {lastExam.scoreLabel}
-                  </span>
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <button
-                  type="button"
-                  data-testid="home-cta-exam"
-                  onClick={() => setActiveTab('exam')}
-                  className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-2 cursor-pointer transition-opacity hover:opacity-92 shadow-xs"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  <span>Mở kho đề thi</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  data-testid="home-cta-market"
-                  onClick={openMarketBuilder}
-                  className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border inline-flex items-center gap-2 cursor-pointer transition-colors hover:opacity-85"
-                  style={{
-                    backgroundColor: 'var(--bg)',
-                    borderColor: 'var(--border2)',
-                    color: 'var(--text)',
-                  }}
-                >
-                  <ShoppingBasket className="w-4 h-4" style={{ color: 'var(--wood)' }} />
-                  <span>Đi chợ tự lắp đề</span>
-                </button>
-              </div>
-            </div>
-          </section>
-
-          {/* Secondary Daily Tasks (2 balanced quiet editorial cards) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Daily Vocab Review */}
-            <button
-              type="button"
-              data-testid="home-card-review"
-              onClick={() => {
-                if (words.length === 0 && typeof window !== 'undefined') {
-                  try {
-                    window.sessionStorage.setItem('wn_vocab_initial_section', 'decks');
-                  } catch {
-                    // ignore
-                  }
-                  window.dispatchEvent(new CustomEvent('wordnest:open-vocab-decks'));
-                }
-                setActiveTab('flashcard');
-              }}
-              className="rounded-2xl border p-5 text-left flex flex-col justify-between gap-4 cursor-pointer transition-all hover:shadow-sm group"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--text2)' }}>
-                    <Layers className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-                    {words.length === 0 ? 'Bắt đầu sổ từ vựng' : 'Ôn thẻ từ hôm nay'}
-                  </span>
-                  <ChevronRight
-                    className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
-                    style={{ color: 'var(--text3)' }}
-                  />
-                </div>
-                {words.length === 0 ? (
-                  <div className="space-y-1">
-                    <h3 className="font-serif-display text-base font-semibold leading-snug" style={{ color: 'var(--text)' }}>
-                      Chọn bộ từ khởi đầu theo trình độ
-                    </h3>
-                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
-                      {SHOW_IELTS_TRACK
-                        ? 'Sổ từ đang sạch. Bấm để nạp bộ Giao tiếp, TOEIC hoặc IELTS chỉ trong 1 chạm.'
-                        : 'Sổ từ đang sạch. Bấm để nạp bộ Giao tiếp hoặc TOEIC chỉ trong 1 chạm.'}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-serif-display text-3xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>
-                      {dueCount}
-                    </span>
-                    <span className="text-xs" style={{ color: 'var(--text3)' }}>
-                      từ đến lịch ôn lại
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {words.length === 0 ? (
-                <div
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold"
-                  style={{ color: 'var(--accent-text)' }}
-                >
-                  <span>Chọn bộ từ ngay</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </div>
-              ) : (
-                <div className="space-y-1.5 w-full">
-                  <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text3)' }}>
-                    <span>Đã nhớ vững</span>
-                    <span className="font-medium tabular-nums">
-                      {masteredCount}/{words.length} từ ({masteryPct}%)
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
-                    <div
-                      className="h-full rounded-full"
-                      style={{ width: `${masteryPct}%`, backgroundColor: 'var(--green)' }}
-                    />
-                  </div>
-                </div>
-              )}
-            </button>
-
-            {/* Video Listening Practice */}
-            <button
-              type="button"
-              data-testid="home-card-video"
-              onClick={() => openDictationLesson(featuredLesson.id)}
-              className="rounded-2xl border p-5 text-left flex flex-col justify-between gap-4 cursor-pointer transition-all hover:shadow-sm group"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--text2)' }}>
-                    <Headphones className="w-4 h-4" style={{ color: 'var(--teal-text)' }} />
-                    Nghe chép từ video
-                  </span>
-                  <ChevronRight
-                    className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
-                    style={{ color: 'var(--text3)' }}
-                  />
-                </div>
-                <h3 className="font-serif-display text-base font-semibold leading-snug line-clamp-2" style={{ color: 'var(--text)' }}>
-                  {featuredLesson.title}
-                </h3>
-                <p className="text-xs truncate" style={{ color: 'var(--text3)' }}>
-                  {featuredLesson.channel} · {getLessonSegmentCount(featuredLesson)} câu ngắn
-                </p>
-              </div>
-
-              <div
-                className="inline-flex items-center gap-1.5 text-xs font-semibold"
-                style={{ color: 'var(--teal-text)' }}
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Tiếp tục nghe bài này</span>
-              </div>
-            </button>
-          </div>
-
-          {/* Quick Practice Strip (Clean typographic rows, zero rainbow boxes) */}
+          {/* ═══ TIER 2: COMPACT WORKSPACE LAUNCHER (Zero verbose marketing copy) ═══ */}
           <section className="space-y-2.5">
             <h2 className="text-xs font-semibold uppercase tracking-wider px-0.5" style={{ color: 'var(--text3)' }}>
-              Luyện tập ngắn 5 phút
+              Tiếp tục học nhanh
             </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {[
-                { tab: 'quiz' as const, label: 'Trắc nghiệm', sub: 'Chọn nghĩa nhanh', icon: CheckCircle2 },
-                { tab: 'spelling' as const, label: 'Chính tả', sub: 'Nghe & gõ lại từ', icon: PenLine },
-                { tab: 'game' as const, label: 'Trò chơi từ vựng', sub: '6 game giải trí', icon: Gamepad2 },
-                { tab: 'add' as const, label: 'Thêm từ mới', sub: 'Lưu vào sổ từ', icon: Plus },
-              ].map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.tab}
-                    type="button"
-                    onClick={() => setActiveTab(item.tab)}
-                    className="rounded-xl border px-3.5 py-3 text-left transition-colors hover:shadow-xs cursor-pointer space-y-1"
-                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Icon className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
-                      <span className="text-xs font-semibold truncate">{item.label}</span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {/* Exam & Custom Market Card */}
+              <div
+                className="rounded-2xl border p-4 flex flex-col justify-between gap-3.5"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--text2)' }}>
+                    <GraduationCap className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                    Luyện đề TOEIC
+                  </div>
+                  {lastExam ? (
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-semibold line-clamp-2 leading-snug" style={{ color: 'var(--text)' }}>
+                        {lastExam.examTitle}
+                      </p>
+                      <p className="text-[11px] font-medium" style={{ color: 'var(--accent-text)' }}>
+                        Gần nhất: {lastExam.scoreLabel}
+                      </p>
                     </div>
-                    <p className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
-                      {item.sub}
+                  ) : (
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
+                      Làm đề TOEIC chuẩn 200 câu hoặc luyện nhanh theo chủ đề đang yếu.
                     </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="home-cta-exam"
+                    onClick={() => setActiveTab('exam')}
+                    className="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors hover:opacity-90"
+                    style={{
+                      backgroundColor: 'var(--accent-soft)',
+                      borderColor: 'var(--border2)',
+                      color: 'var(--accent-text)',
+                    }}
+                  >
+                    <span>Kho đề</span>
+                    <ArrowRight className="w-3 h-3" />
                   </button>
-                );
-              })}
+                  <button
+                    type="button"
+                    data-testid="home-cta-market"
+                    onClick={() => openMarketBuilder(false)}
+                    className="min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors hover:opacity-85"
+                    style={{
+                      backgroundColor: 'var(--bg)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text2)',
+                    }}
+                    title="Luyện nhanh theo chủ đề & cấu trúc ngữ pháp"
+                  >
+                    <ShoppingBasket className="w-3.5 h-3.5" style={{ color: 'var(--wood)' }} />
+                    <span>Chủ đề</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Daily Vocab Review */}
+              <button
+                type="button"
+                data-testid="home-card-review"
+                onClick={() => {
+                  if (words.length === 0 && typeof window !== 'undefined') {
+                    try {
+                      window.sessionStorage.setItem('wn_vocab_initial_section', 'decks');
+                    } catch {
+                      // ignore
+                    }
+                    window.dispatchEvent(new CustomEvent('wordnest:open-vocab-decks'));
+                  }
+                  setActiveTab('flashcard');
+                }}
+                className="rounded-2xl border p-4 text-left flex flex-col justify-between gap-3 cursor-pointer transition-all hover:shadow-sm group"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--text2)' }}>
+                      <Layers className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                      {words.length === 0 ? 'Bắt đầu sổ từ' : 'Ôn thẻ thông minh'}
+                    </span>
+                    <ChevronRight
+                      className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
+                      style={{ color: 'var(--text3)' }}
+                    />
+                  </div>
+                  {words.length === 0 ? (
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
+                      {SHOW_IELTS_TRACK
+                        ? 'Nạp bộ Giao tiếp, TOEIC hoặc IELTS trong 1 chạm.'
+                        : 'Nạp bộ Giao tiếp hoặc TOEIC trong 1 chạm.'}
+                    </p>
+                  ) : (
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-serif-display text-2xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>
+                        {dueCount}
+                      </span>
+                      <span className="text-xs" style={{ color: 'var(--text3)' }}>
+                        thẻ đến hạn
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {words.length === 0 ? (
+                  <div
+                    className="inline-flex items-center gap-1 text-xs font-semibold"
+                    style={{ color: 'var(--accent-text)' }}
+                  >
+                    <span>Chọn bộ từ ngay</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </div>
+                ) : (
+                  <div className="space-y-1 w-full">
+                    <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text3)' }}>
+                      <span>Nhớ vững</span>
+                      <span className="font-medium tabular-nums">
+                        {masteredCount}/{words.length} ({masteryPct}%)
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${masteryPct}%`, backgroundColor: 'var(--green)' }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </button>
+
+              {/* Video Listening Practice */}
+              <button
+                type="button"
+                data-testid="home-card-video"
+                onClick={() => openDictationLesson(featuredLesson.id)}
+                className="rounded-2xl border p-4 text-left flex flex-col justify-between gap-3 cursor-pointer transition-all hover:shadow-sm group"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--text2)' }}>
+                      <Headphones className="w-4 h-4" style={{ color: 'var(--teal-text)' }} />
+                      Nghe chép video
+                    </span>
+                    <ChevronRight
+                      className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
+                      style={{ color: 'var(--text3)' }}
+                    />
+                  </div>
+                  <h3 className="font-serif-display text-sm font-semibold leading-snug line-clamp-2" style={{ color: 'var(--text)' }}>
+                    {featuredLesson.title}
+                  </h3>
+                  <p className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
+                    {featuredLesson.channel} · {getLessonSegmentCount(featuredLesson)} câu
+                  </p>
+                </div>
+
+                <div
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold"
+                  style={{ color: 'var(--teal-text)' }}
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>Tiếp tục nghe</span>
+                </div>
+              </button>
             </div>
           </section>
 
-          {/* Recent Words Desk Notebook */}
+          {/* ═══ TIER 3: QUIET SECONDARY ITEMS (Placement + Starter Checklist + Collapsible Roadmap) ═══ */}
+          <div className="space-y-3">
+            {/* Compact Placement Test / Assessed Level Row (Calm secondary styling — never fights Hero CTA) */}
+            {!placementProfile ? (
+              <section
+                data-testid="home-placement-banner"
+                className="rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                }}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border"
+                    style={{
+                      backgroundColor: 'var(--accent-soft)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--accent-text)',
+                    }}
+                  >
+                    <Target className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold" style={{ color: 'var(--text)' }}>
+                      Chưa đo đầu vào? Làm nhanh 10 câu (3 phút) để xếp đúng lộ trình
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  data-testid="home-start-placement-btn"
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(
+                        new CustomEvent('wordnest:open-onboarding', { detail: { startAtTest: true } })
+                      );
+                    }
+                  }}
+                  className="min-h-[40px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 hover:opacity-90"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'var(--border2)',
+                    color: 'var(--accent-text)',
+                  }}
+                >
+                  <span>Làm test 3 phút</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </section>
+            ) : (
+              <section
+                data-testid="home-placement-summary"
+                className="rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className="px-2.5 py-0.5 rounded-full font-semibold"
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                  >
+                    {placementProfile.estimatedCefr}
+                  </span>
+                  <span style={{ color: 'var(--text2)' }}>
+                    Đầu vào: <strong style={{ color: 'var(--text)' }}>{placementProfile.score}/{placementProfile.total}</strong> · Mục tiêu:{' '}
+                    <strong style={{ color: 'var(--text)' }}>
+                      {STUDY_GOAL_TRACK_MAP[studyGoalTrack]?.shortTitle || 'TOEIC 550+'}
+                    </strong>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(
+                        new CustomEvent('wordnest:open-onboarding', { detail: { startAtTest: false } })
+                      );
+                    }
+                  }}
+                  className="font-semibold hover:underline cursor-pointer"
+                  style={{ color: 'var(--accent-text)' }}
+                >
+                  Đổi mục tiêu / Đo lại
+                </button>
+              </section>
+            )}
+
+            {/* 5-Step Newcomer Checklist (collapsible 1-row, dismissible anytime) */}
+            <StarterChecklistCard />
+
+            {/* Collapsible Study Roadmap Summary (avoids duplicating Week 1 already shown in Daily Missions) */}
+            <div
+              ref={roadmapSectionRef}
+              className="rounded-2xl border overflow-hidden scroll-mt-4"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <button
+                type="button"
+                data-testid="home-toggle-roadmap-btn"
+                aria-expanded={showRoadmapOnHome}
+                onClick={() => setShowRoadmapOnHome((v) => !v)}
+                className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-black/[0.015] transition-colors"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full shrink-0"
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                  >
+                    <Flag className="w-3 h-3" />
+                    Hành trình 6 Chặng · {journeySummary.clearedCount}/6
+                  </span>
+                  <span className="text-xs font-medium truncate" style={{ color: 'var(--text2)' }}>
+                    {journeySummary.activeStage.shortName}: {journeySummary.activeStage.title}
+                  </span>
+                </div>
+                <span
+                  className="text-xs font-semibold inline-flex items-center gap-1 shrink-0"
+                  style={{ color: 'var(--accent-text)' }}
+                >
+                  <span className="hidden sm:inline">{showRoadmapOnHome ? 'Thu gọn' : 'Mở bản đồ'}</span>
+                  {showRoadmapOnHome ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </span>
+              </button>
+              {showRoadmapOnHome && (
+                <div className="p-3 sm:p-4 pt-0 border-t space-y-3" style={{ borderColor: 'var(--border)' }}>
+                  <div className="pt-3 flex items-center gap-2">
+                    <button
+                      type="button"
+                      data-testid="home-journey-view-game"
+                      onClick={() => setHomeJourneyTab('game')}
+                      className="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer"
+                      style={{
+                        backgroundColor: homeJourneyTab === 'game' ? 'var(--accent)' : 'var(--bg)',
+                        borderColor: homeJourneyTab === 'game' ? 'var(--accent)' : 'var(--border)',
+                        color: homeJourneyTab === 'game' ? '#fff' : 'var(--text2)',
+                      }}
+                    >
+                      Bản đồ 6 Chặng (Game)
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="home-journey-view-weekly"
+                      onClick={() => setHomeJourneyTab('weekly')}
+                      className="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer"
+                      style={{
+                        backgroundColor: homeJourneyTab === 'weekly' ? 'var(--accent)' : 'var(--bg)',
+                        borderColor: homeJourneyTab === 'weekly' ? 'var(--accent)' : 'var(--border)',
+                        color: homeJourneyTab === 'weekly' ? '#fff' : 'var(--text2)',
+                      }}
+                    >
+                      Lịch theo tuần ({dailyPlan.roadmap.totalWeeks} tuần)
+                    </button>
+                  </div>
+                  {homeJourneyTab === 'game' ? (
+                    <JourneyMapCard compact />
+                  ) : (
+                    <RoadmapStepperCard compact />
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Compact 5-Minute Practice Pill Strip */}
+          <section className="flex flex-wrap items-center gap-2 pt-0.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider mr-1" style={{ color: 'var(--text3)' }}>
+              Luyện nhanh 5p:
+            </span>
+            {[
+              { tab: 'quiz' as const, label: 'Trắc nghiệm', icon: CheckCircle2 },
+              { tab: 'spelling' as const, label: 'Chính tả', icon: PenLine },
+              { tab: 'game' as const, label: '6 Trò chơi', icon: Gamepad2 },
+              { tab: 'add' as const, label: 'Thêm từ mới', icon: Plus },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.tab}
+                  type="button"
+                  onClick={() => setActiveTab(item.tab)}
+                  className="min-h-[36px] rounded-xl border px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 transition-colors hover:shadow-xs cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text2)',
+                  }}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </section>
+
+          {/* Compact Recent Words Desk Notebook (Top 4 to keep Home crisp) */}
           {recentWords.length > 0 && (
             <section
               className="rounded-2xl border overflow-hidden"
               style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             >
               <div
-                className="px-5 py-3.5 border-b flex items-center justify-between"
+                className="px-4 py-3 border-b flex items-center justify-between"
                 style={{ borderColor: 'var(--border)' }}
               >
-                <h2 className="text-sm font-semibold flex items-center gap-2">
+                <h2 className="text-xs sm:text-sm font-semibold flex items-center gap-2">
                   <BookOpen className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
                   Sổ từ gần đây
                 </h2>
@@ -980,17 +1260,17 @@ export function HomeView() {
                   className="text-xs font-semibold hover:underline cursor-pointer"
                   style={{ color: 'var(--accent-text)' }}
                 >
-                  Mở toàn bộ sổ từ →
+                  Xem toàn bộ ({words.length}) →
                 </button>
               </div>
               <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-                {recentWords.map((w) => (
+                {recentWords.slice(0, 4).map((w) => (
                   <div
                     key={w.id}
-                    className="px-5 py-2.5 flex items-center justify-between gap-3 hover:bg-black/[0.015] transition-colors"
+                    className="px-4 py-2 flex items-center justify-between gap-3 hover:bg-black/[0.015] transition-colors"
                     style={{ borderColor: 'var(--border)' }}
                   >
-                    <div className="min-w-0 flex items-baseline gap-2.5 flex-wrap">
+                    <div className="min-w-0 flex items-baseline gap-2 flex-wrap">
                       <span className="font-semibold text-sm" style={{ color: 'var(--text)' }}>
                         {w.word}
                       </span>
@@ -1108,7 +1388,7 @@ export function HomeView() {
                 <button
                   type="button"
                   data-testid="home-open-mistakes-btn"
-                  onClick={openMarketBuilder}
+                  onClick={() => openMarketBuilder(false)}
                   className="text-[11px] font-semibold hover:underline cursor-pointer"
                   style={{ color: 'var(--accent-text)' }}
                 >
@@ -1127,7 +1407,18 @@ export function HomeView() {
                   <button
                     key={m.id}
                     type="button"
-                    onClick={openMarketBuilder}
+                    onClick={() => {
+                      savePendingBuilderPreset(
+                        inferPracticePresetFromQuestion({
+                          questionNumber: m.questionNumber,
+                          partLabel: m.examTitle,
+                          explanationVi: m.explanationVi,
+                          skillTags: m.skillTags,
+                          sourceLabel: `Luyện lại dạng câu hay nhầm (Câu ${m.questionNumber})`,
+                        })
+                      );
+                      openMarketBuilder(false);
+                    }}
                     className="w-full rounded-xl border p-3 text-left space-y-1 cursor-pointer hover:opacity-90"
                     style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                   >

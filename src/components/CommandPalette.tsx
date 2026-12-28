@@ -76,8 +76,8 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
 
     const navActions: Array<{ id: NavTab; title: string; subtitle: string; icon: React.ReactNode }> = [
       { id: 'home', title: 'Hôm nay', subtitle: 'Bàn học hôm nay, mục tiêu & nhiệm vụ', icon: <Home className="w-4 h-4" /> },
-      { id: 'flashcard', title: 'Từ vựng · Ôn thẻ FSRS', subtitle: 'Ôn thẻ đến hạn, bộ từ có sẵn & sổ từ', icon: <Layers className="w-4 h-4" /> },
-      { id: 'exam', title: 'Luyện đề', subtitle: 'Đề Thực Chiến WordNest, Tự lắp đề & Cô My 1-1', icon: <GraduationCap className="w-4 h-4" /> },
+      { id: 'flashcard', title: 'Từ vựng · Ôn thẻ thông minh', subtitle: 'Ôn thẻ đến hạn, bộ từ có sẵn & sổ từ', icon: <Layers className="w-4 h-4" /> },
+      { id: 'exam', title: 'Luyện đề', subtitle: 'Đề TOEIC chuẩn, Luyện theo chủ đề & Cô My 1-1', icon: <GraduationCap className="w-4 h-4" /> },
       { id: 'dictation', title: 'Nghe video', subtitle: 'Nghe chép chính tả video & luyện nói nhại', icon: <Headphones className="w-4 h-4" /> },
       { id: 'progress', title: 'Tiến độ', subtitle: 'Kết quả học, nhịp 7 ngày & khóa Gemini cá nhân', icon: <BarChart3 className="w-4 h-4" /> },
       { id: 'wordlist', title: 'Từ vựng · Sổ từ của tôi', subtitle: `Quản lý ${words.length} từ & thư mục cá nhân`, icon: <BookOpen className="w-4 h-4" /> },

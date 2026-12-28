@@ -34,6 +34,9 @@ export function prefetchTabView(tab: NavTab): void {
     case 'progress':
       void import('../ProgressView');
       break;
+    case 'messages':
+      void import('../ChatView');
+      break;
   }
 }
 

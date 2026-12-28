@@ -10,6 +10,7 @@ const RUNTIME_DATA_FILE_STEMS = [
   'wordnest-telemetry.json',
   'question-reports.jsonl',
   'teacher-portal-db.json',
+  'wordnest-chat-db.json',
   'wordnest-transcript-cache.json',
   'wordnest.env',
 ];

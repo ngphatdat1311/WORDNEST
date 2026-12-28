@@ -97,6 +97,11 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       dictationProgress: {},
       examHistory: [],
       examMistakes: [],
+      roadmapProgress: {
+        currentWeekByTrack: {},
+        completedWeeksByTrack: {},
+        dailyCompletedByDate: {},
+      },
     }));
     get().showToast('Đã đặt lại toàn bộ tiến độ học tập', 'success');
   },

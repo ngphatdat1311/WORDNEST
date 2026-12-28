@@ -56,6 +56,7 @@ export interface SystemHealthData {
 export type AdminSection =
   | 'overview'
   | 'commercial'
+  | 'messages'
   | 'users'
   | 'telemetry'
   | 'ai_keys'
@@ -82,6 +83,10 @@ export const SECTION_META: Record<AdminSection, { title: string; subtitle: strin
     title: 'Doanh thu & Bán hàng',
     subtitle:
       'Theo dõi tiền về PayOS, bật gói tay khi cần, tạo mã giảm giá / mã CLB, xử lý báo lỗi câu hỏi và tải danh sách chờ',
+  },
+  messages: {
+    title: 'Hộp thư Hỗ trợ & Tin nhắn',
+    subtitle: 'Trả lời trực tiếp học viên/giáo viên và kiểm tra báo cáo vi phạm trong Tin nhắn',
   },
   telemetry: {
     title: 'Lưu lượng & Dung lượng',

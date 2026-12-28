@@ -8,6 +8,8 @@ import {
   BarChart3,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
   Eye,
   EyeOff,
@@ -17,6 +19,7 @@ import {
   KeyRound,
   Loader2,
   RotateCcw,
+  Settings2,
   Share2,
   Target,
   TrendingUp,
@@ -67,6 +70,8 @@ export function ProgressView() {
 
   const [confirmReset, setConfirmReset] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showVocabBreakdown, setShowVocabBreakdown] = useState(false);
+  const [showAdvancedSettings, setShowAdvancedSettings] = useState(false);
   const [geminiDraft, setGeminiDraft] = useState<string | null>(null);
   const [showGeminiKey, setShowGeminiKey] = useState(false);
   const [testingGemini, setTestingGemini] = useState(false);
@@ -312,12 +317,33 @@ export function ProgressView() {
   };
 
   return (
-    <div className="space-y-6" data-testid="progress-clean-view">
-      <header className="pb-4 border-b" style={{ borderColor: 'var(--border)' }}>
-        <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold">Kết quả học</h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--text3)' }}>
-          Toàn bộ tiến độ học tập của bạn được lưu tự động trên tài khoản.
-        </p>
+    <div className="space-y-5" data-testid="progress-clean-view">
+      <header
+        className="pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3"
+        style={{ borderColor: 'var(--border)' }}
+      >
+        <div className="space-y-0.5">
+          <h1 className="font-serif-display text-2xl sm:text-[28px] font-semibold tracking-tight leading-tight">
+            Kết quả học
+          </h1>
+          <p className="text-xs sm:text-[13px]" style={{ color: 'var(--text2)' }}>
+            Toàn bộ tiến độ, dự báo điểm TOEIC và cài đặt học tập được đồng bộ tự động.
+          </p>
+        </div>
+        <button
+          type="button"
+          data-testid="btn-open-share-card"
+          onClick={() => setShowShareModal(true)}
+          className="self-start sm:self-auto min-h-[38px] sm:min-h-0 px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 shrink-0"
+          style={{
+            backgroundColor: 'var(--accent-soft)',
+            borderColor: 'var(--border2)',
+            color: 'var(--accent-text)',
+          }}
+        >
+          <Share2 className="w-3.5 h-3.5" />
+          <span>Tạo thẻ thành tích</span>
+        </button>
       </header>
 
       {/* 4 Clean Summary Cards */}
@@ -390,20 +416,6 @@ export function ProgressView() {
                   Ước tính từ các lần luyện đề gần nhất so với mục tiêu {toeicAnalytics.targetScore}+
                 </p>
               </div>
-              <button
-                type="button"
-                data-testid="btn-open-share-card"
-                onClick={() => setShowShareModal(true)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85 shrink-0"
-                style={{
-                  backgroundColor: 'var(--accent-soft)',
-                  borderColor: 'var(--accent)',
-                  color: 'var(--accent-text)',
-                }}
-              >
-                <Share2 className="w-3.5 h-3.5" />
-                Tạo Thẻ Khoe Thành Tích
-              </button>
             </div>
 
             <div className="flex items-end justify-between gap-3 flex-wrap pt-1">
@@ -713,7 +725,7 @@ export function ProgressView() {
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
             >
               <p className="text-xs" style={{ color: 'var(--text2)' }}>
-                Làm 1 bài đề TOEIC hoặc 15 câu Đi chợ để mở khóa bản đồ điểm yếu 7 Part.
+                Làm 1 Đề TOEIC chuẩn hoặc 15 câu Luyện theo chủ đề để mở khóa bản đồ điểm yếu 7 Part.
               </p>
               <button
                 type="button"
@@ -726,89 +738,6 @@ export function ProgressView() {
             </div>
           )}
         </section>
-      </div>
-
-      {/* Placement Profile Card */}
-      <div
-        data-testid="progress-placement-card"
-        className="bg-warm-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-      >
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <Target className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-            <h2 className="text-sm font-semibold">Đánh giá trình độ đầu vào &amp; Mục tiêu</h2>
-            {placementProfile && (
-              <span
-                className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-              >
-                {placementProfile.estimatedCefr} · {placementProfile.score}/{placementProfile.total}
-              </span>
-            )}
-          </div>
-          {placementProfile ? (
-            <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
-              {placementProfile.estimatedBandLabel} — Nghe {placementProfile.listeningCorrect}/{placementProfile.listeningTotal}, Từ vựng {placementProfile.vocabCorrect}/{placementProfile.vocabTotal}, Ngữ pháp {placementProfile.grammarCorrect}/{placementProfile.grammarTotal}. Lộ trình đang chọn:{' '}
-              <strong style={{ color: 'var(--text)' }}>
-                {STUDY_GOAL_TRACK_MAP[studyGoalTrack]?.title || 'TOEIC 550+'}
-              </strong>
-              .
-            </p>
-          ) : (
-            <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
-              Bạn chưa làm bài kiểm tra đầu vào 3 phút. Làm nhanh 10 câu để biết chính xác mức điểm hiện tại ở 3 mảng Nghe – Từ vựng – Ngữ pháp.
-            </p>
-          )}
-        </div>
-        <button
-          type="button"
-          data-testid="progress-retake-placement-btn"
-          onClick={() => {
-            if (typeof window !== 'undefined') {
-              window.dispatchEvent(
-                new CustomEvent('wordnest:open-onboarding', { detail: { startAtTest: true } })
-              );
-            }
-          }}
-          className="px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer shrink-0 hover:opacity-85"
-          style={{
-            backgroundColor: placementProfile ? 'var(--bg)' : 'var(--accent)',
-            borderColor: placementProfile ? 'var(--border2)' : 'var(--accent)',
-            color: placementProfile ? 'var(--text)' : '#fff',
-          }}
-        >
-          {placementProfile ? 'Đo lại trình độ (3 phút)' : 'Làm bài test 3 phút'}
-        </button>
-      </div>
-
-      {/* Daily Goal Setting */}
-      <div className="bg-warm-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="font-semibold text-sm inline-flex items-center gap-1.5">
-            <Target className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-            Mục tiêu mỗi ngày ({todayCount} / {dailyGoal} lượt · {goalPct}%)
-          </h2>
-          <p className="text-xs" style={{ color: 'var(--text3)' }}>
-            Mỗi câu nghe chép, thẻ từ đã ôn hoặc bài trắc nghiệm đều được tính vào mục tiêu hằng ngày.
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
-          {[10, 15, 25, 40].map((g) => (
-            <button
-              key={g}
-              type="button"
-              onClick={() => setDailyGoal(g)}
-              className="px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors"
-              style={{
-                backgroundColor: dailyGoal === g ? 'var(--accent)' : 'var(--bg)',
-                borderColor: dailyGoal === g ? 'var(--accent)' : 'var(--border)',
-                color: dailyGoal === g ? '#fff' : 'var(--text2)',
-              }}
-            >
-              {g} lượt
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Activity Heatmap */}
@@ -868,64 +797,7 @@ export function ProgressView() {
         </div>
       </div>
 
-      {/* Breakdown Grid: Level & Part of Speech */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-warm-card rounded-2xl p-5 space-y-3.5">
-          <h2 className="font-semibold text-sm">Phân bổ từ theo mức độ</h2>
-          {(
-            [
-              { key: 'easy', label: 'Cơ bản', color: 'var(--green-text)' },
-              { key: 'medium', label: 'Trung cấp', color: 'var(--gold)' },
-              { key: 'hard', label: 'Nâng cao', color: 'var(--red-text)' },
-            ] as const
-          ).map((row) => {
-            const val = levelStats[row.key];
-            const pct = words.length ? Math.round((val / words.length) * 100) : 0;
-            return (
-              <div key={row.key} className="space-y-1">
-                <div className="flex justify-between text-xs">
-                  <span style={{ color: 'var(--text2)' }}>{row.label}</span>
-                  <span className="tabular-nums" style={{ color: 'var(--text3)' }}>
-                    {val} từ ({pct}%)
-                  </span>
-                </div>
-                <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg3)' }}>
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{ width: `${pct}%`, backgroundColor: row.color }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="bg-warm-card rounded-2xl p-5 space-y-3">
-          <h2 className="font-semibold text-sm">Phân bổ theo loại từ</h2>
-          {(Object.keys(POS_LABELS) as WordType[]).map((pos) => {
-            const val = posStats[pos];
-            const pct = words.length ? Math.round((val / words.length) * 100) : 0;
-            return (
-              <div key={pos} className="space-y-1">
-                <div className="flex justify-between text-xs">
-                  <span style={{ color: 'var(--text2)' }}>{POS_LABELS[pos]}</span>
-                  <span className="tabular-nums" style={{ color: 'var(--text3)' }}>
-                    {val} ({pct}%)
-                  </span>
-                </div>
-                <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg3)' }}>
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Difficult Words */}
+      {/* Difficult Words (Actionable list) */}
       {difficultWords.length > 0 && (
         <div className="bg-warm-card rounded-2xl p-5 space-y-3">
           <h2 className="font-semibold text-sm inline-flex items-center gap-1.5">
@@ -972,112 +844,221 @@ export function ProgressView() {
         </div>
       )}
 
-      {/* Optional Auto-Fill Phonetics (only shown when missing words exist) */}
-      {missingPhoneticWords.length > 0 && (
-        <div className="bg-warm-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-sm inline-flex items-center gap-1.5">
-              <Wand2 className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-              Bổ sung phiên âm còn thiếu
-            </h2>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-              Hiện có {missingPhoneticWords.length} từ trong sổ chưa có cách đọc phiên âm.
-            </p>
+      {/* Collapsible Secondary Analytics: Level & Part of Speech */}
+      <div className="bg-warm-card rounded-2xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowVocabBreakdown((v) => !v)}
+          aria-expanded={showVocabBreakdown}
+          className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-black/[0.015] transition-colors"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <BookOpen className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+            <span className="font-semibold text-sm truncate">
+              Phân bổ sổ từ theo mức độ &amp; loại từ
+            </span>
+            <span className="text-xs tabular-nums shrink-0" style={{ color: 'var(--text3)' }}>
+              ({words.length} từ)
+            </span>
           </div>
-          <button
-            type="button"
-            disabled={Boolean(batchProgress)}
-            onClick={handleBatchAutoPhonetic}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer shrink-0"
-            style={{ borderColor: 'var(--accent)', color: 'var(--accent-text)' }}
-          >
-            {batchProgress ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Đang điền {batchProgress.done}/{batchProgress.total}...
-              </>
-            ) : (
-              <>
-                <Wand2 className="w-3.5 h-3.5" />
-                Điền phiên âm tự động
-              </>
-            )}
-          </button>
-        </div>
-      )}
+          <span className="inline-flex items-center gap-1 text-xs font-semibold shrink-0" style={{ color: 'var(--accent-text)' }}>
+            <span>{showVocabBreakdown ? 'Thu gọn' : 'Xem chi tiết'}</span>
+            {showVocabBreakdown ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </span>
+        </button>
 
-      {/* Clean Gemini API Key Card (ONLY allowed technical connection for learners) */}
-      <div className="bg-warm-card rounded-2xl p-5 space-y-3.5" data-testid="gemini-key-card">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="space-y-1">
-            <h2 className="font-semibold text-sm inline-flex items-center gap-1.5">
-              <KeyRound className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-              Khóa Gemini cá nhân (Tùy chọn)
-            </h2>
-            <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
-              {canUsePersonalGeminiKey
-                ? 'Mặc định Cô My đã sẵn sàng hoạt động. Nếu bạn muốn dùng khóa Gemini miễn phí của riêng mình, dán vào ô dưới đây rồi bấm lưu.'
-                : 'Tính năng gắn khóa Gemini cá nhân mở khóa từ gói Tự Học (149k/năm) hoặc Gia Sư Pro trở lên.'}
-            </p>
-          </div>
-          <a
-            href="https://aistudio.google.com/apikey"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-semibold hover:underline shrink-0"
-            style={{ color: 'var(--teal-text)' }}
-          >
-            Lấy khóa miễn phí
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        </div>
+        {showVocabBreakdown && (
+          <div className="px-5 pb-5 pt-2 border-t grid grid-cols-1 md:grid-cols-2 gap-5" style={{ borderColor: 'var(--border)' }}>
+            <div className="space-y-3">
+              <h3 className="font-semibold text-xs uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
+                Theo mức độ
+              </h3>
+              {(
+                [
+                  { key: 'easy', label: 'Cơ bản', color: 'var(--green-text)' },
+                  { key: 'medium', label: 'Trung cấp', color: 'var(--gold)' },
+                  { key: 'hard', label: 'Nâng cao', color: 'var(--red-text)' },
+                ] as const
+              ).map((row) => {
+                const val = levelStats[row.key];
+                const pct = words.length ? Math.round((val / words.length) * 100) : 0;
+                return (
+                  <div key={row.key} className="space-y-1">
+                    <div className="flex justify-between text-xs">
+                      <span style={{ color: 'var(--text2)' }}>{row.label}</span>
+                      <span className="tabular-nums" style={{ color: 'var(--text3)' }}>
+                        {val} từ ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg3)' }}>
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{ width: `${pct}%`, backgroundColor: row.color }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <div className="relative flex-1">
-            <input
-              type={showGeminiKey ? 'text' : 'password'}
-              value={effectiveGeminiDraft}
-              disabled={!canUsePersonalGeminiKey}
-              onChange={(e) => setGeminiDraft(e.target.value)}
-              placeholder={
-                canUsePersonalGeminiKey
-                  ? 'Để trống để dùng mặc định, hoặc dán khóa AIza...'
-                  : 'Cần gói Tự Học hoặc Gia Sư Pro để gắn khóa cá nhân'
-              }
-              className="w-full h-10 rounded-xl pl-3 pr-9 text-xs border outline-none disabled:opacity-55 disabled:cursor-not-allowed"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-            />
-            <button
-              type="button"
-              disabled={!canUsePersonalGeminiKey}
-              onClick={() => setShowGeminiKey((v) => !v)}
-              aria-label={showGeminiKey ? 'Ẩn khóa' : 'Hiện khóa'}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 opacity-70 hover:opacity-100 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
-              style={{ color: 'var(--text2)' }}
-            >
-              {showGeminiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-            </button>
+            <div className="space-y-2.5">
+              <h3 className="font-semibold text-xs uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
+                Theo loại từ
+              </h3>
+              {(Object.keys(POS_LABELS) as WordType[]).map((pos) => {
+                const val = posStats[pos];
+                const pct = words.length ? Math.round((val / words.length) * 100) : 0;
+                return (
+                  <div key={pos} className="space-y-1">
+                    <div className="flex justify-between text-xs">
+                      <span style={{ color: 'var(--text2)' }}>{POS_LABELS[pos]}</span>
+                      <span className="tabular-nums" style={{ color: 'var(--text3)' }}>
+                        {val} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg3)' }}>
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-          <button
-            type="button"
-            disabled={testingGemini || !canUsePersonalGeminiKey}
-            onClick={() => void handleSaveAndTestGemini()}
-            className="h-10 px-4 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            {testingGemini ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : geminiStatus === 'ok' ? (
-              <CheckCircle2 className="w-3.5 h-3.5" />
-            ) : null}
-            {geminiStatus === 'ok' ? 'Đã kết nối' : 'Lưu & kiểm tra'}
-          </button>
-        </div>
+        )}
       </div>
 
-      {/* Secondary Account Actions: Onboarding + Reset Progress */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-warm-card rounded-2xl p-5 flex items-center justify-between gap-3">
+      {/* Unified Study Settings Card (Placement + Daily Goal + Onboarding + Optional Auto-Phonetics) */}
+      <section className="bg-warm-card rounded-2xl divide-y" style={{ borderColor: 'var(--border)' }}>
+        {/* Placement Profile Row */}
+        <div
+          data-testid="progress-placement-card"
+          className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Target className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+              <h2 className="text-sm font-semibold">Trình độ đầu vào &amp; Mục tiêu</h2>
+              {placementProfile && (
+                <span
+                  className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                >
+                  {placementProfile.estimatedCefr} · {placementProfile.score}/{placementProfile.total}
+                </span>
+              )}
+            </div>
+            {placementProfile ? (
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                {placementProfile.estimatedBandLabel} · Lộ trình:{' '}
+                <strong style={{ color: 'var(--text)' }}>
+                  {STUDY_GOAL_TRACK_MAP[studyGoalTrack]?.title || 'TOEIC 550+'}
+                </strong>
+              </p>
+            ) : (
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
+                Làm nhanh 10 câu (3 phút) để đo đúng năng lực Nghe – Từ vựng – Ngữ pháp.
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            data-testid="progress-retake-placement-btn"
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(
+                  new CustomEvent('wordnest:open-onboarding', { detail: { startAtTest: true } })
+                );
+              }
+            }}
+            className="self-start sm:self-auto px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer shrink-0 hover:opacity-90"
+            style={{
+              backgroundColor: placementProfile ? 'var(--bg)' : 'var(--accent-soft)',
+              borderColor: placementProfile ? 'var(--border2)' : 'var(--accent)',
+              color: placementProfile ? 'var(--text)' : 'var(--accent-text)',
+            }}
+          >
+            {placementProfile ? 'Đo lại trình độ (3p)' : 'Làm bài test 3 phút'}
+          </button>
+        </div>
+
+        {/* Daily Goal Row */}
+        <div
+          className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <div className="space-y-0.5">
+            <h2 className="font-semibold text-sm">
+              Mục tiêu mỗi ngày ({todayCount}/{dailyGoal} lượt · {goalPct}%)
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--text3)' }}>
+              Mỗi câu nghe chép, thẻ từ hoặc câu trắc nghiệm đều tính vào mục tiêu ngày.
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+            {[10, 15, 25, 40].map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setDailyGoal(g)}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: dailyGoal === g ? 'var(--accent)' : 'var(--bg)',
+                  borderColor: dailyGoal === g ? 'var(--accent)' : 'var(--border)',
+                  color: dailyGoal === g ? '#fff' : 'var(--text2)',
+                }}
+              >
+                {g} lượt
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Optional Auto-Fill Phonetics Row */}
+        {missingPhoneticWords.length > 0 && (
+          <div
+            className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <div>
+              <h2 className="font-semibold text-sm inline-flex items-center gap-1.5">
+                <Wand2 className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                Bổ sung phiên âm còn thiếu ({missingPhoneticWords.length} từ)
+              </h2>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                Tự động tra và điền phiên âm IPA cho các từ chưa có cách đọc.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={Boolean(batchProgress)}
+              onClick={handleBatchAutoPhonetic}
+              className="self-start sm:self-auto px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer shrink-0"
+              style={{ borderColor: 'var(--border2)', color: 'var(--accent-text)', backgroundColor: 'var(--bg)' }}
+            >
+              {batchProgress ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  Đang điền {batchProgress.done}/{batchProgress.total}...
+                </>
+              ) : (
+                <>
+                  <Wand2 className="w-3.5 h-3.5" />
+                  Điền tự động
+                </>
+              )}
+            </button>
+          </div>
+        )}
+
+        {/* Onboarding Setup Row */}
+        <div
+          className="p-4 sm:p-5 flex items-center justify-between gap-3"
+          style={{ borderColor: 'var(--border)' }}
+        >
           <div>
             <h3 className="font-semibold text-sm">Lộ trình học khởi đầu</h3>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
@@ -1087,54 +1068,149 @@ export function ProgressView() {
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event('wordnest:open-onboarding'))}
-            className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer shrink-0"
+            className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer shrink-0 hover:opacity-85"
             style={{ borderColor: 'var(--border2)', color: 'var(--text)', backgroundColor: 'var(--bg)' }}
           >
             Thiết lập lại
           </button>
         </div>
+      </section>
 
-        <div className="bg-warm-card rounded-2xl p-5 flex items-center justify-between gap-3">
-          <div>
-            <h3 className="font-semibold text-sm">Đặt lại tiến độ học</h3>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-              Xóa điểm số và chuỗi ngày, vẫn giữ nguyên sổ từ của bạn.
-            </p>
+      {/* Collapsible Advanced / Technical & Destructive Settings (BYOK Key + Reset Progress) */}
+      <div className="bg-warm-card rounded-2xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowAdvancedSettings((v) => !v)}
+          aria-expanded={showAdvancedSettings}
+          className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-black/[0.015] transition-colors"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <Settings2 className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+            <span className="font-semibold text-sm truncate" style={{ color: 'var(--text2)' }}>
+              Tùy chọn nâng cao (Khóa Gemini cá nhân · Đặt lại tiến độ)
+            </span>
           </div>
-          {confirmReset ? (
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setConfirmReset(false)}
-                className="px-2.5 py-1.5 rounded-xl border text-xs cursor-pointer"
-                style={{ borderColor: 'var(--border)' }}
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  resetLearningProgress();
-                  setConfirmReset(false);
-                }}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer"
-                style={{ backgroundColor: 'var(--red)' }}
-              >
-                Xác nhận
-              </button>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold shrink-0" style={{ color: 'var(--text3)' }}>
+            <span>{showAdvancedSettings ? 'Thu gọn' : 'Mở'}</span>
+            {showAdvancedSettings ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </span>
+        </button>
+
+        {showAdvancedSettings && (
+          <div className="px-5 pb-5 pt-4 border-t space-y-5" style={{ borderColor: 'var(--border)' }}>
+            {/* Clean Gemini API Key Card */}
+            <div className="space-y-3" data-testid="gemini-key-card">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="space-y-0.5">
+                  <h2 className="font-semibold text-sm inline-flex items-center gap-1.5">
+                    <KeyRound className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                    Khóa Gemini cá nhân (Tùy chọn)
+                  </h2>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
+                    {canUsePersonalGeminiKey
+                      ? 'Mặc định Cô My đã sẵn sàng hoạt động. Nếu muốn dùng khóa Gemini miễn phí riêng, dán vào ô dưới đây rồi bấm lưu.'
+                      : 'Tính năng gắn khóa Gemini cá nhân mở khóa từ gói Tự Học (149k/năm) hoặc Gia Sư Pro trở lên.'}
+                  </p>
+                </div>
+                <a
+                  href="https://aistudio.google.com/apikey"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold hover:underline shrink-0"
+                  style={{ color: 'var(--teal-text)' }}
+                >
+                  Lấy khóa miễn phí
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="relative flex-1">
+                  <input
+                    type={showGeminiKey ? 'text' : 'password'}
+                    value={effectiveGeminiDraft}
+                    disabled={!canUsePersonalGeminiKey}
+                    onChange={(e) => setGeminiDraft(e.target.value)}
+                    placeholder={
+                      canUsePersonalGeminiKey
+                        ? 'Để trống để dùng mặc định, hoặc dán khóa AIza...'
+                        : 'Cần gói Tự Học hoặc Gia Sư Pro để gắn khóa cá nhân'
+                    }
+                    className="w-full h-10 rounded-xl pl-3 pr-9 text-xs border outline-none disabled:opacity-55 disabled:cursor-not-allowed"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  />
+                  <button
+                    type="button"
+                    disabled={!canUsePersonalGeminiKey}
+                    onClick={() => setShowGeminiKey((v) => !v)}
+                    aria-label={showGeminiKey ? 'Ẩn khóa' : 'Hiện khóa'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 opacity-70 hover:opacity-100 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    style={{ color: 'var(--text2)' }}
+                  >
+                    {showGeminiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  disabled={testingGemini || !canUsePersonalGeminiKey}
+                  onClick={() => void handleSaveAndTestGemini()}
+                  className="h-10 px-4 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  {testingGemini ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : geminiStatus === 'ok' ? (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  ) : null}
+                  {geminiStatus === 'ok' ? 'Đã kết nối' : 'Lưu & kiểm tra'}
+                </button>
+              </div>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmReset(true)}
-              className="px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-              style={{ borderColor: 'var(--red)', color: 'var(--red-text)' }}
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Đặt lại
-            </button>
-          )}
-        </div>
+
+            {/* Reset Progress Row */}
+            <div className="pt-4 border-t flex items-center justify-between gap-3" style={{ borderColor: 'var(--border)' }}>
+              <div>
+                <h3 className="font-semibold text-sm">Đặt lại tiến độ học</h3>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                  Xóa điểm số và chuỗi ngày, vẫn giữ nguyên sổ từ của bạn.
+                </p>
+              </div>
+              {confirmReset ? (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(false)}
+                    className="px-2.5 py-1.5 rounded-xl border text-xs cursor-pointer"
+                    style={{ borderColor: 'var(--border)' }}
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetLearningProgress();
+                      setConfirmReset(false);
+                    }}
+                    className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                    style={{ backgroundColor: 'var(--red)' }}
+                  >
+                    Xác nhận
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(true)}
+                  className="px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  style={{ borderColor: 'var(--red)', color: 'var(--red-text)' }}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Đặt lại
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       <ShareableResultCardModal

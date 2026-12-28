@@ -15,6 +15,7 @@ import {
   Loader2,
   LogOut,
   Menu,
+  MessageCircle,
   Moon,
   Plus,
   RefreshCw,
@@ -93,6 +94,10 @@ const AdminDatabaseTab = dynamic(
 );
 const AdminSystemTab = dynamic(
   () => import('./admin/tabs/AdminSystemTab').then((m) => ({ default: m.AdminSystemTab })),
+  { ssr: false, loading: () => <AdminPanelLoading /> }
+);
+const ChatView = dynamic(
+  () => import('./ChatView').then((m) => ({ default: m.ChatView })),
   { ssr: false, loading: () => <AdminPanelLoading /> }
 );
 
@@ -294,6 +299,7 @@ export function AdminPortalShell({
       items: [
         { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
         { id: 'commercial', label: 'Doanh thu & Bán hàng', icon: Coins },
+        { id: 'messages', label: 'Tin nhắn hỗ trợ', icon: MessageCircle },
         {
           id: 'users',
           label: 'Học viên & Tài khoản',
@@ -810,6 +816,10 @@ export function AdminPortalShell({
                 void refreshAll();
               }}
             />
+          )}
+
+          {section === 'messages' && (
+            <ChatView currentUser={currentUser} embeddedInAdmin />
           )}
 
           {section === 'users' && (

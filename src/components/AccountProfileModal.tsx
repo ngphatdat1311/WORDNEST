@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Cloud,
+  Copy,
   Crown,
   Eye,
   EyeOff,
@@ -111,6 +112,7 @@ export function AccountProfileModal({
   const [displayName, setDisplayName] = useState(user.displayName);
   const [savingName, setSavingName] = useState(false);
   const [nameFeedback, setNameFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [copiedHandle, setCopiedHandle] = useState(false);
 
   // Password change form
   const [showPasswordForm, setShowPasswordForm] = useState(false);
@@ -370,9 +372,35 @@ export function AccountProfileModal({
               <h2 id="account-profile-title" className="text-base sm:text-lg font-bold truncate">
                 Hồ sơ &amp; Cài đặt tài khoản
               </h2>
-              <p className="text-xs truncate" style={{ color: 'var(--text3)' }}>
-                @{user.username} · {user.role === 'admin' ? 'Quản trị viên WordNest' : 'Tài khoản học viên'}
-              </p>
+              <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                <p className="text-xs truncate" style={{ color: 'var(--text3)' }}>
+                  @{user.username} · {user.role === 'admin' ? 'Quản trị viên WordNest' : 'Tài khoản học viên'}
+                </p>
+                <button
+                  type="button"
+                  data-testid="copy-profile-username-btn"
+                  onClick={() => {
+                    const handle = `@${user.username}`;
+                    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                      void navigator.clipboard.writeText(handle).then(() => {
+                        setCopiedHandle(true);
+                        showToast(`Đã sao chép mã kết bạn ${handle}`, 'success');
+                        window.setTimeout(() => setCopiedHandle(false), 1800);
+                      });
+                    }
+                  }}
+                  title="Sao chép mã WordNest để chia sẻ kết bạn"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-medium cursor-pointer hover:opacity-85 shrink-0"
+                  style={{
+                    backgroundColor: 'var(--bg2)',
+                    borderColor: 'var(--border)',
+                    color: copiedHandle ? 'var(--accent-text)' : 'var(--text2)',
+                  }}
+                >
+                  {copiedHandle ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                  <span>{copiedHandle ? 'Đã chép' : 'Chép mã'}</span>
+                </button>
+              </div>
             </div>
           </div>
           <button
@@ -586,54 +614,7 @@ export function AccountProfileModal({
             )}
           </section>
 
-          {/* 1.5. 60-Second Personal Gemini Key Setup Wizard */}
-          <PersonalGeminiKeyWizard canUsePersonalKey={resolvedCanUsePersonalKey} />
-
-          {/* 1.6. Classroom & Club Portal Shortcut (bridges /giao-vien cleanly from inside main workspace) */}
-          <section
-            data-testid="profile-classroom-portal-card"
-            className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <div className="flex items-start gap-2.5 min-w-0">
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-              >
-                <GraduationCap className="w-4.5 h-4.5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text)' }}>
-                  {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
-                    ? 'Cổng Quản lý Lớp học & CLB'
-                    : 'Tham gia Lớp học / CLB'}
-                </div>
-                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text2)' }}>
-                  {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
-                    ? 'Tạo mã lớp 6 ký tự, nhập danh sách CSV, giao bài tập tuần và theo dõi tiến độ lớp.'
-                    : 'Nhập mã lớp 6 ký tự từ giáo viên hoặc Ban Chủ Nhiệm CLB để vào lớp học chung.'}
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/giao-vien"
-              onClick={onClose}
-              className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:opacity-90"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border2)',
-                color: 'var(--accent-text)',
-              }}
-            >
-              <span>
-                {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
-                  ? 'Mở Cổng Giáo viên →'
-                  : 'Nhập mã lớp →'}
-              </span>
-            </Link>
-          </section>
-
-          {/* 2. Profile & Password */}
+          {/* 2. Profile & Password (everyday settings first — immediately visible on open!) */}
           <section
             className="rounded-2xl border p-4 sm:p-5 space-y-4"
             style={{
@@ -789,6 +770,50 @@ export function AccountProfileModal({
                 </form>
               )}
             </div>
+          </section>
+
+          {/* 3. Classroom & Club Portal Shortcut */}
+          <section
+            data-testid="profile-classroom-portal-card"
+            className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="flex items-start gap-2.5 min-w-0">
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+              >
+                <GraduationCap className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text)' }}>
+                  {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
+                    ? 'Cổng Quản lý Lớp học & CLB'
+                    : 'Tham gia Lớp học / CLB'}
+                </div>
+                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
+                    ? 'Tạo mã lớp 6 ký tự, nhập danh sách CSV, giao bài tập tuần và theo dõi tiến độ lớp.'
+                    : 'Nhập mã lớp 6 ký tự từ giáo viên hoặc Ban Chủ Nhiệm CLB để vào lớp học chung.'}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/giao-vien"
+              onClick={onClose}
+              className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--bg)',
+                borderColor: 'var(--border2)',
+                color: 'var(--accent-text)',
+              }}
+            >
+              <span>
+                {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
+                  ? 'Mở Cổng Giáo viên →'
+                  : 'Nhập mã lớp →'}
+              </span>
+            </Link>
           </section>
 
           {/* 3. Active Devices (Max 2) */}
@@ -1048,6 +1073,9 @@ export function AccountProfileModal({
               </button>
             </div>
           </section>
+
+          {/* 5. Optional Personal Gemini Key Setup (Collapsed by default so everyday settings stay visible) */}
+          <PersonalGeminiKeyWizard canUsePersonalKey={resolvedCanUsePersonalKey} defaultCollapsed />
 
           <DesktopLegacyQuarantineSection
             open={open}

@@ -418,9 +418,9 @@ export function VocabArcadeView() {
       {/* Compact Game Storefront Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-serif-display text-2xl sm:text-[28px] font-semibold tracking-tight leading-none">
+          <h2 className="font-serif-display text-lg sm:text-xl font-semibold tracking-tight leading-none">
             Đấu Trường Game
-          </h1>
+          </h2>
 
           {/* Compact Level & XP Pill */}
           <div

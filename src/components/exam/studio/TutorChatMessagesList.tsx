@@ -299,7 +299,7 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
     });
     if (res.ok) {
       setSavedTerms((p) => ({ ...p, [low]: true }));
-      showToast(`Đã lưu "${term}" vào Sổ từ FSRS v5!`, 'success');
+      showToast(`Đã lưu "${term}" vào Sổ từ ôn tập!`, 'success');
     } else if (res.error) {
       showToast(res.error, 'error');
     }

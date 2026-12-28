@@ -690,7 +690,7 @@ export function DictationTypingArea({
                 style={{ borderColor: 'var(--border)' }}
               >
                 <span className="font-medium" style={{ color: 'var(--text2)' }}>
-                  Từ vừa cần gợi ý (chạm để lưu vào Flashcard FSRS):
+                  Từ vừa cần gợi ý (chạm để lưu vào Sổ từ ôn tập):
                 </span>
                 {struggledWords.map((sw) => (
                   <button

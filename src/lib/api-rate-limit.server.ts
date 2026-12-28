@@ -32,6 +32,12 @@ export const API_RATE_LIMITS = {
   aiTts: { bucket: 'ai_tts', maxRequests: 40, windowMs: 60_000 },
   authOtp: { bucket: 'auth_otp', maxRequests: 5, windowMs: 10 * 60_000 },
   authWrite: { bucket: 'auth_write', maxRequests: 15, windowMs: 5 * 60_000 },
+  chatSend: { bucket: 'chat_send', maxRequests: 20, windowMs: 60_000 },
+  chatCreate: { bucket: 'chat_create', maxRequests: 20, windowMs: 10 * 60_000 },
+  chatReport: { bucket: 'chat_report', maxRequests: 5, windowMs: 10 * 60_000 },
+  chatFriendLookup: { bucket: 'chat_friend_lookup', maxRequests: 15, windowMs: 10 * 60_000 },
+  chatFriendRequest: { bucket: 'chat_friend_request', maxRequests: 10, windowMs: 10 * 60_000 },
+  chatFriendAction: { bucket: 'chat_friend_action', maxRequests: 30, windowMs: 10 * 60_000 },
 } as const satisfies Record<string, RateLimitBucketConfig>;
 
 export function checkApiRateLimit(

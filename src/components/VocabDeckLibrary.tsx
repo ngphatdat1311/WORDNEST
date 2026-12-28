@@ -14,6 +14,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
+import { getVocabDeckExamBenefitVi } from '@/lib/knowledge-links';
 import type { StarterPackWord } from '@/lib/starter-packs';
 import {
   ALL_VOCAB_DECKS,
@@ -80,6 +81,7 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
 
   const [shelfFilter, setShelfFilter] = useState<'all' | VocabDeckShelf>('all');
   const [query, setQuery] = useState('');
+  const [visibleDecksLimit, setVisibleDecksLimit] = useState(8);
   const [expandedDeckId, setExpandedDeckId] = useState<string | null>(null);
   const [loadedMap, setLoadedMap] = useState<Record<string, StarterPackWord[]>>({});
   const [loadingDeckId, setLoadingDeckId] = useState<string | null>(null);
@@ -202,40 +204,26 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
 
   return (
     <div className="space-y-4" data-testid="vocab-starter-decks-shelf">
-      {/* Summary Header Banner */}
-      <div
-        className="rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-      >
-        <div className="space-y-1">
-          <div
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold"
-            style={{ color: 'var(--accent-text)' }}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>
-              Kho Bộ Từ Vựng Sẵn WordNest · {totalVisibleCuratedWords.toLocaleString('vi-VN')} từ chuẩn hóa
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-            Đủ phiên âm IPA, nghĩa sát ngữ cảnh, ví dụ thực tế &amp; phát âm chuẩn. Bạn có thể chọn{' '}
-            <strong style={{ color: 'var(--text)' }}>+15 từ</strong> mỗi lần để học nhẹ nhàng không bị ngợp, hoặc nạp trọn bộ.
-          </p>
+      {/* Compact 1-Row Info Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-0.5">
+        <div className="inline-flex items-center gap-1.5" style={{ color: 'var(--text2)' }}>
+          <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+          <span>
+            <strong style={{ color: 'var(--text)' }}>
+              {totalVisibleCuratedWords.toLocaleString('vi-VN')} từ chuẩn hóa
+            </strong>{' '}
+            · Chọn <strong>+15 từ</strong> mỗi lần để học nhẹ nhàng hoặc nạp trọn bộ.
+          </span>
         </div>
-
         {words.length > 0 && (
           <button
             type="button"
             onClick={onStartReview}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center cursor-pointer hover:opacity-85"
-            style={{
-              backgroundColor: 'var(--bg)',
-              borderColor: 'var(--border2)',
-              color: 'var(--accent-text)',
-            }}
+            className="text-xs font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer shrink-0"
+            style={{ color: 'var(--accent-text)' }}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Ôn thẻ ngay</span>
+            <span>Quay lại ôn thẻ</span>
           </button>
         )}
       </div>
@@ -243,7 +231,7 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
       {/* Shelf Filter Chips + Instant Search */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
         <div
-          className="flex items-center gap-1.5 overflow-x-auto md:flex-wrap no-scrollbar pb-0.5 min-w-0"
+          className="flex items-center gap-1.5 overflow-x-auto md:flex-wrap no-scrollbar scroll-fade-x pb-0.5 pr-6 md:pr-0 min-w-0"
           role="tablist"
           aria-label="Lọc kệ từ vựng"
         >
@@ -254,7 +242,10 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
                 key={s.id}
                 type="button"
                 data-testid={`vocab-shelf-filter-${s.id}`}
-                onClick={() => setShelfFilter(s.id)}
+                onClick={() => {
+                  setShelfFilter(s.id);
+                  setVisibleDecksLimit(8);
+                }}
                 className="px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--accent)' : 'var(--card)',
@@ -278,7 +269,10 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
             type="text"
             data-testid="vocab-deck-search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setVisibleDecksLimit(8);
+            }}
             placeholder="Tìm chủ đề hoặc từ khóa..."
             className="w-full rounded-xl pl-8.5 pr-3 py-2 text-xs border outline-none"
             style={{
@@ -310,8 +304,9 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-          {filteredDecks.map((deck) => {
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 items-start">
+            {filteredDecks.slice(0, visibleDecksLimit).map((deck) => {
             const loadedWords = loadedMap[deck.id];
             const haveCount = loadedWords
               ? loadedWords.filter((pw) => existingWordSet.has(pw.word.trim().toLowerCase())).length
@@ -389,6 +384,12 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
                     </h3>
                     <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--text2)' }}>
                       {deck.subtitle}
+                    </p>
+                    <p
+                      className="text-[11px] font-medium mt-1.5"
+                      style={{ color: 'var(--accent-text)' }}
+                    >
+                      ↳ {getVocabDeckExamBenefitVi(deck.id, deck.shelf)}
                     </p>
                   </div>
 
@@ -568,7 +569,24 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
               </article>
             );
           })}
-        </div>
+          </div>
+          {filteredDecks.length > visibleDecksLimit && (
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                onClick={() => setVisibleDecksLimit((n) => n + 8)}
+                className="px-5 py-2.5 rounded-xl border text-xs font-semibold hover:bg-black/[0.02] transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border2)',
+                  color: 'var(--text)',
+                }}
+              >
+                Xem thêm bộ từ (còn {filteredDecks.length - visibleDecksLimit} bộ)
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {showUpgradeModal && (

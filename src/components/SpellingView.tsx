@@ -274,7 +274,7 @@ export function SpellingView() {
   return (
     <div className="max-w-2xl mx-auto space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-serif-display text-2xl font-semibold">Luyện Chính Tả</h1>
+        <h2 className="font-serif-display text-lg sm:text-xl font-semibold">Luyện Chính Tả</h2>
         <button
           type="button"
           onClick={() => {

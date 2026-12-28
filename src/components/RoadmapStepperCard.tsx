@@ -16,6 +16,11 @@ import {
 import { STUDY_GOAL_TRACKS } from '@/lib/placement-test';
 import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import {
+  evaluateTrackMilestoneStatus,
+  getRoadmapWeekKnowledgeLink,
+  savePendingBuilderPreset,
+} from '@/lib/knowledge-links';
+import {
   getCurrentWeekNumber,
   getRoadmapForTrack,
   type RoadmapWeekPlan,
@@ -38,6 +43,7 @@ export function RoadmapStepperCard({ compact = false }: RoadmapStepperCardProps)
   const importCuratedDeck = useWordNestStore((s) => s.importCuratedDeck);
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
+  const examHistory = useWordNestStore((s) => s.examHistory);
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const showToast = useWordNestStore((s) => s.showToast);
 
@@ -45,6 +51,11 @@ export function RoadmapStepperCard({ compact = false }: RoadmapStepperCardProps)
   const currentWeekNum = getCurrentWeekNumber(studyGoalTrack, roadmapProgress);
   const completedWeeks = roadmapProgress.completedWeeksByTrack[studyGoalTrack] || [];
   const completedSet = new Set(completedWeeks);
+
+  const milestoneStatus = useMemo(
+    () => evaluateTrackMilestoneStatus(studyGoalTrack, examHistory, currentWeekNum),
+    [studyGoalTrack, examHistory, currentWeekNum]
+  );
 
   const [expandedWeek, setExpandedWeek] = useState<number>(currentWeekNum);
   const [showAllWeeks, setShowAllWeeks] = useState(!compact);
@@ -114,9 +125,28 @@ export function RoadmapStepperCard({ compact = false }: RoadmapStepperCardProps)
   };
 
   const handleOpenWeekExam = (week: RoadmapWeekPlan) => {
-    if (week.examActionMode === 'builder' && typeof window !== 'undefined') {
+    const link = getRoadmapWeekKnowledgeLink(studyGoalTrack, week.week);
+    if (typeof window !== 'undefined') {
       try {
-        window.sessionStorage.setItem('wn_exam_initial_shelf', 'builder');
+        if (week.examActionMode === 'builder') {
+          savePendingBuilderPreset(link.builderPreset);
+          window.sessionStorage.setItem('wn_exam_initial_shelf', 'builder');
+        } else {
+          window.sessionStorage.setItem('wn_exam_initial_shelf', 'library');
+          window.sessionStorage.setItem('wn_exam_jump_id', link.milestoneExamId);
+        }
+      } catch {
+        // ignore
+      }
+    }
+    setActiveTab('exam');
+  };
+
+  const handleOpenMilestoneExam = () => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.setItem('wn_exam_initial_shelf', 'library');
+        window.sessionStorage.setItem('wn_exam_jump_id', milestoneStatus.milestoneExamId);
       } catch {
         // ignore
       }
@@ -198,6 +228,52 @@ export function RoadmapStepperCard({ compact = false }: RoadmapStepperCardProps)
             backgroundColor: completionPct >= 100 ? 'var(--green)' : 'var(--accent)',
           }}
         />
+      </div>
+
+      {/* Milestone Standard Exam Readiness Card (Keeps TOEIC Standard Exam independent) */}
+      <div
+        data-testid="roadmap-milestone-card"
+        className="rounded-xl border p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+        style={{
+          backgroundColor: milestoneStatus.achieved ? 'var(--green-soft)' : 'var(--bg)',
+          borderColor: milestoneStatus.achieved ? 'var(--green)' : 'var(--border)',
+        }}
+      >
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span
+              className="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
+              style={{
+                backgroundColor: milestoneStatus.achieved ? 'var(--green)' : 'var(--accent-soft)',
+                color: milestoneStatus.achieved ? '#fff' : 'var(--accent-text)',
+              }}
+            >
+              {milestoneStatus.achieved
+                ? `Đã vượt mốc ${milestoneStatus.targetScore}+`
+                : `Đề mốc mục tiêu · ${milestoneStatus.targetScore}+`}
+            </span>
+            <span className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
+              {milestoneStatus.milestoneExamLabel}
+            </span>
+          </div>
+          <p className="text-[11.5px] leading-relaxed" style={{ color: 'var(--text2)' }}>
+            {milestoneStatus.adviceVi}
+          </p>
+        </div>
+        <button
+          type="button"
+          data-testid="roadmap-milestone-exam-btn"
+          onClick={handleOpenMilestoneExam}
+          className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer hover:opacity-90"
+          style={{
+            backgroundColor: 'var(--card)',
+            borderColor: 'var(--border2)',
+            color: 'var(--accent-text)',
+          }}
+        >
+          <span>Thử Đề chuẩn ngay</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
       </div>
 
       {/* Staircase Week List */}
@@ -282,6 +358,9 @@ export function RoadmapStepperCard({ compact = false }: RoadmapStepperCardProps)
                   <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
                     {week.focusSummary}
                   </p>
+                  <p className="text-[11px] font-medium" style={{ color: 'var(--accent-text)' }}>
+                    ↳ Kỹ năng áp dụng: {getRoadmapWeekKnowledgeLink(studyGoalTrack, week.week).partHintVi}
+                  </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {(() => {
@@ -344,7 +423,9 @@ export function RoadmapStepperCard({ compact = false }: RoadmapStepperCardProps)
                     >
                       <div className="flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: 'var(--accent-text)' }}>
                         <GraduationCap className="w-3.5 h-3.5" />
-                        <span>2. Luyện đề</span>
+                        <span>
+                          {week.examActionMode === 'builder' ? '2. Bài luyện chặng' : '2. Đề TOEIC chuẩn'}
+                        </span>
                       </div>
                       <p className="text-[11px] leading-snug" style={{ color: 'var(--text2)' }}>
                         {week.examFocusLabel}

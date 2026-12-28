@@ -2,9 +2,11 @@
 
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, FileText, Flag, GraduationCap, Info, Loader2, Volume2, VolumeX, X } from 'lucide-react';
+import type { BuilderPracticePreset } from '@/lib/knowledge-links';
 import type { EffectivePlanTier } from '@/lib/plan-entitlements';
 import type {
   ActiveTheoryCard,
+  AiExamTargetLevel,
   AvatarEmotion,
   ExamMode,
   ExamQuestion,
@@ -20,6 +22,7 @@ import { TutorChatMessagesList } from './TutorChatMessagesList';
 interface TutorDrawerPanelProps {
   visibleOnMobile: boolean;
   examId: string;
+  targetLevel?: AiExamTargetLevel;
   questions: ExamQuestion[];
   currentQuestion: ExamQuestion;
   currentQuestionOrder: number;
@@ -61,11 +64,13 @@ interface TutorDrawerPanelProps {
   onOpenUpgrade?: () => void;
   onToggleMobilePane?: () => void;
   onHighlightEvidence?: (quote: string, questionNumber: number) => void;
+  onPracticeSimilar?: (preset: BuilderPracticePreset) => void;
 }
 
 export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
   visibleOnMobile,
   examId,
+  targetLevel,
   questions,
   currentQuestion,
   currentQuestionOrder,
@@ -107,6 +112,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
   onOpenUpgrade,
   onToggleMobilePane,
   onHighlightEvidence,
+  onPracticeSimilar,
 }: TutorDrawerPanelProps) {
   const [showMobileRecap, setShowMobileRecap] = useState(false);
   const currentUserChoice = currentQuestion ? (answers[currentQuestion.id] || '').trim() : '';
@@ -389,6 +395,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
               {/* Tier 1 — Instant Static Vietnamese Explanation (0đ API) */}
               <QuickExplanationCard
                 examId={examId}
+                targetLevel={targetLevel}
                 question={currentQuestion}
                 questionOrder={currentQuestionOrder}
                 userChoice={answers[currentQuestion.id] || ''}
@@ -400,6 +407,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 onAskCoMy={onAskDeepCoMy}
                 onOpenUpgrade={onOpenUpgrade}
                 onHighlightEvidence={onHighlightEvidence}
+                onPracticeSimilar={onPracticeSimilar}
               />
 
               <TutorChatMessagesList

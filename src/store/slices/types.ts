@@ -8,6 +8,7 @@ import {
   DictationLesson,
   DictationLessonProgress,
   FolderItem,
+  JourneyNodeKey,
   LearnerLevel,
   NavTab,
   PlacementProfile,
@@ -28,6 +29,7 @@ import type {
   ExamMistakeRecord,
   TeacherSettings,
 } from '@/types/exam';
+import { sanitizeJourneyProgress } from '@/lib/game-journey';
 import type { EffectivePlanTier } from '@/lib/plan-entitlements';
 import { localDateKey } from '@/lib/srs';
 
@@ -153,6 +155,7 @@ export interface ExamSlice {
   teacherSettings: TeacherSettings;
 
   recordExamAttempt: (summary: ExamAttemptSummary, mistakes: ExamMistakeRecord[]) => void;
+  recordPracticeMistakes: (mistakes: ExamMistakeRecord[]) => void;
   recordSwGradingAttempt: (item: SwGradingHistoryItem) => void;
   deleteSwGradingAttempt: (id: string) => void;
   updateTeacherSettings: (patch: Partial<TeacherSettings>) => void;
@@ -185,6 +188,13 @@ export interface RoadmapSlice {
   toggleDailyMission: (mission: DailyMissionKey, dateKey?: string) => void;
   setCurrentRoadmapWeek: (track: StudyGoalTrack, week: number) => void;
   completeRoadmapWeek: (track: StudyGoalTrack, week: number) => void;
+  setActiveJourneyStage: (stageId: string) => void;
+  completeJourneyNode: (stageId: string, node: Exclude<JourneyNodeKey, 'boss'>) => void;
+  recordJourneyBossResult: (
+    stageId: string,
+    correct: number,
+    total: number
+  ) => { cleared: boolean; pct: number; stars: 0 | 1 | 2 | 3; xpEarned: number };
   completeOnboarding: (
     level: LearnerLevel,
     dailyGoal: number,
@@ -431,10 +441,13 @@ export function sanitizeRoadmapProgress(raw: unknown): RoadmapProgressState | un
     }
   }
 
+  const journey = sanitizeJourneyProgress(obj.journey);
+
   return {
     currentWeekByTrack,
     completedWeeksByTrack,
     dailyCompletedByDate,
+    ...(journey ? { journey } : {}),
   };
 }
 

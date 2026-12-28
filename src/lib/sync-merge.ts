@@ -4,6 +4,7 @@ import type {
   TeacherSettings,
 } from '../types/exam.ts';
 import type { SeenBankHistory } from './custom-bank-history.ts';
+import { mergeJourneyProgress } from './game-journey.ts';
 import {
   SW_DRAFT_SYNC_MAX_CHARS,
   SW_DRAFT_SYNC_MAX_ENTRIES,
@@ -605,10 +606,13 @@ function mergeRoadmapProgress(
     }
   }
 
+  const mergedJourney = mergeJourneyProgress(local?.journey, remote?.journey);
+
   return {
     currentWeekByTrack,
     completedWeeksByTrack,
     dailyCompletedByDate,
+    ...(mergedJourney ? { journey: mergedJourney } : {}),
   };
 }
 

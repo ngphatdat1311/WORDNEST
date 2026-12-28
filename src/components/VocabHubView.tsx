@@ -21,7 +21,7 @@ import { VocabDeckLibrary } from './VocabDeckLibrary';
 
 const FlashcardView = dynamic(
   () => import('./FlashcardView').then((m) => ({ default: m.FlashcardView })),
-  { ssr: false, loading: () => <VocabHubSkeleton compact label="Đang tải thẻ ôn FSRS..." /> }
+  { ssr: false, loading: () => <VocabHubSkeleton compact label="Đang tải thẻ ôn tập..." /> }
 );
 const WordlistView = dynamic(
   () => import('./WordlistView').then((m) => ({ default: m.WordlistView })),
@@ -162,9 +162,8 @@ export function VocabHubView() {
           : sec === 'add'
             ? 'add'
             : effectivePracticeMode;
-    if (targetTab === activeTab) {
-      syncBrowserUrl({ tab: targetTab, vocabSection: null });
-    } else {
+    syncBrowserUrl({ tab: targetTab, vocabSection: null }, { replace: targetTab !== activeTab });
+    if (targetTab !== activeTab) {
       setActiveTab(targetTab);
     }
   };
@@ -172,9 +171,8 @@ export function VocabHubView() {
   const selectPracticeMode = (mode: PracticeSubMode) => {
     setDecksOpen(false);
     setLastPracticeMode(mode);
-    if (mode === activeTab) {
-      syncBrowserUrl({ tab: mode, vocabSection: null });
-    } else {
+    syncBrowserUrl({ tab: mode, vocabSection: null }, { replace: mode !== activeTab });
+    if (mode !== activeTab) {
       setActiveTab(mode);
     }
   };
@@ -215,22 +213,22 @@ export function VocabHubView() {
   ];
 
   return (
-    <div className="space-y-5" data-testid="vocab-hub-view">
-      {/* ═══ UNIFIED VOCABULARY HUB HEADER ═══ */}
-      <header className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="space-y-1">
+    <div className="space-y-4 sm:space-y-5" data-testid="vocab-hub-view">
+      {/* ═══ UNIFIED VOCABULARY HUB HEADER (Matches HomeView & ExamView rhythm) ═══ */}
+      <header className="space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
+          <div className="space-y-0.5">
             <h1 className="font-serif-display text-2xl sm:text-[28px] font-semibold tracking-tight leading-tight">
-              Trung tâm Từ vựng
+              Từ vựng
             </h1>
             <p className="text-xs sm:text-[13px]" style={{ color: 'var(--text2)' }}>
               {words.length === 0
-                ? 'Chọn một bộ từ có sẵn hoặc thêm từ mới để bắt đầu lịch ôn nhớ lâu FSRS.'
-                : `${words.length} từ trong sổ · ${dueCount} thẻ đến hạn ôn hôm nay`}
+                ? 'Chọn bộ từ theo chủ đề hoặc thêm từ mới — hệ thống tự nhắc ôn đúng lúc sắp quên.'
+                : `${words.length} từ trong sổ · ${dueCount} thẻ đến lịch ôn thông minh hôm nay`}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
             {words.length > 0 && (
               <button
                 type="button"
@@ -244,44 +242,49 @@ export function VocabHubView() {
                   selectSection('review');
                   window.dispatchEvent(new CustomEvent('wordnest:flashcard-quick-8'));
                 }}
-                className="px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all border shrink-0 hover:opacity-90"
+                className="min-h-[38px] sm:min-h-0 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11.5px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all border shrink-0 hover:opacity-90 whitespace-nowrap"
                 style={{
                   backgroundColor: 'var(--accent-soft)',
-                  borderColor: 'var(--accent)',
+                  borderColor: 'var(--border2)',
                   color: 'var(--accent-text)',
                 }}
               >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Ôn nhanh 2 phút (8 thẻ)</span>
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span className="sm:hidden">Ôn 8 thẻ</span>
+                <span className="hidden sm:inline">Ôn nhanh 2p (8 thẻ)</span>
               </button>
             )}
             <button
               type="button"
               data-testid="btn-vocab-arcade-shortcut"
               onClick={() => selectPracticeMode('game')}
-              className="px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all border shrink-0 hover:opacity-90"
+              className="min-h-[38px] sm:min-h-0 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11.5px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all border shrink-0 hover:opacity-90 whitespace-nowrap"
               style={{
                 backgroundColor: activeTab === 'game' ? 'var(--accent)' : 'var(--card)',
-                borderColor: activeTab === 'game' ? 'var(--accent)' : 'var(--border2)',
-                color: activeTab === 'game' ? '#fff' : 'var(--text)',
+                borderColor: activeTab === 'game' ? 'var(--accent)' : 'var(--border)',
+                color: activeTab === 'game' ? '#fff' : 'var(--text2)',
               }}
             >
-              <Gamepad2 className="w-3.5 h-3.5" />
-              <span>Đấu Trường 6 Game</span>
+              <Gamepad2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">6 Game</span>
+              <span className="hidden sm:inline">6 Trò chơi</span>
             </button>
             <button
               type="button"
               data-testid="vocab-hub-add-btn"
               onClick={() => selectSection('add')}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all border shrink-0"
+              className={`min-h-[38px] sm:min-h-0 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11.5px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all border shrink-0 whitespace-nowrap ${
+                words.length === 0 ? 'col-span-2 sm:col-span-1' : ''
+              }`}
               style={{
                 backgroundColor: currentSection === 'add' ? 'var(--accent)' : 'var(--card)',
                 borderColor: currentSection === 'add' ? 'var(--accent)' : 'var(--border2)',
                 color: currentSection === 'add' ? '#fff' : 'var(--text)',
               }}
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Thêm từ mới</span>
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Thêm từ</span>
+              <span className="hidden sm:inline">Thêm từ mới</span>
             </button>
           </div>
         </div>

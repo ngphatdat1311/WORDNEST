@@ -24,6 +24,7 @@ import {
   Search,
   Settings2,
   ShoppingBasket,
+  SlidersHorizontal,
   Timer,
   Trash2,
 } from 'lucide-react';
@@ -35,8 +36,15 @@ import {
 import { isExternalCopyrightedExamsEnabled, SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
 import { isCustomExamPaper, SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
-import { clearExamDraft, listExamDrafts, type ExamDraftRecord } from '@/lib/exam-draft-storage';
+import { clearExamDraft, listExamDrafts, loadExamDraft, type ExamDraftRecord } from '@/lib/exam-draft-storage';
 import { hasStaticExamExplanations } from '@/lib/exam-static-explanations';
+import {
+  clearReturnToDraftExam,
+  inferPracticePresetFromQuestion,
+  savePendingBuilderPreset,
+  saveReturnToDraftExam,
+  type BuilderPracticePreset,
+} from '@/lib/knowledge-links';
 import { resolveMediaUrl } from '@/lib/media-url';
 import { trackProductEvent } from '@/lib/observability.client';
 import { canAccessExam } from '@/lib/plan-entitlements';
@@ -84,9 +92,13 @@ const RoadmapStepperCard = dynamic(
   () => import('./RoadmapStepperCard').then((m) => ({ default: m.RoadmapStepperCard })),
   { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="compact" label="Đang tải tiến độ lộ trình..." /> }
 );
+const JourneyMapCard = dynamic(
+  () => import('./journey/JourneyMapCard').then((m) => ({ default: m.JourneyMapCard })),
+  { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="compact" label="Đang tải hành trình 6 chặng..." /> }
+);
 const CustomExamBuilderPanel = dynamic(
   () => import('./exam/CustomExamBuilderPanel').then((m) => ({ default: m.CustomExamBuilderPanel })),
-  { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="compact" label="Đang tải ngân hàng Đi chợ Tự lắp đề..." /> }
+  { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="compact" label="Đang tải kho bài luyện theo chủ đề..." /> }
 );
 const ExamWarmupModal = dynamic(
   () => import('./exam/ExamWarmupModal').then((m) => ({ default: m.ExamWarmupModal })),
@@ -154,6 +166,7 @@ export function ExamView() {
   const [skillFilter, setSkillFilter] = useState<'all' | 'listening' | 'reading'>('all');
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [warmupExam, setWarmupExam] = useState<ExamPaper | null>(null);
   const [liveEventOpen, setLiveEventOpen] = useState(false);
   const [liveEventCode, setLiveEventCode] = useState('LIVE-BEC-2027');
@@ -188,6 +201,10 @@ export function ExamView() {
       const resumeId = window.sessionStorage.getItem('wn_exam_resume_id');
       if (resumeId) {
         targetPaperId = resumeId;
+        const savedDraft = loadExamDraft(resumeId);
+        if (savedDraft?.mode === 'mock' || savedDraft?.mode === 'tutor') {
+          targetMode = savedDraft.mode;
+        }
         window.sessionStorage.removeItem('wn_exam_resume_id');
       }
     } catch {
@@ -269,6 +286,9 @@ export function ExamView() {
         return;
       }
       pendingUrlPaperRef.current = null;
+      if (!isCustomExamPaper(paper)) {
+        clearReturnToDraftExam();
+      }
       setActiveSession({ exam: paper, mode, questionId });
       syncBrowserUrl({
         tab: 'exam',
@@ -708,9 +728,24 @@ export function ExamView() {
     return () => window.removeEventListener('wordnest:open-exam-id', onOpenExamEvent);
   }, [showToast]);
 
+  const handleResumeDraftExam = useCallback(
+    (examId: string, mode: 'tutor' | 'mock', questionId?: string) => {
+      clearReturnToDraftExam();
+      const target = allExamsRef.current.find((e) => e.id === examId);
+      if (!target) {
+        showToast('Không tìm thấy đề thi đang làm dở trong kho đề.', 'error');
+        return;
+      }
+      const savedDraft = loadExamDraft(examId);
+      handleStartExam(target, savedDraft?.mode || mode, questionId);
+    },
+    [handleStartExam, showToast]
+  );
+
   if (activeSession) {
     return (
       <ExamStudio
+        key={`${activeSession.exam.id}:${activeSession.mode}`}
         exam={activeSession.exam}
         initialMode={activeSession.mode}
         initialQuestionId={activeSession.questionId}
@@ -718,6 +753,26 @@ export function ExamView() {
         onBack={handleExitExamStudio}
         onMockSessionActiveChange={handleMockSessionActiveChange}
         externalLeaveRequestTick={leaveRequestTick}
+        onResumeDraftExam={handleResumeDraftExam}
+        onPracticeSimilar={(preset: BuilderPracticePreset) => {
+          if (!isCustomExamPaper(activeSession.exam)) {
+            const existingDraft = loadExamDraft(activeSession.exam.id);
+            if (existingDraft) {
+              saveReturnToDraftExam({
+                examId: activeSession.exam.id,
+                examTitle: activeSession.exam.title,
+                mode: existingDraft.mode,
+              });
+            }
+          }
+          savePendingBuilderPreset(preset);
+          try {
+            window.sessionStorage.setItem('wn_exam_initial_shelf', 'builder');
+          } catch {
+            // ignore
+          }
+          handleExitExamStudio();
+        }}
       />
     );
   }
@@ -734,72 +789,107 @@ export function ExamView() {
   void connStatus;
 
   const historyBadgeCount = examMistakes.length > 0 ? examMistakes.length : examHistory.length;
+  const activeExamFilterCount =
+    (aiLevelFilter !== 'all' ? 1 : 0) +
+    (skillFilter !== 'all' ? 1 : 0) +
+    (trackFilter !== 'all' ? 1 : 0) +
+    (onlySaved ? 1 : 0);
 
   return (
-    <div className="space-y-6">
-      {/* ═══ CLEAN EDITORIAL HEADER (Matches HomeView — zero boxed clutter) ═══ */}
+    <div className="space-y-5">
+      {/* ═══ UNIFIED EDITORIAL HEADER (Matches HomeView & VocabHubView — zero orphan mobile icons) ═══ */}
       <header
         data-exam-update-bar="true"
-        className="pb-5 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-4"
-        style={{ borderColor: 'var(--border)' }}
+        className="space-y-3.5"
       >
-        <div className="space-y-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="font-serif-display text-2xl sm:text-[30px] font-semibold tracking-tight leading-tight">
-              Luyện đề
-            </h1>
-            {examUpdateInfo?.hasExamUpdate ? (
-              <button
-                type="button"
-                disabled={syncingExamOta}
-                onClick={() => void handleSyncExamOta()}
-                className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-white cursor-pointer hover:opacity-90 disabled:opacity-60"
-                style={{ backgroundColor: 'var(--green)' }}
-              >
-                {syncingExamOta
-                  ? 'Đang tải...'
-                  : `Có đề mới v${examUpdateInfo.latestVersion}`}
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={checkingExamUpdates}
-                onClick={() => void handleCheckExamUpdates()}
-                title={`Kho đề v${examUpdateInfo?.localVersion || LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion} — Kiểm tra đề mới`}
-                aria-label="Kiểm tra cập nhật kho đề"
-                className="w-7 h-7 rounded-lg inline-flex items-center justify-center hover:bg-black/5 disabled:opacity-50 cursor-pointer shrink-0"
-                style={{ color: 'var(--text3)' }}
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${checkingExamUpdates ? 'animate-spin' : ''}`} />
-              </button>
-            )}
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="font-serif-display text-2xl sm:text-[28px] font-semibold tracking-tight leading-tight">
+                Luyện đề
+              </h1>
+              {!SHOW_IELTS_TRACK && (
+                <span
+                  data-testid="toeic-only-track-badge"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'var(--border2)',
+                    color: 'var(--accent-text)',
+                  }}
+                >
+                  <GraduationCap className="w-3 h-3" />
+                  <span>TOEIC L&amp;R</span>
+                </span>
+              )}
+              {examUpdateInfo?.hasExamUpdate ? (
+                <button
+                  type="button"
+                  disabled={syncingExamOta}
+                  onClick={() => void handleSyncExamOta()}
+                  className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-white cursor-pointer hover:opacity-90 disabled:opacity-60"
+                  style={{ backgroundColor: 'var(--green)' }}
+                >
+                  {syncingExamOta
+                    ? 'Đang tải...'
+                    : `Có đề mới v${examUpdateInfo.latestVersion}`}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={checkingExamUpdates}
+                  onClick={() => void handleCheckExamUpdates()}
+                  title={`Kho đề v${examUpdateInfo?.localVersion || LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion} — Kiểm tra đề mới`}
+                  aria-label="Kiểm tra cập nhật kho đề"
+                  className="w-7 h-7 rounded-lg inline-flex items-center justify-center hover:bg-black/5 disabled:opacity-50 cursor-pointer shrink-0"
+                  style={{ color: 'var(--text3)' }}
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${checkingExamUpdates ? 'animate-spin' : ''}`} />
+                </button>
+              )}
+            </div>
+            <p className="text-xs sm:text-[13px]" style={{ color: 'var(--text2)' }}>
+              {allBookCards.length} bộ đề chuẩn ({allExams.length} bài) · Luyện trọn bộ hoặc bài ngắn theo chủ đề
+            </p>
           </div>
-          <p className="text-xs sm:text-sm" style={{ color: 'var(--text2)' }}>
-            {allBookCards.length} bộ đề thực chiến ({allExams.length} đề) · Luyện trọn bộ hoặc tự lắp đề theo chủ đề
-          </p>
-        </div>
 
-        {/* Calm Secondary Skill Actions (Unified neutral outline style — zero color clash) */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {SHOW_IELTS_TRACK && (
-            <>
-              <button
-                type="button"
-                onClick={() => setActiveSwSkill('speaking')}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:bg-black/[0.02]"
-                style={{
-                  backgroundColor: 'var(--card)',
-                  borderColor: 'var(--border2)',
-                  color: 'var(--text)',
-                }}
-              >
-                <Mic className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-                Luyện Nói
-              </button>
+          {/* Right Header Utility Actions (cleanly separated from tab navigation) */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-testid="btn-live-mock-event"
+              onClick={() => setLiveEventOpen(true)}
+              className="hidden sm:inline-flex h-9 px-3 rounded-xl border text-xs font-medium items-center gap-1.5 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
+                color: 'var(--text2)',
+              }}
+              title="Chế độ Thi Thử Đồng Loạt cho CLB & Lớp học"
+            >
+              <Timer className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+              <span>Thi thử CLB</span>
+            </button>
+            <button
+              type="button"
+              data-testid="btn-open-toeic-sw-studio"
+              onClick={() => setActiveSwSkill('speaking')}
+              className="hidden sm:inline-flex h-9 px-3 rounded-xl border text-xs font-semibold items-center gap-1.5 cursor-pointer transition-colors hover:opacity-90 whitespace-nowrap"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--border2)',
+                color: 'var(--accent-text)',
+              }}
+              title="Phòng luyện TOEIC Speaking & Writing chuẩn thực chiến (thang 0–200)"
+            >
+              <Mic className="w-3.5 h-3.5" />
+              <span>Nói &amp; Viết</span>
+            </button>
+            {SHOW_IELTS_TRACK && (
               <button
                 type="button"
                 onClick={() => setActiveSwSkill('writing')}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:bg-black/[0.02]"
+                className="hidden sm:inline-flex h-9 px-3 rounded-xl text-xs font-semibold border items-center gap-1.5 cursor-pointer transition-colors hover:bg-black/[0.02]"
                 style={{
                   backgroundColor: 'var(--card)',
                   borderColor: 'var(--border2)',
@@ -809,23 +899,102 @@ export function ExamView() {
                 <PenTool className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
                 Luyện Viết
               </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => setShowSettingsModal(true)}
-            title="Cài đặt Cô My"
-            aria-label="Cài đặt Cô My"
-            className="w-9 h-9 rounded-xl border inline-flex items-center justify-center cursor-pointer transition-colors hover:bg-black/[0.02]"
-            style={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
-              color: 'var(--text2)',
-            }}
-          >
-            <Settings2 className="w-4 h-4" />
-          </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowSettingsModal(true)}
+              title="Cài đặt Cô My"
+              aria-label="Cài đặt Cô My"
+              className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl border inline-flex items-center justify-center cursor-pointer transition-colors hover:bg-black/[0.02] shrink-0"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
+                color: 'var(--text2)',
+              }}
+            >
+              <Settings2 className="w-4 h-4" />
+            </button>
+          </div>
         </div>
+
+        {/* ═══ CLEAN 4-TAB UNDERLINE NAVIGATION (100% fits 390px mobile — zero cut-off tabs!) ═══ */}
+        <nav
+          className="border-b grid grid-cols-4 sm:flex sm:items-center sm:gap-2"
+          style={{ borderColor: 'var(--border)' }}
+          role="tablist"
+          aria-label="Chế độ luyện đề"
+        >
+          {(
+            [
+              {
+                id: 'library' as const,
+                label: 'Đề TOEIC chuẩn',
+                shortLabel: 'Đề chuẩn',
+                badge: allBookCards.length > 0 ? String(allBookCards.length) : null,
+                icon: Library,
+                testId: 'shelf-tab-library',
+              },
+              {
+                id: 'builder' as const,
+                label: 'Luyện theo chủ đề',
+                shortLabel: 'Chủ đề',
+                badge: null,
+                icon: ShoppingBasket,
+                testId: 'shelf-tab-builder',
+              },
+              {
+                id: 'history' as const,
+                label: 'Sổ lỗi & Lịch sử',
+                shortLabel: 'Sổ lỗi',
+                badge: historyBadgeCount > 0 ? String(historyBadgeCount) : null,
+                icon: History,
+                testId: 'shelf-tab-history',
+              },
+              {
+                id: 'roadmap' as const,
+                label: 'Hành trình',
+                shortLabel: 'Hành trình',
+                badge: null,
+                icon: GitBranch,
+                testId: 'shelf-tab-roadmap',
+              },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = shelfMode === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                data-testid={tab.testId}
+                onClick={() => handleSelectShelfMode(tab.id)}
+                className="relative px-1.5 sm:px-3.5 py-2.5 text-[11.5px] sm:text-[13.5px] inline-flex items-center justify-center sm:justify-start gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer transition-colors -mb-px border-b-2"
+                style={{
+                  borderColor: active ? 'var(--accent)' : 'transparent',
+                  color: active ? 'var(--accent-text)' : 'var(--text2)',
+                  fontWeight: active ? 600 : 500,
+                }}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="sm:hidden">{tab.shortLabel}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
+                {tab.badge && (
+                  <span
+                    className="hidden sm:inline text-[10px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums"
+                    style={{
+                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg2)',
+                      color: active ? 'var(--accent-text)' : 'var(--text3)',
+                    }}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
       {/* Unfinished Exam Draft Quick-Resume Banner (Đợt 11) */}
@@ -867,6 +1036,7 @@ export function ExamView() {
                 type="button"
                 onClick={() => {
                   clearExamDraft(draft.examId);
+                  clearReturnToDraftExam();
                   setSavedDrafts(listExamDrafts());
                   showToast('Đã xóa bản nháp bài thi.', 'default');
                 }}
@@ -880,121 +1050,16 @@ export function ExamView() {
         );
       })()}
 
-      {/* ═══ CLEAN 4-TAB UNDERLINE NAVIGATION ═══ */}
-      <nav
-        className="flex items-center gap-1 sm:gap-2 border-b overflow-x-auto"
-        style={{ borderColor: 'var(--border)' }}
-        role="tablist"
-        aria-label="Chế độ luyện đề"
-      >
-        {(
-          [
-            {
-              id: 'library' as const,
-              label: 'Đề Thực Chiến',
-              badge: allBookCards.length > 0 ? String(allBookCards.length) : null,
-              icon: Library,
-              testId: 'shelf-tab-library',
-            },
-            {
-              id: 'builder' as const,
-              label: 'Đi chợ Tự lắp đề',
-              badge: null,
-              icon: ShoppingBasket,
-              testId: 'shelf-tab-builder',
-            },
-            {
-              id: 'history' as const,
-              label: 'Sổ lỗi & Lịch sử',
-              badge: historyBadgeCount > 0 ? String(historyBadgeCount) : null,
-              icon: History,
-              testId: 'shelf-tab-history',
-            },
-            {
-              id: 'roadmap' as const,
-              label: 'Lộ trình',
-              badge: null,
-              icon: GitBranch,
-              testId: 'shelf-tab-roadmap',
-            },
-          ] as const
-        ).map((tab) => {
-          const Icon = tab.icon;
-          const active = shelfMode === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              data-testid={tab.testId}
-              onClick={() => handleSelectShelfMode(tab.id)}
-              className="relative px-3.5 py-2.5 text-xs sm:text-[13.5px] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors -mb-px border-b-2"
-              style={{
-                borderColor: active ? 'var(--accent)' : 'transparent',
-                color: active ? 'var(--accent-text)' : 'var(--text2)',
-                fontWeight: active ? 600 : 500,
-              }}
-            >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span>{tab.label}</span>
-              {tab.badge && (
-                <span
-                  className="text-[10.5px] font-semibold px-1.5 py-0.2 rounded-full tabular-nums"
-                  style={{
-                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg2)',
-                    color: active ? 'var(--accent-text)' : 'var(--text3)',
-                  }}
-                >
-                  {tab.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-
-        <div className="ml-auto flex items-center gap-1.5 pl-2 pb-1 shrink-0">
-          <button
-            type="button"
-            data-testid="btn-live-mock-event"
-            onClick={() => setLiveEventOpen(true)}
-            className="px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-85 whitespace-nowrap"
-            style={{
-              backgroundColor: 'var(--bg)',
-              borderColor: 'var(--border)',
-              color: 'var(--text2)',
-            }}
-            title="Chế độ Thi Thử Đồng Loạt cho CLB & Lớp học"
-          >
-            <Timer className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-            <span>Thi thử CLB</span>
-          </button>
-          <button
-            type="button"
-            data-testid="btn-open-toeic-sw-studio"
-            onClick={() => setActiveSwSkill('speaking')}
-            className="px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-85 whitespace-nowrap"
-            style={{
-              backgroundColor: 'var(--accent-soft)',
-              borderColor: 'var(--border2)',
-              color: 'var(--accent-text)',
-            }}
-            title="Phòng luyện TOEIC Speaking & Writing chuẩn thực chiến (thang 0–200)"
-          >
-            <Mic className="w-3.5 h-3.5" />
-            <span>TOEIC Nói &amp; Viết</span>
-          </button>
-        </div>
-      </nav>
-
       {/* ═══ TAB CONTENT ═══ */}
       {shelfMode === 'builder' ? (
         <CustomExamBuilderPanel
           onStartExam={(paper, mode) => handleStartExam(paper, mode)}
           onOpenWarmup={(paper) => setWarmupExam(paper)}
+          onResumeDraftExam={handleResumeDraftExam}
         />
       ) : shelfMode === 'roadmap' ? (
         <div className="space-y-6">
+          <JourneyMapCard />
           <RoadmapStepperCard />
           <ExamRoadmapMindMap
             bookCards={allBookCards}
@@ -1107,21 +1172,47 @@ export function ExamView() {
                           </span>
                         ))}
                       </div>
-                      {(() => {
-                        const targetExam = allExams.find((e) => e.id === m.examId);
-                        if (!targetExam) return null;
-                        return (
-                          <button
-                            type="button"
-                            onClick={() => handleStartExam(targetExam, 'tutor', m.questionId)}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold hover:underline cursor-pointer shrink-0"
-                            style={{ color: 'var(--accent-text)' }}
-                          >
-                            <span>Ôn lại cùng Cô My</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </button>
-                        );
-                      })()}
+                      <div className="flex items-center gap-3 shrink-0 flex-wrap">
+                        <button
+                          type="button"
+                          data-testid="btn-mistake-practice-similar"
+                          onClick={() => {
+                            savePendingBuilderPreset(
+                              inferPracticePresetFromQuestion({
+                                questionNumber: m.questionNumber,
+                                partLabel: m.examTitle,
+                                explanationVi: m.explanationVi,
+                                skillTags: m.skillTags,
+                                sourceLabel: `Khắc phục câu hay nhầm (Câu #${m.questionNumber})`,
+                              })
+                            );
+                            handleSelectShelfMode('builder');
+                          }}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-lg border cursor-pointer hover:opacity-85"
+                          style={{
+                            backgroundColor: 'var(--card)',
+                            borderColor: 'var(--border2)',
+                            color: 'var(--text)',
+                          }}
+                        >
+                          <span>Luyện thêm cùng dạng</span>
+                        </button>
+                        {(() => {
+                          const targetExam = allExams.find((e) => e.id === m.examId);
+                          if (!targetExam) return null;
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => handleStartExam(targetExam, 'tutor', m.questionId)}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold hover:underline cursor-pointer shrink-0"
+                              style={{ color: 'var(--accent-text)' }}
+                            >
+                              <span>Ôn lại cùng Cô My</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          );
+                        })()}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -1155,7 +1246,7 @@ export function ExamView() {
             {examHistory.length === 0 ? (
               <div className="py-6 text-center space-y-3">
                 <p className="text-xs" style={{ color: 'var(--text3)' }}>
-                  Bạn chưa nộp bài thi nào. Chọn một bộ đề hoặc vào mục Đi chợ Tự lắp đề để bắt đầu nhé.
+                  Bạn chưa nộp bài thi nào. Chọn một Đề TOEIC chuẩn hoặc vào mục Luyện theo chủ đề để bắt đầu nhé.
                 </p>
                 <button
                   type="button"
@@ -1236,178 +1327,267 @@ export function ExamView() {
           </section>
         </div>
       ) : (
-        <div className="space-y-5">
-          {/* ═══ SINGLE CALM FILTER BAR (Zero stacked pill clutter) ═══ */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Track Segmented Control (TOEIC-first in Wave 1; IELTS unlocks when SHOW_IELTS_TRACK=true) */}
-              {SHOW_IELTS_TRACK ? (
-                <div
-                  className="inline-flex items-center p-0.5 rounded-xl border"
-                  style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
-                  role="group"
-                  aria-label="Loại chứng chỉ"
+        <div className="space-y-4">
+          {/* ═══ SINGLE CALM FILTER BAR (Mobile 1-row Search + Filter Toggle; Desktop 1-row inline) ═══ */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Desktop inline filters (>= sm) */}
+              <div className="hidden sm:flex flex-wrap items-center gap-2">
+                {SHOW_IELTS_TRACK && (
+                  <div
+                    className="inline-flex items-center p-0.5 rounded-xl border"
+                    style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
+                    role="group"
+                    aria-label="Loại chứng chỉ"
+                  >
+                    {(
+                      [
+                        { id: 'all', label: 'Tất cả' },
+                        { id: 'toeic_lr', label: 'TOEIC' },
+                        { id: 'ielts_academic', label: 'IELTS' },
+                      ] as const
+                    ).map((tab) => {
+                      const active = trackFilter === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setTrackFilter(tab.id)}
+                          className="px-3 py-1.5 rounded-[10px] text-xs font-semibold transition-all cursor-pointer"
+                          style={{
+                            backgroundColor: active ? 'var(--card)' : 'transparent',
+                            color: active ? 'var(--text)' : 'var(--text2)',
+                            boxShadow: active ? 'var(--shadow-sm)' : 'none',
+                          }}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {(!SHOW_EXTERNAL_COPYRIGHTED_EXAMS || originFilter === 'ai_generated') && (
+                  <select
+                    aria-label="Lọc theo trình độ"
+                    value={aiLevelFilter}
+                    onChange={(e) => setAiLevelFilter(e.target.value as 'all' | AiExamTargetLevel)}
+                    className="h-9 px-3 rounded-xl border text-xs font-medium outline-none cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--card)',
+                      borderColor: aiLevelFilter !== 'all' ? 'var(--accent)' : 'var(--border)',
+                      color: 'var(--text)',
+                    }}
+                  >
+                    <option value="all">Mọi trình độ</option>
+                    {AI_EXAM_LEVELS.map((lv) => (
+                      <option key={lv.id} value={lv.id}>
+                        {lv.shortLabel}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                <select
+                  aria-label="Lọc theo kỹ năng"
+                  value={skillFilter}
+                  onChange={(e) => setSkillFilter(e.target.value as 'all' | 'listening' | 'reading')}
+                  className="h-9 px-3 rounded-xl border text-xs font-medium outline-none cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: skillFilter !== 'all' ? 'var(--accent)' : 'var(--border)',
+                    color: 'var(--text)',
+                  }}
                 >
-                  {(
-                    [
-                      { id: 'all', label: 'Tất cả' },
-                      { id: 'toeic_lr', label: 'TOEIC' },
-                      { id: 'ielts_academic', label: 'IELTS' },
-                    ] as const
-                  ).map((tab) => {
-                    const active = trackFilter === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setTrackFilter(tab.id)}
-                        className="px-3 py-1.5 rounded-[10px] text-xs font-semibold transition-all cursor-pointer"
-                        style={{
-                          backgroundColor: active ? 'var(--card)' : 'transparent',
-                          color: active ? 'var(--text)' : 'var(--text2)',
-                          boxShadow: active ? 'var(--shadow-sm)' : 'none',
-                        }}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
+                  <option value="all">Nghe &amp; Đọc</option>
+                  <option value="listening">Kỹ năng Nghe</option>
+                  <option value="reading">Kỹ năng Đọc</option>
+                </select>
+
+                <button
+                  type="button"
+                  data-testid="shelf-tab-mine"
+                  onClick={() => setOnlySaved((v) => !v)}
+                  className="h-9 px-3 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: onlySaved ? 'var(--accent-soft)' : 'var(--card)',
+                    borderColor: onlySaved ? 'var(--accent)' : 'var(--border)',
+                    color: onlySaved ? 'var(--accent-text)' : 'var(--text2)',
+                  }}
+                >
+                  <Bookmark className="w-3.5 h-3.5" />
+                  <span>Đã lưu ({savedExamIds.length})</span>
+                </button>
+
+                {SHOW_EXTERNAL_COPYRIGHTED_EXAMS && (
+                  <select
+                    aria-label="Nguồn đề"
+                    value={originFilter}
+                    onChange={(e) => {
+                      const next = e.target.value as 'all' | ExamOrigin;
+                      setOriginFilter(next);
+                      setGroupFilter('all');
+                      if (next !== 'ai_generated') setAiLevelFilter('all');
+                    }}
+                    className="h-9 px-3 rounded-xl border text-xs font-medium outline-none cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--card)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text)',
+                    }}
+                  >
+                    <option value="all">Tất cả nguồn ({allExams.length})</option>
+                    <option value="official_book">Đề sách gốc ({officialBookCount})</option>
+                    <option value="ai_generated">Đề WordNest ({aiGeneratedCount})</option>
+                  </select>
+                )}
+
+                {SHOW_EXTERNAL_COPYRIGHTED_EXAMS && originFilter !== 'ai_generated' && sourceGroups.length > 0 && (
+                  <select
+                    aria-label="Nhà xuất bản"
+                    value={groupFilter}
+                    onChange={(e) => setGroupFilter(e.target.value)}
+                    className="h-9 px-3 rounded-xl border text-xs font-medium outline-none cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--card)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text)',
+                    }}
+                  >
+                    <option value="all">Mọi bộ sách</option>
+                    {sourceGroups.map((grp) => (
+                      <option key={grp} value={grp}>
+                        {grp}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              {/* Search + Mobile Filter Trigger (1 compact row on Mobile so Card #1 appears above the fold!) */}
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <div className="relative flex-1 sm:w-64">
+                  <Search
+                    className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: 'var(--text3)' }}
+                  />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Tìm tên đề, trình độ..."
+                    className="h-10 sm:h-9 w-full pl-9 pr-3 rounded-xl border text-xs outline-none transition-colors"
+                    style={{
+                      backgroundColor: 'var(--card)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text)',
+                    }}
+                  />
                 </div>
-              ) : (
-                <div
-                  data-testid="toeic-only-track-badge"
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold"
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen((v) => !v)}
+                  aria-expanded={mobileFiltersOpen}
+                  className="sm:hidden h-10 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                   style={{
-                    backgroundColor: 'var(--accent-soft)',
-                    borderColor: 'var(--border2)',
-                    color: 'var(--accent-text)',
+                    backgroundColor:
+                      mobileFiltersOpen || activeExamFilterCount > 0 ? 'var(--accent-soft)' : 'var(--card)',
+                    borderColor:
+                      mobileFiltersOpen || activeExamFilterCount > 0 ? 'var(--accent)' : 'var(--border)',
+                    color:
+                      mobileFiltersOpen || activeExamFilterCount > 0 ? 'var(--accent-text)' : 'var(--text2)',
                   }}
                 >
-                  <GraduationCap className="w-3.5 h-3.5" />
-                  <span>TOEIC Listening & Reading</span>
-                </div>
-              )}
-
-              {/* Clean Level Select (replaces noisy amber filter row) */}
-              {(!SHOW_EXTERNAL_COPYRIGHTED_EXAMS || originFilter === 'ai_generated') && (
-                <select
-                  aria-label="Lọc theo trình độ"
-                  value={aiLevelFilter}
-                  onChange={(e) => setAiLevelFilter(e.target.value as 'all' | AiExamTargetLevel)}
-                  className="h-9 px-3 rounded-xl border text-xs font-medium outline-none cursor-pointer"
-                  style={{
-                    backgroundColor: 'var(--card)',
-                    borderColor: aiLevelFilter !== 'all' ? 'var(--accent)' : 'var(--border)',
-                    color: 'var(--text)',
-                  }}
-                >
-                  <option value="all">Mọi trình độ</option>
-                  {AI_EXAM_LEVELS.map((lv) => (
-                    <option key={lv.id} value={lv.id}>
-                      {lv.shortLabel}
-                    </option>
-                  ))}
-                </select>
-              )}
-
-              {/* Clean Skill Select */}
-              <select
-                aria-label="Lọc theo kỹ năng"
-                value={skillFilter}
-                onChange={(e) => setSkillFilter(e.target.value as 'all' | 'listening' | 'reading')}
-                className="h-9 px-3 rounded-xl border text-xs font-medium outline-none cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--card)',
-                  borderColor: skillFilter !== 'all' ? 'var(--accent)' : 'var(--border)',
-                  color: 'var(--text)',
-                }}
-              >
-                <option value="all">Nghe &amp; Đọc</option>
-                <option value="listening">Kỹ năng Nghe</option>
-                <option value="reading">Kỹ năng Đọc</option>
-              </select>
-
-              {/* Saved toggle */}
-              <button
-                type="button"
-                data-testid="shelf-tab-mine"
-                onClick={() => setOnlySaved((v) => !v)}
-                className="h-9 px-3 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                style={{
-                  backgroundColor: onlySaved ? 'var(--accent-soft)' : 'var(--card)',
-                  borderColor: onlySaved ? 'var(--accent)' : 'var(--border)',
-                  color: onlySaved ? 'var(--accent-text)' : 'var(--text2)',
-                }}
-              >
-                <Bookmark className="w-3.5 h-3.5" />
-                <span>Đã lưu ({savedExamIds.length})</span>
-              </button>
-
-              {/* Optional External Source Filter (only when explicitly enabled via env) */}
-              {SHOW_EXTERNAL_COPYRIGHTED_EXAMS && (
-                <select
-                  aria-label="Nguồn đề"
-                  value={originFilter}
-                  onChange={(e) => {
-                    const next = e.target.value as 'all' | ExamOrigin;
-                    setOriginFilter(next);
-                    setGroupFilter('all');
-                    if (next !== 'ai_generated') setAiLevelFilter('all');
-                  }}
-                  className="h-9 px-3 rounded-xl border text-xs font-medium outline-none cursor-pointer"
-                  style={{
-                    backgroundColor: 'var(--card)',
-                    borderColor: 'var(--border)',
-                    color: 'var(--text)',
-                  }}
-                >
-                  <option value="all">Tất cả nguồn ({allExams.length})</option>
-                  <option value="official_book">Đề sách gốc ({officialBookCount})</option>
-                  <option value="ai_generated">Đề WordNest ({aiGeneratedCount})</option>
-                </select>
-              )}
-
-              {SHOW_EXTERNAL_COPYRIGHTED_EXAMS && originFilter !== 'ai_generated' && sourceGroups.length > 0 && (
-                <select
-                  aria-label="Nhà xuất bản"
-                  value={groupFilter}
-                  onChange={(e) => setGroupFilter(e.target.value)}
-                  className="h-9 px-3 rounded-xl border text-xs font-medium outline-none cursor-pointer"
-                  style={{
-                    backgroundColor: 'var(--card)',
-                    borderColor: 'var(--border)',
-                    color: 'var(--text)',
-                  }}
-                >
-                  <option value="all">Mọi bộ sách</option>
-                  {sourceGroups.map((grp) => (
-                    <option key={grp} value={grp}>
-                      {grp}
-                    </option>
-                  ))}
-                </select>
-              )}
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Lọc{activeExamFilterCount > 0 ? ` (${activeExamFilterCount})` : ''}</span>
+                </button>
+              </div>
             </div>
 
-            {/* Clean Search Box */}
-            <div className="relative w-full sm:w-64">
-              <Search
-                className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                style={{ color: 'var(--text3)' }}
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm tên đề, trình độ..."
-                className="h-9 w-full pl-9 pr-3 rounded-xl border text-xs outline-none transition-colors"
-                style={{
-                  backgroundColor: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--text)',
-                }}
-              />
-            </div>
+            {/* Mobile Collapsible Filter & Extra Modes Drawer */}
+            {mobileFiltersOpen && (
+              <div
+                className="sm:hidden rounded-2xl border p-3 space-y-2.5"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    aria-label="Lọc theo trình độ"
+                    value={aiLevelFilter}
+                    onChange={(e) => setAiLevelFilter(e.target.value as 'all' | AiExamTargetLevel)}
+                    className="h-10 px-3 rounded-xl border text-xs font-medium outline-none"
+                    style={{
+                      backgroundColor: 'var(--bg)',
+                      borderColor: aiLevelFilter !== 'all' ? 'var(--accent)' : 'var(--border)',
+                      color: 'var(--text)',
+                    }}
+                  >
+                    <option value="all">Mọi trình độ</option>
+                    {AI_EXAM_LEVELS.map((lv) => (
+                      <option key={lv.id} value={lv.id}>
+                        {lv.shortLabel}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Lọc theo kỹ năng"
+                    value={skillFilter}
+                    onChange={(e) => setSkillFilter(e.target.value as 'all' | 'listening' | 'reading')}
+                    className="h-10 px-3 rounded-xl border text-xs font-medium outline-none"
+                    style={{
+                      backgroundColor: 'var(--bg)',
+                      borderColor: skillFilter !== 'all' ? 'var(--accent)' : 'var(--border)',
+                      color: 'var(--text)',
+                    }}
+                  >
+                    <option value="all">Nghe &amp; Đọc</option>
+                    <option value="listening">Kỹ năng Nghe</option>
+                    <option value="reading">Kỹ năng Đọc</option>
+                  </select>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOnlySaved((v) => !v)}
+                    className="h-9 px-3 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                    style={{
+                      backgroundColor: onlySaved ? 'var(--accent-soft)' : 'var(--bg)',
+                      borderColor: onlySaved ? 'var(--accent)' : 'var(--border)',
+                      color: onlySaved ? 'var(--accent-text)' : 'var(--text2)',
+                    }}
+                  >
+                    <Bookmark className="w-3.5 h-3.5" />
+                    <span>Đã lưu ({savedExamIds.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSwSkill('speaking')}
+                    className="h-9 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--accent-soft)',
+                      borderColor: 'var(--border2)',
+                      color: 'var(--accent-text)',
+                    }}
+                  >
+                    <Mic className="w-3.5 h-3.5" />
+                    <span>Nói &amp; Viết</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLiveEventOpen(true)}
+                    className="h-9 px-3 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--bg)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text2)',
+                    }}
+                  >
+                    <Timer className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                    <span>Thi thử CLB</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* ═══ CLEAN BREATHING EXAM BOOK CARDS ═══ */}
@@ -1426,7 +1606,7 @@ export function ExamView() {
                 <p className="text-xs max-w-md mx-auto leading-relaxed" style={{ color: 'var(--text3)' }}>
                   {onlySaved
                     ? 'Bấm biểu tượng Lưu ở góc trên thẻ đề để giữ lại những bộ đề bạn đang học.'
-                    : 'Bạn có thể bỏ bộ lọc để xem các đề hiện có hoặc chuyển sang mục Đi chợ Tự lắp đề theo đúng chủ đề mình muốn.'}
+                    : 'Bạn có thể bỏ bộ lọc để xem các đề hiện có hoặc chuyển sang mục Luyện theo chủ đề để luyện đúng phần mình muốn.'}
                 </p>
               </div>
               <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
@@ -1451,7 +1631,7 @@ export function ExamView() {
                   style={{ backgroundColor: 'var(--accent)' }}
                 >
                   <ShoppingBasket className="w-3.5 h-3.5" />
-                  Mở Đi chợ Tự lắp đề
+                  Mở Luyện theo chủ đề
                 </button>
               </div>
             </div>
@@ -1522,15 +1702,27 @@ export function ExamView() {
                       )}
 
                       <div className="flex-1 min-w-0 space-y-2">
-                        {/* Quiet Eyebrow + Bookmark */}
+                        {/* Quiet Eyebrow + Standard Exam Badge + Bookmark */}
                         <div className="flex items-center justify-between gap-2">
-                          <span
-                            data-testid="badge-wordnest-origin"
-                            className="text-[11px] font-semibold tracking-wide"
-                            style={{ color: 'var(--accent-text)' }}
-                          >
-                            WordNest · {levelText}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span
+                              data-testid="badge-wordnest-origin"
+                              className="text-[11px] font-semibold tracking-wide"
+                              style={{ color: 'var(--accent-text)' }}
+                            >
+                              WordNest · {levelText}
+                            </span>
+                            <span
+                              className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full border"
+                              style={{
+                                backgroundColor: 'var(--bg)',
+                                borderColor: 'var(--border)',
+                                color: 'var(--text3)',
+                              }}
+                            >
+                              Đề chuẩn
+                            </span>
+                          </div>
                           <div className="flex items-center gap-1">
                             <button
                               type="button"

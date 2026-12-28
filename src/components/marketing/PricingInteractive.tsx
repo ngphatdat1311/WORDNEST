@@ -152,23 +152,18 @@ export function PricingInteractive() {
               <div className="p-6 flex-1 flex flex-col justify-between gap-6">
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <span
-                      className="inline-block text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full"
-                      style={{
-                        backgroundColor: plan.featured
-                          ? 'var(--accent)'
-                          : plan.id === 'self_study'
-                            ? 'var(--wood-soft)'
-                            : 'var(--bg2)',
-                        color: plan.featured
-                          ? '#FFFFFF'
-                          : plan.id === 'self_study'
-                            ? 'var(--wood)'
-                            : 'var(--text2)',
-                      }}
-                    >
-                      {plan.badge}
-                    </span>
+                    {!plan.featured && (
+                      <span
+                        className="inline-block text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full"
+                        style={{
+                          backgroundColor:
+                            plan.id === 'self_study' ? 'var(--wood-soft)' : 'var(--bg2)',
+                          color: plan.id === 'self_study' ? 'var(--wood)' : 'var(--text2)',
+                        }}
+                      >
+                        {plan.badge}
+                      </span>
+                    )}
                     <h2 className="font-serif-display text-xl font-bold leading-tight">
                       {plan.name}
                     </h2>

@@ -24,10 +24,32 @@ export interface PlacementProfile {
 
 export type DailyMissionKey = 'vocab' | 'exam' | 'listening';
 
+export type JourneyNodeKey = 'lesson' | 'listening' | 'practice' | 'boss';
+
+export interface JourneyStageRecord {
+  lessonDone?: boolean;
+  listeningDone?: boolean;
+  practiceDone?: boolean;
+  bossCleared?: boolean;
+  bossBestPct?: number; // 0..100
+  bossStars?: 0 | 1 | 2 | 3;
+  bossAttempts?: number;
+  clearedAt?: string;
+}
+
+export interface JourneyProgressState {
+  stages: Record<string, JourneyStageRecord>;
+  xp: number;
+  activeStageId?: string;
+  /** Starting stage order (1..6) granted via placement test or selected goal track; earlier stages remain uncompleted unless actually cleared */
+  entryStageOrder?: number;
+}
+
 export interface RoadmapProgressState {
   currentWeekByTrack: Partial<Record<StudyGoalTrack, number>>;
   completedWeeksByTrack: Partial<Record<StudyGoalTrack, number[]>>;
   dailyCompletedByDate: Record<string, DailyMissionKey[]>;
+  journey?: JourneyProgressState;
 }
 
 export type SrsRating = 'again' | 'hard' | 'good' | 'easy';
@@ -43,6 +65,7 @@ export type NavTab =
   | 'wordlist'
   | 'add'
   | 'progress'
+  | 'messages'
   | 'admin';
 
 export interface WordItem {

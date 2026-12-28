@@ -18,6 +18,7 @@ import { MAX_ACTIVE_DEVICES_PER_USER } from '../../../src/lib/shared-auth-core.t
 import { handleAdminRoutes } from './admin-routes.ts';
 import { handleAdminAiRoutes } from './ai-routes.ts';
 import { handlePublicAssetRoutes } from './asset-routes.ts';
+import { handlePublicChatRoutes, handleServerChatRoutes } from './chat-routes.ts';
 import { handleCommercialRoutes } from './commercial-routes.ts';
 import { handleScheduled } from './cron.ts';
 import {
@@ -74,6 +75,8 @@ const worker = {
       if (assetRes) return assetRes;
       const publicTeacherRes = await handlePublicTeacherRoutes(request, url, env);
       if (publicTeacherRes) return publicTeacherRes;
+      const publicChatRes = await handlePublicChatRoutes(request, url, env);
+      if (publicChatRes) return publicChatRes;
       return handlePublicRoutes(request, url, env, ctx);
     }
 
@@ -89,6 +92,9 @@ const worker = {
 
       const teacherRes = await handleTeacherAdminRoutes(request, url, env);
       if (teacherRes) return teacherRes;
+
+      const chatRes = await handleServerChatRoutes(request, url, env);
+      if (chatRes) return chatRes;
 
       const aiAdminRes = await handleAdminAiRoutes(request, url, env, adminAuth);
       if (aiAdminRes) return aiAdminRes;

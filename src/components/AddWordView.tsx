@@ -187,7 +187,7 @@ export function AddWordView() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
-        <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold">Thêm Từ Mới</h1>
+        <h2 className="font-serif-display text-lg sm:text-xl font-semibold">Thêm Từ Mới</h2>
         <p className="text-sm mt-1" style={{ color: 'var(--text3)' }}>
           Chỉ cần gõ từ tiếng Anh — WordNest tự động tra phiên âm IPA, nghĩa tiếng Việt và ví dụ.
         </p>

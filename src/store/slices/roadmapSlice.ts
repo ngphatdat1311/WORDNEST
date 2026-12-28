@@ -1,3 +1,11 @@
+import {
+  applyJourneyBossResult,
+  applyJourneyNodeCompletion,
+  applySetActiveJourneyStage,
+  EMPTY_JOURNEY_PROGRESS,
+  getRecommendedStartStageId,
+  getRecommendedStartStageOrder,
+} from '@/lib/game-journey';
 import { computeUpdatedStreak, localDateKey } from '@/lib/srs';
 import { VOCAB_STARTER_PACKS } from '@/lib/starter-packs';
 import { EMPTY_ROADMAP_PROGRESS, getRoadmapForTrack } from '@/lib/study-roadmaps';
@@ -78,16 +86,51 @@ export const createRoadmapSlice: WordNestSliceCreator<RoadmapSlice> = (set, get)
   },
 
   setStudyGoalTrack: (track) =>
-    set({ studyGoalTrack: track, settingsUpdatedAt: new Date().toISOString() }),
+    set((s) => {
+      const prevJourney = s.roadmapProgress.journey || EMPTY_JOURNEY_PROGRESS;
+      const nextEntryOrder = getRecommendedStartStageOrder(track);
+      const nextStartId = getRecommendedStartStageId(track);
+      // Update entryStageOrder & focus stage cleanly without marking earlier stages done/cleared
+      return {
+        studyGoalTrack: track,
+        settingsUpdatedAt: new Date().toISOString(),
+        roadmapProgress: {
+          ...s.roadmapProgress,
+          journey: {
+            ...prevJourney,
+            entryStageOrder: nextEntryOrder,
+            activeStageId: nextStartId,
+          },
+        },
+      };
+    }),
 
   setDailyMinutes: (minutes) =>
     set({ dailyMinutes: minutes, settingsUpdatedAt: new Date().toISOString() }),
 
   savePlacementProfile: (profile) =>
-    set((s) => ({
-      placementProfile: profile,
-      studyGoalTrack: profile ? profile.recommendedTrack : s.studyGoalTrack,
-    })),
+    set((s) => {
+      const nextTrack = profile ? profile.recommendedTrack : s.studyGoalTrack;
+      if (!profile) {
+        return { placementProfile: null };
+      }
+      const prevJourney = s.roadmapProgress.journey || EMPTY_JOURNEY_PROGRESS;
+      const nextEntryOrder = getRecommendedStartStageOrder(nextTrack);
+      const nextStartId = getRecommendedStartStageId(nextTrack);
+      // Grant higher starting stage based on diagnostic placement; NEVER mark skipped earlier stages as learned/cleared
+      return {
+        placementProfile: profile,
+        studyGoalTrack: nextTrack,
+        roadmapProgress: {
+          ...s.roadmapProgress,
+          journey: {
+            ...prevJourney,
+            entryStageOrder: Math.max(prevJourney.entryStageOrder || 1, nextEntryOrder),
+            activeStageId: nextStartId,
+          },
+        },
+      };
+    }),
 
   markDailyMissionDone: (mission, dateKey) => {
     const key = dateKey || localDateKey();
@@ -167,6 +210,77 @@ export const createRoadmapSlice: WordNestSliceCreator<RoadmapSlice> = (set, get)
     get().recordActivity();
   },
 
+  setActiveJourneyStage: (stageId) => {
+    set((s) => {
+      const nextJourney = applySetActiveJourneyStage(
+        s.roadmapProgress.journey,
+        stageId,
+        s.studyGoalTrack,
+        s.placementProfile
+      );
+      if (!nextJourney) return s;
+      return {
+        roadmapProgress: {
+          ...s.roadmapProgress,
+          journey: nextJourney,
+        },
+      };
+    });
+  },
+
+  completeJourneyNode: (stageId, node) => {
+    let updated = false;
+    set((s) => {
+      const res = applyJourneyNodeCompletion(
+        s.roadmapProgress.journey,
+        stageId,
+        node,
+        s.studyGoalTrack,
+        s.placementProfile
+      );
+      if (!res.updated) return s;
+      updated = true;
+      return {
+        roadmapProgress: {
+          ...s.roadmapProgress,
+          journey: res.next,
+        },
+      };
+    });
+    if (updated) get().recordActivity();
+  },
+
+  recordJourneyBossResult: (stageId, correct, total) => {
+    let outcome: { cleared: boolean; pct: number; stars: 0 | 1 | 2 | 3; xpEarned: number } = {
+      cleared: false,
+      pct: 0,
+      stars: 0,
+      xpEarned: 0,
+    };
+    let accepted = false;
+    set((s) => {
+      const res = applyJourneyBossResult(
+        s.roadmapProgress.journey,
+        stageId,
+        correct,
+        total,
+        s.studyGoalTrack,
+        s.placementProfile
+      );
+      outcome = res.outcome;
+      accepted = res.accepted;
+      if (!res.accepted) return s;
+      return {
+        roadmapProgress: {
+          ...s.roadmapProgress,
+          journey: res.next,
+        },
+      };
+    });
+    if (accepted) get().recordActivity();
+    return outcome;
+  },
+
   completeOnboarding: (level, dailyGoal, packIds, options) => {
     const nowIso = new Date().toISOString();
     const today = localDateKey();
@@ -217,20 +331,38 @@ export const createRoadmapSlice: WordNestSliceCreator<RoadmapSlice> = (set, get)
       ? Math.max(5, Math.min(100, Math.round(dailyGoal)))
       : 15;
     // Single atomic store commit avoids up to 9 consecutive full-JSON disk/IDB writes
-    set((s) => ({
-      folders: nextFolders,
-      words: toAdd.length ? [...toAdd, ...s.words] : s.words,
-      learnerLevel: level,
-      dailyGoal: safeGoal,
-      dailyMinutes: options?.dailyMinutes ?? s.dailyMinutes,
-      studyGoalTrack: options?.studyGoalTrack ?? s.studyGoalTrack,
-      placementProfile:
+    set((s) => {
+      const nextTrack = options?.studyGoalTrack ?? s.studyGoalTrack;
+      const nextPlacement =
         options && 'placementProfile' in options
           ? options.placementProfile ?? null
-          : s.placementProfile,
-      settingsUpdatedAt: nowIso,
-      onboardingCompleted: true,
-    }));
+          : s.placementProfile;
+      const entryOrder = getRecommendedStartStageOrder(
+        nextPlacement?.recommendedTrack || nextTrack
+      );
+      const prevJourney = s.roadmapProgress.journey || EMPTY_JOURNEY_PROGRESS;
+      return {
+        folders: nextFolders,
+        words: toAdd.length ? [...toAdd, ...s.words] : s.words,
+        learnerLevel: level,
+        dailyGoal: safeGoal,
+        dailyMinutes: options?.dailyMinutes ?? s.dailyMinutes,
+        studyGoalTrack: nextTrack,
+        placementProfile: nextPlacement,
+        roadmapProgress: {
+          ...s.roadmapProgress,
+          journey: {
+            ...prevJourney,
+            entryStageOrder: entryOrder,
+            activeStageId: getRecommendedStartStageId(
+              nextPlacement?.recommendedTrack || nextTrack
+            ),
+          },
+        },
+        settingsUpdatedAt: nowIso,
+        onboardingCompleted: true,
+      };
+    });
     return { totalAdded: toAdd.length };
   },
 

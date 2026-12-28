@@ -40,6 +40,28 @@ export const createExamSlice: WordNestSliceCreator<ExamSlice> = (set, get) => ({
     get().markDailyMissionDone('exam');
   },
 
+  recordPracticeMistakes: (mistakes) => {
+    if (!mistakes || mistakes.length === 0) return;
+    set((s) => {
+      const incomingKeys = new Set(mistakes.map((m) => `${m.examId}:${m.questionId}`));
+      const incomingIds = new Set(mistakes.map((m) => m.id));
+      const keptOld = s.examMistakes.filter(
+        (m) => !incomingKeys.has(`${m.examId}:${m.questionId}`)
+      );
+      const nextMistakes = [...mistakes, ...keptOld].slice(0, 120);
+      return {
+        examMistakes: nextMistakes,
+        deletedItems: s.deletedItems.filter(
+          (t) =>
+            !(
+              t.kind === 'exam_mistake' &&
+              (incomingIds.has(t.id) || (t.key && incomingKeys.has(t.key)))
+            )
+        ),
+      };
+    });
+  },
+
   recordSwGradingAttempt: (item) => {
     set((s) => ({
       swGradingHistory: [item, ...s.swGradingHistory.filter((x) => x.id !== item.id)].slice(0, 60),

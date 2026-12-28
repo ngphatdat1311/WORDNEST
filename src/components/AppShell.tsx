@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   BarChart3,
@@ -90,6 +90,10 @@ const ProgressView = dynamic(
   () => import('./ProgressView').then((m) => ({ default: m.ProgressView })),
   { ssr: false, loading: () => <PageViewSkeleton label="Đang tải tiến độ học..." /> }
 );
+const ChatView = dynamic(
+  () => import('./ChatView').then((m) => ({ default: m.ChatView })),
+  { ssr: false, loading: () => <PageViewSkeleton label="Đang tải hộp thư tin nhắn..." /> }
+);
 const AdminPortalShell = dynamic(
   () => import('./AdminPortalShell').then((m) => ({ default: m.AdminPortalShell })),
   { ssr: false, loading: () => <AdminCockpitSkeleton /> }
@@ -159,6 +163,8 @@ export function AppShell() {
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const [onboardingForcedOpen, setOnboardingForcedOpen] = useState(false);
   const [onboardingInitialMode, setOnboardingInitialMode] = useState<'welcome' | 'test'>('welcome');
+  const [chatUnreadCount, setChatUnreadCount] = useState(0);
+  const lastStudyTabRef = useRef<NavTab>('home');
 
   const updater = useAppUpdater(hydrated);
 
@@ -229,6 +235,46 @@ export function AppShell() {
     return detach;
   }, [hydrated, authenticatedUserId, isOnline, recordExamAttempt, showToast]);
 
+  // Track last non-messages study tab so learner can jump back to studying in 1 click
+  useEffect(() => {
+    if (activeTab !== 'messages' && activeTab !== 'admin') {
+      lastStudyTabRef.current = activeTab;
+    }
+  }, [activeTab]);
+
+  // Lightweight background unread-count poll (paused while ChatView is mounted so polling never doubles)
+  useEffect(() => {
+    if (!hydrated || !authenticatedUserId || !isOnline || activeTab === 'messages') return;
+    let cancelled = false;
+    const pollUnread = async () => {
+      if (document.visibilityState === 'hidden') return;
+      try {
+        const res = await fetch('/api/chat/conversations?summaryOnly=1', { cache: 'no-store' });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json().catch(() => null)) as {
+          totalUnread?: number;
+          pendingFriendRequests?: number;
+        } | null;
+        if (!cancelled && data) {
+          const unread = typeof data.totalUnread === 'number' ? data.totalUnread : 0;
+          const pending =
+            typeof data.pendingFriendRequests === 'number' ? data.pendingFriendRequests : 0;
+          setChatUnreadCount(unread + pending);
+        }
+      } catch {
+        // non-fatal
+      }
+    };
+    void pollUnread();
+    const timer = window.setInterval(() => {
+      void pollUnread();
+    }, 30_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [hydrated, authenticatedUserId, isOnline, activeTab]);
+
   // ═══ CHROME EXTENSION / DESKTOP CAPTURE INBOX ═══
   const { extensionInbox, consumeExtensionWord, clearExtensionInbox } =
     useDesktopExtensionInbox({ hydrated, showToast });
@@ -269,13 +315,13 @@ export function AppShell() {
   const isVocabTab = VOCAB_TABS.includes(activeTab);
   const hideMobileBottomNav = activeTab === 'exam' && examStudioActive;
 
-  // Streamlined 5-item primary navigation (zero clutter on both Desktop & Mobile)
+  // Streamlined 5-item primary navigation (plain learner language, zero technical jargon)
   const primaryNavItems: PrimaryNavItem[] = [
     {
       id: 'home',
       testId: 'nav-home',
       label: 'Hôm nay',
-      subtitle: 'Bàn học & mục tiêu',
+      subtitle: 'Hành trình & lối vào học',
       icon: Home,
       match: activeTab === 'home',
     },
@@ -283,7 +329,7 @@ export function AppShell() {
       id: 'flashcard',
       testId: 'nav-vocab',
       label: 'Từ vựng',
-      subtitle: 'Ôn thẻ · Bộ sẵn · Luyện nhanh',
+      subtitle: 'Ôn thẻ · Chủ đề · Trò chơi',
       icon: BookOpen,
       match: isVocabTab,
       badge: srsDueCount > 0 ? String(srsDueCount) : undefined,
@@ -292,7 +338,7 @@ export function AppShell() {
       id: 'exam',
       testId: 'nav-exam',
       label: 'Luyện đề',
-      subtitle: 'Đề thực chiến & Cô My',
+      subtitle: 'Đề TOEIC chuẩn & Luyện kỹ năng',
       icon: GraduationCap,
       match: activeTab === 'exam',
     },
@@ -308,7 +354,7 @@ export function AppShell() {
       id: 'progress',
       testId: 'nav-progress',
       label: 'Tiến độ',
-      subtitle: 'Kết quả & cài đặt học',
+      subtitle: 'Điểm số & cài đặt học',
       icon: BarChart3,
       match: activeTab === 'progress',
     },
@@ -411,6 +457,8 @@ export function AppShell() {
         <DesktopSidebar
           currentUser={currentUser}
           primaryNavItems={primaryNavItems}
+          activeTab={activeTab}
+          chatUnreadCount={chatUnreadCount}
           effectiveStreak={effectiveStreak}
           theme={theme}
           hasAvailableUpdate={updater.hasAvailableUpdate}
@@ -430,12 +478,14 @@ export function AppShell() {
         <MobileTopHeader
           currentUser={currentUser}
           activeTab={activeTab}
+          chatUnreadCount={chatUnreadCount}
           effectiveStreak={effectiveStreak}
           theme={theme}
           hasAvailableUpdate={updater.hasAvailableUpdate}
           updateModalOpen={updater.modalOpen}
           latestVersion={updater.state.latestVersion}
           onSelectHome={() => setActiveTab('home')}
+          onOpenMessages={() => setActiveTab('messages')}
           onBackToAdmin={() => setAdminWorkspaceMode('admin')}
           onOpenUpdateModal={() => updater.setModalOpen(true)}
           onOpenQuickHelp={() => setQuickHelpOpen(true)}
@@ -455,6 +505,7 @@ export function AppShell() {
               activeTab === 'dictation' ||
               activeTab === 'game' ||
               activeTab === 'exam' ||
+              activeTab === 'messages' ||
               activeTab === 'admin'
                 ? 'max-w-6xl'
                 : activeTab === 'home' || isVocabTab
@@ -489,6 +540,15 @@ export function AppShell() {
               {activeTab === 'dictation' && <DictationView />}
               {activeTab === 'exam' && <ExamView />}
               {activeTab === 'progress' && <ProgressView />}
+              {activeTab === 'messages' && (
+                <ChatView
+                  currentUser={currentUser}
+                  isOnline={isOnline}
+                  onOpenWordLookup={(w) => setQuickLookupWord(w)}
+                  onBackToStudy={() => setActiveTab(lastStudyTabRef.current)}
+                  onUnreadChange={setChatUnreadCount}
+                />
+              )}
             </ErrorBoundary>
           </div>
         </main>

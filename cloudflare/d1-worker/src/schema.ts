@@ -23,6 +23,9 @@ const examAiCacheInFlight = new WeakMap<D1Database, Promise<void>>();
 const securityTablesReadyDbs = new WeakSet<D1Database>();
 const securityTablesInFlight = new WeakMap<D1Database, Promise<void>>();
 
+const chatTablesReadyDbs = new WeakSet<D1Database>();
+const chatTablesInFlight = new WeakMap<D1Database, Promise<void>>();
+
 const fullSchemaReadyDbs = new WeakSet<D1Database>();
 const fullSchemaInFlight = new WeakMap<D1Database, Promise<void>>();
 
@@ -431,9 +434,148 @@ export async function ensureSecurityStateTables(db: D1Database): Promise<void> {
   });
 }
 
+export async function ensureChatTables(db: D1Database): Promise<void> {
+  return runSchemaOnce(db, chatTablesReadyDbs, chatTablesInFlight, async () => {
+    await db.batch([
+      db.prepare(
+        `CREATE TABLE IF NOT EXISTS chat_conversations (
+           id TEXT PRIMARY KEY,
+           kind TEXT NOT NULL CHECK (kind IN ('direct', 'support', 'class_group')),
+           direct_key TEXT,
+           class_id TEXT REFERENCES teacher_classes(id) ON DELETE SET NULL,
+           title TEXT NOT NULL DEFAULT '',
+           created_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           last_message_id TEXT,
+           last_message_preview TEXT NOT NULL DEFAULT '',
+           last_message_sender_id TEXT,
+           last_message_at TEXT,
+           created_at TEXT NOT NULL,
+           updated_at TEXT NOT NULL
+         )`
+      ),
+      db.prepare(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_chat_conversations_direct_key ON chat_conversations(direct_key) WHERE direct_key IS NOT NULL'
+      ),
+      db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_chat_conversations_updated ON chat_conversations(updated_at DESC)'
+      ),
+      db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_chat_conversations_class_id ON chat_conversations(class_id) WHERE class_id IS NOT NULL'
+      ),
+      db.prepare(
+        `CREATE TABLE IF NOT EXISTS chat_participants (
+           conversation_id TEXT NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
+           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           member_role TEXT NOT NULL DEFAULT 'member' CHECK (member_role IN ('member', 'teacher', 'admin')),
+           last_read_message_id TEXT,
+           last_read_at TEXT,
+           joined_at TEXT NOT NULL,
+           left_at TEXT,
+           PRIMARY KEY (conversation_id, user_id)
+         )`
+      ),
+      db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_chat_participants_user_active ON chat_participants(user_id, left_at, conversation_id)'
+      ),
+      db.prepare(
+        `CREATE TABLE IF NOT EXISTS chat_messages (
+           id TEXT PRIMARY KEY,
+           conversation_id TEXT NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
+           sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           body TEXT NOT NULL,
+           client_msg_id TEXT,
+           ref_type TEXT CHECK (ref_type IS NULL OR ref_type IN ('word', 'exam', 'exam_question')),
+           ref_id TEXT,
+           ref_title TEXT,
+           ref_meta_json TEXT,
+           created_at TEXT NOT NULL
+         )`
+      ),
+      db.prepare(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_chat_messages_client_dedup ON chat_messages(conversation_id, sender_id, client_msg_id) WHERE client_msg_id IS NOT NULL'
+      ),
+      db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_chat_messages_conv_created ON chat_messages(conversation_id, created_at ASC, id ASC)'
+      ),
+      db.prepare(
+        `CREATE TABLE IF NOT EXISTS chat_user_blocks (
+           blocker_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           blocked_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           created_at TEXT NOT NULL,
+           PRIMARY KEY (blocker_id, blocked_id),
+           CHECK (blocker_id <> blocked_id)
+         )`
+      ),
+      db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_chat_user_blocks_blocked ON chat_user_blocks(blocked_id, blocker_id)'
+      ),
+      db.prepare(
+        `CREATE TABLE IF NOT EXISTS chat_reports (
+           id TEXT PRIMARY KEY,
+           reporter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           reported_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           conversation_id TEXT REFERENCES chat_conversations(id) ON DELETE SET NULL,
+           message_id TEXT REFERENCES chat_messages(id) ON DELETE SET NULL,
+           reason TEXT NOT NULL CHECK (reason IN ('spam', 'harassment', 'inappropriate', 'scam', 'other')),
+           note TEXT NOT NULL DEFAULT '',
+           status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'reviewed', 'dismissed')),
+           reviewed_by TEXT,
+           reviewed_at TEXT,
+           created_at TEXT NOT NULL
+         )`
+      ),
+      db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_chat_reports_status_created ON chat_reports(status, created_at DESC)'
+      ),
+      db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_chat_reports_reported_user ON chat_reports(reported_user_id, created_at DESC)'
+      ),
+      db.prepare(
+        `CREATE TABLE IF NOT EXISTS chat_friend_requests (
+           id TEXT PRIMARY KEY,
+           pair_key TEXT NOT NULL,
+           requester_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           addressee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'declined', 'cancelled')),
+           note TEXT NOT NULL DEFAULT '',
+           created_at TEXT NOT NULL,
+           responded_at TEXT,
+           updated_at TEXT NOT NULL,
+           CHECK (requester_id <> addressee_id)
+         )`
+      ),
+      db.prepare(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_chat_friend_requests_pending_pair ON chat_friend_requests(pair_key) WHERE status = 'pending'"
+      ),
+      db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_chat_friend_requests_addressee_status ON chat_friend_requests(addressee_id, status, updated_at DESC)'
+      ),
+      db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_chat_friend_requests_requester_status ON chat_friend_requests(requester_id, status, updated_at DESC)'
+      ),
+      db.prepare(
+        `CREATE TABLE IF NOT EXISTS chat_friendships (
+           pair_key TEXT PRIMARY KEY,
+           user_low_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           user_high_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           created_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           created_at TEXT NOT NULL,
+           CHECK (user_low_id < user_high_id)
+         )`
+      ),
+      db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_chat_friendships_low ON chat_friendships(user_low_id, created_at DESC)'
+      ),
+      db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_chat_friendships_high ON chat_friendships(user_high_id, created_at DESC)'
+      ),
+    ]);
+  });
+}
+
 /**
  * Unified schema bootstrap with per-DB in-flight promise deduplication.
- * Ensures every core, commercial, AI, cache, and security table exists before cold-start queries.
+ * Ensures every core, commercial, AI, cache, chat, and security table exists before cold-start queries.
  */
 export async function ensureSchema(db: D1Database): Promise<void> {
   return runSchemaOnce(db, fullSchemaReadyDbs, fullSchemaInFlight, async () => {
@@ -444,6 +586,7 @@ export async function ensureSchema(db: D1Database): Promise<void> {
       ensureAppSettingsTable(db),
       ensureExamAiCacheTable(db),
       ensureSecurityStateTables(db),
+      ensureChatTables(db),
     ]);
   });
 }

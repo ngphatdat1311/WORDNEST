@@ -82,6 +82,11 @@ export function useExamDraft({
   const liveRemainingSecRef = useRef<number>(totalExamSec);
   const priorElapsedSecRef = useRef<number>(0);
   const sessionStartedAtRef = useRef<number>(0);
+  const submittedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    submittedRef.current = false;
+  }, [examId]);
 
   useEffect(() => {
     sessionStartedAtRef.current = Date.now();
@@ -216,6 +221,15 @@ export function useExamDraft({
     };
   }, [mode, pendingDraft, examId, flushDraftNow]);
 
+  // Flush final timer/audio position synchronously on unmount (e.g. switching to Chat or Journey tab)
+  useEffect(() => {
+    return () => {
+      if (!submittedRef.current) {
+        flushDraftNow();
+      }
+    };
+  }, [flushDraftNow]);
+
   const handleResumeDraft = useCallback(() => {
     if (!pendingDraft) return;
     const restoredQIdx = Math.min(
@@ -302,6 +316,7 @@ export function useExamDraft({
   ]);
 
   const clearDraftOnSubmit = useCallback(() => {
+    submittedRef.current = true;
     clearExamDraft(examId);
     setPendingDraft(null);
   }, [examId]);

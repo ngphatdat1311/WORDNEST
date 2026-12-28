@@ -177,7 +177,7 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
               backgroundColor: 'var(--accent-soft)',
               color: 'var(--accent-text)',
             }}
-            title="Ôn nhanh Từ vựng & Dạng câu trong đề (lưu vào FSRS v5)"
+            title="Ôn nhanh Từ vựng & Dạng câu trong đề (lưu vào sổ ôn tập)"
           >
             <BookOpen className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden md:inline">Ôn từ vựng</span>
