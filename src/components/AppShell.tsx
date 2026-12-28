@@ -414,6 +414,26 @@ export function AppShell() {
     );
   }
 
+  // Global In-App Update Modal (blocks outdated Desktop apps across Login, Admin & Learner views;
+  // defers hard lock ONLY while a timed exam session is actively open so in-progress answers are never lost)
+  const shouldShowUpdateModal =
+    updater.isMandatoryUpdate ? !examStudioActive : updater.modalOpen;
+  const globalUpdateOverlay = shouldShowUpdateModal ? (
+    <ErrorBoundary
+      key="modal-update-notice"
+      inlineModal
+      onReset={() => updater.setModalOpen(false)}
+    >
+      <UpdateNoticeModal
+        open={shouldShowUpdateModal}
+        state={updater.state}
+        mandatory={updater.isMandatoryUpdate}
+        onClose={() => updater.setModalOpen(false)}
+        onPrimaryAction={() => void updater.triggerPrimaryAction()}
+      />
+    </ErrorBoundary>
+  ) : null;
+
   // Auth Gate wrapped in isolated ErrorBoundary (T3-07)
   if (!authState.user) {
     const isPreAuthDevice =
@@ -450,6 +470,7 @@ export function AppShell() {
             onLoginSuccess={handleLoginSuccess}
           />
         </ErrorBoundary>
+        {globalUpdateOverlay}
       </>
     );
   }
@@ -479,6 +500,7 @@ export function AppShell() {
             }}
           />
         </ErrorBoundary>
+        {globalUpdateOverlay}
       </>
     );
   }
@@ -735,21 +757,8 @@ export function AppShell() {
           </>
         )}
 
-        {/* ═══ IN-APP UPDATE & WHAT'S NEW MODAL ═══ */}
-        {updater.modalOpen && (
-          <ErrorBoundary
-            key="modal-update-notice"
-            inlineModal
-            onReset={() => updater.setModalOpen(false)}
-          >
-            <UpdateNoticeModal
-              open={updater.modalOpen}
-              state={updater.state}
-              onClose={() => updater.setModalOpen(false)}
-              onPrimaryAction={() => void updater.triggerPrimaryAction()}
-            />
-          </ErrorBoundary>
-        )}
+        {/* ═══ IN-APP UPDATE & MANDATORY UPDATE GATE MODAL ═══ */}
+        {globalUpdateOverlay}
 
         {/* ═══ GLOBAL TOAST & 5s UNDO TOAST ═══ */}
         {toast && (

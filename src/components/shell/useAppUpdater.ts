@@ -31,6 +31,20 @@ export function useAppUpdater(hydrated: boolean) {
     (next: UpdaterState) => {
       setState(next);
 
+      const isDesktop = Boolean(getDesktopUpdater());
+      const isUpdateActive =
+        next.status === 'available' ||
+        next.status === 'downloading' ||
+        next.status === 'installing' ||
+        next.status === 'downloaded' ||
+        (next.status === 'error' && Boolean(next.latestVersion));
+
+      if (isDesktop && next.mandatory && isUpdateActive) {
+        lastAutoShownVersionRef.current = next.latestVersion || 'latest';
+        setModalOpen(true);
+        return;
+      }
+
       if (next.status === 'available' || next.status === 'downloaded') {
         const verKey = next.latestVersion || 'latest';
         if (next.manual || lastAutoShownVersionRef.current !== verKey) {
@@ -89,6 +103,7 @@ export function useAppUpdater(hydrated: boolean) {
           currentVersion: string;
           latestVersion: string;
           hasUpdate: boolean;
+          mandatory?: boolean;
           releaseName?: string;
           releaseDate?: string;
           releaseNotes?: string;
@@ -99,6 +114,7 @@ export function useAppUpdater(hydrated: boolean) {
         if (data.hasUpdate) {
           handleIncomingState({
             status: 'available',
+            mandatory: Boolean(data.mandatory),
             currentVersion: data.currentVersion,
             latestVersion: data.latestVersion,
             releaseName: data.releaseName,
@@ -112,6 +128,7 @@ export function useAppUpdater(hydrated: boolean) {
         } else {
           handleIncomingState({
             status: 'up-to-date',
+            mandatory: false,
             currentVersion: data.currentVersion,
             latestVersion: data.latestVersion,
             supportsInAppInstall: false,
@@ -205,6 +222,8 @@ export function useAppUpdater(hydrated: boolean) {
     let unsub: (() => void) | undefined;
     let webTimer: ReturnType<typeof setTimeout> | null = null;
 
+    let webInterval: ReturnType<typeof setInterval> | null = null;
+
     if (desktopUpdater) {
       desktopUpdater.getState?.().then((initial) => {
         if (initial) {
@@ -215,20 +234,31 @@ export function useAppUpdater(hydrated: boolean) {
         handleIncomingState(next);
       });
     } else {
-      // Web/PWA: check silently 5s after launch so users also see upcoming releases & release notes
+      // Web/PWA: check silently 5s after launch & periodically every 30 min
       webTimer = setTimeout(() => {
         void checkViaWebApi(false);
       }, 5000);
+      webInterval = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          void checkViaWebApi(false);
+        }
+      }, 30 * 60 * 1000);
     }
 
+    const onOnline = () => {
+      void checkForUpdates(false);
+    };
     const onManualTrigger = () => {
       void checkForUpdates(true);
     };
+    window.addEventListener('online', onOnline);
     window.addEventListener('wordnest:check-updates', onManualTrigger);
 
     return () => {
       unsub?.();
       if (webTimer) clearTimeout(webTimer);
+      if (webInterval) clearInterval(webInterval);
+      window.removeEventListener('online', onOnline);
       window.removeEventListener('wordnest:check-updates', onManualTrigger);
     };
   }, [hydrated, handleIncomingState, checkViaWebApi, checkForUpdates]);
@@ -240,11 +270,26 @@ export function useAppUpdater(hydrated: boolean) {
     state.status === 'downloaded' ||
     (state.status === 'error' && Boolean(state.latestVersion));
 
+  // Hard-lock mandatory updates on Electron Desktop apps so outdated local binaries cannot keep running
+  const isDesktopRuntime = Boolean(getDesktopUpdater());
+  const isMandatoryUpdate = Boolean(
+    hasAvailableUpdate && isDesktopRuntime && state.mandatory !== false
+  );
+
+  const safeSetModalOpen = useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen && isMandatoryUpdate) return;
+      setModalOpen(nextOpen);
+    },
+    [isMandatoryUpdate]
+  );
+
   return {
     state,
-    modalOpen,
-    setModalOpen,
+    modalOpen: isMandatoryUpdate ? true : modalOpen,
+    setModalOpen: safeSetModalOpen,
     hasAvailableUpdate,
+    isMandatoryUpdate,
     checkForUpdates,
     triggerPrimaryAction,
   };

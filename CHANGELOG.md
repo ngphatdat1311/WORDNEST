@@ -9,6 +9,16 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
 
+## [3.3.1] - 2026-12-29
+
+Phiên bản **WordNest v3.3.1 (Mandatory Update Security Gate Edition)** — bổ sung cơ chế **Bắt buộc cập nhật** cho ứng dụng Desktop và tự động phát hiện bản mới theo thời gian thực:
+
+- **Khóa Bắt Buộc Cập Nhật (Mandatory Update) cho App Desktop:**
+  - Khi phát hiện có bản phát hành mới hơn, ứng dụng Desktop hiển thị màn hình **`Bắt buộc cập nhật`** phủ toàn bộ 3 khu vực (Đăng nhập, Cổng Admin và Học viên), khóa nút đóng `X`, phím `Escape`, bấm nền ngoài và nút `Để sau` cho tới khi cài xong bản mới.
+  - Tự động sao lưu 100% dữ liệu trước khi cài; chỉ tạm hoãn khóa nếu người học đang làm dở bài thi bấm giờ và tự kích hoạt ngay khi nộp bài xong; có sẵn nút **`Thử tải & cài lại`** và liên kết tải bộ cài thủ công phòng khi mạng chập chờn.
+- **Tự Động Kiểm Tra Bản Mới Liên Tục Khi App Đang Mở:**
+  - Bổ sung lịch kiểm tra cập nhật định kỳ mỗi **30 phút**, tự kiểm tra lại khi quay lại cửa sổ ứng dụng (giãn cách 5 phút) và khi có kết nối mạng trở lại.
+
 ## [3.3.0] - 2026-12-28
 
 Phiên bản **WordNest v3.3.0 (Calm UX, Personalized Start, Modern Chat & Hardened Ecosystem Edition)** — nâng cấp toàn diện trải nghiệm người học mới, thiết kế lại giao diện Trang chính, Thanh điều hướng, Chat Desktop/Mobile, mở rộng kho từ vựng lên **2.005 từ TOEIC Wave 1**, cùng đợt gia cố bảo mật Admin RBAC & vận hành sản xuất:

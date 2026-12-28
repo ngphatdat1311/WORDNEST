@@ -35,6 +35,8 @@ export interface WordNestUpdaterState {
   releaseUrl?: string;
   downloadUrl?: string;
   supportsInAppInstall: boolean;
+  /** When true on Desktop app, user must install the latest update before continuing */
+  mandatory?: boolean;
   installStrategy?: 'electron-updater-silent' | 'linux-deb-pkexec' | 'darwin-zip-swap' | 'external';
   installHint?: string;
   progress?: WordNestUpdaterProgress;

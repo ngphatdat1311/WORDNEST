@@ -96,6 +96,10 @@ function createUpdaterBridge({
   let selfUpdateInProgress = false;
   let latestReleaseCache = null;
   let updateReadyToInstallOnQuit = false;
+  let lastAutoCheckAt = 0;
+  let periodicCheckTimer = null;
+  const AUTO_RECHECK_INTERVAL_MS = 30 * 60 * 1000;
+  const FOCUS_RECHECK_COOLDOWN_MS = 5 * 60 * 1000;
   let updaterState = {
     status: 'idle',
     currentVersion: app.getVersion(),
@@ -477,6 +481,7 @@ function createUpdaterBridge({
         const releaseNotes = await resolveReleaseNotes(release, latestTag);
         return emitUpdaterState({
           status: 'available',
+          mandatory: true,
           latestVersion: latestTag,
           releaseName: String(release?.name || `WordNest v${latestTag}`),
           releaseDate: release?.published_at || undefined,
@@ -492,6 +497,7 @@ function createUpdaterBridge({
       }
       return emitUpdaterState({
         status: 'up-to-date',
+        mandatory: false,
         latestVersion: currentVer,
         error: undefined,
         installHint: undefined,
@@ -612,6 +618,7 @@ function createUpdaterBridge({
 
       emitUpdaterState({
         status: 'available',
+        mandatory: true,
         latestVersion: latestVer,
         releaseName,
         releaseDate,
@@ -630,6 +637,7 @@ function createUpdaterBridge({
       manualCheckPending = false;
       emitUpdaterState({
         status: 'up-to-date',
+        mandatory: false,
         latestVersion: app.getVersion(),
         error: undefined,
         installHint: undefined,
@@ -654,6 +662,7 @@ function createUpdaterBridge({
       updateReadyToInstallOnQuit = true;
       emitUpdaterState({
         status: 'downloaded',
+        mandatory: true,
         latestVersion: String(info?.version || updaterState.latestVersion || ''),
         progress: {
           percent: 100,
@@ -676,10 +685,42 @@ function createUpdaterBridge({
       void checkGithubReleaseMetadata(wasManual);
     });
 
+    const runThrottledAutoCheck = (cooldownMs) => {
+      if (
+        updaterState.status === 'downloading' ||
+        updaterState.status === 'installing' ||
+        updaterState.status === 'checking' ||
+        updaterState.status === 'downloaded'
+      ) {
+        return;
+      }
+      const now = Date.now();
+      if (now - lastAutoCheckAt < cooldownMs) return;
+      lastAutoCheckAt = now;
+      void triggerUpdateCheck(false);
+    };
+
     // Check silently 4 seconds after launch so startup feels instant
     setTimeout(() => {
-      void triggerUpdateCheck(false);
+      runThrottledAutoCheck(0);
     }, 4000);
+
+    // Periodic background check every 30 minutes for long-running Desktop sessions
+    if (!periodicCheckTimer) {
+      periodicCheckTimer = setInterval(() => {
+        runThrottledAutoCheck(AUTO_RECHECK_INTERVAL_MS - 10_000);
+      }, AUTO_RECHECK_INTERVAL_MS);
+      if (typeof periodicCheckTimer.unref === 'function') {
+        periodicCheckTimer.unref();
+      }
+    }
+
+    // Re-check when learner returns to the app window (throttled to 5 min)
+    if (typeof app.on === 'function') {
+      app.on('browser-window-focus', () => {
+        runThrottledAutoCheck(FOCUS_RECHECK_COOLDOWN_MS);
+      });
+    }
   }
 
   function pruneLeftoverUpdateDirs() {

@@ -15,6 +15,7 @@ interface UpdateApiPayload {
   currentVersion: string;
   latestVersion: string;
   hasUpdate: boolean;
+  mandatory?: boolean;
   releaseName: string;
   releaseDate?: string;
   releaseNotes: string;
@@ -179,10 +180,12 @@ export async function GET(request: NextRequest) {
       : [];
 
     const fallbackReleaseUrl = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
+    const hasUpdate = compareSemver(latestVersion, currentVersion) > 0;
     const payload: UpdateApiPayload = {
       currentVersion,
       latestVersion,
-      hasUpdate: compareSemver(latestVersion, currentVersion) > 0,
+      hasUpdate,
+      mandatory: hasUpdate,
       releaseName: String(release.name || `WordNest v${latestVersion}`),
       releaseDate: release.published_at,
       releaseNotes,

@@ -8,6 +8,7 @@ import {
   Loader2,
   Rocket,
   RotateCcw,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   X,
@@ -41,11 +42,13 @@ function formatReleaseDateVi(iso?: string): string {
 export function UpdateNoticeModal({
   open,
   state,
+  mandatory = false,
   onClose,
   onPrimaryAction,
 }: {
   open: boolean;
   state: UpdaterState;
+  mandatory?: boolean;
   onClose: () => void;
   onPrimaryAction: () => void;
 }) {
@@ -58,6 +61,7 @@ export function UpdateNoticeModal({
   const isInstalling = state.status === 'installing';
   const isDownloaded = state.status === 'downloaded';
   const isBusy = isDownloading || isInstalling;
+  const isLocked = Boolean(mandatory || isInstalling);
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useDialogA11y(open, dialogRef);
@@ -65,14 +69,14 @@ export function UpdateNoticeModal({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isInstalling) {
+      if (e.key === 'Escape' && !isLocked) {
         e.preventDefault();
         onClose();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose, isInstalling]);
+  }, [open, onClose, isLocked]);
 
   if (!open) return null;
 
@@ -83,9 +87,10 @@ export function UpdateNoticeModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]"
+      data-testid="update-notice-modal"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-[3px]"
       onClick={() => {
-        if (!isInstalling) onClose();
+        if (!isLocked) onClose();
       }}
     >
       <div
@@ -97,7 +102,7 @@ export function UpdateNoticeModal({
         className="w-full max-w-lg rounded-3xl border overflow-hidden shadow-2xl flex flex-col max-h-[88dvh]"
         style={{
           backgroundColor: 'var(--card)',
-          borderColor: 'var(--border)',
+          borderColor: mandatory ? 'var(--accent)' : 'var(--border)',
           color: 'var(--text)',
         }}
       >
@@ -105,7 +110,7 @@ export function UpdateNoticeModal({
         <div
           className="px-6 pt-5 pb-4 border-b flex items-start justify-between gap-3"
           style={{
-            backgroundColor: 'var(--accent-soft)',
+            backgroundColor: mandatory ? 'var(--amber-soft)' : 'var(--accent-soft)',
             borderColor: 'var(--border)',
           }}
         >
@@ -114,21 +119,27 @@ export function UpdateNoticeModal({
               className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-sm"
               style={{ backgroundColor: 'var(--accent)', color: '#fff' }}
             >
-              <Rocket className="w-5 h-5" />
+              {mandatory ? <ShieldAlert className="w-5 h-5" /> : <Rocket className="w-5 h-5" />}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span
+                  data-testid={mandatory ? 'update-mandatory-badge' : 'update-optional-badge'}
                   className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
-                  style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
+                  style={{
+                    backgroundColor: mandatory ? 'var(--accent)' : 'var(--green-soft)',
+                    color: mandatory ? '#fff' : 'var(--green-text)',
+                  }}
                 >
                   {isInstalling
                     ? 'Đang cài đặt'
                     : isDownloaded
                       ? 'Đã tải xong'
-                      : state.supportsInAppInstall
-                        ? 'Cập nhật 1 chạm'
-                        : 'Bản cập nhật mới'}
+                      : mandatory
+                        ? 'Bắt buộc cập nhật'
+                        : state.supportsInAppInstall
+                          ? 'Cập nhật 1 chạm'
+                          : 'Bản cập nhật mới'}
                 </span>
                 {formattedDate && (
                   <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
@@ -140,7 +151,9 @@ export function UpdateNoticeModal({
                 id="wn-update-modal-title"
                 className="font-serif-display text-lg sm:text-xl font-bold mt-1 leading-snug"
               >
-                WordNest v{state.latestVersion || 'mới'} đã sẵn sàng!
+                {mandatory
+                  ? `Cập nhật lên WordNest v${state.latestVersion || 'mới'} để tiếp tục`
+                  : `WordNest v${state.latestVersion || 'mới'} đã sẵn sàng!`}
               </h2>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text2)' }}>
                 Phiên bản hiện tại: <strong className="font-semibold">v{state.currentVersion || '—'}</strong> →{' '}
@@ -148,20 +161,27 @@ export function UpdateNoticeModal({
                   v{state.latestVersion || 'mới'}
                 </strong>
               </p>
+              {mandatory && (
+                <p className="text-[11.5px] mt-1.5 leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  Bản mới có các bản vá bảo mật và đồng bộ dữ liệu quan trọng. Vui lòng cập nhật ngay để tiếp tục sử dụng ứng dụng an toàn.
+                </p>
+              )}
             </div>
           </div>
-          <button
-            type="button"
-            disabled={isInstalling}
-            onClick={() => {
-              if (!isInstalling) onClose();
-            }}
-            aria-label="Đóng thông báo cập nhật"
-            className="p-1.5 rounded-xl border cursor-pointer shrink-0 opacity-75 hover:opacity-100 disabled:opacity-30 disabled:cursor-not-allowed"
-            style={{ borderColor: 'var(--border)', color: 'var(--text3)', backgroundColor: 'var(--card)' }}
-          >
-            <X className="w-4 h-4" />
-          </button>
+          {!mandatory && (
+            <button
+              type="button"
+              disabled={isInstalling}
+              onClick={() => {
+                if (!isInstalling) onClose();
+              }}
+              aria-label="Đóng thông báo cập nhật"
+              className="p-1.5 rounded-xl border cursor-pointer shrink-0 opacity-75 hover:opacity-100 disabled:opacity-30 disabled:cursor-not-allowed"
+              style={{ borderColor: 'var(--border)', color: 'var(--text3)', backgroundColor: 'var(--card)' }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {/* Scrollable Release Notes List */}
@@ -317,19 +337,21 @@ export function UpdateNoticeModal({
           style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
         >
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={isInstalling}
-              onClick={onClose}
-              className="px-3.5 py-2 rounded-xl border text-xs font-medium cursor-pointer disabled:opacity-50"
-              style={{
-                borderColor: 'var(--border)',
-                color: 'var(--text2)',
-                backgroundColor: 'var(--card)',
-              }}
-            >
-              {isDownloading ? 'Thu gọn chạy ngầm' : isDownloaded ? 'Cài khi đóng app' : 'Để sau'}
-            </button>
+            {!mandatory && (
+              <button
+                type="button"
+                disabled={isInstalling}
+                onClick={onClose}
+                className="px-3.5 py-2 rounded-xl border text-xs font-medium cursor-pointer disabled:opacity-50"
+                style={{
+                  borderColor: 'var(--border)',
+                  color: 'var(--text2)',
+                  backgroundColor: 'var(--card)',
+                }}
+              >
+                {isDownloading ? 'Thu gọn chạy ngầm' : isDownloaded ? 'Cài khi đóng app' : 'Để sau'}
+              </button>
+            )}
             {safeReleaseHref && !isBusy && (
               <a
                 href={safeReleaseHref}
@@ -338,13 +360,14 @@ export function UpdateNoticeModal({
                 className="px-3 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1 hover:underline"
                 style={{ color: 'var(--text3)' }}
               >
-                Chi tiết <ExternalLink className="w-3 h-3" />
+                {mandatory ? 'Tải bộ cài thủ công' : 'Chi tiết'} <ExternalLink className="w-3 h-3" />
               </a>
             )}
           </div>
 
           <button
             type="button"
+            data-testid="update-primary-action-btn"
             disabled={isBusy}
             onClick={onPrimaryAction}
             className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm transition-opacity hover:opacity-90"
@@ -364,6 +387,11 @@ export function UpdateNoticeModal({
               <>
                 <RotateCcw className="w-4 h-4" />
                 Cài đặt & Khởi động lại ngay
+              </>
+            ) : state.status === 'error' ? (
+              <>
+                <RotateCcw className="w-4 h-4" />
+                Thử tải & cài lại
               </>
             ) : state.supportsInAppInstall ? (
               <>
