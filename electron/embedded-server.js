@@ -139,6 +139,7 @@ function createEmbeddedServerManager({
   app,
   projectRootDir = path.join(__dirname, '..'),
   getBridgeRuntimeEnv = () => ({}),
+  prepareOfflineSealerBootstrap = null,
   stopTimeoutMs = 2500,
   spawnImpl = spawn,
 } = {}) {
@@ -272,24 +273,60 @@ function createEmbeddedServerManager({
       const bridgeEnv =
         typeof getBridgeRuntimeEnv === 'function' ? getBridgeRuntimeEnv() || {} : {};
 
-      // Ignore stdout so an undrained stdout pipe can NEVER deadlock the embedded server
-      // Use the LSUIElement Helper binary on macOS so no stray black `exec` icon appears in the Dock
-      serverProcess = spawnImpl(resolveEmbeddedNodeExecPath(), [serverEntry], {
+      // Rotate the offline sealer bridge token BEFORE every child startup or respawn
+      // so any orphaned old child immediately receives 401.
+      const sealerBootstrap =
+        typeof prepareOfflineSealerBootstrap === 'function'
+          ? await prepareOfflineSealerBootstrap()
+          : null;
+
+      const bootstrapScript = path.join(__dirname, 'standalone-bootstrap.cjs');
+      const childEnv = {
+        ...defaultCloudEnv,
+        ...desktopRuntimeEnv,
+        ...process.env,
+        ...bridgeEnv,
+        ELECTRON_RUN_AS_NODE: '1',
+        WORDNEST_ELECTRON_APP: '1',
+        NODE_ENV: 'production',
+        PORT: String(port),
+        HOSTNAME: '127.0.0.1',
+        WORDNEST_DATA_DIR: path.join(userDataDir, 'auth-data'),
+      };
+      // Strictly prohibit sealer token transport via process.env in child process (C4/F6)
+      delete childEnv.WORDNEST_OFFLINE_SEALER_TOKEN;
+      delete childEnv.WORDNEST_OFFLINE_SEALER_URL;
+
+      // Ignore stdout so an undrained stdout pipe can NEVER deadlock the embedded server.
+      // Use stdio[0] ('pipe') for one-time async sealer bootstrap (D11-A / F6 / F7).
+      // Use the LSUIElement Helper binary on macOS so no stray black `exec` icon appears in the Dock.
+      serverProcess = spawnImpl(resolveEmbeddedNodeExecPath(), [bootstrapScript, serverEntry], {
         cwd: standaloneDir,
         windowsHide: true,
-        env: {
-          ...defaultCloudEnv,
-          ...desktopRuntimeEnv,
-          ...process.env,
-          ...bridgeEnv,
-          ELECTRON_RUN_AS_NODE: '1',
-          NODE_ENV: 'production',
-          PORT: String(port),
-          HOSTNAME: '127.0.0.1',
-          WORDNEST_DATA_DIR: path.join(userDataDir, 'auth-data'),
-        },
-        stdio: ['ignore', 'ignore', 'pipe'],
+        env: childEnv,
+        stdio: ['pipe', 'ignore', 'pipe'],
       });
+
+      if (serverProcess.stdin) {
+        // Attach EPIPE-safe error listener BEFORE writing so an early child crash never throws
+        serverProcess.stdin.on('error', () => {
+          // Ignore EPIPE / ECONNRESET when child exits before reading bootstrap frame
+        });
+        try {
+          if (sealerBootstrap && sealerBootstrap.url && sealerBootstrap.token) {
+            serverProcess.stdin.write(
+              `${JSON.stringify({
+                v: 1,
+                url: sealerBootstrap.url,
+                token: sealerBootstrap.token,
+              })}\n`
+            );
+          }
+          serverProcess.stdin.end();
+        } catch {
+          // Ignore synchronous stream write error if child exited immediately
+        }
+      }
 
       let stderrBuf = '';
       let exitedEarly = null;
