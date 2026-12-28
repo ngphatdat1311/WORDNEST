@@ -223,23 +223,35 @@ async function run() {
       'Expected /opengraph-image to return valid PNG bytes'
     );
 
-    // T9-10: HTTP ETag + 304 caching on semi-static endpoints
-    for (const cacheEndpoint of ['/api/exam-catalog', '/api/auth/providers']) {
-      const firstRes = await fetch(`${baseUrl}${cacheEndpoint}`);
-      assert.equal(firstRes.status, 200, `Expected ${cacheEndpoint} HTTP 200`);
-      const etag = firstRes.headers.get('etag');
-      const cc = firstRes.headers.get('cache-control') || '';
-      assert.ok(etag, `Expected ${cacheEndpoint} to return ETag header`);
-      assert.match(cc, /public/i, `Expected ${cacheEndpoint} public Cache-Control, got ${cc}`);
-      const conditionalRes = await fetch(`${baseUrl}${cacheEndpoint}`, {
-        headers: { 'If-None-Match': etag },
-      });
-      assert.equal(
-        conditionalRes.status,
-        304,
-        `Expected ${cacheEndpoint} to return 304 on matching If-None-Match`
-      );
-    }
+    // T9-10: Public provider metadata is cacheable; user-scoped exam metadata is private.
+    const examCatalogRes = await fetch(`${baseUrl}/api/exam-catalog`);
+    assert.equal(examCatalogRes.status, 200, 'Expected /api/exam-catalog HTTP 200');
+    assert.equal(
+      examCatalogRes.headers.get('etag'),
+      null,
+      'Private exam catalog must not expose a reusable ETag'
+    );
+    const examCatalogCacheControl = examCatalogRes.headers.get('cache-control') || '';
+    assert.match(examCatalogCacheControl, /\bprivate\b/i, 'Expected /api/exam-catalog to remain private');
+    assert.match(examCatalogCacheControl, /\bno-store\b/i, 'Expected /api/exam-catalog to remain non-cacheable');
+
+    const providersRes = await fetch(`${baseUrl}/api/auth/providers`);
+    assert.equal(providersRes.status, 200, 'Expected /api/auth/providers HTTP 200');
+    const providersEtag = providersRes.headers.get('etag');
+    assert.ok(providersEtag, 'Expected /api/auth/providers to return ETag header');
+    assert.match(
+      providersRes.headers.get('cache-control') || '',
+      /public/i,
+      'Expected /api/auth/providers to be publicly cacheable'
+    );
+    const providersConditionalRes = await fetch(`${baseUrl}/api/auth/providers`, {
+      headers: { 'If-None-Match': providersEtag },
+    });
+    assert.equal(
+      providersConditionalRes.status,
+      304,
+      'Expected /api/auth/providers to return 304 on matching If-None-Match'
+    );
 
     // T2-01 / T10-11: Branded Vietnamese 404 page
     const notFoundRes = await fetch(`${baseUrl}/khong-ton-tai-404`);
