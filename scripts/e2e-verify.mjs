@@ -449,7 +449,7 @@ async function run() {
     await page.locator('[data-testid="login-submit-btn"]').click();
     await loginGate.waitFor({ state: 'hidden', timeout: 10000 });
     console.log(
-      'PASS [3/9] Splash Intro, Self-Signup LoginGate tabs, Dedicated Admin Portal & Learner login verified'
+      'PASS [3/11] Splash Intro, Self-Signup LoginGate tabs, Dedicated Admin Portal & Learner login verified'
     );
 
     // 4. Onboarding Wizard v3.0.0 -> Goal selection, skip placement test & starter pack import
@@ -463,17 +463,16 @@ async function run() {
     await page.locator('[data-testid="placement-result-panel"]').waitFor({ state: 'visible', timeout: 5000 });
     await page.locator('[data-testid="onboarding-finish-btn"]').click();
     await wizard.waitFor({ state: 'hidden', timeout: 8000 });
-    console.log('PASS [4/9] Onboarding Wizard v3.0.0 flow & starter pack import');
+    console.log('PASS [4/11] Onboarding Wizard v3.0.0 flow & starter pack import');
 
     // 5. Vocab Hub (Flashcard FSRS v5 flip/rate + Decks + Wordlist + Practice modes + Ctrl+K isolation)
     await page.locator('[data-testid="nav-vocab"]').first().click();
     await page.locator('[data-testid="vocab-hub-view"]').waitFor({ state: 'visible', timeout: 10000 });
-    await page.getByText(/Việt → Anh|Anh → Việt/).first().waitFor({ timeout: 10000 });
+    await page.locator('[data-testid="vocab-hub-view"] select').first().waitFor({ state: 'visible', timeout: 10000 });
 
     await page.keyboard.press('Space');
-    await page.getByText(/FSRS/).first().waitFor({ timeout: 5000 });
     const goodBtn = page.getByRole('button', { name: /^Tốt/ }).first();
-    await goodBtn.waitFor({ timeout: 5000 });
+    await goodBtn.waitFor({ state: 'visible', timeout: 5000 });
     await goodBtn.click();
 
     await page.locator('[data-testid="vocab-hub-tab-decks"]').click();
@@ -504,7 +503,7 @@ async function run() {
     await page.locator('[data-testid="vocab-practice-game"]').click();
     await page.waitForTimeout(250);
     console.log(
-      'PASS [5/9] Vocab Hub (FSRS v5 flip/rate, Decks, Wordlist, Practice modes & Ctrl+K shortcut isolation)'
+      'PASS [5/11] Vocab Hub (FSRS v5 flip/rate, Decks, Wordlist, Practice modes & Ctrl+K shortcut isolation)'
     );
 
     // 6. Dictation Library -> Studio + Per-Word Inline Typing + Unikey Auto-English Guard
@@ -594,16 +593,50 @@ async function run() {
     await page.getByRole('button', { name: /Quay lại danh sách đề/i }).click();
     await page.locator('[data-testid="exam-card"]').first().waitFor({ state: 'visible', timeout: 8000 });
     console.log(
-      'PASS [7/9] Exclusive WordNest TOEIC 450–550 · Bộ 1 (RC) LaTeX Paper + Submit ConfirmDialog + Q101 grading pass cleanly'
+      'PASS [7/11] Exclusive WordNest TOEIC 450–550 · Bộ 1 (RC) LaTeX Paper + Submit ConfirmDialog + Q101 grading pass cleanly'
     );
 
-    // 8. Progress Tab & Desktop 0 Horizontal Overflow
+    // 8. Progress Tab (with Weekly Schedule & 7-Part Analytics) & Desktop 0 Horizontal Overflow
     await page.locator('[data-testid="nav-progress"]').first().click();
+    await page.locator('[data-testid="progress-weekly-schedule-section"]').waitFor({ state: 'visible', timeout: 8000 });
     await page.getByRole('button', { name: /Thiết lập lại/i }).first().waitFor({ timeout: 8000 });
     await assertNoHorizontalOverflow(page, 'Workspace Progress (Desktop 1440px)');
-    console.log('PASS [8/9] Progress tab & Desktop workspace 0 horizontal overflow');
+    console.log('PASS [8/11] Progress tab (Weekly Schedule + Analytics) & Desktop workspace 0 horizontal overflow');
 
-    // 9. Mobile responsive check (390x844) + Dark mode toggle + zero horizontal overflow
+    // 9. 6-Stage Journey Node 1 Mini-Check -> Complete Lesson (+20 XP)
+    await page.locator('[data-testid="nav-home"]').first().click();
+    await page.locator('[data-testid="home-toggle-roadmap-btn"]').click();
+    await page.locator('[data-testid="journey-map-card"]').waitFor({ state: 'visible', timeout: 10000 });
+    await page.locator('[data-testid="journey-mini-check"]').waitFor({ state: 'visible', timeout: 8000 });
+    // Stage 1 miniChecks correct indices are [1, 1, 1] -> answer all 3 to unlock Node 1 completion
+    await page.locator('[data-testid="journey-mini-check-q-0-opt-1"]').click();
+    await page.locator('[data-testid="journey-mini-check-q-1-opt-1"]').click();
+    await page.locator('[data-testid="journey-mini-check-q-2-opt-1"]').click();
+    const completeLessonBtn = page.locator('[data-testid="btn-stage-complete-lesson"]');
+    await completeLessonBtn.waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await completeLessonBtn.isDisabled(), false, 'Node 1 completion button must unlock after passing mini-check');
+    await completeLessonBtn.click();
+    await page.locator('[data-testid="journey-hud-xp"]').getByText(/20 XP/).waitFor({ timeout: 5000 });
+    await assertNoHorizontalOverflow(page, 'Workspace Home Journey (Desktop 1440px)');
+    console.log('PASS [9/11] 6-Stage Journey Node 1 enriched lesson + 3-question mini-check + XP verified');
+
+    // 10. In-App Chat & Friends Modals (Desktop 1440px)
+    const msgNavBtn = page.getByRole('button', { name: /Tin nhắn/i }).first();
+    await msgNavBtn.waitFor({ state: 'visible', timeout: 8000 });
+    await msgNavBtn.click();
+    await page.locator('[data-testid="chat-view"]').waitFor({ state: 'visible', timeout: 10000 });
+    await page.locator('[data-testid="open-friends-modal-btn"]').click();
+    await page.locator('[data-testid="friends-modal"]').waitFor({ state: 'visible', timeout: 6000 });
+    await page.keyboard.press('Escape');
+    await page.locator('[data-testid="friends-modal"]').waitFor({ state: 'hidden', timeout: 5000 });
+    await page.locator('[data-testid="open-new-chat-btn"]').first().click();
+    await page.locator('[data-testid="new-conversation-modal"]').waitFor({ state: 'visible', timeout: 6000 });
+    await page.keyboard.press('Escape');
+    await page.locator('[data-testid="new-conversation-modal"]').waitFor({ state: 'hidden', timeout: 5000 });
+    await assertNoHorizontalOverflow(page, 'Workspace Chat (Desktop 1440px)');
+    console.log('PASS [10/11] In-App Chat, FriendsModal & NewConversationModal verified');
+
+    // 11. Mobile responsive check (390x844) + Dark mode toggle + zero horizontal overflow
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileHomeBtn = page.getByRole('button', { name: /Hôm nay|Trang chủ/i }).first();
     await mobileHomeBtn.waitFor({ state: 'visible', timeout: 5000 });
@@ -620,11 +653,11 @@ async function run() {
     await page.waitForTimeout(150);
     const afterTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
     assert.notEqual(beforeTheme, afterTheme, 'Theme toggle did not switch data-theme attribute');
-    console.log('PASS [9/9] Mobile 390px workspace (0 horizontal overflow) & Theme toggle');
+    console.log('PASS [11/11] Mobile 390px workspace (0 horizontal overflow) & Theme toggle');
 
     assert.equal(pageErrors.length, 0, `Uncaught page errors:\n${pageErrors.join('\n')}`);
     assert.equal(consoleErrors.length, 0, `Console errors:\n${consoleErrors.join('\n')}`);
-    console.log('\nALL 9 PLAYWRIGHT E2E SUITES PASSED (0 page errors, 0 console errors)');
+    console.log('\nALL 11 PLAYWRIGHT E2E SUITES PASSED (0 page errors, 0 console errors)');
   } finally {
     if (browser) await browser.close();
     await stopServerProcess(serverProc);

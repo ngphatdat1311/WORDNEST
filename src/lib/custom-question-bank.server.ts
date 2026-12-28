@@ -1647,7 +1647,9 @@ export function previewCustomExam(config: CustomExamBuilderConfig): CustomExamPr
       }
     };
 
-    if (config.mode === 'random' || (config.topics.length === 0 && config.grammars.length === 0)) {
+    const topicsList = Array.isArray(config.topics) ? config.topics : [];
+    const grammarsList = Array.isArray(config.grammars) ? config.grammars : [];
+    if (config.mode === 'random' || (topicsList.length === 0 && grammarsList.length === 0)) {
       const ordered = orderAtomicUnitsWithFreshness(
         units,
         seed + bucketSeedOffset,
@@ -1661,8 +1663,8 @@ export function previewCustomExam(config: CustomExamBuilderConfig): CustomExamPr
       return;
     }
 
-    const topicSet = new Set(config.topics);
-    const grammarSet = new Set(config.grammars);
+    const topicSet = new Set(topicsList);
+    const grammarSet = new Set(grammarsList);
     const hasTopics = topicSet.size > 0;
     const hasGrammars = grammarSet.size > 0;
 
@@ -2017,12 +2019,13 @@ export function resolveMistakeBankMatches(mistakes: readonly ExamMistakeRecord[]
  */
 export function assembleMistakeDrillPaper(
   mistakes: readonly ExamMistakeRecord[],
-  options?: { maxQuestions?: number; seed?: number }
+  options?: { maxQuestions?: number; seed?: number; excludeIds?: readonly string[] }
 ): ExamPaper | null {
   if (!mistakes || mistakes.length === 0) return null;
 
   const maxQ = Math.max(5, Math.min(options?.maxQuestions ?? 20, 30));
   const seed = options?.seed ?? 20270217;
+  const blockedIds = new Set(options?.excludeIds || []);
   const { directBankIds, weakTopics, weakGrammars } = resolveMistakeBankMatches(mistakes);
 
   const chosen: TaggedBankQuestion[] = [];
@@ -2030,10 +2033,13 @@ export function assembleMistakeDrillPaper(
 
   for (const id of directBankIds) {
     if (chosen.length >= maxQ) break;
+    if (blockedIds.has(id)) continue;
     const item = BANK_BY_ID.get(id);
     if (!item || chosenIds.has(item.id)) continue;
     if (item.format === 'part6_cloze' && item.passageId) {
-      const siblings = CUSTOM_QUESTION_BANK.filter((q) => q.passageId === item.passageId);
+      const siblings = CUSTOM_QUESTION_BANK.filter(
+        (q) => q.passageId === item.passageId && !blockedIds.has(q.id)
+      );
       if (chosen.length + siblings.length <= maxQ) {
         for (const sib of siblings) {
           if (!chosenIds.has(sib.id)) {
@@ -2058,7 +2064,7 @@ export function assembleMistakeDrillPaper(
       levelFilter: 'all',
       questionCount: targetCount - chosen.length,
       seed,
-      excludeIds: Array.from(chosenIds),
+      excludeIds: Array.from(new Set([...chosenIds, ...blockedIds])),
     });
     const supplementUnits = buildAtomicSelectionUnits(supplement.selectedQuestions);
     for (const unit of supplementUnits) {

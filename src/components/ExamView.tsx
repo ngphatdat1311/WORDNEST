@@ -1083,10 +1083,27 @@ export function ExamView() {
             }}
           >
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h2 className="font-serif-display font-semibold text-base flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4" style={{ color: 'var(--wood)' }} />
-                Sổ tay lỗi sai ({examMistakes.length})
-              </h2>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="font-serif-display font-semibold text-base flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4" style={{ color: 'var(--wood)' }} />
+                  Sổ tay lỗi sai ({examMistakes.length})
+                </h2>
+                {examMistakes.length > 0 && (() => {
+                  const resolvedCnt = examMistakes.filter((m) => Boolean(m.resolvedAt)).length;
+                  return (
+                    <span
+                      data-testid="mistake-resolved-badge"
+                      className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                      style={{
+                        backgroundColor: resolvedCnt > 0 ? 'var(--green-soft)' : 'var(--bg2)',
+                        color: resolvedCnt > 0 ? 'var(--green-text)' : 'var(--text3)',
+                      }}
+                    >
+                      Đã khắc phục {resolvedCnt}/{examMistakes.length}
+                    </span>
+                  );
+                })()}
+              </div>
               {examMistakes.length > 0 && (
                 <button
                   type="button"
@@ -1096,6 +1113,8 @@ export function ExamView() {
                     if (loadingMistakeDrill) return;
                     setLoadingMistakeDrill(true);
                     try {
+                      const unresolved = examMistakes.filter((m) => !m.resolvedAt);
+                      const drillSource = unresolved.length > 0 ? unresolved : examMistakes;
                       const res = await fetch('/api/custom-exam/assemble', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -1103,7 +1122,7 @@ export function ExamView() {
                         body: JSON.stringify({
                           action: 'mistake_drill',
                           examMode: 'tutor',
-                          mistakes: examMistakes,
+                          mistakes: drillSource,
                           maxQuestions: 20,
                         }),
                       });
@@ -1143,9 +1162,26 @@ export function ExamView() {
                     style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="font-semibold line-clamp-1" style={{ color: 'var(--text)' }}>
-                        Câu #{m.questionNumber} · {m.examTitle}
-                      </span>
+                      <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                        <span className="font-semibold line-clamp-1" style={{ color: 'var(--text)' }}>
+                          Câu #{m.questionNumber} · {m.examTitle}
+                        </span>
+                        {m.resolvedAt ? (
+                          <span
+                            className="text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0"
+                            style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
+                          >
+                            Đã khắc phục
+                          </span>
+                        ) : (m.resolvedCorrectCount || 0) > 0 ? (
+                          <span
+                            className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0"
+                            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                          >
+                            Đúng {m.resolvedCorrectCount}/2 lần
+                          </span>
+                        ) : null}
+                      </div>
                       <button
                         type="button"
                         onClick={() => clearExamMistake(m.id)}

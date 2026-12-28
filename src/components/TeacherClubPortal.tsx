@@ -12,11 +12,13 @@ import {
   Download,
   FileSpreadsheet,
   GraduationCap,
+  MessageCircle,
   Plus,
   ShieldAlert,
   ShieldCheck,
   Users,
 } from 'lucide-react';
+import { PENDING_CHAT_CLASS_ID_STORAGE_KEY } from '@/lib/chat-types';
 import type { PublicAuthUser } from '@/lib/auth/auth-types';
 import type { TeacherClassroom } from '@/lib/teacher-portal-db.server';
 
@@ -175,6 +177,8 @@ export function TeacherClubPortal() {
         text: `Đã tạo lớp "${data.classroom.name}" — Mã tham gia 6 ký tự: ${data.classroom.joinCode}`,
         tone: 'ok',
       });
+    } catch {
+      setNotice({ text: 'Không thể kết nối máy chủ để tạo lớp mới. Vui lòng kiểm tra mạng và thử lại.', tone: 'err' });
     } finally {
       setBusy(false);
     }
@@ -212,6 +216,8 @@ export function TeacherClubPortal() {
         text: `Đã nhập ${data.importedCount || 0} sinh viên vào lớp (0 email OTP, cấp sẵn tài khoản dùng ngay)!`,
         tone: 'ok',
       });
+    } catch {
+      setNotice({ text: 'Mất kết nối máy chủ khi nhập danh sách lớp. Vui lòng thử lại.', tone: 'err' });
     } finally {
       setBusy(false);
     }
@@ -247,6 +253,8 @@ export function TeacherClubPortal() {
         text: `Đã giao bài "${asgTitle.trim()}" (Hạn: ${asgDueAt}${asgAntiTab ? ' · Bật chống rời tab' : ''}).`,
         tone: 'ok',
       });
+    } catch {
+      setNotice({ text: 'Mất kết nối máy chủ khi giao bài tập. Vui lòng thử lại.', tone: 'err' });
     } finally {
       setBusy(false);
     }
@@ -280,6 +288,8 @@ export function TeacherClubPortal() {
       setReallocMssv('');
       await loadClasses();
       setNotice({ text: 'Đã thu hồi ghế cũ và cấp sang học viên mới thành công!', tone: 'ok' });
+    } catch {
+      setNotice({ text: 'Mất kết nối máy chủ khi chuyển ghế học viên. Vui lòng thử lại.', tone: 'err' });
     } finally {
       setBusy(false);
     }
@@ -313,6 +323,8 @@ export function TeacherClubPortal() {
         text: `Bạn đã tham gia lớp "${data.classroom?.name}" (${data.classroom?.joinCode}) thành công!`,
         tone: 'ok',
       });
+    } catch {
+      setNotice({ text: 'Mất kết nối máy chủ khi tham gia lớp. Vui lòng thử lại.', tone: 'err' });
     } finally {
       setBusy(false);
     }
@@ -372,7 +384,15 @@ export function TeacherClubPortal() {
             <GraduationCap className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
             <span>
               <strong>{user.displayName}</strong> · Vai trò:{' '}
-              <span className="font-semibold uppercase">{user.role}</span>
+              <span className="font-semibold">
+                {user.role === 'admin'
+                  ? 'Quản trị viên'
+                  : user.role === 'teacher'
+                    ? 'Giáo viên'
+                    : user.role === 'club_leader'
+                      ? 'Chủ nhiệm CLB'
+                      : 'Học viên'}
+              </span>
             </span>
           </div>
         )}
@@ -597,7 +617,32 @@ export function TeacherClubPortal() {
                       )}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Link
+                      href="/"
+                      data-testid="btn-teacher-open-class-chat"
+                      onClick={() => {
+                        if (typeof window !== 'undefined') {
+                          try {
+                            window.sessionStorage.setItem(
+                              PENDING_CHAT_CLASS_ID_STORAGE_KEY,
+                              activeClass.id
+                            );
+                          } catch {
+                            // ignore
+                          }
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90"
+                      style={{
+                        backgroundColor: 'var(--accent-soft)',
+                        borderColor: 'var(--border2)',
+                        color: 'var(--accent-text)',
+                      }}
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>Mở Chat lớp</span>
+                    </Link>
                     <div
                       data-testid="teacher-class-join-code"
                       className="px-3 py-1.5 rounded-xl border font-mono text-sm font-bold tracking-widest"

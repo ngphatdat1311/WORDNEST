@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { AlertCircle, CheckCircle2, Moon, Sparkles, Sun } from 'lucide-react';
 import { COPYRIGHT_YEAR, SUPPORT_EMAIL } from '@/lib/app-config';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
+import { CUSTOM_BANK_STATS } from '@/lib/custom-question-bank-meta';
 import {
   GOOGLE_AUTH_ERROR_VI,
   GoogleOAuthSection,
@@ -223,7 +224,7 @@ export function LoginGate({
           <ul className="space-y-3 pt-1">
             {[
               '12 Bộ Đề Thực Chiến TOEIC (2.400 câu · 450 → 990) kèm lời giải tiếng Việt chi tiết',
-              'Ngân hàng 300 câu Đi chợ Tự lắp đề & 2.000+ từ vựng FSRS v5 có sẵn',
+              `Ngân hàng ${CUSTOM_BANK_STATS.total} câu Đi chợ Tự lắp đề & 2.000+ từ vựng ôn thông minh có sẵn`,
               'Cô My giải thích ngắn gọn đúng trọng tâm, tự đồng bộ trên mọi thiết bị',
             ].map((point) => (
               <li key={point} className="flex items-start gap-2.5 text-sm" style={{ color: 'var(--text)' }}>
@@ -297,7 +298,16 @@ export function LoginGate({
 
             {/* Card Header */}
             <div className="mb-5">
-              <h2 className="font-serif-display text-2xl font-bold tracking-tight">
+              <h1 className="lg:hidden font-serif-display text-2xl font-bold tracking-tight">
+                {twoFactorChallenge
+                  ? 'Xác thực 2 lớp Admin'
+                  : authTab === 'login'
+                    ? 'Đăng nhập WordNest'
+                    : authTab === 'register'
+                      ? 'Tạo tài khoản miễn phí'
+                      : 'Đặt lại mật khẩu'}
+              </h1>
+              <h2 className="hidden lg:block font-serif-display text-2xl font-bold tracking-tight">
                 {twoFactorChallenge
                   ? 'Xác thực 2 lớp Admin'
                   : authTab === 'login'

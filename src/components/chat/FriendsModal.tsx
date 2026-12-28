@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Ban,
   Check,
@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type { PublicAuthUser } from '@/lib/auth-db.server';
+import { useDialogA11y } from '@/lib/use-focus-trap';
 import {
   CHAT_FRIEND_REQUEST_STATUS_LABELS,
   CHAT_LIMITS,
@@ -87,6 +88,8 @@ export function FriendsModal({
   const [sentNotice, setSentNotice] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [copiedHandle, setCopiedHandle] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(open, dialogRef);
 
   if (open !== prevOpen) {
     setPrevOpen(open);
@@ -285,6 +288,7 @@ export function FriendsModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         className="w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[86vh]"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         onClick={(e) => e.stopPropagation()}

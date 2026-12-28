@@ -513,8 +513,49 @@ function mergeExamMistakes(
       continue;
     }
     const prev = byKey.get(key);
-    if (!prev || createdMs >= parseIsoMs(prev.createdAt)) {
+    if (!prev) {
       byKey.set(key, m);
+      continue;
+    }
+    const prevCreatedMs = parseIsoMs(prev.createdAt);
+    const prevResolvedMs = parseIsoMs(prev.resolvedAt);
+    const mResolvedMs = parseIsoMs(m.resolvedAt);
+    if (createdMs === prevCreatedMs) {
+      const mergedCount = Math.max(
+        safeNum(prev.resolvedCorrectCount),
+        safeNum(m.resolvedCorrectCount)
+      );
+      const mergedResolvedAt =
+        mResolvedMs >= prevResolvedMs ? m.resolvedAt || prev.resolvedAt : prev.resolvedAt;
+      byKey.set(key, {
+        ...prev,
+        ...m,
+        ...(mergedCount > 0 ? { resolvedCorrectCount: mergedCount } : {}),
+        ...(mergedResolvedAt ? { resolvedAt: mergedResolvedAt } : {}),
+      });
+    } else if (createdMs > prevCreatedMs) {
+      // Newer miss re-opens the mistake unless an even newer resolution exists on the other copy
+      if (prevResolvedMs > createdMs) {
+        byKey.set(key, {
+          ...m,
+          resolvedCorrectCount: Math.max(
+            safeNum(prev.resolvedCorrectCount),
+            safeNum(m.resolvedCorrectCount)
+          ),
+          resolvedAt: prev.resolvedAt,
+        });
+      } else {
+        byKey.set(key, m);
+      }
+    } else if (mResolvedMs > prevCreatedMs) {
+      byKey.set(key, {
+        ...prev,
+        resolvedCorrectCount: Math.max(
+          safeNum(prev.resolvedCorrectCount),
+          safeNum(m.resolvedCorrectCount)
+        ),
+        resolvedAt: m.resolvedAt,
+      });
     }
   }
   return Array.from(byKey.values())

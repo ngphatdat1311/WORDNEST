@@ -114,10 +114,15 @@ export function CustomExamBuilderPanel({
       unseenCount: Math.max(0, Math.min(effectiveQuestionCount, CUSTOM_BANK_STATS.total - seenHistory.recentIds.length)),
       vocabCount: Math.min(effectiveQuestionCount, 24),
       structureCount: builderMode === 'random' ? GRAMMAR_PATTERNS.length : Math.max(1, selectedGrammars.length),
-      exactMatchCount: effectiveQuestionCount,
-      partialMatchCount: 0,
+      hasExplicitFilter: selectedTopics.length > 0 || selectedGrammars.length > 0,
     }),
-    [builderMode, effectiveQuestionCount, seenHistory.recentIds.length, selectedGrammars.length]
+    [
+      builderMode,
+      effectiveQuestionCount,
+      seenHistory.recentIds.length,
+      selectedGrammars.length,
+      selectedTopics.length,
+    ]
   );
 
   const toggleTopic = (id: VocabTopicId) => {
@@ -734,10 +739,9 @@ export function CustomExamBuilderPanel({
             <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
               {builderMode === 'random'
                 ? `Đã tự động ưu tiên câu chưa từng làm & câu cần củng cố từ kho ${CUSTOM_BANK_STATS.total} câu chuẩn WordNest.`
-                : `Khớp đúng tiêu chí: ${preview.exactMatchCount} câu` +
-                  (preview.partialMatchCount > 0
-                    ? ` · Ghép mở rộng liên quan: ${preview.partialMatchCount} câu để đủ ${preview.totalSelected} câu.`
-                    : ` · Đạt chuẩn 100% theo giỏ kiến thức bạn chọn!`)}
+                : !preview.hasExplicitFilter
+                  ? `Bạn chưa tick chủ đề hoặc ngữ pháp cụ thể — bấm "Vào làm bài ngay" sẽ trộn tổng hợp từ kho ${CUSTOM_BANK_STATS.total} câu.`
+                  : `Ưu tiên lọc đúng chủ đề & ngữ pháp bạn đã chọn từ kho ${CUSTOM_BANK_STATS.total} câu (tự bổ sung câu liên quan nếu giỏ lọc ít hơn ${preview.totalSelected} câu).`}
             </p>
           </div>
 

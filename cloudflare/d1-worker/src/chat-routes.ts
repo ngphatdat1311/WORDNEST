@@ -32,6 +32,7 @@ import {
   sanitizeFriendRequestNote,
   sanitizeReportNote,
   type ChatBlockEntry,
+  type ChatClassRoomSummary,
   type ChatContentRef,
   type ChatConversationDTO,
   type ChatConversationKind,
@@ -54,7 +55,7 @@ import {
   recordRateFailurePersistent,
 } from './helpers.ts';
 import { ensureSchema } from './schema.ts';
-import type { D1Database, Env } from './types.ts';
+import type { D1Database, D1PreparedStatement, Env } from './types.ts';
 
 interface MinimalUserRow {
   id: string;
@@ -461,10 +462,70 @@ function mapMessageRow(row: ChatMessageRow): ChatMessageDTO {
   };
 }
 
+async function listEligibleClassRoomsD1(
+  db: D1Database,
+  actor: MinimalUserRow
+): Promise<ChatClassRoomSummary[]> {
+  const actorRole = toRole(actor.role);
+  const { results: clsRows } =
+    actorRole === 'admin'
+      ? await db
+          .prepare(
+            `SELECT c.id, c.name, c.club_name, c.owner_name,
+                    (SELECT COUNT(*) FROM teacher_class_members m WHERE m.class_id = c.id AND m.status = 'active') AS member_cnt,
+                    (SELECT cc.id FROM chat_conversations cc WHERE cc.direct_key = 'class_group:' || c.id LIMIT 1) AS conv_id
+             FROM teacher_classes c
+             ORDER BY c.updated_at DESC
+             LIMIT 60`
+          )
+          .all<{
+            id: string;
+            name: string;
+            club_name: string;
+            owner_name: string;
+            member_cnt?: number;
+            conv_id?: string | null;
+          }>()
+      : await db
+          .prepare(
+            `SELECT DISTINCT c.id, c.name, c.club_name, c.owner_name,
+                    (SELECT COUNT(*) FROM teacher_class_members m2 WHERE m2.class_id = c.id AND m2.status = 'active') AS member_cnt,
+                    (SELECT cc.id FROM chat_conversations cc WHERE cc.direct_key = 'class_group:' || c.id LIMIT 1) AS conv_id
+             FROM teacher_classes c
+             LEFT JOIN teacher_class_members m
+               ON m.class_id = c.id AND m.status = 'active' AND m.user_id = ?
+             WHERE c.owner_user_id = ? OR m.user_id = ?
+             ORDER BY c.updated_at DESC
+             LIMIT 40`
+          )
+          .bind(actor.id, actor.id, actor.id)
+          .all<{
+            id: string;
+            name: string;
+            club_name: string;
+            owner_name: string;
+            member_cnt?: number;
+            conv_id?: string | null;
+          }>();
+
+  return (clsRows || []).map((row) => ({
+    classId: String(row.id),
+    className: String(row.name),
+    clubName: String(row.club_name || row.name),
+    ownerName: String(row.owner_name || 'Giáo viên'),
+    memberCount: Number(row.member_cnt || 0),
+    conversationId: row.conv_id ? String(row.conv_id) : null,
+  }));
+}
+
 async function listEligibleContactsD1(
   db: D1Database,
   actor: MinimalUserRow
-): Promise<{ contacts: ChatPeerSummary[]; blockedUsers: ChatBlockEntry[] }> {
+): Promise<{
+  contacts: ChatPeerSummary[];
+  blockedUsers: ChatBlockEntry[];
+  classRooms: ChatClassRoomSummary[];
+}> {
   const actorRole = toRole(actor.role);
   const { results: blockRows } = await db
     .prepare(
@@ -616,9 +677,11 @@ async function listEligibleContactsD1(
     }
   }
 
+  const classRooms = await listEligibleClassRoomsD1(db, actor);
   return {
     contacts: Array.from(contactMap.values()),
     blockedUsers,
+    classRooms,
   };
 }
 
@@ -647,7 +710,10 @@ async function hydrateConversationForActorD1(
       }
     >();
 
-  const peerPart = (parts || []).find((p) => p.user_id !== actorId) || null;
+  const peerPart =
+    conv.kind === 'class_group'
+      ? null
+      : (parts || []).find((p) => p.user_id !== actorId) || null;
   let peer: ChatPeerSummary | null = null;
   let isBlockedByMe = false;
   let isBlockingMe = false;
@@ -655,7 +721,11 @@ async function hydrateConversationForActorD1(
   let canSend = true;
   let cannotSendReason: string | null = null;
 
-  if (peerPart) {
+  if (conv.kind === 'class_group') {
+    const allowed = await hasClassGroupReadAccessD1(db, conv, actorId, actorRole);
+    canSend = allowed;
+    cannotSendReason = allowed ? null : 'Bạn không còn là thành viên hoạt động của lớp học này.';
+  } else if (peerPart) {
     const peerRole = toRole(peerPart.role);
     peerDisabled = Number(peerPart.disabled || 0) === 1;
     const blockStatus = await getBlockPairStatusD1(db, actorId, peerPart.user_id);
@@ -872,6 +942,168 @@ async function listConversationsD1(
     conversations.push(dto);
   }
   return { conversations, totalUnread, pendingFriendRequests };
+}
+
+async function openOrCreateClassGroupConversationD1(
+  db: D1Database,
+  actor: MinimalUserRow,
+  rawClassId: string
+): Promise<
+  | { ok: true; conversation: ChatConversationDTO; created: boolean }
+  | { ok: false; status: number; error: string }
+> {
+  const classId = String(rawClassId || '').trim();
+  if (!classId) {
+    return { ok: false, status: 400, error: 'Thiếu mã lớp học để mở phòng chat nhóm.' };
+  }
+  const actorRole = toRole(actor.role);
+  const clsRow = await db
+    .prepare('SELECT id, name, owner_user_id FROM teacher_classes WHERE id = ? LIMIT 1')
+    .bind(classId)
+    .first<{ id: string; name: string; owner_user_id: string }>();
+  if (!clsRow) {
+    return { ok: false, status: 404, error: 'Không tìm thấy lớp học này.' };
+  }
+
+  const isOwner = clsRow.owner_user_id === actor.id;
+  let isAuthorized = actorRole === 'admin' || isOwner;
+  if (!isAuthorized) {
+    const mem = await db
+      .prepare(
+        `SELECT 1 AS ok FROM teacher_class_members
+         WHERE class_id = ? AND status = 'active' AND user_id = ? LIMIT 1`
+      )
+      .bind(classId, actor.id)
+      .first<{ ok?: number }>();
+    isAuthorized = Boolean(mem?.ok);
+  }
+  if (!isAuthorized) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Bạn cần xác nhận tham gia lớp học trước khi vào phòng chat nhóm của lớp.',
+    };
+  }
+
+  const directKey = `class_group:${classId}`;
+  const roomTitle = `Lớp ${clsRow.name}`.slice(0, 100);
+  const now = new Date().toISOString();
+
+  const existing = await db
+    .prepare('SELECT * FROM chat_conversations WHERE direct_key = ? LIMIT 1')
+    .bind(directKey)
+    .first<ChatConversationRow>();
+
+  if (existing) {
+    await db
+      .prepare(
+        `INSERT INTO chat_participants (conversation_id, user_id, member_role, last_read_at, joined_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(conversation_id, user_id) DO UPDATE SET left_at = NULL`
+      )
+      .bind(existing.id, actor.id, toMemberRole(actorRole), now, now)
+      .run();
+
+    const actorPart = await db
+      .prepare(
+        'SELECT * FROM chat_participants WHERE conversation_id = ? AND user_id = ? AND left_at IS NULL'
+      )
+      .bind(existing.id, actor.id)
+      .first<ChatParticipantRow>();
+    if (!actorPart) {
+      return { ok: false, status: 500, error: 'Không thể đồng bộ thành viên phòng chat lớp.' };
+    }
+    const dto = await hydrateConversationForActorD1(db, existing, actorPart, actor.id, actorRole);
+    return { ok: true, conversation: dto, created: false };
+  }
+
+  const convId = `conv_${randomHexWeb(8)}`;
+  const { results: activeMembers } = await db
+    .prepare(
+      `SELECT DISTINCT m.user_id, u.role
+       FROM teacher_class_members m
+       INNER JOIN users u ON u.id = m.user_id AND u.disabled = 0
+       WHERE m.class_id = ? AND m.status = 'active' AND m.user_id IS NOT NULL`
+    )
+    .bind(classId)
+    .all<{ user_id: string; role?: string }>();
+
+  const participantMap = new Map<string, 'member' | 'teacher' | 'admin'>();
+  participantMap.set(actor.id, toMemberRole(actorRole));
+  if (clsRow.owner_user_id) {
+    const ownerUser = await getUserByIdD1(db, clsRow.owner_user_id);
+    if (ownerUser && Number(ownerUser.disabled) === 0) {
+      participantMap.set(ownerUser.id, toMemberRole(toRole(ownerUser.role)));
+    }
+  }
+  for (const m of activeMembers || []) {
+    if (m.user_id && !participantMap.has(m.user_id)) {
+      participantMap.set(m.user_id, toMemberRole(toRole(m.role)));
+    }
+  }
+
+  try {
+    const stmts: D1PreparedStatement[] = [
+      db
+        .prepare(
+          `INSERT INTO chat_conversations (id, kind, direct_key, class_id, title, created_by, created_at, updated_at)
+           VALUES (?, 'class_group', ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(convId, directKey, classId, roomTitle, actor.id, now, now),
+    ];
+    for (const [uid, mRole] of participantMap.entries()) {
+      stmts.push(
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO chat_participants (conversation_id, user_id, member_role, last_read_at, joined_at)
+             VALUES (?, ?, ?, ?, ?)`
+          )
+          .bind(convId, uid, mRole, uid === actor.id ? now : null, now)
+      );
+    }
+    await db.batch(stmts);
+  } catch {
+    const raced = await db
+      .prepare('SELECT * FROM chat_conversations WHERE direct_key = ? LIMIT 1')
+      .bind(directKey)
+      .first<ChatConversationRow>();
+    if (!raced) {
+      return { ok: false, status: 500, error: 'Không thể tạo phòng chat lớp học. Vui lòng thử lại.' };
+    }
+    await db
+      .prepare(
+        `INSERT INTO chat_participants (conversation_id, user_id, member_role, last_read_at, joined_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(conversation_id, user_id) DO UPDATE SET left_at = NULL`
+      )
+      .bind(raced.id, actor.id, toMemberRole(actorRole), now, now)
+      .run();
+    const actorPart = await db
+      .prepare(
+        'SELECT * FROM chat_participants WHERE conversation_id = ? AND user_id = ? AND left_at IS NULL'
+      )
+      .bind(raced.id, actor.id)
+      .first<ChatParticipantRow>();
+    if (!actorPart) {
+      return { ok: false, status: 500, error: 'Không thể mở phòng chat lớp học.' };
+    }
+    const dto = await hydrateConversationForActorD1(db, raced, actorPart, actor.id, actorRole);
+    return { ok: true, conversation: dto, created: false };
+  }
+
+  const createdRow = await db
+    .prepare('SELECT * FROM chat_conversations WHERE id = ?')
+    .bind(convId)
+    .first<ChatConversationRow>();
+  const actorPart = await db
+    .prepare('SELECT * FROM chat_participants WHERE conversation_id = ? AND user_id = ?')
+    .bind(convId, actor.id)
+    .first<ChatParticipantRow>();
+  if (!createdRow || !actorPart) {
+    return { ok: false, status: 500, error: 'Không thể tải phòng chat lớp vừa tạo.' };
+  }
+  const dto = await hydrateConversationForActorD1(db, createdRow, actorPart, actor.id, actorRole);
+  return { ok: true, conversation: dto, created: true };
 }
 
 async function openOrCreateDirectConversationD1(
@@ -1446,10 +1678,19 @@ async function handleChatAction(
   if (request.method === 'POST' && subPath === '/conversations') {
     const parsed = await readBoundedJson(request);
     if (!parsed.ok) return parsed.response;
-    const res = await openOrCreateDirectConversationD1(db, actor, {
-      targetUserId: typeof parsed.data.targetUserId === 'string' ? parsed.data.targetUserId : undefined,
-      support: parsed.data.support === true,
-    });
+    const isClassGroup =
+      parsed.data.kind === 'class_group' ||
+      (typeof parsed.data.classId === 'string' && parsed.data.classId.trim().length > 0);
+    const res = isClassGroup
+      ? await openOrCreateClassGroupConversationD1(
+          db,
+          actor,
+          typeof parsed.data.classId === 'string' ? parsed.data.classId : ''
+        )
+      : await openOrCreateDirectConversationD1(db, actor, {
+          targetUserId: typeof parsed.data.targetUserId === 'string' ? parsed.data.targetUserId : undefined,
+          support: parsed.data.support === true,
+        });
     if (!res.ok) return jsonResponse({ error: res.error }, res.status);
     return jsonResponse(
       { ok: true, conversation: res.conversation, created: res.created },

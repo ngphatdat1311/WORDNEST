@@ -17,7 +17,20 @@ export interface JourneyMicroLessonPoint {
   title: string;
   formula: string;
   trapVi: string;
+  exampleCorrectEn: string;
+  exampleWrongEn: string;
+  whyVi: string;
 }
+
+export interface JourneyMiniCheckQuestion {
+  id: string;
+  prompt: string;
+  options: readonly [string, string, string];
+  correctIndex: 0 | 1 | 2;
+  explanationVi: string;
+}
+
+export const JOURNEY_MINI_CHECK_PASS_COUNT = 2;
 
 export interface JourneyBossConfig {
   bossNameVi: string;
@@ -51,6 +64,8 @@ export interface GameJourneyStage {
   dictationLessonLabel: string;
   /** Short verified grammar/trap points extracted from CUSTOM_QUESTION_BANK */
   lessonPoints: readonly JourneyMicroLessonPoint[];
+  /** 3 fast comprehension check questions inside Node 1 (independent of standard TOEIC exams, 0 AI tokens) */
+  miniChecks: readonly JourneyMiniCheckQuestion[];
   /** Pre-filled contextual practice preset for Node 3 */
   practicePreset: BuilderPracticePreset;
   /** End-of-stage Boss Challenge config (10 real questions via /api/custom-exam/assemble) */
@@ -102,11 +117,40 @@ export const GAME_JOURNEY_STAGES: readonly GameJourneyStage[] = [
         title: 'Hiện tại hoàn thành với Since / Ever since',
         formula: 'S + have/has + V3 + since / ever since + mốc quá khứ',
         trapVi: 'Thấy "last spring" cuối câu hay vội chọn Quá khứ đơn mà bỏ sót cụm "ever since" phía trước.',
+        exampleCorrectEn: 'Ms. Lin has managed the branch ever since it opened in 2022.',
+        exampleWrongEn: 'Ms. Lin managed the branch ever since it opened in 2022.',
+        whyVi: 'Có "ever since" kéo hành động từ mốc 2022 đến hiện tại → bắt buộc dùng Hiện tại hoàn thành (has managed).',
       },
       {
         title: 'Tương lai hoàn thành với By / By the time',
         formula: 'By the time + S + V(hiện tại), S + will have + V3',
         trapVi: 'Thấy vế đầu chia hiện tại đơn nên dễ chọn hiện tại cho vế sau, quên mất mốc "by the time".',
+        exampleCorrectEn: 'By the time the client arrives, the team will have printed the contract.',
+        exampleWrongEn: 'By the time the client arrives, the team prints the contract.',
+        whyVi: 'Mệnh đề "by the time + hiện tại đơn" báo mốc tương lai → vế chính dùng "will have + V3".',
+      },
+    ],
+    miniChecks: [
+      {
+        id: 's1-mc1',
+        prompt: 'Our accounting team ___ the new billing software since last April.',
+        options: ['uses', 'has used', 'used'],
+        correctIndex: 1,
+        explanationVi: 'Có "since last April" → dùng Hiện tại hoàn thành (has used).',
+      },
+      {
+        id: 's1-mc2',
+        prompt: 'By the time the conference starts tomorrow, the technicians ___ all microphones.',
+        options: ['will have tested', 'tested', 'have tested'],
+        correctIndex: 0,
+        explanationVi: 'Mốc tương lai "By the time ... starts tomorrow" → chọn "will have tested".',
+      },
+      {
+        id: 's1-mc3',
+        prompt: 'The HR department ___ three new interns two weeks ago.',
+        options: ['has hired', 'hired', 'will hire'],
+        correctIndex: 1,
+        explanationVi: 'Có mốc quá khứ chấm dứt rõ ràng "two weeks ago" → dùng Quá khứ đơn (hired).',
       },
     ],
     practicePreset: {
@@ -151,11 +195,40 @@ export const GAME_JOURNEY_STAGES: readonly GameJourneyStage[] = [
         title: 'Tính từ bổ nghĩa cho Cụm danh từ',
         formula: 'the / a / sở hữu + ADJ + NOUN',
         trapVi: 'Thấy "the" là vội điền Danh từ mà quên nhìn phía sau đã có sẵn cụm danh từ rồi.',
+        exampleCorrectEn: 'Please review the detailed schedule before the flight.',
+        exampleWrongEn: 'Please review the detail schedule before the flight.',
+        whyVi: 'Phía sau đã có danh từ chính "schedule" → trước nó cần tính từ "detailed" bổ nghĩa.',
       },
       {
         title: 'Trạng từ (-ly) bổ nghĩa cho Động từ + Tân ngữ',
         formula: 'V + Object + ADV (-ly)',
         trapVi: 'Thấy danh từ ngay trước chỗ trống nên dễ chọn nhầm Tính từ thay vì Trạng từ bổ nghĩa cho hành động.',
+        exampleCorrectEn: 'The staff checked every invoice carefully.',
+        exampleWrongEn: 'The staff checked every invoice careful.',
+        whyVi: 'Cần từ bổ nghĩa cho động từ "checked" (kiểm tra như thế nào) → dùng trạng từ "carefully".',
+      },
+    ],
+    miniChecks: [
+      {
+        id: 's2-mc1',
+        prompt: 'Passengers must follow the ___ safety instructions at Gate 12.',
+        options: ['update', 'updated', 'updatingly'],
+        correctIndex: 1,
+        explanationVi: 'Trước cụm danh từ "safety instructions" cần tính từ/phân từ "updated" (đã cập nhật).',
+      },
+      {
+        id: 's2-mc2',
+        prompt: 'The receptionist answered all guest requests ___ during the peak season.',
+        options: ['prompt', 'promptly', 'promptness'],
+        correctIndex: 1,
+        explanationVi: 'Bổ nghĩa cho động từ "answered" sau tân ngữ → dùng trạng từ "promptly".',
+      },
+      {
+        id: 's2-mc3',
+        prompt: 'The director praised the team for their ___ in handling the schedule change.',
+        options: ['efficient', 'efficiently', 'efficiency'],
+        correctIndex: 2,
+        explanationVi: 'Sau tính từ sở hữu "their" và trước giới từ "in" → cần danh từ "efficiency".',
       },
     ],
     practicePreset: {
@@ -200,11 +273,40 @@ export const GAME_JOURNEY_STAGES: readonly GameJourneyStage[] = [
         title: 'Despite (+ Cụm danh từ) ≠ Although (+ Mệnh đề)',
         formula: 'Despite / In spite of + Noun Phrase  ≠  Although + S + V',
         trapVi: 'Nghĩa giống hệt nhau ("mặc dù") nên phải soi xem sau chỗ trống có Động từ chia thì hay không.',
+        exampleCorrectEn: 'Despite the heavy rain, all guests arrived on time.',
+        exampleWrongEn: 'Although the heavy rain, all guests arrived on time.',
+        whyVi: '"the heavy rain" là cụm danh từ (không có động từ chia thì) → phải dùng giới từ "Despite".',
       },
       {
         title: 'During (+ Danh từ) ≠ While (+ Mệnh đề / V-ing)',
         formula: 'during + Noun Phrase  ≠  while + S + V',
         trapVi: 'Rất hay nhầm khi dịch nghĩa "trong khi / trong suốt" mà không kiểm tra cấu trúc phía sau.',
+        exampleCorrectEn: 'Guests receive free breakfast during their stay at the hotel.',
+        exampleWrongEn: 'Guests receive free breakfast while their stay at the hotel.',
+        whyVi: '"their stay" là cụm danh từ → bắt buộc dùng giới từ "during".',
+      },
+    ],
+    miniChecks: [
+      {
+        id: 's3-mc1',
+        prompt: '___ the unexpected budget cut, the marketing launch remained on schedule.',
+        options: ['Although', 'Despite', 'Even though'],
+        correctIndex: 1,
+        explanationVi: 'Phía sau là cụm danh từ "the unexpected budget cut" → dùng "Despite".',
+      },
+      {
+        id: 's3-mc2',
+        prompt: 'Please keep your mobile phone on silent mode ___ the annual board meeting.',
+        options: ['during', 'while', 'because'],
+        correctIndex: 0,
+        explanationVi: 'Sau chỗ trống là cụm danh từ "the annual board meeting" → dùng giới từ "during".',
+      },
+      {
+        id: 's3-mc3',
+        prompt: '___ the flight was delayed by two hours, the delegates reached the venue before noon.',
+        options: ['In spite of', 'Because of', 'Although'],
+        correctIndex: 2,
+        explanationVi: 'Có mệnh đề đầy đủ "the flight was delayed" và nghĩa tương phản → dùng liên từ "Although".',
       },
     ],
     practicePreset: {
@@ -249,11 +351,40 @@ export const GAME_JOURNEY_STAGES: readonly GameJourneyStage[] = [
         title: 'Phân biệt Which và Where trong Mệnh đề quan hệ',
         formula: 'Danh từ + which + S + V (thiếu tân ngữ)  ≠  where + S + V + O (đủ)',
         trapVi: 'Thấy "company" hay "office" vội chọn "where", nhưng nếu động từ sau thiếu tân ngữ phải chọn "which".',
+        exampleCorrectEn: 'The branch which our firm acquired last year doubled its revenue.',
+        exampleWrongEn: 'The branch where our firm acquired last year doubled its revenue.',
+        whyVi: 'Động từ "acquired" (mua lại) đang thiếu tân ngữ → dùng "which" thay cho vật bị mua lại.',
       },
       {
         title: 'Sở hữu Whose + Danh từ',
         formula: 'N (người/vật) + whose + Noun + V',
         trapVi: 'Thấy danh từ chỉ người phía trước dễ bấm ngay "who", nhưng ngay sau chỗ trống lại có danh từ đi kèm.',
+        exampleCorrectEn: 'Employees whose badges are expired must visit the security desk.',
+        exampleWrongEn: 'Employees who badges are expired must visit the security desk.',
+        whyVi: 'Ngay sau chỗ trống có danh từ không mạo từ "badges" (thẻ của nhân viên) → dùng "whose".',
+      },
+    ],
+    miniChecks: [
+      {
+        id: 's4-mc1',
+        prompt: 'The warehouse ___ the supplier rented last month is close to the highway.',
+        options: ['where', 'which', 'who'],
+        correctIndex: 1,
+        explanationVi: '"rented" thiếu tân ngữ (thuê cái gì) → chọn đại từ quan hệ "which".',
+      },
+      {
+        id: 's4-mc2',
+        prompt: 'Any applicant ___ portfolio meets our criteria will be invited for an interview.',
+        options: ['who', 'whom', 'whose'],
+        correctIndex: 2,
+        explanationVi: 'Ngay sau chỗ trống có danh từ "portfolio" thuộc sở hữu của "applicant" → dùng "whose".',
+      },
+      {
+        id: 's4-mc3',
+        prompt: 'The training manual ___ by the senior engineers is now available online.',
+        options: ['preparing', 'prepared', 'prepares'],
+        correctIndex: 1,
+        explanationVi: 'Rút gọn mệnh đề quan hệ mang nghĩa bị động ("được biên soạn bởi...") → chọn V3 "prepared".',
       },
     ],
     practicePreset: {
@@ -298,11 +429,40 @@ export const GAME_JOURNEY_STAGES: readonly GameJourneyStage[] = [
         title: 'Đảo ngữ Câu điều kiện Loại 1 (Should)',
         formula: 'Should + S + V(nguyên mẫu), please + V0 / S + will + V0',
         trapVi: 'Thấy chủ ngữ số ít đứng trước động từ nguyên mẫu nên loại "If" mà quên ngay đảo ngữ "Should".',
+        exampleCorrectEn: 'Should any machine malfunction, please notify the floor supervisor immediately.',
+        exampleWrongEn: 'If any machine malfunction, please notify the floor supervisor immediately.',
+        whyVi: '"any machine" số ít nhưng động từ "malfunction" giữ nguyên mẫu → dấu hiệu đảo ngữ "Should".',
       },
       {
         title: 'Câu bị động với Động từ khuyết thiếu',
         formula: 'must / should / can / will + be + V3/ed',
         trapVi: 'Thấy "must" hay chọn ngay V0 chủ động mà quên kiểm tra chủ ngữ là vật không tự thực hiện hành động.',
+        exampleCorrectEn: 'Safety helmets must be worn inside the assembly zone.',
+        exampleWrongEn: 'Safety helmets must wear inside the assembly zone.',
+        whyVi: '"Safety helmets" (mũ bảo hộ) là vật → phải chia bị động "must be worn".',
+      },
+    ],
+    miniChecks: [
+      {
+        id: 's5-mc1',
+        prompt: '___ you require further technical support, please call extension 405.',
+        options: ['Should', 'Were', 'Had'],
+        correctIndex: 0,
+        explanationVi: 'Mệnh đề chính là câu mệnh lệnh hiện tại ("please call") + "require" nguyên mẫu → đảo ngữ loại 1 "Should".',
+      },
+      {
+        id: 's5-mc2',
+        prompt: 'All quarterly expense claims must ___ by the finance manager before Friday.',
+        options: ['approve', 'be approved', 'approving'],
+        correctIndex: 1,
+        explanationVi: 'Chủ ngữ là vật ("expense claims") + có "by the finance manager" → bị động "must be approved".',
+      },
+      {
+        id: 's5-mc3',
+        prompt: 'Had the vendor delivered the parts earlier, the repair ___ yesterday.',
+        options: ['would have finished', 'would finish', 'will finish'],
+        correctIndex: 0,
+        explanationVi: 'Đảo ngữ điều kiện loại 3 ("Had + S + V3") + "yesterday" → vế chính dùng "would have + V3".',
       },
     ],
     practicePreset: {
@@ -347,16 +507,51 @@ export const GAME_JOURNEY_STAGES: readonly GameJourneyStage[] = [
         title: 'Chiến thuật Paraphrase & Bẫy đồng nghĩa 850–990',
         formula: 'Không tìm từ giống mặt chữ — tìm cụm đồng nghĩa cùng bản chất',
         trapVi: 'Ở mức 850+, đáp án chứa từ lặp nguyên văn trong bài thường là phương án nhiễu.',
+        exampleCorrectEn: 'Text: "reimburse transit receipts"  →  Answer: "cover commuting expenses"',
+        exampleWrongEn: 'Text: "no transit discounts apply"  →  Trap: "receive transit discounts"',
+        whyVi: 'Đáp án đúng đổi cách diễn đạt ("reimburse" = "cover", "transit" = "commuting"), còn bẫy lặp từ y nguyên nhưng đảo nghĩa.',
       },
       {
         title: 'Đọc tổng hợp Part 6–7 & Kiểm soát tốc độ',
         formula: 'Part 5 <= 10 phút · Part 6 <= 8 phút · Dành >= 55 phút cho Part 7',
         trapVi: 'Sa đà dịch từng chữ ở Part 5–6 khiến thiếu thời gian cho 3 đoạn đọc kép/ba cuối đề.',
+        exampleCorrectEn: 'Part 7 câu hỏi "NOT mentioned" → quét nhanh 3 chi tiết có trong bài để loại trừ.',
+        exampleWrongEn: 'Đọc dịch từng câu từ đầu tới cuối cả 3 văn bản trước khi xem câu hỏi.',
+        whyVi: 'Đọc câu hỏi trước rồi định vị từ khóa giúp ghép thông tin chéo giữa Email – Bảng giá – Thông báo nhanh gấp đôi.',
+      },
+    ],
+    miniChecks: [
+      {
+        id: 's6-mc1',
+        prompt: 'Bài đọc ghi: "Original receipts must be submitted within 10 business days to qualify for reimbursement." Câu nào diễn đạt lại đúng?',
+        options: [
+          'Employees can submit photocopies after two weeks.',
+          'Staff need to turn in original bills promptly to get paid back.',
+          'Travel costs are paid in advance without receipts.',
+        ],
+        correctIndex: 1,
+        explanationVi: '"submitted" = "turn in", "receipts" = "bills", "reimbursement" = "get paid back".',
+      },
+      {
+        id: 's6-mc2',
+        prompt: 'Not only ___ the quarterly target, but the regional branch also reduced overhead by 8%.',
+        options: ['the branch exceeded', 'did the branch exceed', 'exceeded the branch'],
+        correctIndex: 1,
+        explanationVi: 'Đảo ngữ đầu câu với "Not only" → phải mượn trợ động từ: "Not only did + S + V0".',
+      },
+      {
+        id: 's6-mc3',
+        prompt: 'The board recommends that every overseas supplier ___ an annual compliance audit.',
+        options: ['undergoes', 'undergo', 'underwent'],
+        correctIndex: 1,
+        explanationVi: 'Thức giả định sau "recommend that + S + V(nguyên mẫu)" → dùng "undergo" (không chia -s).',
       },
     ],
     practicePreset: {
       reasonLabelVi: 'Bài luyện Chặng 6 · Đọc hiểu & Ngữ pháp nâng cao 850–990',
       mode: 'random',
+      topics: [],
+      grammars: [],
       levelFilter: '850-990',
       formatFilter: 'all',
       questionCount: 10,

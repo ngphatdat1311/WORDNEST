@@ -1,3 +1,4 @@
+import { applyMistakeResolution } from '@/lib/exam-catalog';
 import { dedupeExamHistoryByAttemptId } from '@/lib/offline-pending-grades';
 import { DEFAULT_TEACHER_SETTINGS } from '@/lib/teacher-defaults';
 import type { DeletedTombstone } from '@/types/wordnest';
@@ -23,7 +24,12 @@ export const createExamSlice: WordNestSliceCreator<ExamSlice> = (set, get) => ({
       const keptOld = s.examMistakes.filter(
         (m) => !incomingKeys.has(`${m.examId}:${m.questionId}`)
       );
-      const nextMistakes = [...mistakes, ...keptOld].slice(0, 120);
+      const freshIncoming = mistakes.map((m) => ({
+        ...m,
+        resolvedCorrectCount: 0,
+        resolvedAt: undefined,
+      }));
+      const nextMistakes = [...freshIncoming, ...keptOld].slice(0, 120);
       return {
         examHistory: nextHistory,
         examMistakes: nextMistakes,
@@ -48,7 +54,12 @@ export const createExamSlice: WordNestSliceCreator<ExamSlice> = (set, get) => ({
       const keptOld = s.examMistakes.filter(
         (m) => !incomingKeys.has(`${m.examId}:${m.questionId}`)
       );
-      const nextMistakes = [...mistakes, ...keptOld].slice(0, 120);
+      const freshIncoming = mistakes.map((m) => ({
+        ...m,
+        resolvedCorrectCount: 0,
+        resolvedAt: undefined,
+      }));
+      const nextMistakes = [...freshIncoming, ...keptOld].slice(0, 120);
       return {
         examMistakes: nextMistakes,
         deletedItems: s.deletedItems.filter(
@@ -60,6 +71,18 @@ export const createExamSlice: WordNestSliceCreator<ExamSlice> = (set, get) => ({
         ),
       };
     });
+  },
+
+  resolveMistakesFromPractice: (correctQuestionIds, opts) => {
+    const current = get().examMistakes;
+    const res = applyMistakeResolution(current, correctQuestionIds, opts);
+    if (res.progressedCount > 0) {
+      set({ examMistakes: res.nextMistakes });
+    }
+    return {
+      newlyResolvedCount: res.newlyResolvedCount,
+      progressedCount: res.progressedCount,
+    };
   },
 
   recordSwGradingAttempt: (item) => {

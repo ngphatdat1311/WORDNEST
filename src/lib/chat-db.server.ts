@@ -29,6 +29,7 @@ import {
   sanitizeFriendRequestNote,
   sanitizeReportNote,
   type ChatBlockEntry,
+  type ChatClassRoomSummary,
   type ChatContentRef,
   type ChatConversationDTO,
   type ChatConversationKind,
@@ -420,7 +421,10 @@ function hydrateConversationLocal(
   const activeParts = store.participants.filter(
     (p) => p.conversationId === conv.id && !p.leftAt
   );
-  const peerPart = activeParts.find((p) => p.userId !== actorId) || null;
+  const peerPart =
+    conv.kind === 'class_group'
+      ? null
+      : activeParts.find((p) => p.userId !== actorId) || null;
 
   let peer: ChatPeerSummary | null = null;
   let isBlockedByMe = false;
@@ -429,7 +433,11 @@ function hydrateConversationLocal(
   let canSend = true;
   let cannotSendReason: string | null = null;
 
-  if (peerPart) {
+  if (conv.kind === 'class_group') {
+    const allowed = hasClassGroupReadAccessLocal(classes, conv, actorId, actorRole);
+    canSend = allowed;
+    cannotSendReason = allowed ? null : 'Bạn không còn là thành viên hoạt động của lớp học này.';
+  } else if (peerPart) {
     const peerUser = usersById.get(peerPart.userId);
     peerDisabled = !peerUser || peerUser.disabled;
     const blockPair = getBlockPairLocal(store, actorId, peerPart.userId);
@@ -560,19 +568,26 @@ async function buildUsersMapLocal(): Promise<Map<string, PublicAuthUser>> {
 
 export async function chatListEligibleContacts(
   actor: PublicAuthUser
-): Promise<{ contacts: ChatPeerSummary[]; blockedUsers: ChatBlockEntry[] }> {
+): Promise<{
+  contacts: ChatPeerSummary[];
+  blockedUsers: ChatBlockEntry[];
+  classRooms: ChatClassRoomSummary[];
+}> {
   if (isCloudGatewayMode()) {
-    return callCloudGatewayChat<{ contacts: ChatPeerSummary[]; blockedUsers: ChatBlockEntry[] }>(
-      '/contacts',
-      { method: 'GET' }
-    );
+    const res = await callCloudGatewayChat<{
+      contacts: ChatPeerSummary[];
+      blockedUsers: ChatBlockEntry[];
+      classRooms?: ChatClassRoomSummary[];
+    }>('/contacts', { method: 'GET' });
+    return { ...res, classRooms: Array.isArray(res.classRooms) ? res.classRooms : [] };
   }
   if (isD1ChatMode()) {
-    return callD1ServerChat<{ contacts: ChatPeerSummary[]; blockedUsers: ChatBlockEntry[] }>(
-      actor.id,
-      '/contacts',
-      { method: 'GET' }
-    );
+    const res = await callD1ServerChat<{
+      contacts: ChatPeerSummary[];
+      blockedUsers: ChatBlockEntry[];
+      classRooms?: ChatClassRoomSummary[];
+    }>(actor.id, '/contacts', { method: 'GET' });
+    return { ...res, classRooms: Array.isArray(res.classRooms) ? res.classRooms : [] };
   }
 
   const [store, usersById, classes] = await Promise.all([
@@ -674,9 +689,31 @@ export async function chatListEligibleContacts(
     }
   }
 
+  const classRooms: ChatClassRoomSummary[] = classes
+    .filter(
+      (cls) =>
+        actor.role === 'admin' ||
+        cls.ownerUserId === actor.id ||
+        cls.members.some((m) => m.status === 'active' && m.userId === actor.id)
+    )
+    .map((cls) => {
+      const existingConv = store.conversations.find(
+        (c) => c.kind === 'class_group' && c.classId === cls.id
+      );
+      return {
+        classId: cls.id,
+        className: cls.name,
+        clubName: cls.clubName || cls.name,
+        ownerName: cls.ownerName || 'Giáo viên',
+        memberCount: cls.members.filter((m) => m.status === 'active').length,
+        conversationId: existingConv?.id || null,
+      };
+    });
+
   return {
     contacts: Array.from(contactMap.values()),
     blockedUsers,
+    classRooms,
   };
 }
 
@@ -759,7 +796,7 @@ export async function chatListConversations(
 
 export async function chatOpenOrCreateConversation(
   actor: PublicAuthUser,
-  params: { targetUserId?: string; support?: boolean }
+  params: { targetUserId?: string; support?: boolean; kind?: 'class_group'; classId?: string }
 ): Promise<{ conversation: ChatConversationDTO; created: boolean }> {
   if (isCloudGatewayMode()) {
     return callCloudGatewayChat<{ conversation: ChatConversationDTO; created: boolean }>(
@@ -781,6 +818,126 @@ export async function chatOpenOrCreateConversation(
       buildUsersMapLocal(),
       listTeacherClassesRawLocal(),
     ]);
+
+    if (params.kind === 'class_group' || (typeof params.classId === 'string' && params.classId.trim())) {
+      const classId = String(params.classId || '').trim();
+      if (!classId) {
+        throw new ChatHttpError('Thiếu mã lớp học để mở phòng chat nhóm.', 400);
+      }
+      const cls = classes.find((c) => c.id === classId);
+      if (!cls) {
+        throw new ChatHttpError('Không tìm thấy lớp học này.', 404);
+      }
+      const isAuthorized =
+        actor.role === 'admin' ||
+        cls.ownerUserId === actor.id ||
+        cls.members.some((m) => m.status === 'active' && m.userId === actor.id);
+      if (!isAuthorized) {
+        throw new ChatHttpError(
+          'Bạn cần xác nhận tham gia lớp học trước khi vào phòng chat nhóm của lớp.',
+          403
+        );
+      }
+
+      const directKey = `class_group:${classId}`;
+      const roomTitle = `Lớp ${cls.name}`.slice(0, 100);
+      const now = new Date().toISOString();
+      const existing = store.conversations.find((c) => c.directKey === directKey);
+      if (existing) {
+        let actorPart = store.participants.find(
+          (p) => p.conversationId === existing.id && p.userId === actor.id
+        );
+        if (!actorPart) {
+          actorPart = {
+            conversationId: existing.id,
+            userId: actor.id,
+            memberRole: toMemberRole(actor.role),
+            lastReadMessageId: null,
+            lastReadAt: now,
+            joinedAt: now,
+            leftAt: null,
+          };
+          store.participants.push(actorPart);
+          await writeLocalChatStore(store);
+        } else if (actorPart.leftAt) {
+          actorPart.leftAt = null;
+          await writeLocalChatStore(store);
+        }
+        return {
+          conversation: hydrateConversationLocal(
+            store,
+            existing,
+            actorPart,
+            actor.id,
+            actor.role,
+            usersById,
+            classes
+          ),
+          created: false,
+        };
+      }
+
+      const convId = `conv_${crypto.randomBytes(8).toString('hex')}`;
+      const conv: LocalConversationRecord = {
+        id: convId,
+        kind: 'class_group',
+        directKey,
+        classId,
+        title: roomTitle,
+        createdBy: actor.id,
+        lastMessageId: null,
+        lastMessagePreview: '',
+        lastMessageSenderId: null,
+        lastMessageAt: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      const participantIds = new Map<string, LocalParticipantRecord['memberRole']>();
+      participantIds.set(actor.id, toMemberRole(actor.role));
+      if (cls.ownerUserId && usersById.has(cls.ownerUserId)) {
+        const ownerUser = usersById.get(cls.ownerUserId)!;
+        if (!ownerUser.disabled) {
+          participantIds.set(ownerUser.id, toMemberRole(ownerUser.role));
+        }
+      }
+      for (const m of cls.members) {
+        if (m.status !== 'active' || !m.userId) continue;
+        const memberUser = usersById.get(m.userId);
+        if (memberUser && !memberUser.disabled && !participantIds.has(memberUser.id)) {
+          participantIds.set(memberUser.id, toMemberRole(memberUser.role));
+        }
+      }
+
+      let actorPart!: LocalParticipantRecord;
+      store.conversations.push(conv);
+      for (const [uid, mRole] of participantIds.entries()) {
+        const rec: LocalParticipantRecord = {
+          conversationId: convId,
+          userId: uid,
+          memberRole: mRole,
+          lastReadMessageId: null,
+          lastReadAt: uid === actor.id ? now : null,
+          joinedAt: now,
+          leftAt: null,
+        };
+        if (uid === actor.id) actorPart = rec;
+        store.participants.push(rec);
+      }
+      await writeLocalChatStore(store);
+
+      return {
+        conversation: hydrateConversationLocal(
+          store,
+          conv,
+          actorPart,
+          actor.id,
+          actor.role,
+          usersById,
+          classes
+        ),
+        created: true,
+      };
+    }
 
     let target: PublicAuthUser | undefined;
     if (params.support) {

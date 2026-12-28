@@ -11,9 +11,12 @@ import {
   Highlighter,
   Lightbulb,
   Lock,
+  MessageCircle,
   Sparkles,
   X,
 } from 'lucide-react';
+import { AI_GENERATED_EXAM_SPECS } from '@/lib/ai-generated-exams-meta';
+import { PENDING_CHAT_REF_STORAGE_KEY } from '@/lib/chat-types';
 import { isQuestionAnswerCorrect } from '@/lib/exam-catalog';
 import {
   getStaticQuestionExplanation,
@@ -153,17 +156,61 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
             </span>
           )}
         </div>
-        <button
-          type="button"
-          data-testid="btn-tier2-ask-co-my"
-          disabled={thinking}
-          onClick={() => onAskCoMy(question, trimmedChoice)}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
-          style={{ backgroundColor: 'var(--accent)' }}
-        >
-          <Sparkles className="w-3 h-3" />
-          Hỏi sâu thêm Cô My
-        </button>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {!isCustomExam && (
+            <button
+              type="button"
+              data-testid="btn-share-question-to-chat"
+              onClick={() => {
+                const spec = AI_GENERATED_EXAM_SPECS.find((e) => e.id === examId);
+                if (typeof window !== 'undefined') {
+                  try {
+                    window.sessionStorage.setItem(
+                      PENDING_CHAT_REF_STORAGE_KEY,
+                      JSON.stringify({
+                        type: 'exam_question',
+                        id: `${examId}#q${question.number}`,
+                        title: `${spec?.bookGroup || 'Đề TOEIC'} · Câu ${question.number}`,
+                        subtitle: spec?.badge || question.partLabel,
+                        examId,
+                        questionNumber: question.number,
+                      })
+                    );
+                  } catch {
+                    // ignore storage errors
+                  }
+                }
+                const st = useWordNestStore.getState();
+                st.showToast(
+                  `Đã đính kèm Câu ${question.number} vào Tin nhắn — chọn người nhận để gửi nhé!`,
+                  'success'
+                );
+                st.setActiveTab('messages');
+              }}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border2)',
+                color: 'var(--text)',
+              }}
+              title="Gửi câu này qua Tin nhắn cho bạn bè hoặc giáo viên"
+            >
+              <MessageCircle className="w-3 h-3" style={{ color: 'var(--accent-text)' }} />
+              Hỏi qua Tin nhắn
+            </button>
+          )}
+          <button
+            type="button"
+            data-testid="btn-tier2-ask-co-my"
+            disabled={thinking}
+            onClick={() => onAskCoMy(question, trimmedChoice)}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <Sparkles className="w-3 h-3" />
+            Hỏi sâu thêm Cô My
+          </button>
+        </div>
       </div>
 
       {!explGate.allowed ? (

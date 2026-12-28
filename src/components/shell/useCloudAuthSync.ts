@@ -35,8 +35,10 @@ import {
 import { clearAllCustomPdfExams } from '@/lib/pdf-exam-storage';
 import { resolveEffectivePlanTier, type EffectivePlanTier } from '@/lib/plan-entitlements';
 import {
+  broadcastAuthSessionChanged,
   clearAllWordNestIndexedDbStores,
   clearPendingDesktopWrites,
+  subscribeCrossTabAuthSync,
 } from '@/lib/storage-adapter';
 import { clearAllSwDrafts } from '@/lib/sw-draft-storage';
 import {
@@ -1515,6 +1517,7 @@ export function useCloudAuthSync({
       setAdminWorkspaceMode('admin');
       useWordNestStore.getState().setActivePlanTier(resolveEffectivePlanTier(user));
       setAuthState({ checking: false, user, storageMode, deviceEvicted: false });
+      broadcastAuthSessionChanged('login', user.id);
       void hydrateUserProgressFromDb(user);
       showToast(`Chào mừng ${user.displayName} quay lại WordNest!`, 'success');
     },
@@ -1549,6 +1552,7 @@ export function useCloudAuthSync({
           });
         } finally {
           authSyncedUserIdRef.current = null;
+          broadcastAuthSessionChanged('logout', null);
           if (mountedRef.current) {
             setOfflineSyncMeta(readOfflineSyncMeta());
             setOfflineSyncState('idle');
@@ -1577,6 +1581,28 @@ export function useCloudAuthSync({
       setActiveTab,
     ]
   );
+
+  // Cross-tab auth session sync: if another tab logs out or switches accounts,
+  // immediately clear this tab's stale auth session so it never pushes old-account data onto the new account.
+  useEffect(() => {
+    return subscribeCrossTabAuthSync((ev) => {
+      const currentUid = latestUserRef.current?.id || null;
+      if (ev.event === 'logout' || (ev.event === 'login' && currentUid && ev.userId !== currentUid)) {
+        cancelAllPendingSyncTimers();
+        getSyncController().bumpPurgeEpoch();
+        authSyncedUserIdRef.current = null;
+        latestUserRef.current = null;
+        if (mountedRef.current) {
+          setAuthState((prev) => ({
+            ...prev,
+            checking: false,
+            user: null,
+            deviceEvicted: false,
+          }));
+        }
+      }
+    });
+  }, [cancelAllPendingSyncTimers, getSyncController]);
 
   return {
     authState,

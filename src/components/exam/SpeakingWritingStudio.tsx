@@ -170,8 +170,8 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
   const wrIdRef = useRef(wrId);
   const spDraftTextRef = useRef(spDraftText);
   const essayRef = useRef(essay);
-  const hydratedSpIdRef = useRef<string>(SPEAKING_PROMPTS[0].id);
-  const hydratedWrIdRef = useRef<string>(WRITING_PROMPTS[0].id);
+  const hydratedSpIdRef = useRef<string>(TOEIC_SPEAKING_PROMPTS[0].id);
+  const hydratedWrIdRef = useRef<string>(TOEIC_WRITING_PROMPTS[0].id);
 
   useEffect(() => {
     spIdRef.current = spId;

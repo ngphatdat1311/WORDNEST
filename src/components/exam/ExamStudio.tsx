@@ -86,6 +86,7 @@ import { useExamPaperResources } from './studio/useExamPaperResources';
 import { useExamShortcuts } from './studio/useExamShortcuts';
 import { useExamTutorTurn } from './studio/useExamTutorTurn';
 import { useTutorVoice } from './studio/useTutorVoice';
+import { AntiTabSwitchBanner, useAntiTabSwitchGuard } from './studio/useAntiTabSwitchGuard';
 
 interface ExamStudioProps {
   exam: ExamPaper;
@@ -202,6 +203,7 @@ export function ExamStudio({
   const teacherSettings = useWordNestStore((s) => s.teacherSettings);
   const updateTeacherSettings = useWordNestStore((s) => s.updateTeacherSettings);
   const recordExamAttempt = useWordNestStore((s) => s.recordExamAttempt);
+  const resolveMistakesFromPractice = useWordNestStore((s) => s.resolveMistakesFromPractice);
   const completeJourneyNode = useWordNestStore((s) => s.completeJourneyNode);
   const createFolder = useWordNestStore((s) => s.createFolder);
   const bulkAddWords = useWordNestStore((s) => s.bulkAddWords);
@@ -321,6 +323,8 @@ export function ExamStudio({
   }, [qIndex]);
 
   const [reportModalOpen, setReportModalOpen] = useState(false);
+  const handleAntiTabWarn = useCallback((count: number) => showToast(`Chế độ kiểm tra lớp học: đã ghi nhận ${count} lần rời khỏi tab làm bài.`, 'error'), [showToast]);
+  const antiTabGuard = useAntiTabSwitchGuard({ examId: rawExam.id, active: mode !== 'review', onWarn: handleAntiTabWarn });
 
   // Unlock mobile iOS/Android audio autoplay on first gesture
   useEffect(() => {
@@ -676,6 +680,11 @@ export function ExamStudio({
       ) => {
         recordExamAttempt(summary, mistakes);
         clearDraftOnSubmit();
+        if (hasKeyed) {
+          const correctIds = Object.entries(perQuestionCorrect).filter(([, ok]) => ok).map(([id]) => id);
+          const resolved = resolveMistakesFromPractice(correctIds, { examId: scopedExam.id, isMistakeDrill: rawExam.id.startsWith('wn-mistake-') });
+          if (resolved.newlyResolvedCount > 0) showToast(`Đã khắc phục hoàn toàn ${resolved.newlyResolvedCount} câu trong Sổ lỗi!`, 'success');
+        }
         if (isCustomExam) {
           const completedStageName = consumePendingJourneyPracticeStage(completeJourneyNode);
           if (completedStageName) {
@@ -710,6 +719,7 @@ export function ExamStudio({
           showToast('Đang ngoại tuyến — bài làm đã lưu an toàn, sẽ tự động chấm khi có mạng!', 'default');
           appendTeacherMessage({ id: `pending_${Date.now()}`, role: 'teacher', text: '📡 **Đã lưu bài làm chờ chấm trực tuyến!** Hệ thống sẽ tự động chấm điểm chính xác ngay khi có Internet trở lại.', proactive: true, createdAt: new Date().toISOString() });
         } else if (outcome.kind === 'plan_expired') {
+          submittedRef.current = false;
           setShowUpgradeModal(true);
           showToast(outcome.error, 'error');
         } else if (hasLocalKeys) {
@@ -732,6 +742,7 @@ export function ExamStudio({
       abortTutorTurn,
       getElapsedExamSec,
       recordExamAttempt,
+      resolveMistakesFromPractice,
       completeJourneyNode,
       clearDraftOnSubmit,
       appendTeacherMessage,
@@ -1286,6 +1297,8 @@ export function ExamStudio({
         onSubmitExam={handleManualSubmitExam}
       />
 
+      <AntiTabSwitchBanner enabled={antiTabGuard.enabled && mode !== 'review'} switchCount={antiTabGuard.switchCount} />
+
       {mode === 'review' && attemptResult && (
         <ExamResultSummaryBanner
           badge={exam.badge}
@@ -1544,15 +1557,15 @@ export function ExamStudio({
         />
       )}
 
-      {/* T3-03: In-app Submit Confirmation Dialog */}
+      {/* T3-03: In-app Submit & Leave Mock Confirmation Dialogs */}
       <ConfirmDialog
         open={submitConfirmOpen && mode !== 'review'}
-        variant={exam.questions.length - answeredCount > 0 ? 'warning' : 'primary'}
+        variant={(activePartScope?.questionNumbers.length || exam.questions.length) - answeredCount > 0 ? 'warning' : 'primary'}
         title="Xác nhận nộp bài thi?"
         description={
-          exam.questions.length - answeredCount > 0
-            ? `Bạn đã trả lời ${answeredCount}/${exam.questions.length} câu (còn ${exam.questions.length - answeredCount} câu trống). Bạn chắc chắn muốn nộp bài?`
-            : `Bạn đã trả lời đủ ${answeredCount}/${exam.questions.length} câu. Bạn chắc chắn muốn nộp bài để chấm điểm ngay?`
+          (activePartScope?.questionNumbers.length || exam.questions.length) - answeredCount > 0
+            ? `Bạn đã trả lời ${answeredCount}/${activePartScope?.questionNumbers.length || exam.questions.length} câu (còn ${Math.max(0, (activePartScope?.questionNumbers.length || exam.questions.length) - answeredCount)} câu trống). Bạn chắc chắn muốn nộp bài?`
+            : `Bạn đã trả lời đủ ${answeredCount}/${activePartScope?.questionNumbers.length || exam.questions.length} câu. Bạn chắc chắn muốn nộp bài để chấm điểm ngay?`
         }
         cancelLabel="Tiếp tục làm bài"
         confirmLabel="Xác nhận nộp bài"
@@ -1560,13 +1573,11 @@ export function ExamStudio({
         onCancel={() => setSubmitConfirmOpen(false)}
         onConfirm={handleConfirmSubmitExam}
       />
-
-      {/* T3-03: In-app Leave Mock Exam Confirmation Dialog */}
       <ConfirmDialog
         open={leaveMockConfirmOpen && hasActiveMockSession}
         variant="warning"
         title="Thoát phòng thi thử?"
-        description={`Bạn đang làm bài thi thử (${answeredCount}/${exam.questions.length} câu đã chọn) và chưa nộp bài. Bài làm đã được tự động lưu nháp tạm, nhưng đồng hồ đếm ngược sẽ dừng khi bạn rời phòng. Bạn chắc chắn muốn thoát?`}
+        description={`Bạn đang làm bài thi thử (${answeredCount}/${activePartScope?.questionNumbers.length || exam.questions.length} câu đã chọn) và chưa nộp bài. Bài làm đã được tự động lưu nháp tạm, nhưng đồng hồ đếm ngược sẽ dừng khi bạn rời phòng. Bạn chắc chắn muốn thoát?`}
         cancelLabel="Tiếp tục làm bài"
         confirmLabel="Thoát phòng thi"
         testId="exam-leave-mock-confirm-dialog"

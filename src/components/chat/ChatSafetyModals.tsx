@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Ban, Flag, Loader2, ShieldAlert, X } from 'lucide-react';
 import {
   ALLOWED_CHAT_REPORT_REASONS,
@@ -10,6 +10,7 @@ import {
   type ChatBlockEntry,
   type ChatReportReason,
 } from '@/lib/chat-types';
+import { useDialogA11y } from '@/lib/use-focus-trap';
 
 interface ChatReportModalProps {
   open: boolean;
@@ -31,6 +32,8 @@ export function ChatReportModal({
   const [reason, setReason] = useState<ChatReportReason>('spam');
   const [note, setNote] = useState('');
   const [prevOpen, setPrevOpen] = useState(open);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(open, dialogRef);
 
   if (open !== prevOpen) {
     setPrevOpen(open);
@@ -63,6 +66,7 @@ export function ChatReportModal({
       }}
     >
       <div
+        ref={dialogRef}
         className="w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         onClick={(e) => e.stopPropagation()}
@@ -207,6 +211,8 @@ export function BlockedUsersModal({
   onClose,
   onUnblock,
 }: BlockedUsersModalProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(open, dialogRef);
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -228,6 +234,7 @@ export function BlockedUsersModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         className="w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         onClick={(e) => e.stopPropagation()}

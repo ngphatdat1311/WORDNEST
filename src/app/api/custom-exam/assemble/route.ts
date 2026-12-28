@@ -144,7 +144,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         ? Math.floor(body.seed)
         : 20270217;
 
-    const rawPaper = assembleMistakeDrillPaper(mistakes, { maxQuestions: clampedMax, seed });
+    const rawPaper = assembleMistakeDrillPaper(mistakes, {
+      maxQuestions: clampedMax,
+      seed,
+      ...(tier === 'free' ? { excludeIds: PAID_MINI_LISTENING_IDS } : {}),
+    });
     if (!rawPaper) {
       return NextResponse.json(
         { ok: false, error: 'Chưa có lỗi sai nào trong Sổ lỗi để tạo đề ôn tập.' },

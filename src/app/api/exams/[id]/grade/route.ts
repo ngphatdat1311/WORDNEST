@@ -5,6 +5,7 @@ import {
   buildAiExamQuestionsMeta,
   FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS,
 } from '@/lib/ai-generated-exams-meta';
+import { checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
   getServerBankQuestionById,
@@ -218,6 +219,27 @@ export async function POST(
 ): Promise<NextResponse> {
   const auth = await requireAuthenticatedUser(req);
   if (auth.errorResponse) return auth.errorResponse;
+
+  const rl = checkApiRateLimit(
+    {
+      bucket: 'exam_grade',
+      maxRequests: auth.user.role === 'admin' ? 120 : 40,
+      windowMs: 10 * 60_000,
+    },
+    auth.user.id
+  );
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: `Bạn nộp bài quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.` },
+      {
+        status: 429,
+        headers: {
+          ...PRIVATE_NO_STORE_HEADERS,
+          'Retry-After': String(rl.retryAfterSec),
+        },
+      }
+    );
+  }
 
   const { id: rawId } = await context.params;
   const examId = String(rawId || '').trim();

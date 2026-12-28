@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
+import { FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS } from '@/lib/ai-generated-exams-meta';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
   canAccessExam,
@@ -62,7 +63,9 @@ export async function GET(req: NextRequest) {
 
   const tier = resolveEffectivePlanTier(auth.user);
   const access = canAccessExam(tier, rawExamId);
-  if (!access.allowed) {
+  const isNonOperationalFreeEntry =
+    tier === 'free' && !FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS.has(rawExamId);
+  if (!access.allowed || isNonOperationalFreeEntry) {
     return NextResponse.json(
       {
         error: 'Bộ đề này yêu cầu gói Tự Học trở lên.',

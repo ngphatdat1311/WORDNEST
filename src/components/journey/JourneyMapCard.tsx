@@ -12,12 +12,14 @@ import {
   Lightbulb,
   Loader2,
   Lock,
+  RotateCcw,
   ShoppingBasket,
   Sparkles,
   Star,
   Swords,
   Target,
   Trophy,
+  XCircle,
 } from 'lucide-react';
 import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import {
@@ -29,6 +31,7 @@ import {
   getStageCompletedNodesCount,
   getStageRecord,
   isJourneyStageUnlocked,
+  JOURNEY_MINI_CHECK_PASS_COUNT,
   JOURNEY_STAGE_STATUS_LABELS_VI,
   type GameJourneyStage,
 } from '@/lib/game-journey';
@@ -103,6 +106,9 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
   const [visitedNodes, setVisitedNodes] = useState<Record<string, true>>(() =>
     readVisitedJourneyNodes()
   );
+  const [miniCheckAnswersByStage, setMiniCheckAnswersByStage] = useState<
+    Record<string, Record<string, number>>
+  >({});
 
   const activeStage = useMemo(() => {
     if (
@@ -156,6 +162,35 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
 
   const nextNode = getNextNodeForStage(activeRecord);
   const completedNodes = getStageCompletedNodesCount(activeRecord);
+
+  const stageMiniAnswers = miniCheckAnswersByStage[activeStage.id] || {};
+  const miniChecks = activeStage.miniChecks;
+  const miniAnsweredCount = miniChecks.filter((q) => stageMiniAnswers[q.id] !== undefined).length;
+  const miniCorrectCount = miniChecks.filter(
+    (q) => stageMiniAnswers[q.id] === q.correctIndex
+  ).length;
+  const miniCheckPassed = miniCorrectCount >= JOURNEY_MINI_CHECK_PASS_COUNT;
+
+  const handleAnswerMiniCheck = (questionId: string, optionIndex: number) => {
+    setMiniCheckAnswersByStage((prev) => {
+      const stageMap = prev[activeStage.id] || {};
+      if (stageMap[questionId] !== undefined) return prev;
+      return {
+        ...prev,
+        [activeStage.id]: {
+          ...stageMap,
+          [questionId]: optionIndex,
+        },
+      };
+    });
+  };
+
+  const handleResetMiniCheck = () => {
+    setMiniCheckAnswersByStage((prev) => ({
+      ...prev,
+      [activeStage.id]: {},
+    }));
+  };
 
   const activeDeckMeta = getVocabDeckById(activeStage.vocabDeckId);
   const haveWordsInDeckFolder = useMemo(() => {
@@ -215,7 +250,6 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
       } else {
         showToast(`Bộ từ ${activeStage.shortName} đã có sẵn trong sổ ôn của bạn!`, 'default');
       }
-      completeJourneyNode(activeStage.id, 'lesson');
     } catch {
       showToast('Không tải được bộ từ lúc này, bạn thử lại sau nhé!', 'error');
     } finally {
@@ -610,14 +644,14 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
               {lessonExpanded && (
                 <div
                   data-testid="journey-micro-lesson-body"
-                  className="px-3 pb-3 pt-2 border-t space-y-2.5"
+                  className="px-3 pb-3 pt-2 border-t space-y-3"
                   style={{ borderColor: 'var(--border)' }}
                 >
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {activeStage.lessonPoints.map((pt) => (
                       <div
                         key={pt.title}
-                        className="rounded-xl border p-2.5 space-y-1 text-xs"
+                        className="rounded-xl border p-3 space-y-1.5 text-xs"
                         style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                       >
                         <div className="font-bold" style={{ color: 'var(--text)' }}>
@@ -629,11 +663,130 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
                         >
                           {pt.formula}
                         </div>
-                        <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text2)' }}>
-                          <strong>Tránh bẫy:</strong> {pt.trapVi}
-                        </p>
+                        <div className="space-y-1 text-[11px] leading-relaxed">
+                          <div className="flex items-start gap-1.5" style={{ color: 'var(--green-text)' }}>
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                            <span>
+                              <strong>Đúng:</strong> {pt.exampleCorrectEn}
+                            </span>
+                          </div>
+                          <div className="flex items-start gap-1.5" style={{ color: 'var(--red)' }}>
+                            <XCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                            <span className="line-through opacity-90">{pt.exampleWrongEn}</span>
+                          </div>
+                          <p style={{ color: 'var(--text2)' }}>
+                            <strong>Vì sao:</strong> {pt.whyVi}
+                          </p>
+                          <p style={{ color: 'var(--text2)' }}>
+                            <strong>Tránh bẫy:</strong> {pt.trapVi}
+                          </p>
+                        </div>
                       </div>
                     ))}
+                  </div>
+
+                  {/* Mini 3-question comprehension check before marking Node 1 done */}
+                  <div
+                    data-testid="journey-mini-check"
+                    className="rounded-xl border p-3 space-y-2.5"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)' }}
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="text-xs font-bold" style={{ color: 'var(--text)' }}>
+                        Kiểm tra hiểu bài nhanh ({miniChecks.length} câu)
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          data-testid="journey-mini-check-score"
+                          className="text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums"
+                          style={{
+                            backgroundColor: miniCheckPassed ? 'var(--green-soft)' : 'var(--accent-soft)',
+                            color: miniCheckPassed ? 'var(--green-text)' : 'var(--accent-text)',
+                          }}
+                        >
+                          Đúng {miniCorrectCount}/{miniChecks.length} · Cần ≥ {JOURNEY_MINI_CHECK_PASS_COUNT}/{miniChecks.length}
+                        </span>
+                        {miniAnsweredCount === miniChecks.length && !miniCheckPassed && (
+                          <button
+                            type="button"
+                            data-testid="btn-journey-mini-check-retry"
+                            onClick={handleResetMiniCheck}
+                            className="min-h-[28px] px-2 py-0.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
+                            style={{
+                              backgroundColor: 'var(--card)',
+                              borderColor: 'var(--border2)',
+                              color: 'var(--text)',
+                            }}
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Làm lại 3 câu</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      {miniChecks.map((q, qIdx) => {
+                        const chosen = stageMiniAnswers[q.id];
+                        const isAnswered = chosen !== undefined;
+                        const isRight = chosen === q.correctIndex;
+                        return (
+                          <div
+                            key={q.id}
+                            data-testid={`journey-mini-check-q-${qIdx}`}
+                            className="rounded-lg border p-2.5 space-y-1.5 text-xs"
+                            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                          >
+                            <div className="font-semibold leading-snug" style={{ color: 'var(--text)' }}>
+                              Câu {qIdx + 1}: {q.prompt}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                              {q.options.map((opt, optIdx) => {
+                                const isChosenOpt = chosen === optIdx;
+                                const isCorrectOpt = optIdx === q.correctIndex;
+                                let bg = 'var(--bg)';
+                                let bd = 'var(--border)';
+                                let col = 'var(--text)';
+                                if (isAnswered && isCorrectOpt) {
+                                  bg = 'var(--green-soft)';
+                                  bd = 'var(--green)';
+                                  col = 'var(--green-text)';
+                                } else if (isAnswered && isChosenOpt && !isCorrectOpt) {
+                                  bg = 'var(--red-soft)';
+                                  bd = 'var(--red)';
+                                  col = 'var(--red)';
+                                }
+                                return (
+                                  <button
+                                    key={opt}
+                                    type="button"
+                                    data-testid={`journey-mini-check-q-${qIdx}-opt-${optIdx}`}
+                                    disabled={isAnswered}
+                                    onClick={() => handleAnswerMiniCheck(q.id, optIdx)}
+                                    className="min-h-[34px] px-2.5 py-1 rounded-lg border text-left text-[11.5px] font-medium transition-colors cursor-pointer disabled:cursor-default"
+                                    style={{ backgroundColor: bg, borderColor: bd, color: col }}
+                                  >
+                                    <span className="font-bold mr-1">
+                                      {String.fromCharCode(65 + optIdx)}.
+                                    </span>
+                                    {opt}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {isAnswered && (
+                              <p
+                                className="text-[11px] leading-relaxed pt-0.5"
+                                style={{ color: isRight ? 'var(--green-text)' : 'var(--text2)' }}
+                              >
+                                {isRight ? 'Chính xác! ' : 'Chưa đúng: '}
+                                {q.explanationVi}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -660,16 +813,22 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
                       <button
                         type="button"
                         data-testid="btn-stage-complete-lesson"
+                        disabled={!miniCheckPassed}
                         onClick={() => {
+                          if (!miniCheckPassed) return;
                           completeJourneyNode(activeStage.id, 'lesson');
                           setLessonExpanded(false);
                           showToast(`Hoàn thành Ải 1 (${activeStage.shortName}) +20 XP!`, 'success');
                         }}
-                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
-                        style={{ backgroundColor: 'var(--accent)' }}
+                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92 disabled:opacity-50 disabled:cursor-not-allowed"
+                        style={{ backgroundColor: miniCheckPassed ? 'var(--accent)' : 'var(--text3)' }}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Đã hiểu kiến thức (+20 XP)</span>
+                        <span>
+                          {miniCheckPassed
+                            ? 'Hoàn thành Ải 1 (+20 XP)'
+                            : `Trả lời đúng ≥ ${JOURNEY_MINI_CHECK_PASS_COUNT}/3 câu để hoàn thành`}
+                        </span>
                       </button>
                     )}
                   </div>

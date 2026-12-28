@@ -170,6 +170,10 @@ export interface ExamMistakeRecord {
   skillTags: string[];
   explanationVi: string;
   createdAt: string;
+  /** How many times the learner answered this question correctly in follow-up practice */
+  resolvedCorrectCount?: number;
+  /** ISO timestamp once the learner has conquered this mistake (>= 2 correct follow-ups) */
+  resolvedAt?: string;
 }
 
 export interface ExamAttemptSummary {

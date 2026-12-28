@@ -14,7 +14,12 @@ export async function GET(req: NextRequest) {
   try {
     const data = await chatListEligibleContacts(auth.user);
     return NextResponse.json(
-      { ok: true, contacts: data.contacts, blockedUsers: data.blockedUsers },
+      {
+        ok: true,
+        contacts: data.contacts,
+        blockedUsers: data.blockedUsers,
+        classRooms: data.classRooms || [],
+      },
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {

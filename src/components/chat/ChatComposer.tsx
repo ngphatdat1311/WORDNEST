@@ -3,7 +3,12 @@
 import React, { useMemo, useState } from 'react';
 import { BookOpen, GraduationCap, Paperclip, Send, X } from 'lucide-react';
 import { AI_GENERATED_EXAM_SPECS } from '@/lib/ai-generated-exams-meta';
-import { CHAT_LIMITS, type ChatContentRef } from '@/lib/chat-types';
+import {
+  CHAT_LIMITS,
+  PENDING_CHAT_REF_STORAGE_KEY,
+  sanitizeChatContentRef,
+  type ChatContentRef,
+} from '@/lib/chat-types';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
 interface ChatComposerProps {
@@ -21,7 +26,17 @@ export function ChatComposer({
 }: ChatComposerProps) {
   const words = useWordNestStore((s) => s.words);
   const [text, setText] = useState('');
-  const [attachedRef, setAttachedRef] = useState<ChatContentRef | null>(null);
+  const [attachedRef, setAttachedRef] = useState<ChatContentRef | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = window.sessionStorage.getItem(PENDING_CHAT_REF_STORAGE_KEY);
+      if (!raw) return null;
+      window.sessionStorage.removeItem(PENDING_CHAT_REF_STORAGE_KEY);
+      return sanitizeChatContentRef(JSON.parse(raw));
+    } catch {
+      return null;
+    }
+  });
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerTab, setPickerTab] = useState<'word' | 'exam'>('word');
   const [wordQuery, setWordQuery] = useState('');

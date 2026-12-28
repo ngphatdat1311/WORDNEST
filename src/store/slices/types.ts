@@ -156,6 +156,10 @@ export interface ExamSlice {
 
   recordExamAttempt: (summary: ExamAttemptSummary, mistakes: ExamMistakeRecord[]) => void;
   recordPracticeMistakes: (mistakes: ExamMistakeRecord[]) => void;
+  resolveMistakesFromPractice: (
+    correctQuestionIds: string[],
+    opts?: { examId?: string; isMistakeDrill?: boolean }
+  ) => { newlyResolvedCount: number; progressedCount: number };
   recordSwGradingAttempt: (item: SwGradingHistoryItem) => void;
   deleteSwGradingAttempt: (id: string) => void;
   updateTeacherSettings: (patch: Partial<TeacherSettings>) => void;

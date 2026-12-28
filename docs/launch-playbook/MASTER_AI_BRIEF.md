@@ -1,6 +1,7 @@
-# WordNest v3.0 — Hồ Sơ Chỉ Đạo Bắt Buộc Cho Mọi Phiên AI (Master AI Brief)
+# WordNest v3.2+ — Hồ Sơ Chỉ Đạo Bắt Buộc Cho Mọi Phiên AI (Master AI Brief)
 
 > **MỌI PHIÊN AI LÀM VIỆC TRÊN DỰ ÁN WORDNEST BẮT BUỘC ĐỌC FILE NÀY VÀ `docs/launch-playbook/SESSION_HANDOFF.md` TRƯỚC KHI VIẾT BẤT KỲ DÒNG CODE HOẶC TẠO NỘI DUNG NÀO.**
+> *(Cập nhật đồng bộ hiện trạng thực tế v3.2+: 28/12/2026 — giữ nguyên toàn bộ chiến lược giá, ngân sách và bản quyền đã khóa.)*
 
 ## 1. Mục tiêu Cốt lõi & Chiến lược Đã Khóa (KHÔNG TỰ Ý THAY ĐỔI)
 - **Ngày ra mắt Đợt 1 (Soft Launch Founders):** **30/01/2027** (giới hạn 300 suất Early-Bird: `Gói Tự Học 119k/năm`, `Gia Sư Pro 49k/tháng`).
@@ -20,22 +21,22 @@
 ## 2. Yêu cầu Bắt buộc Về Sản phẩm & Bản quyền
 1. **Tách sạch 59 đề sách bản quyền (`ETS / Hackers / YBM / Sinagong / Cambridge`):**
    - Bắt buộc thêm cờ `COMMERCIAL_BUILD=true` để bản Web Production, bản Desktop Public và gói OTA công khai **KHÔNG chứa bất kỳ 1 đề sách bản quyền ngoài nào**.
-2. **Kho Đề Thương Mại 30/01/2027 (6+1 Bộ Đề Thực Chiến Độc Quyền WordNest — Sạch 100% Bản Quyền):**
+2. **Kho Đề Thương Mại 30/01/2027 (12 Bộ Đề Thực Chiến Độc Quyền WordNest · 2.400 Câu — Sạch 100% Bản Quyền):**
    - **QUY TẮC ĐẶT TÊN THƯƠNG HIỆU BẮT BUỘC (KHÔNG gắn chữ "AI" vào tên đề thi!):**
      - Tên mục thư viện: **`Đề Thực Chiến WordNest`** (KHÔNG viết "Đề AI biên soạn").
      - Tên từng bộ đề: **`WordNest TOEIC 450–550 · Bộ 1`** (KHÔNG viết "WordNest AI TOEIC...").
      - Badge thẻ đề: **`WORDNEST · 450–550 LC`**.
      - Chỉ dùng từ "AI" cho **Gia sư 1-1 Cô My**; kho đề luôn giới thiệu là **Bộ đề tự biên soạn độc quyền bởi WordNest — sát 100% cấu trúc & 4 giọng đọc đề thi thật, kiểm định 3 lớp nghiêm ngặt**.
-   - Đủ 4 mức TOEIC: `450–550` (Bộ 1 đã có + Bộ 2), `600–700` (Bộ 1 + Bộ 2), `750–850` (Bộ 1), `850–990` (Bộ 1) + `IELTS Academic` (Bộ 1).
-   - Bộ 1 TOEIC (`450–550`) & Bộ 1 IELTS mở **MIỄN PHÍ** làm phễu hút người dùng; 5 bộ còn lại mở khóa cho gói trả phí (`BYOK / Pro / B2B`).
+   - Đủ 4 mức TOEIC (mỗi mức 3 bộ Full 200 câu = 12 bộ / 24 file LC+RC / 2.400 câu): `450–550` (Bộ 1–3), `600–700` (Bộ 1–3), `750–850` (Bộ 1–3), `850–990` (Bộ 1–3). Nhánh **IELTS hiện đang ẩn (`SHOW_IELTS_TRACK = false`)** trong đợt mở bán thương mại đầu tiên để tập trung 100% chất lượng vào TOEIC.
+   - Bộ 1 TOEIC (`450–550`, gồm cả LC & RC) mở **MIỄN PHÍ** làm phễu trải nghiệm; 11 bộ còn lại mở khóa cho gói trả phí (`Tự Học / Gia Sư Pro / Lớp Học CLB`).
    - Toàn bộ MP3 & ảnh media của đề thương mại phải lưu & stream qua **Cloudflare R2** (hỗ trợ HTTP Range 206 cho nút loa từng câu), **không** phụ thuộc Google Drive.
    - **Kiến trúc Chữa Bài 2 Tầng (Chuẩn cho người mất gốc, tiết kiệm 70% API):**
-     - **Tầng 1 (Tĩnh · 0 token · Không giới hạn):** Mọi bộ đề AI gốc BẮT BUỘC xuất kèm **Lời giải chi tiết Tiếng Việt + Dịch nghĩa + Chỉ bẫy cho 100% (200/200 câu)** lưu tĩnh sẵn. Học viên bấm vào bất kỳ câu nào sau khi làm bài đều xem ngay giải thích mà **không tốn lượt AI**.
+     - **Tầng 1 (Tĩnh · 0 token · Không giới hạn):** Mọi bộ đề gốc BẮT BUỘC xuất kèm **Lời giải chi tiết Tiếng Việt + Dịch nghĩa + Chỉ bẫy cho 100% (200/200 câu)** lưu tĩnh sẵn. Học viên bấm vào bất kỳ câu nào sau khi làm bài đều xem ngay giải thích mà **không tốn lượt AI**.
      - **Tầng 2 (Hỏi sâu 1-1 Cô My AI):** Khi học viên đọc lời giải tĩnh xong vẫn muốn hỏi vặn lại/giảng sâu thêm bằng giọng nói thì mới gọi Cô My AI và trừ 1 lượt quota.
-   - **Hỗ trợ tách luyện riêng từng Part (Part 1–7) & Kết nối Vòng Tròn Khép Kín Với Từ Vựng FSRS v5:**
-     - **Bắt buộc gắn sẵn Metadata Tag cho mọi câu hỏi khi biên soạn đề:** Mỗi câu hỏi (và bộ đề) đều lưu sẵn `topic` (chủ đề từ vựng: Văn phòng, Ăn uống, Xây dựng, Du lịch, Tài chính, Nhân sự, Y tế, Mua sắm...), `grammar` (điểm ngữ pháp: Tenses, Word Form, Relative Clause...) và `keyVocab` (danh sách từ vựng lõi kèm nghĩa).
-     - **Tính năng có ngay ở `v3.0` (30/01/2027):** Trước khi bấm làm mỗi bộ đề, hiển thị bảng **"Ôn nhanh Từ vựng & Dạng câu trong đề"** (Pre-Exam Warm-up) có nút 1 chạm *"Lưu từ chưa thuộc vào FSRS v5"* để người mất gốc làm quen trước khi thi.
-     - **Tính năng Độc quyền Gia Sư Pro ở `v3.1` (Grand Launch 18/02/2027):** **"Đi Chợ Tự Lắp Đề Thực Chiến"** — học viên tick chọn chủ đề từ vựng + cấu trúc ngữ pháp + số câu → hệ thống lọc & lắp ghép tức thì (0 token AI!) từ ngân hàng câu hỏi đã gắn Tag, nối liền trực tiếp từ bộ từ vựng FSRS học viên vừa ôn!
+   - **Hành trình 6 Chặng (Game) + Luyện theo Chủ đề ("Đi Chợ Tự Lắp Đề") + Từ Vựng FSRS v5 (Đã triển khai sẵn ở v3.2+):**
+     - **Hành trình 6 Chặng:** Đưa người học đi theo 4 ải mỗi chặng (*Bài học ngắn + kiểm tra hiểu bài 3 câu → Nghe phản xạ → Luyện 10 câu → Boss 10 câu ≥ 70% để mở chặng sau*), nối thẳng tới 4 mốc Đề TOEIC chuẩn (450–990). Người trình độ cao có thể xuất phát từ chặng cao hơn mà không tạo sao/XP ảo cho các chặng trước.
+     - **Ôn nhanh trước khi thi (Pre-Exam Warm-up):** Trước khi bấm làm mỗi bộ đề, hiển thị bảng từ vựng & cấu trúc hay bẫy có nút 1 chạm lưu vào FSRS v5.
+     - **Luyện theo chủ đề & Ngữ pháp (373 câu ngân hàng gắn Tag):** Gói Trải Nghiệm tự lắp tối đa 15 câu/lần; gói trả phí mở không giới hạn (20–30 câu + Mini-Listening). Kết nối trực tiếp với Sổ tay lỗi sai để luyện lại và tự động đánh dấu Đã khắc phục khi làm đúng 2 lần.
 3. **Kiểm định chất lượng đề 3 lớp — 0 đồng tiền mặt:**
    - **Lớp 1:** Phiên AI độc lập chạy **Làm Đề Mù (Blind Solving)** theo `docs/launch-playbook/AI_BLIND_REVIEW_PROMPT.md` (giải đề trắng không nhìn đáp án + kiểm ảnh Part 1 bằng Vision + kiểm ngược MP3 bằng STT). Mọi câu lệch đáp án hoặc phân vân bắt buộc viết lại!
    - **Lớp 2:** Nút "Báo lỗi câu hỏi" ngay trên đề + thống kê câu lỗi trong đợt Closed Beta 50–100 sinh viên.
@@ -45,11 +46,12 @@
    - CSDL D1 đầy đủ bảng: `subscriptions`, `orders`, `coupons`, `quota_counters`, `user_devices`, `email_otps`, `question_feedback`, `waitlist`.
    - Cổng thanh toán **VietQR tự động qua PayOS** có kiểm tra chữ ký HMAC + chống cộng dồn 2 lần + đối soát dự phòng Cron 5 phút + nút Admin kích hoạt tay 1 chạm.
    - **Phân quyền 4 Level Sản Phẩm (KHÔNG dùng từ "BYOK" khó hiểu trên giao diện cho sinh viên!):**
-     - **Level 0 — `Trải Nghiệm` (Miễn phí · `free`):** 2 bộ đề mẫu (1 TOEIC + 1 IELTS), chấm điểm + báo Đúng/Sai; **Lời giải chi tiết Tiếng Việt chỉ mở 15 câu đầu (185 câu sau làm mờ + hiện ổ khóa mời nâng cấp)**; tối đa **3 lượt hỏi Cô My/ngày**; FSRS giới hạn 100 từ; 5 bài Nghe chép YouTube.
-     - **Level 1 — `Tự Học` (`byok_annual` · 149k/năm · Founders 119k):** Mở **100% kho Đề Thực Chiến WordNest** + đề mới hàng tuần + **100% Lời giải chi tiết 200/200 câu không giới hạn** + không giới hạn FSRS/YouTube/6 Mini-game; Cô My chạy qua Key Google miễn phí sinh viên tự dán (60s) với **giọng đọc cơ bản Hoài My/Ava** (KHÔNG mở giọng Aoede & chấm IELTS S/W).
-     - **Level 2 — `Gia Sư Pro` (`pro_monthly` 59k/th · `pro_quarterly` 149k/3th · Founders 49k/th):** Gồm 100% quyền lợi Level 1 — bấm học ngay KHÔNG cần cài Key; **600 lượt hỏi sâu 1-1 Cô My/tháng** (200 lượt đầu **độc quyền giọng Aoede siêu tự nhiên**, lượt 201–600 tự chuyển mượt Hoài My 0đ) + **độc quyền 15 lượt chấm IELTS Speaking/Writing 4 tiêu chí/tháng** + Thống kê điểm yếu theo 7 Part; hết 600 lượt gợi ý cắm tạm Key miễn phí không khóa chết.
-     - **Level 3 — `Lớp Học / CLB` (`b2b` · 39k/HV/th từ 20 HV):** Full quyền lợi Gia Sư Pro + Bảng xếp hạng lớp & Giấy chứng nhận in Logo CLB (bản `v3.0` Admin bật tay, bản `v3.1` Tháng 3 mở giao diện quản lý lớp).
-     - **Chống share tài khoản:** Tối đa **2 thiết bị đăng nhập đồng thời** (đăng nhập máy 3 tự đăng xuất máy 1).
+     - **Level 0 — `Trải Nghiệm` (Miễn phí · `free`):** 1 bộ đề mẫu TOEIC 450–550 (LC+RC), chấm điểm + báo Đúng/Sai; **Lời giải chi tiết Tiếng Việt mở 15 câu đầu (từ câu 16 mời nâng cấp)**; tối đa **3 lượt hỏi Cô My/ngày**; FSRS giới hạn 100 từ; tự lắp tối đa 15 câu/lần; 5 bài Nghe chép YouTube; hỗ trợ **2 thiết bị đăng nhập đồng thời**.
+     - **Level 1 — `Tự Học` (`byok_annual` · 149k/năm · Founders 119k):** Mở **100% 12 bộ Đề Thực Chiến WordNest** + đề mới hàng tuần + **100% Lời giải chi tiết 200/200 câu không giới hạn** + không giới hạn FSRS/YouTube/6 Mini-game/Tự lắp đề; Cô My chạy qua khóa Google miễn phí học viên tự dán (60s) với **giọng đọc cơ bản Hoài My/Ava**; hỗ trợ **3 thiết bị đăng nhập đồng thời**.
+     - **Level 2 — `Gia Sư Pro` (`pro_monthly` 59k/th · `pro_quarterly` 149k/3th · Founders 49k/th):** Gồm 100% quyền lợi Level 1 — bấm học ngay KHÔNG cần cài khóa; **600 lượt hỏi sâu 1-1 Cô My/tháng** (200 lượt đầu **độc quyền giọng Aoede siêu tự nhiên**, lượt 201–600 tự chuyển mượt Hoài My 0đ) + **15 lượt chấm Nói/Viết 4 tiêu chí/tháng** + Thống kê điểm yếu theo 7 Part; hỗ trợ **3 thiết bị đăng nhập đồng thời**.
+     - **Level 3 — `Lớp Học / CLB` (`b2b` · 39k/HV/th từ 20 HV):** Full quyền lợi Gia Sư Pro + Cổng quản lý lớp học (đã sẵn sàng trên D1: tạo lớp, mã tham gia, nhập CSV, giao bài chống chuyển tab, chuyển suất học viên, bảng xếp hạng, giấy chứng nhận CLB, phòng chat nhóm lớp); hỗ trợ **3 thiết bị đăng nhập đồng thời**.
+     - **Chống chia sẻ tài khoản:** Gói Trải Nghiệm giới hạn **2 thiết bị đồng thời**; các gói trả phí (`Tự Học`, `Gia Sư Pro`, `Lớp Học CLB`) hỗ trợ **3 thiết bị đồng thời** (đăng nhập vượt hạn mức tự đăng xuất máy cũ nhất).
+     - **Tin nhắn & Cộng đồng học tập (Đã tích hợp sẵn ở v3.2+):** Hỗ trợ kết bạn theo mã mời/tìm kiếm, nhắn tin 1-1 (giữa bạn bè, giáo viên–học viên cùng lớp, hoặc hỗ trợ Admin), phòng chat nhóm lớp, đính kèm câu hỏi/đề thi/từ vựng, chặn và báo cáo vi phạm.
    - **Wizard nạp API Key BYOK trong 60 giây:** Có ảnh minh họa từng nút bấm + nút "Kiểm tra Key ngay" báo xanh/đỏ thật dễ hiểu cho sinh viên không rành IT.
 
 ## 3. Quy tắc Giao tiếp & Bàn giao BẮT BUỘC Với Chủ Dự Án

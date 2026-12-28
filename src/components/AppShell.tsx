@@ -11,6 +11,7 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
+import { PENDING_CHAT_CLASS_ID_STORAGE_KEY } from '@/lib/chat-types';
 import { createGlobalPendingGradesFlusher } from '@/lib/exam-grading-client';
 import { resolveTourIdForTab, type GuidedTourId } from '@/lib/guided-tour-types';
 import { getEffectiveStreakCount, isSrsDue } from '@/lib/srs';
@@ -217,6 +218,17 @@ export function AppShell() {
   // Mounted in AppShell so navigating away from ExamStudio never strands queued offline grades.
   const authenticatedUserId = authState.user?.id || null;
   useEffect(() => {
+    if (!hydrated || !authenticatedUserId || typeof window === 'undefined') return;
+    try {
+      if (window.sessionStorage.getItem(PENDING_CHAT_CLASS_ID_STORAGE_KEY)) {
+        setActiveTab('messages');
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [hydrated, authenticatedUserId, setActiveTab]);
+
+  useEffect(() => {
     if (!hydrated || !authenticatedUserId) return;
     const flusher = createGlobalPendingGradesFlusher({
       isAuthenticated: () => true,
@@ -410,7 +422,7 @@ export function AppShell() {
             legacyDataSummary={legacySummary}
             noticeBanner={
               authState.deviceEvicted
-                ? 'Tài khoản của bạn vừa đăng nhập trên thiết bị thứ 3 (giới hạn tối đa 2 thiết bị cùng lúc). Thiết bị này đã tự động đăng xuất để bảo vệ tiến độ học.'
+                ? 'Tài khoản của bạn vừa đăng nhập vượt quá giới hạn thiết bị đồng thời của gói hiện tại. Thiết bị này đã tự động đăng xuất để bảo vệ tiến độ học.'
                 : null
             }
             onLoginSuccess={handleLoginSuccess}

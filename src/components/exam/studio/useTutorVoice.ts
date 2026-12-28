@@ -146,21 +146,37 @@ export function useTutorVoice({
             audio.playbackRate = Math.max(0.85, Math.min(1.25, voiceRate || 1.0));
           }
           tutorAudioRef.current = audio;
+          let settlePlayback: (() => void) | null = null;
+          let playbackSettled = false;
+          const finishPlayback = () => {
+            if (playbackSettled) return;
+            playbackSettled = true;
+            settlePlayback?.();
+          };
           claimAudioChannel('tutor_voice', () => {
             try {
               audio.pause();
             } catch {
               // ignore
             }
+            if (q.sessionId === sessionId) {
+              q.items = [];
+            }
+            finishPlayback();
           });
           setVoiceLoadingMsgId(null);
           voicePlayingMsgIdRef.current = msgId;
           setVoicePlayingMsgId(msgId);
 
           await new Promise<void>((resolve) => {
-            audio.onended = () => resolve();
-            audio.onerror = () => resolve();
-            audio.play().catch(() => resolve());
+            settlePlayback = resolve;
+            if (playbackSettled) {
+              resolve();
+              return;
+            }
+            audio.onended = () => finishPlayback();
+            audio.onerror = () => finishPlayback();
+            audio.play().catch(() => finishPlayback());
           });
 
           if (tutorAudioUrlRef.current === url) {

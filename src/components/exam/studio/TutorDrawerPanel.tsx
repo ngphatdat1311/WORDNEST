@@ -168,11 +168,11 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 }
                 title={
                   geminiApiKey?.trim()
-                    ? 'Đang dùng khóa Gemini cá nhân (BYOK) — không trừ lượt gói'
+                    ? 'Đang dùng khóa Gemini cá nhân — không trừ lượt gói'
                     : 'Đang dùng lượt Cô My của gói hiện tại'
                 }
               >
-                {geminiApiKey?.trim() ? '🔑 BYOK' : 'Gói sẵn'}
+                {geminiApiKey?.trim() ? '🔑 Khóa riêng' : 'Gói sẵn'}
               </span>
               {onToggleMobilePane && visibleOnMobile && (
                 <button

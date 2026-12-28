@@ -87,7 +87,24 @@ export function QuickTrialModal({
     if (q.audioScript) speakEnglish(q.audioScript, rate);
   };
 
+  const stopAudio = () => {
+    try {
+      audioRef.current?.pause();
+      if (audioRef.current) audioRef.current.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+    }
+  };
+
   const handleRestart = () => {
+    stopAudio();
     setIdx(0);
     setPicked({});
     setFinished(false);
@@ -262,6 +279,7 @@ export function QuickTrialModal({
                     type="button"
                     data-testid="quick-trial-next-btn"
                     onClick={() => {
+                      stopAudio();
                       if (idx < TRIAL_QUESTIONS.length - 1) setIdx((n) => n + 1);
                       else {
                         trackProductEvent('quick_trial_completed', {

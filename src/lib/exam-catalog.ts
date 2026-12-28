@@ -124,6 +124,63 @@ export function convertRatioToToeicScaled(ratio: number): number {
  * mistake drills ("Ôn lỗi sai"), and local custom PDF exams.
  * Covers both canonical `wn-custom-` / `wn-mistake-` prefixes and legacy `custom-` / `mistake-`.
  */
+export const MISTAKE_RESOLVE_TARGET_COUNT = 2;
+
+/**
+ * Updates Mistake Notebook progress when a learner answers previously missed questions correctly
+ * during a follow-up exam retry, custom practice session, or mistake drill.
+ * A mistake is marked `resolvedAt` once answered correctly >= MISTAKE_RESOLVE_TARGET_COUNT (2) times.
+ */
+export function applyMistakeResolution(
+  mistakes: readonly ExamMistakeRecord[],
+  correctQuestionIds: readonly string[],
+  opts?: { examId?: string; isMistakeDrill?: boolean; nowIso?: string }
+): {
+  nextMistakes: ExamMistakeRecord[];
+  newlyResolvedCount: number;
+  progressedCount: number;
+} {
+  if (!mistakes.length || !correctQuestionIds.length) {
+    return { nextMistakes: [...mistakes], newlyResolvedCount: 0, progressedCount: 0 };
+  }
+  const correctSet = new Set(correctQuestionIds.map((id) => String(id || '').trim()).filter(Boolean));
+  if (correctSet.size === 0) {
+    return { nextMistakes: [...mistakes], newlyResolvedCount: 0, progressedCount: 0 };
+  }
+  const nowIso = opts?.nowIso || new Date().toISOString();
+  const examId = opts?.examId ? String(opts.examId).trim() : '';
+  const isCustomContext = Boolean(opts?.isMistakeDrill || !examId || isCustomExamPaper({ id: examId }));
+
+  let newlyResolvedCount = 0;
+  let progressedCount = 0;
+
+  const nextMistakes = mistakes.map((m) => {
+    if (!correctSet.has(m.questionId)) return m;
+    if (!isCustomContext && m.examId !== examId) return m;
+
+    const prevCount =
+      typeof m.resolvedCorrectCount === 'number' && Number.isFinite(m.resolvedCorrectCount)
+        ? Math.max(0, Math.round(m.resolvedCorrectCount))
+        : 0;
+    const nextCount = Math.min(99, prevCount + 1);
+    const wasResolved = Boolean(m.resolvedAt);
+    const nextResolvedAt =
+      m.resolvedAt || (nextCount >= MISTAKE_RESOLVE_TARGET_COUNT ? nowIso : undefined);
+
+    progressedCount++;
+    if (!wasResolved && nextResolvedAt) {
+      newlyResolvedCount++;
+    }
+    return {
+      ...m,
+      resolvedCorrectCount: nextCount,
+      ...(nextResolvedAt ? { resolvedAt: nextResolvedAt } : {}),
+    };
+  });
+
+  return { nextMistakes, newlyResolvedCount, progressedCount };
+}
+
 export function isCustomExamPaper(exam: { id: string; isCustomPdf?: boolean } | null | undefined): boolean {
   if (!exam) return false;
   const id = exam.id || '';

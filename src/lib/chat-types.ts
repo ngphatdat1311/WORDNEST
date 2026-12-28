@@ -90,6 +90,18 @@ export interface ChatPeerSummary {
   isBlockingMe?: boolean;
 }
 
+export interface ChatClassRoomSummary {
+  classId: string;
+  className: string;
+  clubName: string;
+  ownerName: string;
+  memberCount: number;
+  conversationId: string | null;
+}
+
+export const PENDING_CHAT_REF_STORAGE_KEY = 'wn_chat_pending_ref_v1';
+export const PENDING_CHAT_CLASS_ID_STORAGE_KEY = 'wn_chat_open_class_id_v1';
+
 export interface ChatLastMessagePreview {
   id: string;
   senderId: string;

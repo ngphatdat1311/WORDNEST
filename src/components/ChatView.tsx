@@ -30,7 +30,9 @@ import {
   CHAT_REPORT_REASON_LABELS,
   formatRoleBadgeLabel,
   formatWordNestHandle,
+  PENDING_CHAT_CLASS_ID_STORAGE_KEY,
   type ChatBlockEntry,
+  type ChatClassRoomSummary,
   type ChatContentRef,
   type ChatConversationDTO,
   type ChatFriendDTO,
@@ -128,6 +130,7 @@ export function ChatView({
   // Contacts & modals
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [contacts, setContacts] = useState<ChatPeerSummary[]>([]);
+  const [classRooms, setClassRooms] = useState<ChatClassRoomSummary[]>([]);
   const [blockedUsers, setBlockedUsers] = useState<ChatBlockEntry[]>([]);
   const [loadingContacts, setLoadingContacts] = useState(false);
   const [openingUserId, setOpeningUserId] = useState<string | null>(null);
@@ -239,10 +242,12 @@ export function ChatView({
       const data = (await res.json().catch(() => ({}))) as {
         contacts?: ChatPeerSummary[];
         blockedUsers?: ChatBlockEntry[];
+        classRooms?: ChatClassRoomSummary[];
       };
       if (res.ok) {
         setContacts(Array.isArray(data.contacts) ? data.contacts : []);
         setBlockedUsers(Array.isArray(data.blockedUsers) ? data.blockedUsers : []);
+        setClassRooms(Array.isArray(data.classRooms) ? data.classRooms : []);
       }
     } catch {
       // ignore transient contact errors
@@ -251,8 +256,10 @@ export function ChatView({
     }
   }, []);
 
-  const fetchFriendsOverview = useCallback(async () => {
-    setLoadingFriends(true);
+  const fetchFriendsOverview = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) {
+      setLoadingFriends(true);
+    }
     try {
       const res = await fetch('/api/chat/friends', { cache: 'no-store' });
       const data = (await res.json().catch(() => ({}))) as {
@@ -276,7 +283,9 @@ export function ChatView({
     } catch {
       // ignore transient errors
     } finally {
-      setLoadingFriends(false);
+      if (!options?.silent) {
+        setLoadingFriends(false);
+      }
     }
   }, []);
 
@@ -306,7 +315,7 @@ export function ChatView({
             nextTotal += c.unreadCount;
             return c;
           });
-          onUnreadChange?.(nextTotal);
+          onUnreadChange?.(nextTotal + incomingFriendReqs.length);
           return updated;
         });
         broadcastSync('read', conversationId);
@@ -314,7 +323,7 @@ export function ChatView({
         // non-fatal
       }
     },
-    [broadcastSync, onUnreadChange]
+    [broadcastSync, incomingFriendReqs.length, onUnreadChange]
   );
 
   const loadMessagesFull = useCallback(
@@ -463,12 +472,15 @@ export function ChatView({
         const convData = (await convRes.json().catch(() => ({}))) as {
           conversations?: ChatConversationDTO[];
           totalUnread?: number;
+          pendingFriendRequests?: number;
           error?: string;
         };
         if (convRes.ok) {
           setConversations(Array.isArray(convData.conversations) ? convData.conversations : []);
           setListError(null);
-          onUnreadChange?.(Number(convData.totalUnread || 0));
+          onUnreadChange?.(
+            Number(convData.totalUnread || 0) + Number(convData.pendingFriendRequests || 0)
+          );
         } else {
           setListError(convData.error || 'Không thể tải danh sách cuộc trò chuyện.');
         }
@@ -477,9 +489,11 @@ export function ChatView({
           const contactData = (await contactRes.json().catch(() => ({}))) as {
             contacts?: ChatPeerSummary[];
             blockedUsers?: ChatBlockEntry[];
+            classRooms?: ChatClassRoomSummary[];
           };
           setContacts(Array.isArray(contactData.contacts) ? contactData.contacts : []);
           setBlockedUsers(Array.isArray(contactData.blockedUsers) ? contactData.blockedUsers : []);
+          setClassRooms(Array.isArray(contactData.classRooms) ? contactData.classRooms : []);
         }
 
         if (friendRes.ok) {
@@ -575,7 +589,7 @@ export function ChatView({
     const listTimer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void fetchConversations({ silent: true });
-        void fetchFriendsOverview();
+        void fetchFriendsOverview({ silent: true });
       }
     }, CONVERSATIONS_POLL_MS);
 
@@ -588,7 +602,7 @@ export function ChatView({
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         void fetchConversations({ silent: true });
-        void fetchFriendsOverview();
+        void fetchFriendsOverview({ silent: true });
         if (selectedIdRef.current) void pollActiveThread();
       }
     };
@@ -631,8 +645,12 @@ export function ChatView({
   }, [currentUser.id, fetchConversations, fetchFriendsOverview, pollActiveThread]);
 
   const openOrStartConversation = useCallback(
-    async (payload: { targetUserId?: string; support?: boolean }) => {
-      const busyKey = payload.support ? '__support__' : payload.targetUserId || '__busy__';
+    async (payload: { targetUserId?: string; support?: boolean; kind?: 'class_group'; classId?: string }) => {
+      const busyKey = payload.support
+        ? '__support__'
+        : payload.classId
+          ? `class:${payload.classId}`
+          : payload.targetUserId || '__busy__';
       setOpeningUserId(busyKey);
       try {
         const res = await fetch('/api/chat/conversations', {
@@ -667,6 +685,26 @@ export function ChatView({
     },
     [broadcastSync, showToast]
   );
+
+  // Consume deep-link to open a class group room directly (e.g. from TeacherClubPortal or HomeView)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let pendingClassId: string | null = null;
+    try {
+      pendingClassId = window.sessionStorage.getItem(PENDING_CHAT_CLASS_ID_STORAGE_KEY);
+      if (pendingClassId) {
+        window.sessionStorage.removeItem(PENDING_CHAT_CLASS_ID_STORAGE_KEY);
+      }
+    } catch {
+      return;
+    }
+    if (!pendingClassId) return;
+    const targetClassId = pendingClassId;
+    const timer = window.setTimeout(() => {
+      void openOrStartConversation({ kind: 'class_group', classId: targetClassId });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [openOrStartConversation]);
 
   const dispatchSendMessage = useCallback(
     async (item: PendingMessageItem) => {
@@ -1896,10 +1934,14 @@ export function ChatView({
         open={newChatOpen}
         currentUser={currentUser}
         contacts={contacts}
+        classRooms={classRooms}
         loading={loadingContacts}
         openingUserId={openingUserId}
         onClose={() => setNewChatOpen(false)}
         onStartSupport={() => openOrStartConversation({ support: true })}
+        onOpenClassRoom={(room) =>
+          openOrStartConversation({ kind: 'class_group', classId: room.classId })
+        }
         onOpenFriendsModal={() => {
           void fetchFriendsOverview();
           setFriendsModalOpen(true);

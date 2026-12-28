@@ -302,10 +302,10 @@ export function useStoreHydrated(): boolean {
   );
 }
 
-let crossTabRehydrating = false;
+let crossTabRehydrateCount = 0;
 
 export function isCrossTabRehydrating(): boolean {
-  return crossTabRehydrating;
+  return crossTabRehydrateCount > 0;
 }
 
 // Cross-tab synchronization: when another tab persists an update to IndexedDB/localStorage,
@@ -313,9 +313,9 @@ export function isCrossTabRehydrating(): boolean {
 if (typeof window !== 'undefined') {
   subscribeCrossTabStorageSync((updatedKey) => {
     if (updatedKey === 'wordnest-v2-storage') {
-      crossTabRehydrating = true;
+      crossTabRehydrateCount += 1;
       Promise.resolve(useWordNestStore.persist.rehydrate()).finally(() => {
-        crossTabRehydrating = false;
+        crossTabRehydrateCount = Math.max(0, crossTabRehydrateCount - 1);
       });
     }
   });

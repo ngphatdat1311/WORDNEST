@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import type { GameJourneyStage } from '@/lib/game-journey';
 import { speakEnglish } from '@/lib/speech';
+import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { ExamMistakeRecord, ExamPaper, ExamQuestion, ExamVocabItem } from '@/types/exam';
 
@@ -61,6 +62,9 @@ export function JourneyBossModal({
   const [savedVocabKeys, setSavedVocabKeys] = useState<Record<string, boolean>>({});
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const fallbackTimerRef = useRef<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(true, dialogRef);
   const [result, setResult] = useState<{
     cleared: boolean;
     pct: number;
@@ -69,6 +73,10 @@ export function JourneyBossModal({
   } | null>(null);
 
   const stopQuestionAudio = useCallback(() => {
+    if (fallbackTimerRef.current !== null) {
+      window.clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
     if (audioRef.current) {
       try {
         audioRef.current.pause();
@@ -194,7 +202,10 @@ export function JourneyBossModal({
       if (currentQ.audioScript) {
         setIsPlayingAudio(true);
         speakEnglish(currentQ.audioScript);
-        window.setTimeout(() => setIsPlayingAudio(false), 3800);
+        fallbackTimerRef.current = window.setTimeout(() => {
+          fallbackTimerRef.current = null;
+          setIsPlayingAudio(false);
+        }, 3800);
       } else {
         setIsPlayingAudio(false);
       }
@@ -300,6 +311,7 @@ export function JourneyBossModal({
       aria-label={stage.boss.bossNameVi}
     >
       <div
+        ref={dialogRef}
         className="w-full max-w-2xl max-h-[92vh] rounded-2xl border overflow-hidden flex flex-col"
         style={{
           backgroundColor: 'var(--card)',

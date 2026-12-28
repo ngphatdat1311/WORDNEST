@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Ban,
@@ -14,17 +14,24 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { formatRoleBadgeLabel, type ChatPeerSummary } from '@/lib/chat-types';
+import {
+  formatRoleBadgeLabel,
+  type ChatClassRoomSummary,
+  type ChatPeerSummary,
+} from '@/lib/chat-types';
+import { useDialogA11y } from '@/lib/use-focus-trap';
 import type { PublicAuthUser } from '@/lib/auth-db.server';
 
 interface NewConversationModalProps {
   open: boolean;
   currentUser: PublicAuthUser;
   contacts: ChatPeerSummary[];
+  classRooms?: ChatClassRoomSummary[];
   loading: boolean;
   openingUserId: string | null;
   onClose: () => void;
   onStartSupport: () => Promise<void>;
+  onOpenClassRoom?: (room: ChatClassRoomSummary) => Promise<void>;
   onOpenFriendsModal?: () => void;
   onSelectContact: (peer: ChatPeerSummary) => Promise<void>;
 }
@@ -33,14 +40,29 @@ export function NewConversationModal({
   open,
   currentUser,
   contacts,
+  classRooms = [],
   loading,
   openingUserId,
   onClose,
   onStartSupport,
+  onOpenClassRoom,
   onOpenFriendsModal,
   onSelectContact,
 }: NewConversationModalProps) {
   const [query, setQuery] = useState('');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(open, dialogRef);
+
+  const filteredClassRooms = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return classRooms;
+    return classRooms.filter(
+      (r) =>
+        r.className.toLowerCase().includes(q) ||
+        r.clubName.toLowerCase().includes(q) ||
+        r.ownerName.toLowerCase().includes(q)
+    );
+  }, [classRooms, query]);
 
   const { supportContacts, classContacts } = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -79,6 +101,7 @@ export function NewConversationModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         className="w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         onClick={(e) => e.stopPropagation()}
@@ -181,6 +204,54 @@ export function NewConversationModal({
             </div>
           ) : (
             <div className="space-y-4">
+              {filteredClassRooms.length > 0 && onOpenClassRoom && (
+                <div className="space-y-1.5" data-testid="chat-class-rooms-section">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide px-1" style={{ color: 'var(--text3)' }}>
+                    Phòng chat nhóm lớp ({filteredClassRooms.length})
+                  </div>
+                  {filteredClassRooms.map((room) => {
+                    const busy = openingUserId === `class:${room.classId}`;
+                    return (
+                      <button
+                        key={room.classId}
+                        type="button"
+                        data-testid={`class-room-row-${room.classId}`}
+                        disabled={openingUserId !== null}
+                        onClick={() => void onOpenClassRoom(room)}
+                        className="w-full p-2.5 rounded-xl border text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer hover:bg-black/[0.03] disabled:opacity-60"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div
+                            className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 border"
+                            style={{
+                              backgroundColor: 'var(--wood-soft)',
+                              borderColor: 'var(--border2)',
+                              color: 'var(--wood)',
+                            }}
+                          >
+                            <GraduationCap className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold truncate">Lớp {room.className}</div>
+                            <div className="text-[11.5px] truncate mt-0.5" style={{ color: 'var(--text3)' }}>
+                              {room.clubName} · {room.memberCount} thành viên
+                            </div>
+                          </div>
+                        </div>
+                        {busy ? (
+                          <Loader2 className="w-4 h-4 animate-spin shrink-0" style={{ color: 'var(--accent-text)' }} />
+                        ) : (
+                          <span className="text-xs font-semibold shrink-0" style={{ color: 'var(--accent-text)' }}>
+                            Vào phòng
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               {currentUser.role === 'admin' && supportContacts.length > 0 && (
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-semibold uppercase tracking-wide px-1" style={{ color: 'var(--text3)' }}>

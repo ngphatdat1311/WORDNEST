@@ -73,9 +73,14 @@ export async function POST(req: NextRequest) {
         { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    let body: { targetUserId?: unknown; support?: unknown } = {};
+    let body: { targetUserId?: unknown; support?: unknown; kind?: unknown; classId?: unknown } = {};
     try {
-      body = (JSON.parse(raw.text || '{}') || {}) as { targetUserId?: unknown; support?: unknown };
+      body = (JSON.parse(raw.text || '{}') || {}) as {
+        targetUserId?: unknown;
+        support?: unknown;
+        kind?: unknown;
+        classId?: unknown;
+      };
     } catch {
       return NextResponse.json(
         { error: 'Dữ liệu JSON không hợp lệ.' },
@@ -86,6 +91,8 @@ export async function POST(req: NextRequest) {
     const res = await chatOpenOrCreateConversation(auth.user, {
       targetUserId: typeof body.targetUserId === 'string' ? body.targetUserId : undefined,
       support: body.support === true,
+      kind: body.kind === 'class_group' ? 'class_group' : undefined,
+      classId: typeof body.classId === 'string' ? body.classId : undefined,
     });
     return NextResponse.json(
       { ok: true, conversation: res.conversation, created: res.created },

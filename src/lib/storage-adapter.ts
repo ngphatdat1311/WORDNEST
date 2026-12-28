@@ -51,6 +51,8 @@ let idbPromise: Promise<IDBDatabase | null> | null = null;
 let idbBlockedDuringHydration = false;
 let stateSyncChannel: BroadcastChannel | null = null;
 const crossTabListeners = new Set<(key: string) => void>();
+export type CrossTabAuthEvent = { event: 'logout' | 'login'; userId: string | null };
+const crossTabAuthListeners = new Set<(ev: CrossTabAuthEvent) => void>();
 
 function ensureStateSyncChannel(): BroadcastChannel | null {
   if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return null;
@@ -58,11 +60,25 @@ function ensureStateSyncChannel(): BroadcastChannel | null {
     try {
       stateSyncChannel = new BroadcastChannel(STATE_SYNC_CHANNEL_NAME);
       stateSyncChannel.onmessage = (ev) => {
-        const msg = ev?.data as { type?: string; key?: string; tabId?: string } | undefined;
-        if (msg?.type === 'state-updated' && typeof msg.key === 'string' && msg.tabId !== TAB_ID) {
+        const msg = ev?.data as
+          | { type?: string; key?: string; tabId?: string; event?: 'logout' | 'login'; userId?: string | null }
+          | undefined;
+        if (!msg || msg.tabId === TAB_ID) return;
+        if (msg.type === 'state-updated' && typeof msg.key === 'string') {
           for (const listener of crossTabListeners) {
             try {
               listener(msg.key);
+            } catch {
+              // Ignore listener errors
+            }
+          }
+        } else if (
+          msg.type === 'auth-session-changed' &&
+          (msg.event === 'logout' || msg.event === 'login')
+        ) {
+          for (const listener of crossTabAuthListeners) {
+            try {
+              listener({ event: msg.event, userId: msg.userId ?? null });
             } catch {
               // Ignore listener errors
             }
@@ -82,6 +98,28 @@ export function subscribeCrossTabStorageSync(listener: (key: string) => void): (
   return () => {
     crossTabListeners.delete(listener);
   };
+}
+
+export function subscribeCrossTabAuthSync(listener: (ev: CrossTabAuthEvent) => void): () => void {
+  ensureStateSyncChannel();
+  crossTabAuthListeners.add(listener);
+  return () => {
+    crossTabAuthListeners.delete(listener);
+  };
+}
+
+export function broadcastAuthSessionChanged(event: 'logout' | 'login', userId: string | null): void {
+  try {
+    ensureStateSyncChannel()?.postMessage({
+      type: 'auth-session-changed',
+      event,
+      userId,
+      tabId: TAB_ID,
+      ts: Date.now(),
+    });
+  } catch {
+    // Ignore broadcast errors
+  }
 }
 
 function broadcastStateUpdated(key: string): void {

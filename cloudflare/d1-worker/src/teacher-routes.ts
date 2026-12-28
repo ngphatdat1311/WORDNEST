@@ -5,13 +5,19 @@
  *   strictly scoped to the authenticated learner's active class memberships.
  */
 
+import { randomHexWeb } from '../../../src/lib/shared-auth-core.ts';
 import {
   authenticateBearerUser,
   authErrorResponse,
+  checkRateLimitPersistent,
   jsonResponse,
+  recordRateFailurePersistent,
 } from './helpers.ts';
 import { ensureSchema } from './schema.ts';
 import type { D1Database, Env } from './types.ts';
+
+const MAX_PUBLIC_TEACHER_JOIN_PER_10M = 15;
+const PUBLIC_TEACHER_JOIN_WINDOW_MS = 10 * 60_000;
 
 interface TeacherClassRow {
   id: string;
@@ -166,24 +172,26 @@ async function listLearnerMembershipsD1(
   const classRes = cleanEmail
     ? await db
         .prepare(
-          `SELECT DISTINCT c.*
+          `SELECT c.*, MAX(CASE WHEN m.user_id = ? THEN 1 ELSE 0 END) AS is_confirmed
            FROM teacher_classes c
            INNER JOIN teacher_class_members m ON m.class_id = c.id
            WHERE m.status = 'active' AND (m.user_id = ? OR LOWER(m.email) = ?)
+           GROUP BY c.id
            ORDER BY c.updated_at DESC`
         )
-        .bind(userId, cleanEmail)
-        .all<TeacherClassRow>()
+        .bind(userId, userId, cleanEmail)
+        .all<TeacherClassRow & { is_confirmed?: number }>()
     : await db
         .prepare(
-          `SELECT DISTINCT c.*
+          `SELECT c.*, 1 AS is_confirmed
            FROM teacher_classes c
            INNER JOIN teacher_class_members m ON m.class_id = c.id
            WHERE m.status = 'active' AND m.user_id = ?
+           GROUP BY c.id
            ORDER BY c.updated_at DESC`
         )
         .bind(userId)
-        .all<TeacherClassRow>();
+        .all<TeacherClassRow & { is_confirmed?: number }>();
 
   const memberships: Array<{
     classId: string;
@@ -191,6 +199,7 @@ async function listLearnerMembershipsD1(
     clubName: string;
     ownerName: string;
     joinCode: string;
+    membershipConfirmed: boolean;
     assignments: D1TeacherAssignment[];
   }> = [];
 
@@ -205,10 +214,124 @@ async function listLearnerMembershipsD1(
       clubName: String(row.club_name),
       ownerName: String(row.owner_name),
       joinCode: String(row.join_code),
+      membershipConfirmed: Number(row.is_confirmed || 0) === 1,
       assignments: (asgRes.results || []).map(mapAssignmentRow),
     });
   }
   return memberships;
+}
+
+async function joinClassroomAtomicD1(
+  db: D1Database,
+  params: {
+    joinCode: string;
+    userId: string;
+    username: string;
+    displayName: string;
+    email: string | null;
+    studentCode?: string;
+  }
+): Promise<{ ok: true; classroom: D1TeacherClassroom } | { ok: false; status: number; error: string }> {
+  const cleanCode = String(params.joinCode || '').trim().toUpperCase();
+  if (cleanCode.length !== 6) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Mã lớp học phải gồm đúng 6 ký tự (VD: BK69A1).',
+    };
+  }
+
+  const classRow = await db
+    .prepare('SELECT * FROM teacher_classes WHERE join_code = ? LIMIT 1')
+    .bind(cleanCode)
+    .first<TeacherClassRow>();
+  if (!classRow) {
+    return {
+      ok: false,
+      status: 404,
+      error: `Không tìm thấy lớp học nào có mã "${cleanCode}".`,
+    };
+  }
+
+  const normalizedEmail = params.email ? params.email.trim().toLowerCase() : null;
+  const existingMember = normalizedEmail
+    ? await db
+        .prepare(
+          `SELECT * FROM teacher_class_members
+           WHERE class_id = ? AND status = 'active'
+             AND (user_id = ? OR LOWER(email) = ?)
+           LIMIT 1`
+        )
+        .bind(classRow.id, params.userId, normalizedEmail)
+        .first<TeacherMemberRow>()
+    : await db
+        .prepare(
+          `SELECT * FROM teacher_class_members
+           WHERE class_id = ? AND status = 'active' AND user_id = ?
+           LIMIT 1`
+        )
+        .bind(classRow.id, params.userId)
+        .first<TeacherMemberRow>();
+
+  const now = new Date().toISOString();
+
+  if (existingMember) {
+    if (!existingMember.user_id) {
+      await db.batch([
+        db
+          .prepare('UPDATE teacher_class_members SET user_id = ?, username = ? WHERE id = ? AND class_id = ?')
+          .bind(params.userId, params.username, existingMember.id, classRow.id),
+        db
+          .prepare('UPDATE teacher_classes SET updated_at = ? WHERE id = ?')
+          .bind(now, classRow.id),
+      ]);
+    }
+    const [classroom] = await hydrateClassrooms(db, [classRow]);
+    return { ok: true, classroom };
+  }
+
+  const activeCountRow = await db
+    .prepare("SELECT COUNT(*) AS cnt FROM teacher_class_members WHERE class_id = ? AND status = 'active'")
+    .bind(classRow.id)
+    .first<{ cnt?: number }>();
+  const activeCount = Number(activeCountRow?.cnt || 0);
+  if (activeCount >= Number(classRow.seat_limit || 30)) {
+    return {
+      ok: false,
+      status: 409,
+      error: 'Lớp học này đã đủ sĩ số. Vui lòng liên hệ giáo viên hoặc BCN CLB.',
+    };
+  }
+
+  const memberId = `mem_${randomHexWeb(5)}`;
+  const studentCode = (params.studentCode || params.username).trim().toUpperCase().slice(0, 24);
+  const safeDisplayName = String(params.displayName || params.username).trim().slice(0, 60);
+  const safeEmail = (normalizedEmail || `${params.username}@student.wordnest.vn`).toLowerCase();
+
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO teacher_class_members (
+           id, class_id, student_code, display_name, email, username, user_id,
+           status, seat_assigned_at, reallocated_from,
+           predicted_toeic_score, weekly_fsrs_cards, weekly_assignments_done, streak_days
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, NULL, 480, 0, 0, 1)`
+      )
+      .bind(
+        memberId,
+        classRow.id,
+        studentCode,
+        safeDisplayName,
+        safeEmail,
+        params.username,
+        params.userId,
+        now
+      ),
+    db.prepare('UPDATE teacher_classes SET updated_at = ? WHERE id = ?').bind(now, classRow.id),
+  ]);
+
+  const [classroom] = await hydrateClassrooms(db, [{ ...classRow, updated_at: now }]);
+  return { ok: true, classroom };
 }
 
 export async function handlePublicTeacherRoutes(
@@ -226,6 +349,40 @@ export async function handlePublicTeacherRoutes(
       auth.user.email || null
     );
     return jsonResponse({ ok: true, memberships });
+  }
+
+  if (request.method === 'POST' && url.pathname === '/public/teacher/join') {
+    await ensureSchema(env.DB);
+    const auth = await authenticateBearerUser(request, env);
+    if (!auth.ok) return authErrorResponse(auth);
+
+    const rateKey = `teacher_join::${auth.user.id}`;
+    const rl = await checkRateLimitPersistent(env.DB, rateKey, MAX_PUBLIC_TEACHER_JOIN_PER_10M);
+    if (!rl.allowed) {
+      return jsonResponse(
+        { error: `Bạn thử mã lớp quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec || 60} giây.` },
+        429,
+        { 'Retry-After': String(rl.retryAfterSec || 60) }
+      );
+    }
+    await recordRateFailurePersistent(env.DB, rateKey, PUBLIC_TEACHER_JOIN_WINDOW_MS);
+
+    const body = (await request.json().catch(() => null)) as {
+      joinCode?: string;
+      studentCode?: string;
+    } | null;
+    const joined = await joinClassroomAtomicD1(env.DB, {
+      joinCode: String(body?.joinCode || ''),
+      userId: auth.user.id,
+      username: auth.user.username,
+      displayName: auth.user.displayName,
+      email: auth.user.email || null,
+      studentCode: typeof body?.studentCode === 'string' ? body.studentCode : undefined,
+    });
+    if (!joined.ok) {
+      return jsonResponse({ error: joined.error }, joined.status);
+    }
+    return jsonResponse({ ok: true, classroom: joined.classroom });
   }
   return null;
 }
@@ -265,6 +422,33 @@ export async function handleTeacherAdminRoutes(
     return jsonResponse({ ok: true, memberships });
   }
 
+  // POST /api/teacher/classes/join — atomic 1-row learner join (avoids full-class read-modify-write races)
+  if (request.method === 'POST' && url.pathname === '/api/teacher/classes/join') {
+    const body = (await request.json().catch(() => null)) as {
+      joinCode?: string;
+      userId?: string;
+      username?: string;
+      displayName?: string;
+      email?: string | null;
+      studentCode?: string;
+    } | null;
+    if (!body?.userId || !body?.username) {
+      return jsonResponse({ error: 'Thiếu thông tin tài khoản học viên.' }, 400);
+    }
+    const joined = await joinClassroomAtomicD1(env.DB, {
+      joinCode: String(body.joinCode || ''),
+      userId: String(body.userId),
+      username: String(body.username),
+      displayName: String(body.displayName || body.username),
+      email: typeof body.email === 'string' ? body.email : null,
+      studentCode: typeof body.studentCode === 'string' ? body.studentCode : undefined,
+    });
+    if (!joined.ok) {
+      return jsonResponse({ error: joined.error }, joined.status);
+    }
+    return jsonResponse({ ok: true, classroom: joined.classroom });
+  }
+
   // GET /api/teacher/classes/by-code/:code
   const byCodeMatch = url.pathname.match(/^\/api\/teacher\/classes\/by-code\/([^/]+)$/);
   if (request.method === 'GET' && byCodeMatch) {
@@ -291,15 +475,162 @@ export async function handleTeacherAdminRoutes(
     return jsonResponse({ classroom });
   }
 
-  // PUT /api/teacher/classes/:id — atomic upsert of classroom + members + assignments
+  // PUT /api/teacher/classes/:id — atomic upsert of classroom + members + assignments with optional CAS (`expectedUpdatedAt`)
   if (request.method === 'PUT' && byIdMatch) {
     const classId = decodeURIComponent(byIdMatch[1]);
     const body = (await request.json().catch(() => null)) as {
       classroom?: D1TeacherClassroom;
+      expectedUpdatedAt?: string | null;
     } | null;
     const cls = body?.classroom;
     if (!cls || cls.id !== classId || !cls.name || !cls.joinCode) {
       return jsonResponse({ error: 'Invalid classroom payload.' }, 400);
+    }
+
+    const hasExpected =
+      body !== null &&
+      Object.prototype.hasOwnProperty.call(body, 'expectedUpdatedAt') &&
+      body.expectedUpdatedAt !== undefined;
+    const expectedUpdatedAt = hasExpected ? (body.expectedUpdatedAt ?? null) : undefined;
+    const safeSeatLimit = Math.max(3, Math.min(500, Math.floor(cls.seatLimit || 30)));
+
+    // Ensure monotonic next updatedAt strictly greater than expectedUpdatedAt so CAS-chained statements are uniquely scoped
+    const prevMs =
+      typeof expectedUpdatedAt === 'string' && Number.isFinite(Date.parse(expectedUpdatedAt))
+        ? Date.parse(expectedUpdatedAt)
+        : 0;
+    const rawNextMs = Number.isFinite(Date.parse(cls.updatedAt)) ? Date.parse(cls.updatedAt) : Date.now();
+    const nextUpdatedAt = new Date(Math.max(Date.now(), rawNextMs, prevMs > 0 ? prevMs + 1 : 0)).toISOString();
+    const nextCls: D1TeacherClassroom = { ...cls, updatedAt: nextUpdatedAt, seatLimit: safeSeatLimit };
+
+    if (hasExpected) {
+      const statements = [
+        expectedUpdatedAt === null
+          ? env.DB
+              .prepare(
+                `INSERT OR IGNORE INTO teacher_classes (id, owner_user_id, owner_name, name, club_name, join_code, seat_limit, created_at, updated_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+              )
+              .bind(
+                nextCls.id,
+                nextCls.ownerUserId,
+                nextCls.ownerName,
+                nextCls.name,
+                nextCls.clubName,
+                nextCls.joinCode,
+                safeSeatLimit,
+                nextCls.createdAt,
+                nextUpdatedAt
+              )
+          : env.DB
+              .prepare(
+                `UPDATE teacher_classes
+                 SET owner_user_id = ?,
+                     owner_name = ?,
+                     name = ?,
+                     club_name = ?,
+                     join_code = ?,
+                     seat_limit = ?,
+                     updated_at = ?
+                 WHERE id = ? AND updated_at = ?`
+              )
+              .bind(
+                nextCls.ownerUserId,
+                nextCls.ownerName,
+                nextCls.name,
+                nextCls.clubName,
+                nextCls.joinCode,
+                safeSeatLimit,
+                nextUpdatedAt,
+                nextCls.id,
+                expectedUpdatedAt
+              ),
+        env.DB
+          .prepare(
+            `DELETE FROM teacher_class_members
+             WHERE class_id = ?
+               AND EXISTS (SELECT 1 FROM teacher_classes WHERE id = ? AND updated_at = ?)`
+          )
+          .bind(nextCls.id, nextCls.id, nextUpdatedAt),
+        env.DB
+          .prepare(
+            `DELETE FROM teacher_assignments
+             WHERE class_id = ?
+               AND EXISTS (SELECT 1 FROM teacher_classes WHERE id = ? AND updated_at = ?)`
+          )
+          .bind(nextCls.id, nextCls.id, nextUpdatedAt),
+      ];
+
+      for (const m of nextCls.members || []) {
+        statements.push(
+          env.DB
+            .prepare(
+              `INSERT INTO teacher_class_members (
+                 id, class_id, student_code, display_name, email, username, user_id,
+                 status, seat_assigned_at, reallocated_from,
+                 predicted_toeic_score, weekly_fsrs_cards, weekly_assignments_done, streak_days
+               )
+               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+               WHERE EXISTS (SELECT 1 FROM teacher_classes WHERE id = ? AND updated_at = ?)`
+            )
+            .bind(
+              m.id,
+              nextCls.id,
+              m.studentCode,
+              m.displayName,
+              m.email.toLowerCase(),
+              m.username || null,
+              m.userId || null,
+              m.status === 'revoked' ? 'revoked' : 'active',
+              m.seatAssignedAt,
+              m.reallocatedFrom || null,
+              Math.floor(m.predictedToeicScore || 450),
+              Math.floor(m.weeklyFsrsCards || 0),
+              Math.floor(m.weeklyAssignmentsDone || 0),
+              Math.floor(m.streakDays || 0),
+              nextCls.id,
+              nextUpdatedAt
+            )
+        );
+      }
+
+      for (const a of nextCls.assignments || []) {
+        statements.push(
+          env.DB
+            .prepare(
+              `INSERT INTO teacher_assignments (
+                 id, class_id, title, exam_id, target_label, due_at, anti_tab_switch, created_at
+               )
+               SELECT ?, ?, ?, ?, ?, ?, ?, ?
+               WHERE EXISTS (SELECT 1 FROM teacher_classes WHERE id = ? AND updated_at = ?)`
+            )
+            .bind(
+              a.id,
+              nextCls.id,
+              a.title,
+              a.examId,
+              a.targetLabel,
+              a.dueAt,
+              a.antiTabSwitch ? 1 : 0,
+              a.createdAt,
+              nextCls.id,
+              nextUpdatedAt
+            )
+        );
+      }
+
+      const batchRes = await env.DB.batch<{ meta?: { changes?: number } }>(statements);
+      const headerChanges = Number(batchRes[0]?.meta?.changes ?? 0);
+      if (headerChanges !== 1) {
+        return jsonResponse(
+          {
+            error: 'Dữ liệu lớp học vừa được cập nhật từ phiên khác. Vui lòng tải lại và thử lại.',
+            conflict: true,
+          },
+          409
+        );
+      }
+      return jsonResponse({ ok: true, classroom: nextCls });
     }
 
     const statements = [
@@ -317,21 +648,21 @@ export async function handleTeacherAdminRoutes(
              updated_at = excluded.updated_at`
         )
         .bind(
-          cls.id,
-          cls.ownerUserId,
-          cls.ownerName,
-          cls.name,
-          cls.clubName,
-          cls.joinCode,
-          Math.max(3, Math.min(500, Math.floor(cls.seatLimit || 30))),
-          cls.createdAt,
-          cls.updatedAt
+          nextCls.id,
+          nextCls.ownerUserId,
+          nextCls.ownerName,
+          nextCls.name,
+          nextCls.clubName,
+          nextCls.joinCode,
+          safeSeatLimit,
+          nextCls.createdAt,
+          nextUpdatedAt
         ),
-      env.DB.prepare('DELETE FROM teacher_class_members WHERE class_id = ?').bind(cls.id),
-      env.DB.prepare('DELETE FROM teacher_assignments WHERE class_id = ?').bind(cls.id),
+      env.DB.prepare('DELETE FROM teacher_class_members WHERE class_id = ?').bind(nextCls.id),
+      env.DB.prepare('DELETE FROM teacher_assignments WHERE class_id = ?').bind(nextCls.id),
     ];
 
-    for (const m of cls.members || []) {
+    for (const m of nextCls.members || []) {
       statements.push(
         env.DB
           .prepare(
@@ -343,7 +674,7 @@ export async function handleTeacherAdminRoutes(
           )
           .bind(
             m.id,
-            cls.id,
+            nextCls.id,
             m.studentCode,
             m.displayName,
             m.email.toLowerCase(),
@@ -360,7 +691,7 @@ export async function handleTeacherAdminRoutes(
       );
     }
 
-    for (const a of cls.assignments || []) {
+    for (const a of nextCls.assignments || []) {
       statements.push(
         env.DB
           .prepare(
@@ -370,7 +701,7 @@ export async function handleTeacherAdminRoutes(
           )
           .bind(
             a.id,
-            cls.id,
+            nextCls.id,
             a.title,
             a.examId,
             a.targetLabel,
@@ -382,7 +713,7 @@ export async function handleTeacherAdminRoutes(
     }
 
     await env.DB.batch(statements);
-    return jsonResponse({ ok: true, classroom: cls });
+    return jsonResponse({ ok: true, classroom: nextCls });
   }
 
   return null;
