@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
   FREE_CUSTOM_BUILDER_MAX_QUESTIONS,
@@ -12,6 +13,7 @@ import {
 import {
   assembleCustomExamPaper,
   assembleMistakeDrillPaper,
+  CUSTOM_QUESTION_BANK,
   previewCustomExam,
   stripCustomExamAnswersForMock,
 } from '@/lib/custom-question-bank.server';
@@ -22,6 +24,9 @@ export const runtime = 'nodejs';
 
 const VALID_LEVELS = new Set<string>(['all', '450-550', '600-700', '750-850', '850-990']);
 const VALID_FORMATS = new Set<string>(['all', 'part5', 'part6_cloze', 'part7_mini', 'mini_listening']);
+const PAID_MINI_LISTENING_IDS: readonly string[] = CUSTOM_QUESTION_BANK.filter(
+  (q) => q.format === 'mini_listening'
+).map((q) => q.id);
 
 interface AssembleRequestBody {
   action?: 'preview' | 'assemble' | 'mistake_drill';
@@ -92,6 +97,30 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     ? 60
     : FREE_CUSTOM_BUILDER_MAX_QUESTIONS;
 
+  const rl = checkApiRateLimit(
+    {
+      bucket: 'custom_assemble',
+      maxRequests: tier === 'free' ? 20 : 60,
+      windowMs: 10 * 60_000,
+    },
+    auth.user.id
+  );
+  if (!rl.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `Bạn lắp đề quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.`,
+      },
+      {
+        status: 429,
+        headers: {
+          ...PRIVATE_NO_STORE_HEADERS,
+          'Retry-After': String(rl.retryAfterSec),
+        },
+      }
+    );
+  }
+
   const body = (await req.json().catch(() => null)) as AssembleRequestBody | null;
   if (!body || typeof body !== 'object') {
     return NextResponse.json(
@@ -131,6 +160,25 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   const config = sanitizeConfig(body.config, maxAllowedQuestions);
+
+  // Security P1 paywall guard: paid `mini_listening` audio/scripts require Self-Study+
+  if (tier === 'free') {
+    if (config.formatFilter === 'mini_listening') {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: 'PAID_PLAN_REQUIRED',
+          error:
+            'Kho 50 câu Mini-Listening kèm Audio 4 giọng dành cho gói Tự Học trở lên. Nâng cấp để mở khóa toàn bộ!',
+          requiredTier: 'self_study',
+          upgradeUrl: '/bang-gia',
+        },
+        { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    const mergedExclude = new Set<string>([...(config.excludeIds || []), ...PAID_MINI_LISTENING_IDS]);
+    config.excludeIds = Array.from(mergedExclude);
+  }
 
   if (action === 'preview') {
     const preview = previewCustomExam(config);

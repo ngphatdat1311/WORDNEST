@@ -47,7 +47,7 @@ test('Phase 28: All 3 mandatory legal pages and EarlyBirdWaitlistCard exist and 
   const landingSrc = fs.readFileSync(path.join(ROOT, 'src/app/gioi-thieu/page.tsx'), 'utf8');
   assert.ok(landingSrc.includes('EarlyBirdWaitlistCard'));
   assert.ok(landingSrc.includes('2.000+'));
-  assert.ok(landingSrc.includes('1.000 câu'));
-  assert.ok(landingSrc.includes('300+ câu'));
+  assert.ok(landingSrc.includes('2.400 câu'));
+  assert.ok(landingSrc.includes('373 câu'));
   assert.ok(!/IELTS/i.test(landingSrc), 'Landing page must stay 100% TOEIC-First for v3.0 launch');
 });

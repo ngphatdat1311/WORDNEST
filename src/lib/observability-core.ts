@@ -6,9 +6,11 @@
  * - Builds 3-line NDJSON Sentry Envelopes with sanitized exception stacktrace frames.
  */
 
-export const OBSERVABILITY_RELEASE = 'wordnest@3.1.0';
-export const OBSERVABILITY_WEB_CLIENT = 'wordnest-web/3.1';
-export const OBSERVABILITY_SERVER_CLIENT = 'wordnest-server/3.1';
+const RAW_APP_VERSION =
+  (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_APP_VERSION) || '3.2.0';
+export const OBSERVABILITY_RELEASE = `wordnest@${RAW_APP_VERSION}`;
+export const OBSERVABILITY_WEB_CLIENT = `wordnest-web/${RAW_APP_VERSION}`;
+export const OBSERVABILITY_SERVER_CLIENT = `wordnest-server/${RAW_APP_VERSION}`;
 
 export interface ParsedSentryDsn {
   dsn: string;

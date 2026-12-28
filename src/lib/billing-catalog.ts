@@ -26,7 +26,7 @@ export interface BillingSkuSpec {
 export const BILLING_SKUS: Record<BillingSkuId, BillingSkuSpec> = {
   self_study_year: {
     ...SHARED_BILLING_SKUS.self_study_year,
-    shortDesc: 'Mở 100% 5 Bộ Đề TOEIC + 200/200 lời giải + 2.000+ từ vựng',
+    shortDesc: 'Mở 100% 12 Bộ Đề TOEIC (2.400 câu) + lời giải 4 lớp + 2.000+ từ vựng',
   },
   pro_month: {
     ...SHARED_BILLING_SKUS.pro_month,
@@ -137,7 +137,7 @@ export function getPublicCheckoutSkuOptions(): CheckoutSkuOptionItem[] {
       id: 'self_study_year',
       title: 'Tự Học · 12 tháng',
       priceText: formatVnd(BILLING_SKUS.self_study_year.amountVnd),
-      subText: `Chỉ ~${formatVnd(SELF_STUDY_MONTHLY_EQUIV_VND)}/tháng · Full 5 Bộ Đề + 200/200 lời giải + 2.000+ từ`,
+      subText: `Chỉ ~${formatVnd(SELF_STUDY_MONTHLY_EQUIV_VND)}/tháng · Full 12 Bộ Đề (2.400 câu) + lời giải + 2.000+ từ`,
       badge: '12 tháng',
     },
     {
@@ -250,9 +250,9 @@ export function getPricingPlanCards(
       checkoutTab: 'vietqr',
       featured: false,
       features: [
-        'Mở 100% 5 Bộ Đề Thực Chiến TOEIC (450 → 990)',
-        'Mở 100% lời giải chi tiết tiếng Việt 200/200 câu',
-        'Không giới hạn Đi chợ tự lắp đề (300+ câu), Sổ từ FSRS & Nghe chép video',
+        'Mở 100% 12 Bộ Đề Thực Chiến TOEIC (2.400 câu · 450 → 990)',
+        'Mở 100% lời giải chi tiết tiếng Việt 200/200 câu mỗi bộ',
+        'Không giới hạn Đi chợ tự lắp đề (373 câu), Sổ từ FSRS & Nghe chép video',
         `${selfStudy.tutorQuotaLimit} lượt hỏi Cô My/${selfStudy.tutorQuotaPeriod} + tùy chọn gắn khóa Gemini cá nhân`,
         `Đồng bộ tối đa ${selfStudy.maxActiveDevices} thiết bị cùng lúc`,
       ],
@@ -312,9 +312,9 @@ export function getPricingComparisonRows(showIelts: boolean): PricingComparisonR
     {
       feature: 'Kho Đề Thực Chiến WordNest',
       free: freeSampleCell,
-      selfStudy: 'Toàn bộ (5 bộ)',
-      pro: 'Toàn bộ (5 bộ)',
-      club: 'Toàn bộ (5 bộ)',
+      selfStudy: 'Toàn bộ (12 bộ · 2.400 câu)',
+      pro: 'Toàn bộ (12 bộ · 2.400 câu)',
+      club: 'Toàn bộ (12 bộ · 2.400 câu)',
     },
     {
       feature: 'Lời giải chi tiết tiếng Việt',

@@ -53,8 +53,9 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # Tạo/cập nhật trước Release + release notes + exams-manifest.json trên Public Mirror
-      - name: Tạo GitHub Release trên Public Mirror (WORDNEST-releases)
+      # Tạo/cập nhật trước Draft Release + release notes + exams-manifest.json trên Public Mirror
+      # Chỉ công bố (draft: false) ở job `publish-release` sau khi build & E2E hoàn tất thành công!
+      - name: Tạo Draft GitHub Release trên Public Mirror (WORDNEST-releases)
         if: steps.mirror.outputs.enabled == 'true'
         uses: softprops/action-gh-release@v2
         with:
@@ -63,16 +64,18 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: WordNest ${{ github.ref_name }}
           body_path: release-notes.md
+          draft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: public/exams-manifest.json
 
-      # Fallback: nếu chưa gắn RELEASES_REPO_TOKEN, tạo Release trên repo hiện tại
-      - name: Tạo GitHub Release (repo hiện tại)
+      # Fallback: nếu chưa gắn RELEASES_REPO_TOKEN, tạo Draft Release trên repo hiện tại
+      - name: Tạo Draft GitHub Release (repo hiện tại)
         if: steps.mirror.outputs.enabled != 'true'
         uses: softprops/action-gh-release@v2
         with:
           name: WordNest ${{ github.ref_name }}
           body_path: release-notes.md
+          draft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: public/exams-manifest.json
 
@@ -190,3 +193,27 @@ jobs:
             dist/latest*.yml
           if-no-files-found: error
           retention-days: 1
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [prepare-release, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Công bố GitHub Release sau khi mọi bộ cài & E2E đều đạt
+        env:
+          MIRROR_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          DEFAULT_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+          CURRENT_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -n "$MIRROR_TOKEN" ]; then
+            export GH_TOKEN="$MIRROR_TOKEN"
+            TARGET_REPO="ngphatdat1311/WORDNEST-releases"
+          else
+            export GH_TOKEN="$DEFAULT_TOKEN"
+            TARGET_REPO="$CURRENT_REPO"
+          fi
+          gh release edit "$TAG_NAME" --repo "$TARGET_REPO" --draft=false

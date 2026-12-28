@@ -46,12 +46,16 @@ jobs:
 
       - run: npm run verify:commercial
 
+      - run: npm run verify:toeic
+
       - run: npm run build:electron
         env:
           COMMERCIAL_BUILD: 'true'
           NEXT_PUBLIC_COMMERCIAL_BUILD: 'true'
 
       - run: node --experimental-strip-types scripts/verify-commercial-clean.mjs --check-chunks .next/static/chunks
+
+      - run: npm run verify:bundle -- --chunks-dir .next/static/chunks
 
       - run: npm run test:e2e
         env:

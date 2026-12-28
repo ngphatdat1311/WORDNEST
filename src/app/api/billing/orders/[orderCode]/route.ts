@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getD1Config } from '@/lib/auth/auth-storage.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
   commercialGetOrderByCode,
@@ -47,7 +48,10 @@ export async function GET(
     // forward authenticated poll to Worker `/public/billing/orders/:orderCode` (Worker runs live
     // PayOS rescue + atomic D1 fulfillment; `commercialPollOrderCloudGateway` invalidates
     // `cloudMe` & D1 user caches immediately when Worker confirms `paid`).
-    if (shouldUseWorkerBillingGateway(auth.sessionToken)) {
+    // Exception: Admin inspecting another learner's order in Web direct-D1 mode uses the admin
+    // D1 endpoint (`commercialGetOrderByCode`) because `/public/billing/orders/:orderCode` is strictly user-scoped.
+    const isAdminDirectD1 = auth.user.role === 'admin' && Boolean(getD1Config());
+    if (!isAdminDirectD1 && shouldUseWorkerBillingGateway(auth.sessionToken)) {
       const cloudRes = await commercialPollOrderCloudGateway({
         orderCode,
         bearerToken: auth.sessionToken,

@@ -58,8 +58,8 @@ export default async function OpenGraphImage() {
 
   const proofItems = [
     { big: '2.000+', sub: 'Từ vựng FSRS v5' },
-    { big: '1.000 câu', sub: '5 Bộ Đề Độc Quyền' },
-    { big: '300+ câu', sub: 'Đi chợ Tự lắp đề' },
+    { big: '2.400 câu', sub: '12 Bộ Đề Độc Quyền' },
+    { big: '373 câu', sub: 'Đi chợ Tự lắp đề' },
     { big: 'Cô My 1-1', sub: `${PLAN_ENTITLEMENTS.pro.shortLabel} từ ${proPriceLabel}` },
   ];
 
@@ -130,7 +130,7 @@ export default async function OpenGraphImage() {
               fontWeight: 700,
             }}
           >
-            {`${APP_NAME} v3.0 · Web & Mobile`}
+            {`${APP_NAME} v3.2 · Web & Mobile`}
           </div>
         </div>
 
@@ -155,7 +155,7 @@ export default async function OpenGraphImage() {
               fontWeight: 400,
             }}
           >
-            {`Lộ trình từng ngày · 1.000 câu Đề Thực Chiến kiểm định 3 lớp · Lời giải tiếng Việt 0đ & VietQR gói ${selfStudyTier.shortLabel} từ ${selfStudyPriceLabel}.`}
+            {`Lộ trình từng ngày · 2.400 câu Đề Thực Chiến kiểm định 3 lớp · Lời giải tiếng Việt 0đ & VietQR gói ${selfStudyTier.shortLabel} từ ${selfStudyPriceLabel}.`}
           </div>
         </div>
 

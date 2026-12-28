@@ -402,7 +402,7 @@ export default function HuongDanPage() {
                     Muốn tổ chức thi thử hoặc cấp tài khoản cho cả nhóm?
                   </h3>
                   <p className="text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-                    WordNest hỗ trợ gói ưu đãi từ 20 thành viên trở lên, có sẵn bảng theo dõi tiến độ từng bạn và xuất báo cáo điểm sau mỗi đợt thi thử.
+                    WordNest hỗ trợ gói nhóm linh hoạt từ 3 thành viên (nhóm bạn, lớp kèm nhỏ, gói học kỳ) và gói CLB từ 20 thành viên trở lên, đi kèm Cổng Giáo viên /giao-vien để giao đề trực tuyến và theo dõi tiến độ từng bạn.
                   </p>
                 </div>
 

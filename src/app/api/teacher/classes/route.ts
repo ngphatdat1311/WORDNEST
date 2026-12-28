@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import {
   PRIVATE_NO_STORE_HEADERS,
   requireAuthenticatedUser,
   requireTeacherOrAdminUser,
 } from '@/lib/auth-session.server';
+import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 import {
   createTeacherClassroom,
   joinClassByCode,
@@ -22,7 +24,14 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json().catch(() => ({}))) as {
+    const raw = await readRequestTextWithByteLimit(req, 64 * 1024);
+    if (!raw.ok) {
+      return NextResponse.json(
+        { error: 'Dữ liệu yêu cầu quá lớn hoặc không hợp lệ.' },
+        { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    const body = (JSON.parse(raw.text || '{}') || {}) as {
       action?: 'create' | 'join';
       name?: string;
       clubName?: string;
@@ -35,6 +44,26 @@ export async function POST(req: NextRequest) {
     if (body.action === 'join') {
       const auth = await requireAuthenticatedUser(req);
       if (auth.errorResponse) return auth.errorResponse;
+      const rl = checkApiRateLimit(
+        {
+          bucket: 'teacher_join',
+          maxRequests: 15,
+          windowMs: 10 * 60_000,
+        },
+        auth.user.id
+      );
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: `Bạn thử mã lớp quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.` },
+          {
+            status: 429,
+            headers: {
+              ...PRIVATE_NO_STORE_HEADERS,
+              'Retry-After': String(rl.retryAfterSec),
+            },
+          }
+        );
+      }
       const joined = await joinClassByCode({
         joinCode: String(body.joinCode || ''),
         userId: auth.user.id,
@@ -64,6 +93,7 @@ export async function POST(req: NextRequest) {
       name: body.name,
       clubName: body.clubName,
       seatLimit: body.seatLimit,
+      isAdmin: auth.user.role === 'admin',
     });
 
     return NextResponse.json(

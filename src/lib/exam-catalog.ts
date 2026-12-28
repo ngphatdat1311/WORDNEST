@@ -332,7 +332,7 @@ export function buildOfflineTeachingActions(params: {
   examMeta?: {
     title?: string;
     track?: ExamPaper['track'];
-    skill?: 'listening' | 'reading' | 'full';
+    skill?: ExamPaper['skill'] | 'full';
     durationMin?: number;
     totalQuestions?: number;
   };

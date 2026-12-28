@@ -4,6 +4,9 @@
 --   npx wrangler d1 execute wordnest-db --remote --file=./schema.sql
 -- Upgrade existing DB safely without data loss via:
 --   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0002_commercial_v3.sql
+--   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0003_subscriptions_source_order_unique.sql
+--   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0004_coupon_redemptions.sql
+--   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0005_expand_user_roles.sql
 
 PRAGMA foreign_keys = ON;
 
@@ -11,7 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   username TEXT NOT NULL UNIQUE,
   display_name TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('admin', 'learner')),
+  role TEXT NOT NULL CHECK (role IN ('admin', 'teacher', 'club_leader', 'learner')),
   password_hash TEXT NOT NULL,
   disabled INTEGER NOT NULL DEFAULT 0,
   must_change_password INTEGER NOT NULL DEFAULT 0,
@@ -276,3 +279,49 @@ CREATE TABLE IF NOT EXISTS rate_limit_counters (
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_rate_limit_reset_at ON rate_limit_counters(reset_at);
+
+-- 11. Teacher & Club Portal classrooms, seats, and homework assignments (Migration 0006)
+CREATE TABLE IF NOT EXISTS teacher_classes (
+  id TEXT PRIMARY KEY,
+  owner_user_id TEXT NOT NULL,
+  owner_name TEXT NOT NULL,
+  name TEXT NOT NULL,
+  club_name TEXT NOT NULL,
+  join_code TEXT NOT NULL UNIQUE,
+  seat_limit INTEGER NOT NULL DEFAULT 30,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_teacher_classes_owner ON teacher_classes(owner_user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS teacher_class_members (
+  id TEXT PRIMARY KEY,
+  class_id TEXT NOT NULL REFERENCES teacher_classes(id) ON DELETE CASCADE,
+  student_code TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  username TEXT,
+  user_id TEXT,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'revoked')),
+  seat_assigned_at TEXT NOT NULL,
+  reallocated_from TEXT,
+  predicted_toeic_score INTEGER NOT NULL DEFAULT 450,
+  weekly_fsrs_cards INTEGER NOT NULL DEFAULT 0,
+  weekly_assignments_done INTEGER NOT NULL DEFAULT 0,
+  streak_days INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_teacher_members_class ON teacher_class_members(class_id, status);
+CREATE INDEX IF NOT EXISTS idx_teacher_members_user ON teacher_class_members(user_id, status);
+CREATE INDEX IF NOT EXISTS idx_teacher_members_email ON teacher_class_members(email, status);
+
+CREATE TABLE IF NOT EXISTS teacher_assignments (
+  id TEXT PRIMARY KEY,
+  class_id TEXT NOT NULL REFERENCES teacher_classes(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  exam_id TEXT NOT NULL,
+  target_label TEXT NOT NULL,
+  due_at TEXT NOT NULL,
+  anti_tab_switch INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_teacher_assignments_class ON teacher_assignments(class_id, created_at DESC);

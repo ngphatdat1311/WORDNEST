@@ -265,7 +265,18 @@ export function saveExamDraft(
   }
   const all = readAllDrafts(storage);
   all[draft.examId] = record;
-  writeAllDrafts(all, storage);
+  // Cap retained active exam drafts at 20 most recent to keep cloud sync payload safely under 900KB
+  const entries = Object.entries(all);
+  if (entries.length > 20) {
+    entries.sort(([, a], [, b]) => Date.parse(b.updatedAt || '') - Date.parse(a.updatedAt || ''));
+    const trimmed: Record<string, ExamDraftRecord> = {};
+    for (const [k, v] of entries.slice(0, 20)) {
+      trimmed[k] = v;
+    }
+    writeAllDrafts(trimmed, storage);
+  } else {
+    writeAllDrafts(all, storage);
+  }
   // A fresh user save supersedes any older deletion tombstone for this examId
   const tombstones = readExamDraftTombstones(storage);
   if (draft.examId in tombstones) {

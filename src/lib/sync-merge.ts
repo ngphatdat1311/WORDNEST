@@ -243,9 +243,9 @@ function mergeTrash(local: TrashEntry[] = [], remote: TrashEntry[] = []): TrashE
       byKey.set(key, t);
     }
   }
-  return Array.from(byKey.values()).sort(
-    (a, b) => parseIsoMs(b.deletedAt) - parseIsoMs(a.deletedAt)
-  );
+  return Array.from(byKey.values())
+    .sort((a, b) => parseIsoMs(b.deletedAt) - parseIsoMs(a.deletedAt))
+    .slice(0, 100);
 }
 
 function mergeStreak(local?: StreakData, remote?: StreakData): StreakData | undefined {
@@ -265,6 +265,15 @@ function mergeStreak(local?: StreakData, remote?: StreakData): StreakData | unde
   };
   absorbHistory(a.history);
   absorbHistory(b.history);
+
+  // Cap streak history to the most recent 365 calendar days to bound cloud sync JSON size
+  const historyKeys = Object.keys(history);
+  if (historyKeys.length > 365) {
+    historyKeys.sort();
+    for (const oldKey of historyKeys.slice(0, historyKeys.length - 365)) {
+      delete history[oldKey];
+    }
+  }
 
   const frozenDates = Array.from(
     new Set([...(a.frozenDates || []), ...(b.frozenDates || [])])

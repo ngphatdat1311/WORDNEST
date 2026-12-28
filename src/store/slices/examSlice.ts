@@ -1,3 +1,4 @@
+import { dedupeExamHistoryByAttemptId } from '@/lib/offline-pending-grades';
 import { DEFAULT_TEACHER_SETTINGS } from '@/lib/teacher-defaults';
 import type { DeletedTombstone } from '@/types/wordnest';
 import {
@@ -15,7 +16,7 @@ export const createExamSlice: WordNestSliceCreator<ExamSlice> = (set, get) => ({
 
   recordExamAttempt: (summary, mistakes) => {
     set((s) => {
-      const nextHistory = [summary, ...s.examHistory].slice(0, 60);
+      const nextHistory = dedupeExamHistoryByAttemptId(s.examHistory, summary).slice(0, 60);
       // Deduplicate mistakes by (examId, questionId) keeping newest entry, cap at 120
       const incomingKeys = new Set(mistakes.map((m) => `${m.examId}:${m.questionId}`));
       const incomingIds = new Set(mistakes.map((m) => m.id));

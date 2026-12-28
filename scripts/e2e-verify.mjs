@@ -581,8 +581,8 @@ async function run() {
       'Exclusive WordNest exam must not render AI dàn trang LaTeX button'
     );
 
-    // Answer Q101 with B ("our") — verified key in AI_EXAM_ANSWER_KEYS['toeic-ai-450-t1-rc']
-    await q101Block.getByRole('button', { name: /^B\b/ }).first().click();
+    // Answer Q101 with the option whose text is "our" (dynamic across Wave 2B key reshuffles)
+    await q101Block.getByRole('button', { name: /\bour\b/i }).first().click();
     const submitBtn = page.getByRole('button', { name: /Nộp bài \(1\/100\)/ });
     await submitBtn.waitFor({ state: 'visible', timeout: 5000 });
     await submitBtn.click();

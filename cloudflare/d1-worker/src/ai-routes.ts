@@ -31,8 +31,10 @@ import {
 } from './schema.ts';
 import {
   ALLOWED_GEMINI_MODELS,
+  ALLOWED_UTIL_GEMINI_MODELS,
   GEMINI_TTS_MODEL_NAME,
   MAX_GEMINI_PROXY_BYTES,
+  UTIL_SCOPE_MAX_OUTPUT_TOKENS,
   type AdminAuthResult,
   type Env,
   type ExecutionContext,
@@ -126,6 +128,37 @@ export async function handlePublicAiRoutes(
       resolvedScope = body.quotaScope;
     } else {
       resolvedScope = isTtsModel ? 'aoede_turns' : 'tutor_turns';
+    }
+
+    // Security P0 guard: prevent non-admin callers from abusing `quotaScope: "util"` (15-80/day)
+    // to invoke expensive deep/thinking models or unbounded output tokens instead of `tutor_turns`/`sw_grades`.
+    if (resolvedScope === 'util' && auth.user.role !== 'admin') {
+      if (!ALLOWED_UTIL_GEMINI_MODELS.has(model)) {
+        return jsonResponse(
+          {
+            error:
+              'Phạm vi tiện ích (util) chỉ cho phép gọi các model tốc độ nhẹ (Flash Lite).',
+            code: 'MODEL_NOT_ALLOWED_FOR_SCOPE',
+            scope: resolvedScope,
+            model,
+          },
+          403
+        );
+      }
+      const payloadObj = payload as Record<string, unknown>;
+      const genCfg =
+        payloadObj.generationConfig &&
+        typeof payloadObj.generationConfig === 'object' &&
+        !Array.isArray(payloadObj.generationConfig)
+          ? (payloadObj.generationConfig as Record<string, unknown>)
+          : {};
+      const requestedMax = Number(genCfg.maxOutputTokens);
+      if (!Number.isFinite(requestedMax) || requestedMax <= 0 || requestedMax > UTIL_SCOPE_MAX_OUTPUT_TOKENS) {
+        payloadObj.generationConfig = {
+          ...genCfg,
+          maxOutputTokens: UTIL_SCOPE_MAX_OUTPUT_TOKENS,
+        };
+      }
     }
 
     const rawTurnId =

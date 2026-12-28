@@ -20,7 +20,7 @@ import {
 import type { PublicAuthUser } from '@/lib/auth/auth-types';
 import type { TeacherClassroom } from '@/lib/teacher-portal-db.server';
 
-const ASSIGNABLE_EXAMS = [
+const DEFAULT_ASSIGNABLE_EXAMS = [
   { id: 'toeic-ai-450-t1-lc', label: 'TOEIC 450–550 · Bộ 1 (Listening 100 câu)' },
   { id: 'toeic-ai-450-t1-rc', label: 'TOEIC 450–550 · Bộ 1 (Reading 100 câu)' },
   { id: 'toeic-ai-600-t1-lc', label: 'TOEIC 600–700 · Bộ 1 (Listening 100 câu)' },
@@ -34,6 +34,9 @@ export function TeacherClubPortal() {
   const [user, setUser] = useState<PublicAuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [classes, setClasses] = useState<TeacherClassroom[]>([]);
+  const [assignableExams, setAssignableExams] = useState<Array<{ id: string; label: string }>>(
+    DEFAULT_ASSIGNABLE_EXAMS
+  );
   const [selectedClassId, setSelectedClassId] = useState<string>('');
   const [tab, setTab] = useState<'roster' | 'csv' | 'assignments'>('roster');
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'err' } | null>(null);
@@ -98,6 +101,28 @@ export function TeacherClubPortal() {
               data.user.role === 'club_leader'
             ) {
               await loadClasses();
+              // Dynamically populate assignable exams across all WordNest tracks (TOEIC + future IELTS/S&W)
+              try {
+                const catRes = await fetch('/api/exam-catalog', { cache: 'no-store' });
+                if (catRes.ok && active) {
+                  const catData = (await catRes.json()) as {
+                    exams?: Array<{ id?: string; title?: string; badge?: string }>;
+                  };
+                  const dynamicList = (catData.exams || [])
+                    .filter((ex): ex is { id: string; title: string; badge?: string } =>
+                      Boolean(ex?.id && ex?.title)
+                    )
+                    .map((ex) => ({
+                      id: ex.id,
+                      label: ex.badge ? `${ex.title} · ${ex.badge}` : ex.title,
+                    }));
+                  if (dynamicList.length > 0) {
+                    setAssignableExams(dynamicList);
+                  }
+                }
+              } catch {
+                // Keep DEFAULT_ASSIGNABLE_EXAMS fallback
+              }
             }
           }
         }
@@ -199,7 +224,7 @@ export function TeacherClubPortal() {
     setNotice(null);
     try {
       const selectedExamLabel =
-        ASSIGNABLE_EXAMS.find((ex) => ex.id === asgExamId)?.label || asgExamId;
+        assignableExams.find((ex) => ex.id === asgExamId)?.label || asgExamId;
       const res = await fetch(`/api/teacher/classes/${activeClass.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -860,7 +885,7 @@ export function TeacherClubPortal() {
                           className="px-3 py-2 rounded-xl border text-xs"
                           style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                         >
-                          {ASSIGNABLE_EXAMS.map((ex) => (
+                          {assignableExams.map((ex) => (
                             <option key={ex.id} value={ex.id}>
                               {ex.label}
                             </option>

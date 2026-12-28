@@ -5,6 +5,8 @@ import { describe, it } from 'node:test';
 import {
   buildSentryEnvelope,
   OBSERVABILITY_RELEASE,
+  OBSERVABILITY_SERVER_CLIENT,
+  OBSERVABILITY_WEB_CLIENT,
   parseErrorStackFrames,
   parseSentryDsn,
   sanitizeTelemetryMessage,
@@ -31,7 +33,7 @@ describe('Đợt Fix 29 — T10-06 & T10-07: Sentry Envelope API, PII/Secret San
     assert.equal(parsed.dsn, 'https://pubKey987@o123456.ingest.us.sentry.io/4509988');
     assert.equal(
       parsed.envelopeEndpoint,
-      'https://o123456.ingest.us.sentry.io/api/4509988/envelope/?sentry_key=pubKey987&sentry_version=7&sentry_client=wordnest-web/3.1'
+      `https://o123456.ingest.us.sentry.io/api/4509988/envelope/?sentry_key=pubKey987&sentry_version=7&sentry_client=${OBSERVABILITY_WEB_CLIENT}`
     );
     assert.ok(!parsed.envelopeEndpoint.includes('/store/'));
 
@@ -288,7 +290,7 @@ describe('Đợt Fix 29 — T10-06 & T10-07: Sentry Envelope API, PII/Secret San
       );
       assert.equal(calls.length, 1);
       assert.ok(calls[0].url.includes('o888.ingest.de.sentry.io/api/999/envelope/'));
-      assert.ok(calls[0].url.includes('sentry_client=wordnest-server/3.1'));
+      assert.ok(calls[0].url.includes(`sentry_client=${OBSERVABILITY_SERVER_CLIENT}`));
       assert.equal(
         (calls[0].init?.headers as Record<string, string>)['Content-Type'],
         'application/x-sentry-envelope'

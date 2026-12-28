@@ -38,6 +38,7 @@ import { isCustomExamPaper, SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
 import { clearExamDraft, listExamDrafts, type ExamDraftRecord } from '@/lib/exam-draft-storage';
 import { hasStaticExamExplanations } from '@/lib/exam-static-explanations';
 import { resolveMediaUrl } from '@/lib/media-url';
+import { trackProductEvent } from '@/lib/observability.client';
 import { canAccessExam } from '@/lib/plan-entitlements';
 import {
   deleteCustomPdfExam,
@@ -181,14 +182,29 @@ export function ExamView() {
     initialPartNumber?: number;
   } | null>(() => {
     if (typeof window === 'undefined') return null;
+    let targetPaperId: string | null = null;
+    let targetMode: 'tutor' | 'mock' = 'tutor';
+    try {
+      const resumeId = window.sessionStorage.getItem('wn_exam_resume_id');
+      if (resumeId) {
+        targetPaperId = resumeId;
+        window.sessionStorage.removeItem('wn_exam_resume_id');
+      }
+    } catch {
+      // ignore storage restrictions
+    }
     const parsed = parseSpaUrlState(window.location.search);
-    if (parsed.tab !== 'exam' || !parsed.examPaperId) return null;
-    const builtIn = EXCLUSIVE_WORDNEST_EXAMS.find((e) => e.id === parsed.examPaperId);
+    if (!targetPaperId && parsed.tab === 'exam' && parsed.examPaperId) {
+      targetPaperId = parsed.examPaperId;
+      targetMode = parsed.examMode;
+    }
+    if (!targetPaperId) return null;
+    const builtIn = EXCLUSIVE_WORDNEST_EXAMS.find((e) => e.id === targetPaperId);
     if (builtIn) {
       const tier = useWordNestStore.getState().activePlanTier;
       const access = canAccessExam(tier, builtIn.id, { isCustomExam: isCustomExamPaper(builtIn) });
       if (access.allowed) {
-        return { exam: builtIn, mode: parsed.examMode };
+        return { exam: builtIn, mode: targetMode };
       }
       return null;
     }
@@ -240,9 +256,14 @@ export function ExamView() {
         isCustomExam: isCustomExamPaper(paper),
       });
       if (!access.allowed) {
+        trackProductEvent('paywall_prompt_viewed', {
+          exam_id: paper.id,
+          tier: activePlanTier,
+          surface: 'exam_library',
+        });
         showToast(
           access.reasonVi ||
-            'Bộ đề này yêu cầu gói Tự Học trở lên. Vào mục Bảng giá để mở khóa toàn bộ 5 Bộ Đề nhé!',
+            'Bộ đề này yêu cầu gói Tự Học trở lên. Vào mục Bảng giá để mở khóa toàn bộ 12 Bộ Đề (2.400 câu) nhé!',
           'error'
         );
         return;
@@ -264,9 +285,27 @@ export function ExamView() {
     pendingUrlPaperRef.current = null;
     setActiveSession(null);
     setSavedDrafts(listExamDrafts());
+    let nextShelf: ExamShelfMode = shelfMode;
+    try {
+      const pending = window.sessionStorage.getItem('wn_exam_initial_shelf');
+      if (pending) {
+        window.sessionStorage.removeItem('wn_exam_initial_shelf');
+        if (
+          pending === 'builder' ||
+          pending === 'history' ||
+          pending === 'roadmap' ||
+          pending === 'library'
+        ) {
+          nextShelf = pending;
+          setShelfMode(pending);
+        }
+      }
+    } catch {
+      // ignore storage restrictions
+    }
     syncBrowserUrl({
       tab: 'exam',
-      examShelf: shelfMode,
+      examShelf: nextShelf,
       examPaperId: null,
     });
   }, [shelfMode]);
@@ -624,6 +663,11 @@ export function ExamView() {
         isCustomExam: isCustomExamPaper(target),
       });
       if (!access.allowed) {
+        trackProductEvent('paywall_prompt_viewed', {
+          exam_id: target.id,
+          tier: activePlanTierRef.current,
+          surface: 'exam_deep_link',
+        });
         showToast(access.reasonVi || 'Nâng cấp gói Tự Học để mở trọn bộ đề này nhé!', 'error');
         return;
       }
@@ -1657,7 +1701,7 @@ export function ExamView() {
                             <span>Mở khóa từ gói Tự Học</span>
                           </Link>
                           <p className="text-[11px] leading-snug text-center" style={{ color: 'var(--text3)' }}>
-                            Chỉ 149k/năm mở đủ 5 Bộ Đề &amp; 200/200 lời giải
+                            Chỉ 149k/năm mở đủ 12 Bộ Đề &amp; 200/200 lời giải
                           </p>
                         </div>
                       )}

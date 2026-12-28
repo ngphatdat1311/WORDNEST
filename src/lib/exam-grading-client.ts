@@ -194,7 +194,7 @@ export interface FlushPendingGradesResult {
  * - Items receiving `403 PLAN_EXPIRED_RENEW_REQUIRED` are marked expired and PRESERVED.
  * - Offline failures stay untouched in the queue for the next reconnect.
  */
-export async function flushPendingGradingAttempts(options?: {
+async function runFlushPendingGradingAttempts(options?: {
   storage?: StorageLike | null;
   fetchImpl?: typeof fetch;
   onGraded?: (
@@ -243,6 +243,41 @@ export async function flushPendingGradingAttempts(options?: {
   }
 
   return { graded, expired, remainingOffline };
+}
+
+export async function flushPendingGradingAttempts(options?: {
+  storage?: StorageLike | null;
+  fetchImpl?: typeof fetch;
+  onGraded?: (
+    result: ServerGradeSuccessResponse,
+    attempt: PendingGradingAttempt
+  ) => void | Promise<void>;
+  onPlanExpired?: (attempt: PendingGradingAttempt) => void;
+}): Promise<FlushPendingGradesResult> {
+  // Coordinate across concurrent browser tabs using Web Locks API when available (skip when custom test storage injected)
+  const locksApi =
+    !options?.storage && typeof navigator !== 'undefined'
+      ? (navigator as unknown as {
+          locks?: {
+            request: <T>(
+              name: string,
+              opts: { ifAvailable?: boolean },
+              cb: (lock: unknown) => Promise<T>
+            ) => Promise<T>;
+          };
+        }).locks
+      : undefined;
+
+  if (locksApi && typeof locksApi.request === 'function') {
+    return locksApi.request('wordnest-pending-grades-flush', { ifAvailable: true }, async (lock) => {
+      if (!lock) {
+        return { graded: [], expired: [], remainingOffline: loadPendingGradingAttempts(options?.storage) };
+      }
+      return runFlushPendingGradingAttempts(options);
+    });
+  }
+
+  return runFlushPendingGradingAttempts(options);
 }
 
 export type ExamSubmissionOutcome =

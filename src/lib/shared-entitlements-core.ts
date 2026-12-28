@@ -41,6 +41,10 @@ export const ALLOWED_AI_QUOTA_SCOPES = new Set<AiQuotaScope>([
 /** Max clauses that may share one deduplicated Aoede `turnId` before charging a new turn. */
 export const MAX_AOEDE_CLAUSES_PER_TURN = 8;
 
+/** Free-tier learning storage ceilings shared between Next.js and Cloudflare D1 Worker. */
+export const FREE_PLAN_MAX_FSRS_WORDS = 100;
+export const FREE_PLAN_MAX_CUSTOM_LESSONS = 5;
+
 export const GENERAL_AI_DAILY_LIMITS: Record<EffectivePlanTier, number> = {
   free: 15,
   self_study: 80,

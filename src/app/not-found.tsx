@@ -31,7 +31,7 @@ const SUGGESTED_LINKS = [
   {
     href: '/',
     title: 'Vào phòng học ngay',
-    desc: 'Tiếp tục luyện 5 Bộ Đề Thực Chiến TOEIC, Sổ từ FSRS và hỏi Cô My 1-1.',
+    desc: 'Tiếp tục luyện 12 Bộ Đề Thực Chiến TOEIC (2.400 câu), Sổ từ FSRS và hỏi Cô My 1-1.',
     icon: GraduationCap,
     bg: 'var(--accent-soft)',
     fg: 'var(--accent-text)',

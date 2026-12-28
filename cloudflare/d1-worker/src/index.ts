@@ -28,6 +28,10 @@ import {
 import { handlePayosWebhookRoute } from './payos-routes.ts';
 import { handlePublicRoutes } from './public-routes.ts';
 import { ensureSchema } from './schema.ts';
+import {
+  handlePublicTeacherRoutes,
+  handleTeacherAdminRoutes,
+} from './teacher-routes.ts';
 import type { Env, ExecutionContext } from './types.ts';
 
 export { ensureSchema, resetInMemorySecurityCaches };
@@ -68,6 +72,8 @@ const worker = {
     if (url.pathname.startsWith('/public/')) {
       const assetRes = await handlePublicAssetRoutes(request, url, env);
       if (assetRes) return assetRes;
+      const publicTeacherRes = await handlePublicTeacherRoutes(request, url, env);
+      if (publicTeacherRes) return publicTeacherRes;
       return handlePublicRoutes(request, url, env, ctx);
     }
 
@@ -80,6 +86,9 @@ const worker = {
     try {
       const commercialRes = await handleCommercialRoutes(request, url, env);
       if (commercialRes) return commercialRes;
+
+      const teacherRes = await handleTeacherAdminRoutes(request, url, env);
+      if (teacherRes) return teacherRes;
 
       const aiAdminRes = await handleAdminAiRoutes(request, url, env, adminAuth);
       if (aiAdminRes) return aiAdminRes;

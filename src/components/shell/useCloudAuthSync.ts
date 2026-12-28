@@ -48,7 +48,7 @@ import { mergeWordNestBackups } from '@/lib/sync-merge';
 import { DEFAULT_TEACHER_SETTINGS } from '@/lib/teacher-defaults';
 import { clearArcadeStorage } from '@/lib/vocab-arcade';
 import { clearClientSecrets } from '@/store/secret-storage';
-import { useWordNestStore, type WordNestState } from '@/store/useWordNestStore';
+import { isCrossTabRehydrating, useWordNestStore, type WordNestState } from '@/store/useWordNestStore';
 import type { NavTab, WordNestBackupV1 } from '@/types/wordnest';
 
 export const LAST_AUTH_UID_STORAGE_KEY = 'wn_last_auth_uid';
@@ -726,6 +726,16 @@ export function createAuthProgressSyncController(
       return res;
     }
 
+    if (res.payloadTooLarge) {
+      const msg =
+        res.error ||
+        'Dữ liệu tiến độ vượt quá giới hạn đồng bộ (900KB). Hãy dọn Thùng rác từ vựng hoặc xóa bớt nháp bài thi cũ để đồng bộ tiếp.';
+      const nextMeta = markSyncFailed(msg, opts.storage);
+      opts.onMetaChange?.(nextMeta);
+      opts.onVisualStateChange?.('error');
+      return res;
+    }
+
     const nextMeta = markSyncFailed(res.error || 'Chưa thể đồng bộ lúc này.', opts.storage);
     opts.onMetaChange?.(nextMeta);
     opts.onVisualStateChange?.('error');
@@ -857,7 +867,9 @@ export async function hydrateUserProgressWithIsolation(
     }
   }
 
-  // Mount target user's Desktop partition (`users/<uidHash>/`) BEFORE hydrating from server
+  // Mount target user's Desktop partition (`users/<uidHash>/`) BEFORE hydrating from server,
+  // then immediately rehydrate Zustand from the newly unlocked partition so offline startup
+  // and logout -> re-login never render empty defaults or silently overwrite disk data (P0).
   if (desktopAccount) {
     const uidHash = await deriveClientUidHash(user.id);
     if (uidHash) {
@@ -866,6 +878,28 @@ export async function hydrateUserProgressWithIsolation(
         LOGOUT_PHASE_B_LOCAL_CAP_MS,
         null
       );
+      if (typeof useWordNestStore.persist?.rehydrate === 'function') {
+        let rehydratePromise: Promise<unknown> | undefined;
+        const invokeRehydrate = () => {
+          markSkipNextAutoSync();
+          const res = useWordNestStore.persist.rehydrate();
+          if (res && typeof (res as Promise<unknown>).then === 'function') {
+            rehydratePromise = res as Promise<unknown>;
+          }
+        };
+        if (opts.runWithRemoteGuard) {
+          opts.runWithRemoteGuard(invokeRehydrate);
+        } else {
+          invokeRehydrate();
+        }
+        if (rehydratePromise) {
+          await withBoundedTimeout(
+            rehydratePromise.catch(() => null),
+            LOGOUT_PHASE_B_LOCAL_CAP_MS,
+            null
+          );
+        }
+      }
     }
   }
 
@@ -1063,6 +1097,28 @@ export function useCloudAuthSync({
       if (authSyncedUserIdRef.current === user.id) return;
       authSyncedUserIdRef.current = user.id;
 
+      // P0 Web/PWA hydration race guard: wait until local Zustand/IndexedDB persistence finishes
+      // hydrating before reading local state or merging remote progress (capped at 5s fail-safe).
+      if (
+        typeof window !== 'undefined' &&
+        typeof useWordNestStore.persist?.hasHydrated === 'function' &&
+        !useWordNestStore.persist.hasHydrated()
+      ) {
+        await new Promise<void>((resolve) => {
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            window.clearTimeout(timer);
+            unsub();
+            resolve();
+          };
+          const unsub = useWordNestStore.persist.onFinishHydration(finish);
+          const timer = window.setTimeout(finish, 5000);
+          if (useWordNestStore.persist.hasHydrated()) finish();
+        });
+      }
+
       await hydrateUserProgressWithIsolation({
         user,
         allowAdmin,
@@ -1080,8 +1136,23 @@ export function useCloudAuthSync({
         },
         showToast,
       });
+
+      // P1 Startup offline-mutation flush: if prior offline edits remain pending on reload while online,
+      // flush them cleanly via conflict-free CAS sync without waiting for an offline -> online event.
+      if (
+        mountedRef.current &&
+        (typeof navigator === 'undefined' || navigator.onLine !== false) &&
+        readOfflineSyncMeta().pendingMutations > 0
+      ) {
+        void getSyncController().runSync({ showSuccessBanner: false });
+      }
     },
-    [applyRemoteBackupSafely, cancelAllPendingSyncTimers, getSyncController, showToast]
+    [
+      applyRemoteBackupSafely,
+      cancelAllPendingSyncTimers,
+      getSyncController,
+      showToast,
+    ]
   );
 
   // Initial /api/auth/me check
@@ -1242,6 +1313,9 @@ export function useCloudAuthSync({
     if (!hydrated || !userId || (role === 'admin' && adminWorkspaceMode !== 'learner')) return;
 
     const scheduleDbProgressSync = () => {
+      if (isCrossTabRehydrating()) {
+        return;
+      }
       const controller = getSyncController();
       if (controller.isApplyingRemote()) {
         return;
@@ -1400,7 +1474,7 @@ export function useCloudAuthSync({
     scheduleAutoSync();
 
     const unsubscribe = useWordNestStore.subscribe((state, prev) => {
-      if (getSyncController().isApplyingRemote()) return;
+      if (isCrossTabRehydrating() || getSyncController().isApplyingRemote()) return;
       const changed =
         hasLearningDataChanged(state, prev) ||
         state.cloudSync.enabled !== prev.cloudSync.enabled ||

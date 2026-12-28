@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PRIVATE_NO_STORE_HEADERS, requireTeacherOrAdminUser } from '@/lib/auth-session.server';
+import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 import {
   createClassAssignment,
   importMembersFromCsv,
@@ -19,7 +20,14 @@ export async function POST(
   const isAdmin = auth.user.role === 'admin';
 
   try {
-    const body = (await req.json().catch(() => ({}))) as {
+    const raw = await readRequestTextWithByteLimit(req, 256 * 1024);
+    if (!raw.ok) {
+      return NextResponse.json(
+        { error: 'Dữ liệu lớp học vượt quá giới hạn 256KB.' },
+        { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    const body = (JSON.parse(raw.text || '{}') || {}) as {
       action?: 'import_csv' | 'create_assignment' | 'reallocate_seat';
       csvText?: string;
       title?: string;

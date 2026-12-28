@@ -217,12 +217,12 @@ export function LoginGate({
             Bàn học tiếng Anh của riêng bạn.
           </h1>
           <p className="text-base leading-relaxed" style={{ color: 'var(--text2)' }}>
-            Tạo tài khoản miễn phí trong 30 giây để đo trình độ 3 phút, nhận lộ trình TOEIC cá nhân hóa, luyện 5 Bộ Đề Thực Chiến và hỏi đáp 1-1 cùng Cô My.
+            Tạo tài khoản miễn phí trong 30 giây để đo trình độ 3 phút, nhận lộ trình TOEIC cá nhân hóa, luyện 12 Bộ Đề Thực Chiến (2.400 câu) và hỏi đáp 1-1 cùng Cô My.
           </p>
 
           <ul className="space-y-3 pt-1">
             {[
-              '5 Bộ Đề Thực Chiến TOEIC (450 → 990) kèm lời giải tiếng Việt chi tiết',
+              '12 Bộ Đề Thực Chiến TOEIC (2.400 câu · 450 → 990) kèm lời giải tiếng Việt chi tiết',
               'Ngân hàng 300 câu Đi chợ Tự lắp đề & 2.000+ từ vựng FSRS v5 có sẵn',
               'Cô My giải thích ngắn gọn đúng trọng tâm, tự đồng bộ trên mọi thiết bị',
             ].map((point) => (

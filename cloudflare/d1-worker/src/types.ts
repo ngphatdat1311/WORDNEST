@@ -2,7 +2,14 @@ import type {
   SharedPlanTier,
   SharedSessionPayload,
   SharedTwoFactorChallengePayload,
+  SharedUserRole,
 } from '../../../src/lib/shared-auth-core.ts';
+import {
+  ALLOWED_GEMINI_MODELS,
+  ALLOWED_UTIL_GEMINI_MODELS,
+  GEMINI_TTS_MODEL,
+  UTIL_SCOPE_MAX_OUTPUT_TOKENS,
+} from '../../../src/lib/ai-models.ts';
 import {
   GEMINI_PROXY_MAX_PER_MIN_ADMIN,
   GEMINI_PROXY_MAX_PER_MIN_LEARNER,
@@ -80,7 +87,7 @@ export interface UserRow {
   id: string;
   username: string;
   displayName: string;
-  role: 'admin' | 'learner';
+  role: SharedUserRole;
   passwordHash: string;
   disabled: boolean;
   mustChangePassword: boolean;
@@ -177,16 +184,8 @@ export {
   GEMINI_PROXY_MAX_PER_MIN_LEARNER,
   GEMINI_PROXY_MAX_PER_MIN_ADMIN,
 };
-export const GEMINI_TTS_MODEL_NAME = 'gemini-3.8-flash-lite-tts';
-export const ALLOWED_GEMINI_MODELS = new Set<string>([
-  'gemini-3.5-flash-lite',
-  'gemini-flash-lite-latest',
-  'gemini-3.6-flash',
-  'gemini-3.5-flash',
-  'gemini-3.8-flash',
-  'gemini-flash-latest',
-  GEMINI_TTS_MODEL_NAME,
-]);
+export const GEMINI_TTS_MODEL_NAME = GEMINI_TTS_MODEL;
+export { ALLOWED_GEMINI_MODELS, ALLOWED_UTIL_GEMINI_MODELS, UTIL_SCOPE_MAX_OUTPUT_TOKENS };
 // Derived directly from `src/lib/shared-entitlements-core.ts` (SSOT — MR-25 / D4).
 export const WORKER_GEMINI_PROXY_LIMITS: Record<
   PlanTier,

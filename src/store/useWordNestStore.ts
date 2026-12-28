@@ -302,12 +302,21 @@ export function useStoreHydrated(): boolean {
   );
 }
 
+let crossTabRehydrating = false;
+
+export function isCrossTabRehydrating(): boolean {
+  return crossTabRehydrating;
+}
+
 // Cross-tab synchronization: when another tab persists an update to IndexedDB/localStorage,
 // immediately rehydrate this tab so stale tabs never overwrite newly added words or progress!
 if (typeof window !== 'undefined') {
   subscribeCrossTabStorageSync((updatedKey) => {
     if (updatedKey === 'wordnest-v2-storage') {
-      void useWordNestStore.persist.rehydrate();
+      crossTabRehydrating = true;
+      Promise.resolve(useWordNestStore.persist.rehydrate()).finally(() => {
+        crossTabRehydrating = false;
+      });
     }
   });
 }

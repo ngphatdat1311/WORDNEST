@@ -62,6 +62,7 @@ export interface DailyTokenHistoryPoint {
 
 export type AiFeatureEndpoint =
   | 'exam-tutor'
+  | 'tutor-tts'
   | 'tutor-companion'
   | 'ai-coach'
   | 'lookup'
@@ -267,6 +268,7 @@ function classifyQuotaStatus(pct: number, warnThresholdPct: number): QuotaStatus
 
 const ENDPOINT_LABELS: Record<AiFeatureEndpoint, string> = {
   'exam-tutor': 'Gia sư Cô My (Phòng thi)',
+  'tutor-tts': 'Giọng giảng Cô My (Aoede TTS)',
   'tutor-companion': 'Chấm Speaking / Writing & Nghe chép',
   'ai-coach': 'Huấn luyện Từ vựng AI',
   lookup: 'Tra từ điển (IPA & Ví dụ AI)',

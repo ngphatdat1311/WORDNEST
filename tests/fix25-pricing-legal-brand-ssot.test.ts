@@ -132,7 +132,7 @@ test('T10-04: No stale 119k, 20 lượt, 1 máy, 2 bộ đề, or © 2027 remain
     assert.ok(!/119k|119\.000/i.test(src), `${rel} must not contain stale 119k / 119.000 price`);
     assert.ok(!/20 lượt/.test(src), `${rel} must not contain stale "20 lượt" tutor quota`);
     assert.ok(!/['"]1 máy['"]|Sử dụng trên 1 thiết bị/.test(src), `${rel} must not state 1-device limit`);
-    assert.ok(!/2 bộ mẫu|2 bộ Đề|2 bộ đề/.test(src), `${rel} must not state 2 sample exam sets`);
+    assert.ok(!/\b2 bộ mẫu|\b2 bộ Đề|\b2 bộ đề/.test(src), `${rel} must not state 2 sample exam sets`);
     assert.ok(!/©\s*2027/.test(src), `${rel} must not contain stale © 2027 copyright`);
   }
 

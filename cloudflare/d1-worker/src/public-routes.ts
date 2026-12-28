@@ -3,7 +3,11 @@ import {
   normalizePlanTier,
   parseUserAgentDeviceInfo,
 } from '../../../src/lib/shared-auth-core.ts';
-import { getMaxActiveDevicesForTier } from '../../../src/lib/shared-entitlements-core.ts';
+import {
+  FREE_PLAN_MAX_CUSTOM_LESSONS,
+  FREE_PLAN_MAX_FSRS_WORDS,
+  getMaxActiveDevicesForTier,
+} from '../../../src/lib/shared-entitlements-core.ts';
 import { handlePublicAiRoutes } from './ai-routes.ts';
 import { handlePublicAuthRoutes } from './auth-routes.ts';
 import {
@@ -131,6 +135,48 @@ export async function handlePublicRoutes(
           const msg = err instanceof Error ? err.message : 'Dữ liệu tiến độ không hợp lệ.';
           return jsonResponse({ error: msg, code: 'INVALID_PAYLOAD' }, 400);
         }
+
+        // Security P1 guard: mirror Free-tier FSRS & Custom Lesson caps directly on Worker PUT /public/progress
+        // (preserving grandfathered legacy counts already stored in D1).
+        const effectivePlanTier = resolveEffectivePlanTierWorker(auth.user);
+        if (effectivePlanTier === 'free') {
+          const existingCounts = await env.DB.prepare(
+            'SELECT words_count, lessons_count FROM user_progress WHERE user_id = ?'
+          )
+            .bind(auth.user.id)
+            .first<{ words_count?: number; lessons_count?: number }>();
+          const existingWords = Math.max(0, Number(existingCounts?.words_count || 0));
+          const existingLessons = Math.max(0, Number(existingCounts?.lessons_count || 0));
+          const allowedWords = Math.max(FREE_PLAN_MAX_FSRS_WORDS, existingWords);
+          const allowedLessons = Math.max(FREE_PLAN_MAX_CUSTOM_LESSONS, existingLessons);
+          if (summary.wordsCount > allowedWords) {
+            return jsonResponse(
+              {
+                error: `Gói Trải Nghiệm giới hạn tối đa ${FREE_PLAN_MAX_FSRS_WORDS} từ vựng FSRS đồng bộ đám mây. Nâng cấp gói Tự Học để lưu không giới hạn.`,
+                code: 'FREE_TIER_QUOTA_EXCEEDED',
+                quotaType: 'fsrs_words',
+                limit: FREE_PLAN_MAX_FSRS_WORDS,
+                current: summary.wordsCount,
+                upgradeUrl: '/bang-gia',
+              },
+              403
+            );
+          }
+          if (summary.lessonsCount > allowedLessons) {
+            return jsonResponse(
+              {
+                error: `Gói Trải Nghiệm giới hạn tối đa ${FREE_PLAN_MAX_CUSTOM_LESSONS} bài Nghe YouTube tự tạo. Nâng cấp gói Tự Học để lưu không giới hạn.`,
+                code: 'FREE_TIER_QUOTA_EXCEEDED',
+                quotaType: 'custom_lessons',
+                limit: FREE_PLAN_MAX_CUSTOM_LESSONS,
+                current: summary.lessonsCount,
+                upgradeUrl: '/bang-gia',
+              },
+              403
+            );
+          }
+        }
+
         const expectedUpdatedAt = hasExpected ? (body.expectedUpdatedAt ?? null) : undefined;
         const prevMs =
           typeof expectedUpdatedAt === 'string' && Number.isFinite(Date.parse(expectedUpdatedAt))

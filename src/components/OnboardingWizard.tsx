@@ -20,6 +20,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { trackProductEvent } from '@/lib/observability.client';
 import {
   dailyMinutesToWordGoal,
   evaluatePlacementResult,
@@ -190,6 +191,12 @@ export function OnboardingWizard({
 
   const handleFinishTest = (finalAnswers: Record<string, 'A' | 'B' | 'C' | 'D'>) => {
     const profile = evaluatePlacementResult(finalAnswers, selectedGoal);
+    trackProductEvent('placement_completed', {
+      score: profile.score,
+      total: profile.total,
+      estimated_cefr: profile.estimatedCefr,
+      recommended_track: profile.recommendedTrack,
+    });
     setTestProfile(profile);
     setFinalTrack(profile.recommendedTrack);
     const recMeta = STUDY_GOAL_TRACK_MAP[profile.recommendedTrack];
@@ -250,6 +257,13 @@ export function OnboardingWizard({
       studyGoalTrack: finalTrack,
       dailyMinutes,
       placementProfile: testProfile ?? undefined,
+    });
+    trackProductEvent('onboarding_completed', {
+      track: finalTrack,
+      daily_minutes: dailyMinutes,
+      starter_words_added: totalAdded,
+      completed_placement: Boolean(testProfile),
+      target_tab: targetTab,
     });
     onClose();
     setActiveTab(targetTab);

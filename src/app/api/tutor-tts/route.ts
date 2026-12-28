@@ -22,6 +22,7 @@ import {
   SlidingWindowRateLimiter,
   TtlLruCache,
 } from '@/lib/server-cache';
+import { GEMINI_TTS_MODEL } from '@/lib/ai-models';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 import {
   recordGeminiTtsFailure,
@@ -32,8 +33,6 @@ import { findTutorVoicePreset, TUTOR_VOICE_SAMPLE_SCRIPT } from '@/lib/tutor-voi
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
-
-const GEMINI_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
 
 interface CachedTtsAudio {
   bytes: Uint8Array;
@@ -198,7 +197,7 @@ async function synthesizeGeminiHumanVoice(params: {
         void recordAiTokenUsage({
           userId: params.userId,
           username: params.username,
-          endpoint: 'exam-tutor',
+          endpoint: 'tutor-tts',
           model: GEMINI_TTS_MODEL,
           promptTokens: usage.promptTokens,
           completionTokens: usage.completionTokens,
@@ -358,6 +357,22 @@ export async function POST(request: NextRequest) {
   // - Skip consuming aoede_turns when global Gemini TTS circuit breaker is open (for shared pool).
   // - Multiple clauses sharing the same `turnId` consume at most 1 aoede_turns.
   if (preset.provider === 'gemini' && preset.geminiVoiceName) {
+    // Serve warm cache hits BEFORE deducting Aoede quota so identical phrases never burn user turns
+    const cachedGemini = tutorTtsCache.get(geminiCacheKey);
+    if (cachedGemini && cachedGemini.provider === 'gemini-tts') {
+      return new NextResponse(Buffer.from(cachedGemini.bytes), {
+        status: 200,
+        headers: {
+          'Content-Type': cachedGemini.contentType,
+          'Cache-Control': 'private, max-age=3600',
+          'X-WordNest-TTS-Cache': 'HIT',
+          'X-WordNest-TTS-Provider': 'gemini-tts',
+          'X-WordNest-Voice-Policy': isOfficialVoicePreview ? 'preview_audition_free' : 'cache_hit_free',
+          ...baseVoiceHeaders,
+        },
+      });
+    }
+
     const serverCircuitOpen = !byok.hasValidPersonalKey && !shouldAttemptGeminiTts();
 
     if (serverCircuitOpen) {
@@ -372,21 +387,6 @@ export async function POST(request: NextRequest) {
       voicePolicyHeader = voicePolicy.voicePolicyHeader;
 
       if (voicePolicy.allowAoede) {
-        const cachedGemini = tutorTtsCache.get(geminiCacheKey);
-        if (cachedGemini && cachedGemini.provider === 'gemini-tts') {
-          return new NextResponse(Buffer.from(cachedGemini.bytes), {
-            status: 200,
-            headers: {
-              'Content-Type': cachedGemini.contentType,
-              'Cache-Control': 'private, max-age=3600',
-              'X-WordNest-TTS-Cache': 'HIT',
-              'X-WordNest-TTS-Provider': 'gemini-tts',
-              'X-WordNest-Voice-Policy': voicePolicyHeader,
-              ...baseVoiceHeaders,
-            },
-          });
-        }
-
         const geminiAudio = await synthesizeGeminiHumanVoice({
           text: rawText,
           voiceName: preset.geminiVoiceName,

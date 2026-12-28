@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { DEVICE_COOKIE_NAME, SESSION_COOKIE_NAME, verifySessionToken } from '@/lib/auth-db.server';
 import {
   DEFAULT_REMOTE_REVOKE_TIMEOUT_MS,
+  extractUnverifiedTokenClaims,
   revokeOfflineAuthSession,
   revokeRemoteCloudSessionBounded,
 } from '@/lib/auth/auth-storage.server';
@@ -24,10 +25,18 @@ export async function POST(req: NextRequest) {
   const deviceCookie = req.cookies.get(DEVICE_COOKIE_NAME)?.value;
 
   // 0. Best-effort synchronous purge of per-user downloaded paid OTA exam packs (D3 / F12)
+  // In Desktop Cloud Gateway mode, `sessionToken` is signed by Worker `SESSION_SECRET`, so local
+  // `verifySessionToken` returns null; fall back to `extractUnverifiedTokenClaims` strictly to
+  // compute the safe SHA-256 user pack subdir to purge on disk.
   try {
     const verifiedSession = verifySessionToken(sessionToken);
-    if (verifiedSession?.uid) {
-      purgeUserOtaPacks(verifiedSession.uid);
+    const fallbackUid =
+      !verifiedSession?.uid && sessionToken
+        ? extractUnverifiedTokenClaims(sessionToken)?.uid
+        : null;
+    const purgeUid = verifiedSession?.uid || fallbackUid;
+    if (purgeUid) {
+      purgeUserOtaPacks(purgeUid);
     }
   } catch {
     // Non-fatal; Electron IPC lockActivePartition also purges users/<uidHash>/exam-packs

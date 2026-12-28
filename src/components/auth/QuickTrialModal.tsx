@@ -10,6 +10,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { trackProductEvent } from '@/lib/observability.client';
 import { PLACEMENT_TEST_QUESTIONS, type PlacementQuestion } from '@/lib/placement-test';
 import { speakEnglish } from '@/lib/speech';
 import { useDialogA11y } from '@/lib/use-focus-trap';
@@ -40,6 +41,7 @@ export function QuickTrialModal({
 
   useEffect(() => {
     if (!open) return;
+    trackProductEvent('quick_trial_started', { question_count: TRIAL_QUESTIONS.length });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -261,7 +263,13 @@ export function QuickTrialModal({
                     data-testid="quick-trial-next-btn"
                     onClick={() => {
                       if (idx < TRIAL_QUESTIONS.length - 1) setIdx((n) => n + 1);
-                      else setFinished(true);
+                      else {
+                        trackProductEvent('quick_trial_completed', {
+                          score,
+                          total: TRIAL_QUESTIONS.length,
+                        });
+                        setFinished(true);
+                      }
                     }}
                     className="min-h-[44px] w-full px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     style={{ backgroundColor: 'var(--accent)' }}
@@ -296,7 +304,13 @@ export function QuickTrialModal({
                 <button
                   type="button"
                   data-testid="quick-trial-signup-btn"
-                  onClick={onProceedToSignup}
+                  onClick={() => {
+                    trackProductEvent('quick_trial_signup_clicked', {
+                      score,
+                      total: TRIAL_QUESTIONS.length,
+                    });
+                    onProceedToSignup();
+                  }}
                   className="min-h-[44px] flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   style={{ backgroundColor: 'var(--accent)' }}
                 >

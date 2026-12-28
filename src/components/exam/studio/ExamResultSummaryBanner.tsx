@@ -18,6 +18,7 @@ interface ExamResultSummaryBannerProps {
   onOpenShareModal: () => void;
   onCloseShareModal: () => void;
   onImportVocab: () => void;
+  onPracticeMistakes?: () => void;
   onToast: (msg: string, variant?: 'default' | 'success' | 'error') => void;
 }
 
@@ -31,8 +32,10 @@ export const ExamResultSummaryBanner = React.memo(function ExamResultSummaryBann
   onOpenShareModal,
   onCloseShareModal,
   onImportVocab,
+  onPracticeMistakes,
   onToast,
 }: ExamResultSummaryBannerProps) {
+  const wrongCount = Math.max(0, summary.totalCount - summary.correctCount);
   return (
     <>
       <div
@@ -88,6 +91,22 @@ export const ExamResultSummaryBanner = React.memo(function ExamResultSummaryBann
             <Share2 className="w-3.5 h-3.5" />
             Tải Thẻ Thành Tích
           </button>
+          {!summary.unkeyed && wrongCount > 0 && onPracticeMistakes && (
+            <button
+              type="button"
+              data-testid="btn-studio-practice-mistakes"
+              onClick={onPracticeMistakes}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer hover:opacity-90"
+              style={{
+                borderColor: 'rgba(217,119,6,0.4)',
+                backgroundColor: 'rgba(217,119,6,0.09)',
+                color: '#B45309',
+              }}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Luyện lại lỗi sai
+            </button>
+          )}
           {vocabHighlightsCount > 0 && (
             <button
               type="button"

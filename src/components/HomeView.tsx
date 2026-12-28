@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   ArrowRight,
@@ -80,6 +80,65 @@ export function HomeView() {
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const openDictationLesson = useWordNestStore((s) => s.openDictationLesson);
   const [showStreakPopover, setShowStreakPopover] = useState(false);
+  const [classAssignments, setClassAssignments] = useState<
+    Array<{
+      classId: string;
+      className: string;
+      clubName: string;
+      ownerName: string;
+      assignmentId: string;
+      title: string;
+      examId: string;
+      targetLabel: string;
+      dueAt: string;
+      createdAt: string;
+    }>
+  >([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/learner/assignments', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data || !Array.isArray(data.memberships)) return;
+        const flat: Array<{
+          classId: string;
+          className: string;
+          clubName: string;
+          ownerName: string;
+          assignmentId: string;
+          title: string;
+          examId: string;
+          targetLabel: string;
+          dueAt: string;
+          createdAt: string;
+        }> = [];
+        for (const m of data.memberships) {
+          for (const a of Array.isArray(m.assignments) ? m.assignments : []) {
+            flat.push({
+              classId: String(m.classId || ''),
+              className: String(m.className || ''),
+              clubName: String(m.clubName || ''),
+              ownerName: String(m.ownerName || ''),
+              assignmentId: String(a.id || ''),
+              title: String(a.title || ''),
+              examId: String(a.examId || ''),
+              targetLabel: String(a.targetLabel || ''),
+              dueAt: String(a.dueAt || ''),
+              createdAt: String(a.createdAt || ''),
+            });
+          }
+        }
+        setClassAssignments(flat.slice(0, 6));
+      })
+      .catch(() => {
+        // Silent fallback when offline or unauthenticated
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const latestDraft = useMemo(() => {
     void examHistory.length;
     return typeof window === 'undefined' ? null : listExamDrafts()[0] || null;
@@ -292,7 +351,15 @@ export function HomeView() {
             </div>
             <button
               type="button"
-              onClick={() => setActiveTab('exam')}
+              data-testid="home-resume-draft-btn"
+              onClick={() => {
+                try {
+                  window.sessionStorage.setItem('wn_exam_resume_id', latestDraft.examId);
+                } catch {
+                  // ignore storage restrictions
+                }
+                setActiveTab('exam');
+              }}
               className="min-h-[44px] sm:min-h-0 px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 hover:opacity-90"
               style={{ backgroundColor: 'var(--accent)' }}
             >
@@ -573,6 +640,96 @@ export function HomeView() {
               </div>
             </div>
           </section>
+
+          {/* Classroom Homework Feed (shown only when learner has active teacher assignments) */}
+          {classAssignments.length > 0 && (
+            <section
+              data-testid="home-class-assignments"
+              className="rounded-2xl border overflow-hidden"
+              style={{
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
+                boxShadow: 'var(--shadow-sm)',
+              }}
+            >
+              <div className="h-1 w-full" style={{ backgroundColor: 'var(--wood)' }} />
+              <div className="p-5 sm:p-6 space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <span
+                      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                      style={{ backgroundColor: 'var(--wood-soft)', color: 'var(--wood)' }}
+                    >
+                      <GraduationCap className="w-3.5 h-3.5" />
+                      Bài tập từ lớp học · {classAssignments.length}
+                    </span>
+                    <h2 className="font-serif-display text-lg font-semibold leading-snug">
+                      Đề thi giáo viên giao cho lớp của bạn
+                    </h2>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  {classAssignments.map((asg) => {
+                    const matchedAttempt = examHistory.find((h) => h.examId === asg.examId);
+                    const dueLabel = asg.dueAt
+                      ? new Date(asg.dueAt).toLocaleDateString('vi-VN')
+                      : 'Không giới hạn';
+                    return (
+                      <div
+                        key={`${asg.classId}-${asg.assignmentId}`}
+                        className="rounded-xl border px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text)' }}>
+                              {asg.title}
+                            </span>
+                            {matchedAttempt ? (
+                              <span
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold"
+                                style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
+                              >
+                                <CheckCircle2 className="w-3 h-3" />
+                                Đã nộp · {matchedAttempt.scoreLabel}
+                              </span>
+                            ) : (
+                              <span
+                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold"
+                                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                              >
+                                Cần làm
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11.5px] truncate" style={{ color: 'var(--text2)' }}>
+                            {asg.className} ({asg.clubName}) · {asg.targetLabel} · Hạn {dueLabel}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            try {
+                              window.sessionStorage.setItem('wn_exam_resume_id', asg.examId);
+                            } catch {
+                              // ignore
+                            }
+                            setActiveTab('exam');
+                          }}
+                          className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-opacity hover:opacity-90"
+                          style={{ backgroundColor: 'var(--accent)' }}
+                        >
+                          <span>{matchedAttempt ? 'Làm lại' : 'Làm bài ngay'}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+          )}
 
           {/* 5-Step Newcomer Checklist (auto-checks real progress, dismissible anytime) */}
           <StarterChecklistCard />
@@ -950,11 +1107,12 @@ export function HomeView() {
               {examMistakes.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setActiveTab('exam')}
+                  data-testid="home-open-mistakes-btn"
+                  onClick={openMarketBuilder}
                   className="text-[11px] font-semibold hover:underline cursor-pointer"
                   style={{ color: 'var(--accent-text)' }}
                 >
-                  Xem sổ lỗi
+                  Luyện lại lỗi sai
                 </button>
               )}
             </div>
@@ -969,7 +1127,7 @@ export function HomeView() {
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => setActiveTab('exam')}
+                    onClick={openMarketBuilder}
                     className="w-full rounded-xl border p-3 text-left space-y-1 cursor-pointer hover:opacity-90"
                     style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                   >

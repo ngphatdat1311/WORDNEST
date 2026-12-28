@@ -814,7 +814,13 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
       form.append(
         'meta',
         JSON.stringify({
-          partLabel: customSpQuestion ? 'IELTS Speaking Follow-up' : currentSp.partLabel,
+          promptId: customSpQuestion ? '' : currentSp.id,
+          track: swTrack,
+          partLabel: customSpQuestion
+            ? swTrack === 'toeic_sw'
+              ? 'TOEIC Speaking Follow-up'
+              : 'IELTS Speaking Follow-up'
+            : currentSp.partLabel,
           question: activeSpQuestion,
           typedAnswer: spDraftText.trim(),
         })
@@ -861,7 +867,12 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
         followUpQuestion: data.followUpQuestion,
         createdAt: new Date().toISOString(),
       });
-      showToast(`Đã lưu kết quả Speaking Band ${data.estimatedBand.toFixed(1)} vào Lịch sử!`, 'success');
+      showToast(
+        swTrack === 'toeic_sw'
+          ? `Đã lưu kết quả TOEIC Speaking (${convertBandToToeicSwScore(data.estimatedBand)}/200) vào Lịch sử!`
+          : `Đã lưu kết quả Speaking Band ${data.estimatedBand.toFixed(1)} vào Lịch sử!`,
+        'success'
+      );
     } catch (err) {
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
       if (mountedRef.current) showToast('Lỗi kết nối khi chấm IELTS Speaking.', 'error');
@@ -895,6 +906,8 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25_000)]),
         body: JSON.stringify({
           mode: 'writing_eval',
+          promptId: currentWr.id,
+          track: swTrack,
           taskLabel: currentWr.taskLabel,
           prompt: currentWr.prompt,
           essay: essay.trim(),

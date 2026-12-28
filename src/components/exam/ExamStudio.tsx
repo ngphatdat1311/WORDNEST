@@ -1298,6 +1298,14 @@ export function ExamStudio({
           onOpenShareModal={handleOpenShareModal}
           onCloseShareModal={handleCloseShareModal}
           onImportVocab={handleImportExamVocab}
+          onPracticeMistakes={() => {
+            try {
+              window.sessionStorage.setItem('wn_exam_initial_shelf', 'builder');
+            } catch {
+              // ignore storage restrictions
+            }
+            handleRequestBack();
+          }}
           onToast={showToast}
         />
       )}

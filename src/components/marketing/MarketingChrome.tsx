@@ -175,7 +175,7 @@ export function MarketingFooter() {
             <span className="font-serif-display font-semibold text-lg text-white">WordNest</span>
           </div>
           <p className="text-xs sm:text-sm leading-relaxed max-w-sm" style={{ color: '#D6CCBE' }}>
-            Không gian tự học TOEIC thực chiến gọn gàng dành cho sinh viên và người đi làm Việt Nam: 2.000+ từ vựng sẵn, 5 bộ đề độc quyền 1.000 câu và gia sư 1-1 Cô My mỗi ngày.
+            Không gian tự học TOEIC thực chiến gọn gàng dành cho sinh viên và người đi làm Việt Nam: 2.000+ từ vựng sẵn, 12 bộ đề độc quyền 2.400 câu và gia sư 1-1 Cô My mỗi ngày.
           </p>
         </div>
 

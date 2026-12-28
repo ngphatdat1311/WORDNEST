@@ -39,6 +39,8 @@
      npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0002_commercial_v3.sql
      npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0003_subscriptions_source_order_unique.sql
      npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0004_coupon_redemptions.sql
+     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0005_expand_user_roles.sql
+     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0006_teacher_portal.sql
      ```
 4. **Đẩy toàn bộ 19 tệp công khai (13.58 MB) + 160 tệp trả phí riêng tư (186 MB) lên R2 chỉ bằng 1 lệnh:**
    ```bash

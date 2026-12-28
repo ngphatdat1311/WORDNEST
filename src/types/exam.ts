@@ -1,10 +1,15 @@
-export type ExamTrack = 'ielts_academic' | 'toeic_lr';
-export type ExamSkill = 'reading' | 'listening';
+export type ExamTrack =
+  | 'ielts_academic'
+  | 'ielts_general'
+  | 'toeic_lr'
+  | 'toeic_sw'
+  | 'communication';
+export type ExamSkill = 'reading' | 'listening' | 'speaking' | 'writing';
 export type ExamMode = 'tutor' | 'mock' | 'review';
 export type ExamOrigin = 'official_book' | 'ai_generated';
 export type AiExamTargetLevel = '450-550' | '600-700' | '750-850' | '850-990';
 
-export type ExamQuestionType = 'mcq' | 'tfng' | 'gap_fill';
+export type ExamQuestionType = 'mcq' | 'tfng' | 'gap_fill' | 'matching' | 'short_answer';
 
 export interface AnchoredSentence {
   anchorId: string;

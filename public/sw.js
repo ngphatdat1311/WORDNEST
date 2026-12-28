@@ -7,6 +7,10 @@ const PRECACHE_URLS = [
 ];
 const MAX_RUNTIME_ENTRIES = 240;
 
+function isProtectedShellPath(pathname) {
+  return PRECACHE_URLS.includes(pathname) || pathname.startsWith('/_next/static/');
+}
+
 function isResponseCacheable(res) {
   if (!res || res.status !== 200 || res.type !== 'basic') return false;
   const cc = (res.headers ? res.headers.get('cache-control') || '' : '').toLowerCase();
@@ -17,16 +21,19 @@ function isResponseCacheable(res) {
 async function trimCache(cache) {
   try {
     const keys = await cache.keys();
-    if (keys.length <= MAX_RUNTIME_ENTRIES) return;
-    const excess = keys.length - MAX_RUNTIME_ENTRIES;
-    let deleted = 0;
-    for (const req of keys) {
-      if (deleted >= excess) break;
-      const pathname = new URL(req.url, self.location.origin).pathname;
-      if (!PRECACHE_URLS.includes(pathname)) {
-        await cache.delete(req);
-        deleted++;
+    // Only count & evict mutable runtime entries; NEVER evict PRECACHE_URLS or /_next/static/ bundles
+    const evictable = keys.filter((req) => {
+      try {
+        const pathname = new URL(req.url, self.location.origin).pathname;
+        return !isProtectedShellPath(pathname);
+      } catch {
+        return true;
       }
+    });
+    if (evictable.length <= MAX_RUNTIME_ENTRIES) return;
+    const excess = evictable.length - MAX_RUNTIME_ENTRIES;
+    for (let i = 0; i < excess; i++) {
+      await cache.delete(evictable[i]);
     }
   } catch {
     // Ignore cache trim errors
@@ -203,7 +210,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Content-hashed immutable Next.js static chunks: Cache-First (zero wasted background revalidation)
+  // Content-hashed immutable Next.js static chunks: Cache-First (protected from runtime FIFO trim)
   if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(
       caches.match(request).then((cached) => {

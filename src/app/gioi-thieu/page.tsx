@@ -25,7 +25,7 @@ import { buildFaqPageJsonLd, serializeJsonLd } from '@/lib/seo-jsonld';
 export const metadata: Metadata = {
   title: 'WordNest — Tự học TOEIC thực chiến, 2.000+ từ vựng & Gia sư 1-1 Cô My',
   description:
-    'Nền tảng tự học TOEIC gọn gàng cho sinh viên & người đi làm Việt Nam: 2.000+ từ vựng FSRS, 5 Bộ Đề Thực Chiến độc quyền (1.000 câu đã kiểm định 3 lớp), 300+ câu Tự lắp đề và gia sư Cô My 1-1.',
+    'Nền tảng tự học TOEIC gọn gàng cho sinh viên & người đi làm Việt Nam: 2.000+ từ vựng FSRS, 12 Bộ Đề Thực Chiến độc quyền (2.400 câu đã kiểm định 3 lớp), 373 câu Tự lắp đề và gia sư Cô My 1-1.',
   alternates: {
     canonical: '/gioi-thieu',
   },
@@ -150,7 +150,7 @@ export default function LandingPage() {
                   }}
                 >
                   <BookOpen className="w-3.5 h-3.5" />
-                  <span>WordNest v3.1 · Tự học từ Mất gốc đến TOEIC 990</span>
+                  <span>WordNest v3.2 · Tự học từ Mất gốc đến TOEIC 990</span>
                 </div>
 
                 <h1 className="font-serif-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.14]">
@@ -217,8 +217,8 @@ export default function LandingPage() {
             <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-3.5">
               {[
                 { value: '2.000+', label: 'Từ vựng có sẵn', sub: '40 bộ theo trình độ · Ôn FSRS v5' },
-                { value: '1.000 câu', label: '5 Bộ Đề Thực Chiến TOEIC', sub: 'Đã kiểm định 3 lớp · 4 giọng đọc' },
-                { value: '300+ câu', label: 'Đi chợ Tự lắp đề', sub: '6 chủ đề · 5 cấu trúc · 0 trùng lặp' },
+                { value: '2.400 câu', label: '12 Bộ Đề Thực Chiến TOEIC', sub: 'Đã kiểm định 3 lớp · 4 giọng đọc' },
+                { value: '373 câu', label: 'Đi chợ Tự lắp đề', sub: '6 chủ đề · 5 cấu trúc · 0 trùng lặp' },
                 { value: '1-1 Cô My', label: 'Lời giải 0đ + Gia sư AI', sub: 'Giải thích tiếng Việt dễ hiểu tức thì' },
               ].map((stat) => (
                 <div

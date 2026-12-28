@@ -10,6 +10,7 @@ import {
   upsertUserDeviceD1,
 } from './helpers.ts';
 import { ensureCommercialTables } from './schema.ts';
+import { fulfillPaidOrderAtomicD1 } from './payos-routes.ts';
 import { MAX_OTP_VERIFY_PER_WINDOW, type Env } from './types.ts';
 
 export async function handleCommercialRoutes(
@@ -396,6 +397,41 @@ export async function handleCommercialRoutes(
         .run();
       return jsonResponse({ ok: true }, 201);
     }
+  }
+
+  const manualFulfillMatch = url.pathname.match(
+    /^\/api\/commercial\/orders\/([^/]+)\/manual-fulfill$/
+  );
+  if (manualFulfillMatch && request.method === 'POST') {
+    const orderCode = decodeURIComponent(manualFulfillMatch[1]);
+    const body = (await request.json().catch(() => ({}))) as {
+      providerTxId?: string;
+      actor?: string;
+    };
+    const result = await fulfillPaidOrderAtomicD1(env.DB, {
+      orderCode,
+      providerTxId:
+        typeof body.providerTxId === 'string' && body.providerTxId.trim()
+          ? body.providerTxId.trim().slice(0, 120)
+          : `manual_admin_${Date.now()}`,
+      skipAmountCheck: true,
+      actor:
+        typeof body.actor === 'string' && body.actor.trim()
+          ? body.actor.trim().slice(0, 80)
+          : 'admin:manual',
+    });
+    if (!result.ok) {
+      return jsonResponse(
+        { ok: false, reason: result.reason, error: result.error || 'Không thể duyệt đơn hàng.' },
+        result.reason === 'not_found' ? 404 : 400
+      );
+    }
+    return jsonResponse({
+      ok: true,
+      alreadyPaid: Boolean(result.alreadyPaid),
+      expiresAt: result.expiresAt,
+      order: result.order || null,
+    });
   }
 
   const orderMatch = url.pathname.match(/^\/api\/commercial\/orders\/([^/]+)$/);

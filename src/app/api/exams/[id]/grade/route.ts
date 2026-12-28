@@ -116,12 +116,16 @@ function buildKeyedCustomPaper(
   examId: string,
   examTitle: string,
   answers: Record<string, string>,
-  customQuestionOptions?: CustomQuestionOptionPayload[]
+  customQuestionOptions?: CustomQuestionOptionPayload[],
+  opts?: { maxItems?: number; allowMiniListening?: boolean }
 ): { paper: ExamPaper; answerKeys: Record<string, string> } | null {
-  const orderedDescriptors: CustomQuestionOptionPayload[] =
+  const maxItems = Math.max(1, Math.min(100, opts?.maxItems ?? 100));
+  const allowMiniListening = opts?.allowMiniListening !== false;
+  const rawDescriptors: CustomQuestionOptionPayload[] =
     Array.isArray(customQuestionOptions) && customQuestionOptions.length > 0
       ? customQuestionOptions
       : Object.keys(answers).map((id, idx) => ({ id, number: idx + 1 }));
+  const orderedDescriptors = rawDescriptors.slice(0, maxItems);
 
   const questions: ExamQuestion[] = [];
   const answerKeys: Record<string, string> = {};
@@ -130,6 +134,7 @@ function buildKeyedCustomPaper(
     const desc = orderedDescriptors[i];
     const bankItem = getServerBankQuestionById(desc.id);
     if (!bankItem) continue;
+    if (!allowMiniListening && bankItem.format === 'mini_listening') continue;
 
     // Resolve shuffled option letter by matching canonical correct option text when client sent shuffled options
     const canonicalCorrectOpt = bankItem.options.find(
@@ -274,12 +279,17 @@ export async function POST(
       ? body.attemptId.trim()
       : `att_${examId}_${Date.now().toString(36)}`;
 
+  const planSpec = getPlanEntitlements(tier);
   const built = isCustom
     ? buildKeyedCustomPaper(
         examId,
         typeof body.examTitle === 'string' ? body.examTitle.slice(0, 160) : '',
         answers,
-        body.customQuestionOptions
+        body.customQuestionOptions,
+        {
+          maxItems: planSpec.unlimitedCustomBuilder ? 100 : 15,
+          allowMiniListening: tier !== 'free',
+        }
       )
     : buildKeyedLibraryPaper(examId);
 
@@ -290,12 +300,9 @@ export async function POST(
     );
   }
 
-  const planSpec = getPlanEntitlements(tier);
-  const maxExplanations = isCustom
-    ? null
-    : Number.isFinite(planSpec.staticExplanationFreeLimit)
-      ? planSpec.staticExplanationFreeLimit
-      : null;
+  const maxExplanations = Number.isFinite(planSpec.staticExplanationFreeLimit)
+    ? planSpec.staticExplanationFreeLimit
+    : null;
 
   const graded = gradeExamAttempt({
     exam: built.paper,

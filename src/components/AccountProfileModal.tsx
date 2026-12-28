@@ -11,6 +11,7 @@ import {
   Crown,
   Eye,
   EyeOff,
+  GraduationCap,
   KeyRound,
   Laptop,
   Loader2,
@@ -464,7 +465,7 @@ export function AccountProfileModal({
                           ? `Hạn sử dụng: ${new Date(resolvedExpiresAt).toLocaleDateString('vi-VN')}`
                           : resolvedTier === 'free'
                             ? 'Gói Trải Nghiệm miễn phí · Mở bộ đề mẫu TOEIC 450–550 & tối đa 100 từ FSRS'
-                            : 'Đang mở khóa đầy đủ 5 Bộ Đề TOEIC Thực Chiến & 2.000+ từ vựng'}
+                            : 'Đang mở khóa đầy đủ 12 Bộ Đề TOEIC Thực Chiến (2.400 câu) & 2.000+ từ vựng'}
                       </p>
                     </div>
                   </div>
@@ -587,6 +588,50 @@ export function AccountProfileModal({
 
           {/* 1.5. 60-Second Personal Gemini Key Setup Wizard */}
           <PersonalGeminiKeyWizard canUsePersonalKey={resolvedCanUsePersonalKey} />
+
+          {/* 1.6. Classroom & Club Portal Shortcut (bridges /giao-vien cleanly from inside main workspace) */}
+          <section
+            data-testid="profile-classroom-portal-card"
+            className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="flex items-start gap-2.5 min-w-0">
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+              >
+                <GraduationCap className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text)' }}>
+                  {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
+                    ? 'Cổng Quản lý Lớp học & CLB'
+                    : 'Tham gia Lớp học / CLB'}
+                </div>
+                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
+                    ? 'Tạo mã lớp 6 ký tự, nhập danh sách CSV, giao bài tập tuần và theo dõi tiến độ lớp.'
+                    : 'Nhập mã lớp 6 ký tự từ giáo viên hoặc Ban Chủ Nhiệm CLB để vào lớp học chung.'}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/giao-vien"
+              onClick={onClose}
+              className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--bg)',
+                borderColor: 'var(--border2)',
+                color: 'var(--accent-text)',
+              }}
+            >
+              <span>
+                {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
+                  ? 'Mở Cổng Giáo viên →'
+                  : 'Nhập mã lớp →'}
+              </span>
+            </Link>
+          </section>
 
           {/* 2. Profile & Password */}
           <section

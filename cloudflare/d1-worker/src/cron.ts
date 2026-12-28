@@ -2,18 +2,33 @@ import {
   getWorkerPayosConfig,
   reconcilePendingPayosOrdersWorker,
 } from './payos-routes.ts';
-import { ensureSecurityStateTables } from './schema.ts';
+import { ensureAiUsageTable, ensureCommercialTables, ensureSecurityStateTables } from './schema.ts';
 import type { Env } from './types.ts';
 
 async function cleanupExpiredSecurityRows(env: Env): Promise<void> {
   if (!env.DB || typeof env.DB.prepare !== 'function') return;
   try {
-    await ensureSecurityStateTables(env.DB);
+    await Promise.all([
+      ensureSecurityStateTables(env.DB),
+      ensureCommercialTables(env.DB),
+      ensureAiUsageTable(env.DB),
+    ]);
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
+    const otpCutoffIso = new Date(nowMs - 24 * 60 * 60 * 1000).toISOString();
+    const dedupCutoffIso = new Date(nowMs - 48 * 60 * 60 * 1000).toISOString();
+    const ninetyDaysIso = new Date(nowMs - 90 * 24 * 60 * 60 * 1000).toISOString();
+    const auditCutoffIso = new Date(nowMs - 180 * 24 * 60 * 60 * 1000).toISOString();
     await env.DB.batch([
       env.DB.prepare('DELETE FROM used_totp_codes WHERE expires_at <= ?').bind(nowIso),
       env.DB.prepare('DELETE FROM rate_limit_counters WHERE reset_at <= ?').bind(nowMs),
+      env.DB.prepare('DELETE FROM email_otps WHERE created_at <= ?').bind(otpCutoffIso),
+      env.DB.prepare('DELETE FROM quota_turn_dedup WHERE created_at <= ?').bind(dedupCutoffIso),
+      env.DB.prepare('DELETE FROM ai_usage_logs WHERE created_at <= ?').bind(ninetyDaysIso),
+      env.DB.prepare('DELETE FROM user_devices WHERE revoked_at IS NOT NULL AND revoked_at <= ?').bind(
+        ninetyDaysIso
+      ),
+      env.DB.prepare('DELETE FROM audit_logs WHERE created_at <= ?').bind(auditCutoffIso),
     ]);
   } catch {
     // Non-fatal cron cleanup

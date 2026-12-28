@@ -34,14 +34,14 @@ const SECTIONS = [
     title: '1. Phạm vi dịch vụ & Tài khoản cá nhân',
     items: [
       'WordNest cung cấp nền tảng tự học tiếng Anh trực tuyến (từ vựng FSRS v5, Kho Đề Thực Chiến TOEIC, Ngân hàng Tự lắp đề, Luyện nghe chép và Gia sư Cô My 1-1).',
-      `Mỗi tài khoản WordNest được cấp riêng cho 01 học viên cá nhân. Để đảm bảo trải nghiệm ổn định và chống chia sẻ tài khoản đại trà, mọi hạng gói học viên (Trải Nghiệm, Tự Học, Gia Sư Pro, Lớp Học / CLB) được đăng nhập đồng thời tối đa trên ${MAX_DEVICES} thiết bị (ví dụ: 01 máy tính + 01 điện thoại). Khi đăng nhập thiết bị thứ ${MAX_DEVICES + 1}, thiết bị cũ nhất sẽ tự động đăng xuất.`,
+      `Mỗi tài khoản WordNest được cấp riêng cho 01 học viên cá nhân. Để đảm bảo trải nghiệm ổn định và chống chia sẻ tài khoản đại trà, gói Trải Nghiệm miễn phí được đăng nhập đồng thời tối đa trên ${FREE_PLAN.maxActiveDevices} thiết bị và các gói trả phí (Tự Học, Gia Sư Pro, Lớp Học / CLB) được đăng nhập đồng thời tối đa trên ${MAX_DEVICES} thiết bị (ví dụ: máy tính, điện thoại, máy tính bảng). Khi vượt giới hạn, thiết bị cũ nhất sẽ tự động đăng xuất.`,
       `Bạn có trách nhiệm bảo mật mật khẩu của mình và thông báo ngay cho ${SUPPORT_EMAIL} nếu phát hiện truy cập trái phép.`,
     ],
   },
   {
     title: '2. Bản quyền nội dung & Kho Đề Thực Chiến WordNest',
     items: [
-      'Toàn bộ 5 Bộ Đề Thực Chiến TOEIC (1.000 câu hỏi, 1.000 lời giải tiếng Việt, 30 ảnh Part 1, 5 bộ Audio 4 giọng), 300+ câu Ngân hàng Đi chợ và 2.000+ thẻ từ vựng biên soạn sẵn là tài sản trí tuệ độc quyền của WordNest.',
+      'Toàn bộ 12 Bộ Đề Thực Chiến TOEIC (2.400 câu hỏi, 2.400 lời giải tiếng Việt, 72 ảnh Part 1, 12 bộ Audio 4 giọng), 373 câu Ngân hàng Đi chợ và 2.000+ thẻ từ vựng biên soạn sẵn là tài sản trí tuệ độc quyền của WordNest.',
       `Gói Trải Nghiệm (${FREE_PLAN.priceText}) mở miễn phí ${FREE_TOEIC_SAMPLE_SET_COUNT} bộ đề mẫu TOEIC 450–550 · Bộ 1 (200 câu Nghe + Đọc) kèm giải thích chi tiết ${FREE_PLAN.staticExplanationFreeLimit} câu đầu mỗi đề, lưu tối đa ${FREE_PLAN.maxFsrsWords} từ vựng FSRS và ${FREE_PLAN.maxCustomLessons} bài Nghe chép riêng. Gói Tự Học (${formatVnd(BILLING_SKUS.self_study_year.amountVnd)}/năm) mở 100% kho đề, 200/200 lời giải và không giới hạn sổ từ/bài nghe.`,
       'Học viên được toàn quyền sử dụng để học tập cá nhân trên hệ thống, nhưng không được sao chép hàng loạt, thu thập tự động (crawl/scrape), bán lại hoặc phát tán công khai bộ đề dưới mục đích thương mại khi chưa có văn bản đồng ý của WordNest.',
     ],
@@ -50,7 +50,7 @@ const SECTIONS = [
     title: '3. Hạn mức sử dụng hợp lý với Gia sư 1-1 Cô My',
     items: [
       `Gói Trải Nghiệm miễn phí và gói Tự Học gồm ${FREE_PLAN.tutorQuotaLimit} lượt hỏi Cô My mỗi ${FREE_PLAN.tutorQuotaPeriod} (${FREE_PLAN.aoedeQuotaLimit} lượt giọng Aoede/${FREE_PLAN.tutorQuotaPeriod}); gói Gia Sư Pro (${formatVnd(BILLING_SKUS.pro_month.amountVnd)}/tháng hoặc ${formatVnd(BILLING_SKUS.pro_quarter.amountVnd)}/3 tháng) và Lớp Học / CLB gồm ${PRO_PLAN.tutorQuotaLimit} lượt hỏi Cô My mỗi ${PRO_PLAN.tutorQuotaPeriod} (${PRO_PLAN.aoedeQuotaLimit} lượt đầu sử dụng giọng Aoede cao cấp, ${PRO_HOAI_MY_QUOTA} lượt tiếp theo tự chuyển mượt sang giọng Hoài My rõ nét).`,
-      `Tính năng tự gắn khóa Google Gemini cá nhân (BYOK) mở khóa từ gói ${SELF_STUDY_PLAN.shortLabel} (${SELF_STUDY_PLAN.priceText}) trở lên; gói Trải Nghiệm miễn phí không bật BYOK. Khi sử dụng hết hạn mức tháng của gói Pro, học viên vẫn tiếp tục dùng 100% kho đề, 1.000 lời giải tĩnh 0đ hoặc gắn khóa Gemini cá nhân để hỏi thêm không gián đoạn.`,
+      `Tính năng tự gắn khóa Google Gemini cá nhân (BYOK) mở khóa từ gói ${SELF_STUDY_PLAN.shortLabel} (${SELF_STUDY_PLAN.priceText}) trở lên; gói Trải Nghiệm miễn phí không bật BYOK. Khi sử dụng hết hạn mức tháng của gói Pro, học viên vẫn tiếp tục dùng 100% kho đề, 2.400 lời giải tĩnh 0đ hoặc gắn khóa Gemini cá nhân để hỏi thêm không gián đoạn.`,
       'Nghiêm cấm mọi hành vi dùng công cụ tự động tấn công hoặc spam API nhằm làm ảnh hưởng tới học viên khác.',
     ],
   },

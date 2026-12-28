@@ -1,7 +1,19 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { dbCreateUser, dbGetUserProgress, dbListUsers } from './auth-db.server.ts';
+import { withPerFileLock } from './async-json-store.server.ts';
+import {
+  callD1WorkerJson,
+  dbCreateUser,
+  dbFindUserById,
+  dbGetUserProgress,
+  dbListUsers,
+  dbUpdateUser,
+  getCloudGatewayUrl,
+  getRequestBearerToken,
+  getStorageMode,
+  isCloudGatewayMode,
+} from './auth-db.server.ts';
 
 export interface TeacherClassMember {
   id: string;
@@ -159,19 +171,147 @@ async function readStore(): Promise<TeacherPortalStoreFile> {
 async function writeStore(store: TeacherPortalStoreFile): Promise<void> {
   const filePath = getTeacherDbPath();
   await fs.mkdir(path.dirname(filePath), { recursive: true });
-  const tmp = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  const tmp = `${filePath}.${process.pid}.${Date.now()}.${crypto.randomBytes(6).toString('hex')}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(store, null, 2), { encoding: 'utf8', mode: 0o600 });
   await fs.rename(tmp, filePath);
+}
+
+export interface LearnerClassMembership {
+  classId: string;
+  className: string;
+  clubName: string;
+  ownerName: string;
+  joinCode: string;
+  assignments: TeacherAssignment[];
+}
+
+function isD1TeacherMode(): boolean {
+  return getStorageMode() === 'cloudflare_d1' && !process.env.WORDNEST_TEACHER_DB_PATH;
+}
+
+function withTeacherStoreLock<T>(task: () => Promise<T>): Promise<T> {
+  return withPerFileLock(getTeacherDbPath(), task);
+}
+
+async function d1LoadClassById(classId: string): Promise<TeacherClassroom | null> {
+  try {
+    const res = await callD1WorkerJson<{ classroom?: TeacherClassroom }>(
+      `/api/teacher/classes/${encodeURIComponent(classId)}`,
+      { method: 'GET' }
+    );
+    return res.classroom || null;
+  } catch {
+    return null;
+  }
+}
+
+async function d1LoadClassByCode(joinCode: string): Promise<TeacherClassroom | null> {
+  try {
+    const res = await callD1WorkerJson<{ classroom?: TeacherClassroom }>(
+      `/api/teacher/classes/by-code/${encodeURIComponent(joinCode)}`,
+      { method: 'GET' }
+    );
+    return res.classroom || null;
+  } catch {
+    return null;
+  }
+}
+
+async function d1SaveClass(classroom: TeacherClassroom): Promise<TeacherClassroom> {
+  const res = await callD1WorkerJson<{ ok?: boolean; classroom?: TeacherClassroom }>(
+    `/api/teacher/classes/${encodeURIComponent(classroom.id)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ classroom }),
+    }
+  );
+  return res.classroom || classroom;
+}
+
+export async function listLearnerClassAssignments(params: {
+  userId: string;
+  email?: string | null;
+}): Promise<LearnerClassMembership[]> {
+  if (isCloudGatewayMode()) {
+    const cloudUrl = getCloudGatewayUrl();
+    const bearer = getRequestBearerToken();
+    if (!cloudUrl || !bearer) return [];
+    try {
+      const res = await fetch(`${cloudUrl}/public/teacher/learner-assignments`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${bearer}`,
+          Accept: 'application/json',
+        },
+        cache: 'no-store',
+      });
+      if (!res.ok) return [];
+      const data = (await res.json().catch(() => null)) as {
+        memberships?: LearnerClassMembership[];
+      } | null;
+      return Array.isArray(data?.memberships) ? data.memberships : [];
+    } catch {
+      return [];
+    }
+  }
+
+  if (isD1TeacherMode()) {
+    const qs = new URLSearchParams({ userId: params.userId });
+    if (params.email) qs.set('email', params.email.trim().toLowerCase());
+    const data = await callD1WorkerJson<{ memberships?: LearnerClassMembership[] }>(
+      `/api/teacher/learner-assignments?${qs.toString()}`,
+      { method: 'GET' }
+    );
+    return Array.isArray(data.memberships) ? data.memberships : [];
+  }
+
+  const store = await readStore();
+  const normalizedEmail = params.email ? params.email.trim().toLowerCase() : null;
+  const memberships: LearnerClassMembership[] = [];
+  for (const cls of store.classes) {
+    const isActiveMember = cls.members.some(
+      (m) =>
+        m.status === 'active' &&
+        (m.userId === params.userId || (normalizedEmail && m.email.toLowerCase() === normalizedEmail))
+    );
+    if (!isActiveMember) continue;
+    memberships.push({
+      classId: cls.id,
+      className: cls.name,
+      clubName: cls.clubName,
+      ownerName: cls.ownerName,
+      joinCode: cls.joinCode,
+      assignments: cls.assignments,
+    });
+  }
+  return memberships;
 }
 
 export async function listTeacherClasses(
   ownerUserId: string,
   includeAll: boolean
 ): Promise<TeacherClassroom[]> {
-  const store = await readStore();
-  const filtered = includeAll
-    ? store.classes
-    : store.classes.filter((c) => c.ownerUserId === ownerUserId);
+  let filtered: TeacherClassroom[];
+  if (isD1TeacherMode()) {
+    const qs = new URLSearchParams({
+      ownerUserId,
+      includeAll: includeAll ? '1' : '0',
+    });
+    const res = await callD1WorkerJson<{ classes?: TeacherClassroom[] }>(
+      `/api/teacher/classes?${qs.toString()}`,
+      { method: 'GET' }
+    );
+    filtered = Array.isArray(res.classes) ? res.classes : [];
+  } else {
+    const store = await readStore();
+    filtered = includeAll
+      ? store.classes
+      : store.classes.filter((c) => c.ownerUserId === ownerUserId);
+  }
+
+  // Never call `dbGetUserProgress(m.userId)` in Cloud Gateway mode because `/public/progress`
+  // is strictly scoped to the caller's own Bearer token (which would stamp the teacher's progress onto students).
+  const canReadMemberProgress = !isCloudGatewayMode();
 
   // Enrich active members with live progress metrics from auth-db when linked
   const enriched: TeacherClassroom[] = [];
@@ -179,7 +319,7 @@ export async function listTeacherClasses(
     const members: TeacherClassMember[] = [];
     for (const m of cls.members) {
       let nextM = { ...m };
-      if (m.userId) {
+      if (canReadMemberProgress && m.userId && m.status === 'active') {
         try {
           const prog = await dbGetUserProgress(m.userId);
           if (prog) {
@@ -210,30 +350,58 @@ export async function createTeacherClassroom(params: {
   name: string;
   clubName?: string;
   seatLimit?: number;
+  isAdmin?: boolean;
 }): Promise<TeacherClassroom> {
-  const store = await readStore();
-  const existingCodes = new Set(store.classes.map((c) => c.joinCode));
-  let joinCode = generateClassJoinCode(params.clubName || params.name);
-  while (existingCodes.has(joinCode)) {
-    joinCode = generateClassJoinCode();
-  }
+  const maxSeatCap = params.isAdmin ? 500 : 100;
   const now = new Date().toISOString();
-  const created: TeacherClassroom = {
-    id: `cls_${crypto.randomBytes(6).toString('hex')}`,
-    ownerUserId: params.ownerUserId,
-    ownerName: params.ownerName,
-    name: params.name.trim().slice(0, 80),
-    clubName: (params.clubName || params.name).trim().slice(0, 80),
-    joinCode,
-    seatLimit: Math.max(3, Math.min(500, Math.floor(params.seatLimit || 30))),
-    members: [],
-    assignments: [],
-    createdAt: now,
-    updatedAt: now,
-  };
-  store.classes.unshift(created);
-  await writeStore(store);
-  return created;
+
+  if (isD1TeacherMode()) {
+    let joinCode = generateClassJoinCode(params.clubName || params.name);
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const existing = await d1LoadClassByCode(joinCode);
+      if (!existing) break;
+      joinCode = generateClassJoinCode();
+    }
+    const created: TeacherClassroom = {
+      id: `cls_${crypto.randomBytes(6).toString('hex')}`,
+      ownerUserId: params.ownerUserId,
+      ownerName: params.ownerName,
+      name: params.name.trim().slice(0, 80),
+      clubName: (params.clubName || params.name).trim().slice(0, 80),
+      joinCode,
+      seatLimit: Math.max(3, Math.min(maxSeatCap, Math.floor(params.seatLimit || 30))),
+      members: [],
+      assignments: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    return d1SaveClass(created);
+  }
+
+  return withTeacherStoreLock(async () => {
+    const store = await readStore();
+    const existingCodes = new Set(store.classes.map((c) => c.joinCode));
+    let joinCode = generateClassJoinCode(params.clubName || params.name);
+    while (existingCodes.has(joinCode)) {
+      joinCode = generateClassJoinCode();
+    }
+    const created: TeacherClassroom = {
+      id: `cls_${crypto.randomBytes(6).toString('hex')}`,
+      ownerUserId: params.ownerUserId,
+      ownerName: params.ownerName,
+      name: params.name.trim().slice(0, 80),
+      clubName: (params.clubName || params.name).trim().slice(0, 80),
+      joinCode,
+      seatLimit: Math.max(3, Math.min(maxSeatCap, Math.floor(params.seatLimit || 30))),
+      members: [],
+      assignments: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    store.classes.unshift(created);
+    await writeStore(store);
+    return created;
+  });
 }
 
 export async function importMembersFromCsv(params: {
@@ -252,102 +420,127 @@ export async function importMembersFromCsv(params: {
     throw new Error('Không đọc được dòng học viên hợp lệ nào. Đúng định dạng: Email,MSSV,Họ tên');
   }
 
-  const store = await readStore();
-  const cls = store.classes.find((c) => c.id === params.classId);
-  if (!cls) throw new Error('Không tìm thấy lớp học.');
-  if (!params.isAdmin && cls.ownerUserId !== params.actorUserId) {
-    throw new Error('Bạn không có quyền quản trị lớp học này.');
-  }
-
-  const activeCount = cls.members.filter((m) => m.status === 'active').length;
-  const remainingSeats = Math.max(0, cls.seatLimit - activeCount);
-  if (remainingSeats === 0) {
-    throw new Error(`Lớp đã đủ ${cls.seatLimit}/${cls.seatLimit} ghế. Hãy thu hồi ghế cũ hoặc nâng giới hạn ghế.`);
-  }
-
-  const existingUsers = await dbListUsers(true);
-  const existingByEmail = new Map(
-    existingUsers
-      .filter((u) => u.email)
-      .map((u) => [String(u.email).toLowerCase(), u])
-  );
-  const existingByUsername = new Map(existingUsers.map((u) => [u.username.toLowerCase(), u]));
-  const existingMemberEmails = new Set(
-    cls.members.filter((m) => m.status === 'active').map((m) => m.email.toLowerCase())
-  );
-
-  const provisionedAccounts: Array<{
-    email: string;
-    studentCode: string;
-    username: string;
-    tempPassword: string;
-  }> = [];
-  let importedCount = 0;
-  const now = new Date().toISOString();
-
-  for (const row of rows) {
-    if (importedCount >= remainingSeats) break;
-    if (existingMemberEmails.has(row.email)) continue;
-
-    let linkedUser = existingByEmail.get(row.email);
-    if (!linkedUser) {
-      const baseSlug = row.studentCode
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, '')
-        .slice(0, 16) || row.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14);
-      let candidateUsername = `sv_${baseSlug}`.slice(0, 28);
-      let suffix = 1;
-      while (existingByUsername.has(candidateUsername)) {
-        candidateUsername = `sv_${baseSlug.slice(0, 20)}${suffix}`;
-        suffix += 1;
-      }
-      const tempPassword = `WN@${row.studentCode.slice(-4) || '2027'}${crypto.randomInt(10, 99)}`;
-      try {
-        const createdUser = await dbCreateUser({
-          username: candidateUsername,
-          displayName: row.displayName,
-          password: tempPassword,
-          role: 'learner',
-          actor: params.actorUsername,
-          email: row.email,
-          emailVerified: true,
-          planTier: 'club',
-          clubName: cls.clubName,
-        });
-        linkedUser = createdUser;
-        existingByUsername.set(candidateUsername, createdUser);
-        provisionedAccounts.push({
-          email: row.email,
-          studentCode: row.studentCode,
-          username: candidateUsername,
-          tempPassword,
-        });
-      } catch {
-        // Fallback if auth-db rejects; still add member roster entry
-      }
+  const applyImportToClassroom = async (cls: TeacherClassroom) => {
+    if (!params.isAdmin && cls.ownerUserId !== params.actorUserId) {
+      throw new Error('Bạn không có quyền quản trị lớp học này.');
     }
 
-    cls.members.push({
-      id: `mem_${crypto.randomBytes(5).toString('hex')}`,
-      studentCode: row.studentCode,
-      displayName: row.displayName,
-      email: row.email,
-      username: linkedUser?.username,
-      userId: linkedUser?.id,
-      status: 'active',
-      seatAssignedAt: now,
-      predictedToeicScore: 450,
-      weeklyFsrsCards: 0,
-      weeklyAssignmentsDone: 0,
-      streakDays: 0,
-    });
-    existingMemberEmails.add(row.email);
-    importedCount += 1;
+    const activeCount = cls.members.filter((m) => m.status === 'active').length;
+    const remainingSeats = Math.max(0, cls.seatLimit - activeCount);
+    if (remainingSeats === 0) {
+      throw new Error(`Lớp đã đủ ${cls.seatLimit}/${cls.seatLimit} ghế. Hãy thu hồi ghế cũ hoặc nâng giới hạn ghế.`);
+    }
+
+    const existingUsers = await dbListUsers(true);
+    const existingEmailSet = new Set(
+      existingUsers
+        .filter((u) => u.email)
+        .map((u) => String(u.email).toLowerCase())
+    );
+    const existingUsernameSet = new Set(existingUsers.map((u) => u.username.toLowerCase()));
+    const existingMemberEmails = new Set(
+      cls.members.filter((m) => m.status === 'active').map((m) => m.email.toLowerCase())
+    );
+
+    const provisionedAccounts: Array<{
+      email: string;
+      studentCode: string;
+      username: string;
+      tempPassword: string;
+    }> = [];
+    let importedCount = 0;
+    const now = new Date().toISOString();
+    // Bounded 90-day club grant for admin-provisioned seats (never perpetual null).
+    // Non-admin teachers provision `free` accounts until club billing/codes are redeemed.
+    const adminClubExpiresAt = new Date(Date.now() + 90 * 86400_000).toISOString();
+
+    for (const row of rows) {
+      if (importedCount >= remainingSeats) break;
+      if (existingMemberEmails.has(row.email)) continue;
+
+      let provisionedUsername: string | undefined;
+      let provisionedUserId: string | undefined;
+
+      // Security P0 anti-IDOR: NEVER silently attach an existing platform user by email or expose their
+      // username/learning stats without consent. Existing accounts stay unlinked until they opt in via joinCode.
+      if (!existingEmailSet.has(row.email)) {
+        const baseSlug = row.studentCode
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '')
+          .slice(0, 16) || row.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14);
+        let candidateUsername = `sv_${baseSlug}`.slice(0, 28);
+        let suffix = 1;
+        while (existingUsernameSet.has(candidateUsername)) {
+          candidateUsername = `sv_${baseSlug.slice(0, 20)}${suffix}`;
+          suffix += 1;
+        }
+        const tempPassword = `WN@${crypto.randomBytes(6).toString('base64url')}`;
+        try {
+          const createdUser = await dbCreateUser({
+            username: candidateUsername,
+            displayName: row.displayName,
+            password: tempPassword,
+            role: 'learner',
+            actor: params.actorUsername,
+            email: row.email,
+            emailVerified: true,
+            planTier: params.isAdmin ? 'club' : 'free',
+            planExpiresAt: params.isAdmin ? adminClubExpiresAt : null,
+            clubName: cls.clubName,
+          });
+          provisionedUsername = createdUser.username;
+          provisionedUserId = createdUser.id;
+          existingUsernameSet.add(candidateUsername);
+          existingEmailSet.add(row.email);
+          provisionedAccounts.push({
+            email: row.email,
+            studentCode: row.studentCode,
+            username: candidateUsername,
+            tempPassword,
+          });
+        } catch {
+          // Fallback if auth-db rejects; still add unlinked member roster entry
+        }
+      }
+
+      cls.members.push({
+        id: `mem_${crypto.randomBytes(5).toString('hex')}`,
+        studentCode: row.studentCode,
+        displayName: row.displayName,
+        email: row.email,
+        username: provisionedUsername,
+        userId: provisionedUserId,
+        status: 'active',
+        seatAssignedAt: now,
+        predictedToeicScore: 450,
+        weeklyFsrsCards: 0,
+        weeklyAssignmentsDone: 0,
+        streakDays: 0,
+      });
+      existingMemberEmails.add(row.email);
+      importedCount += 1;
+    }
+
+    cls.updatedAt = now;
+    return { classroom: cls, importedCount, provisionedAccounts };
+  };
+
+  if (isD1TeacherMode()) {
+    const cls = await d1LoadClassById(params.classId);
+    if (!cls) throw new Error('Không tìm thấy lớp học.');
+    const result = await applyImportToClassroom(cls);
+    await d1SaveClass(result.classroom);
+    return result;
   }
 
-  cls.updatedAt = now;
-  await writeStore(store);
-  return { classroom: cls, importedCount, provisionedAccounts };
+  return withTeacherStoreLock(async () => {
+    const store = await readStore();
+    const cls = store.classes.find((c) => c.id === params.classId);
+    if (!cls) throw new Error('Không tìm thấy lớp học.');
+    const result = await applyImportToClassroom(cls);
+    await writeStore(store);
+    return result;
+  });
 }
 
 export async function createClassAssignment(params: {
@@ -360,25 +553,39 @@ export async function createClassAssignment(params: {
   dueAt: string;
   antiTabSwitch: boolean;
 }): Promise<TeacherClassroom> {
-  const store = await readStore();
-  const cls = store.classes.find((c) => c.id === params.classId);
-  if (!cls) throw new Error('Không tìm thấy lớp học.');
-  if (!params.isAdmin && cls.ownerUserId !== params.actorUserId) {
-    throw new Error('Bạn không có quyền giao bài cho lớp học này.');
+  const apply = (cls: TeacherClassroom) => {
+    if (!params.isAdmin && cls.ownerUserId !== params.actorUserId) {
+      throw new Error('Bạn không có quyền giao bài cho lớp học này.');
+    }
+    const now = new Date().toISOString();
+    cls.assignments.unshift({
+      id: `asg_${crypto.randomBytes(5).toString('hex')}`,
+      title: params.title.trim().slice(0, 120),
+      examId: params.examId.trim().slice(0, 80),
+      targetLabel: params.targetLabel.trim().slice(0, 80),
+      dueAt: params.dueAt,
+      antiTabSwitch: Boolean(params.antiTabSwitch),
+      createdAt: now,
+    });
+    cls.updatedAt = now;
+    return cls;
+  };
+
+  if (isD1TeacherMode()) {
+    const cls = await d1LoadClassById(params.classId);
+    if (!cls) throw new Error('Không tìm thấy lớp học.');
+    const updated = apply(cls);
+    return d1SaveClass(updated);
   }
-  const now = new Date().toISOString();
-  cls.assignments.unshift({
-    id: `asg_${crypto.randomBytes(5).toString('hex')}`,
-    title: params.title.trim().slice(0, 120),
-    examId: params.examId.trim().slice(0, 80),
-    targetLabel: params.targetLabel.trim().slice(0, 80),
-    dueAt: params.dueAt,
-    antiTabSwitch: Boolean(params.antiTabSwitch),
-    createdAt: now,
+
+  return withTeacherStoreLock(async () => {
+    const store = await readStore();
+    const cls = store.classes.find((c) => c.id === params.classId);
+    if (!cls) throw new Error('Không tìm thấy lớp học.');
+    const updated = apply(cls);
+    await writeStore(store);
+    return updated;
   });
-  cls.updatedAt = now;
-  await writeStore(store);
-  return cls;
 }
 
 export async function reallocateClassSeat(params: {
@@ -390,35 +597,68 @@ export async function reallocateClassSeat(params: {
   newEmail: string;
   newStudentCode: string;
 }): Promise<TeacherClassroom> {
-  const store = await readStore();
-  const cls = store.classes.find((c) => c.id === params.classId);
-  if (!cls) throw new Error('Không tìm thấy lớp học.');
-  if (!params.isAdmin && cls.ownerUserId !== params.actorUserId) {
-    throw new Error('Bạn không có quyền chuyển ghế của lớp này.');
-  }
-  const oldMember = cls.members.find((m) => m.id === params.fromMemberId && m.status === 'active');
-  if (!oldMember) {
-    throw new Error('Không tìm thấy thành viên đang giữ ghế để thu hồi.');
-  }
-  const now = new Date().toISOString();
-  oldMember.status = 'revoked';
+  const apply = async (cls: TeacherClassroom) => {
+    if (!params.isAdmin && cls.ownerUserId !== params.actorUserId) {
+      throw new Error('Bạn không có quyền chuyển ghế của lớp này.');
+    }
+    const oldMember = cls.members.find((m) => m.id === params.fromMemberId && m.status === 'active');
+    if (!oldMember) {
+      throw new Error('Không tìm thấy thành viên đang giữ ghế để thu hồi.');
+    }
+    const now = new Date().toISOString();
+    oldMember.status = 'revoked';
 
-  cls.members.push({
-    id: `mem_${crypto.randomBytes(5).toString('hex')}`,
-    studentCode: params.newStudentCode.trim().toUpperCase().slice(0, 24),
-    displayName: params.newDisplayName.trim().slice(0, 60),
-    email: params.newEmail.trim().toLowerCase(),
-    status: 'active',
-    seatAssignedAt: now,
-    reallocatedFrom: `${oldMember.displayName} (${oldMember.studentCode})`,
-    predictedToeicScore: 450,
-    weeklyFsrsCards: 0,
-    weeklyAssignmentsDone: 0,
-    streakDays: 0,
+    // Revoke club entitlement on the old learner account when it belongs to this club seat
+    if (oldMember.userId && !isCloudGatewayMode()) {
+      try {
+        const oldUser = await dbFindUserById(oldMember.userId);
+        if (oldUser && oldUser.role === 'learner' && oldUser.planTier === 'club') {
+          await dbUpdateUser({
+            userId: oldUser.id,
+            planTier: 'free',
+            planExpiresAt: null,
+            clubName: null,
+            actor: `teacher:${params.actorUserId}`,
+            actorId: params.actorUserId,
+          });
+        }
+      } catch {
+        // Non-fatal fallback; roster seat revocation still persists
+      }
+    }
+
+    cls.members.push({
+      id: `mem_${crypto.randomBytes(5).toString('hex')}`,
+      studentCode: params.newStudentCode.trim().toUpperCase().slice(0, 24),
+      displayName: params.newDisplayName.trim().slice(0, 60),
+      email: params.newEmail.trim().toLowerCase(),
+      status: 'active',
+      seatAssignedAt: now,
+      reallocatedFrom: `${oldMember.displayName} (${oldMember.studentCode})`,
+      predictedToeicScore: 450,
+      weeklyFsrsCards: 0,
+      weeklyAssignmentsDone: 0,
+      streakDays: 0,
+    });
+    cls.updatedAt = now;
+    return cls;
+  };
+
+  if (isD1TeacherMode()) {
+    const cls = await d1LoadClassById(params.classId);
+    if (!cls) throw new Error('Không tìm thấy lớp học.');
+    const updated = await apply(cls);
+    return d1SaveClass(updated);
+  }
+
+  return withTeacherStoreLock(async () => {
+    const store = await readStore();
+    const cls = store.classes.find((c) => c.id === params.classId);
+    if (!cls) throw new Error('Không tìm thấy lớp học.');
+    const updated = await apply(cls);
+    await writeStore(store);
+    return updated;
   });
-  cls.updatedAt = now;
-  await writeStore(store);
-  return cls;
 }
 
 export async function joinClassByCode(params: {
@@ -433,39 +673,71 @@ export async function joinClassByCode(params: {
   if (cleanCode.length !== 6) {
     throw new Error('Mã lớp học phải gồm đúng 6 ký tự (VD: BK69A1).');
   }
-  const store = await readStore();
-  const cls = store.classes.find((c) => c.joinCode === cleanCode);
-  if (!cls) {
-    throw new Error(`Không tìm thấy lớp học nào có mã "${cleanCode}".`);
-  }
-  const already = cls.members.find(
-    (m) =>
-      m.status === 'active' &&
-      (m.userId === params.userId || (params.email && m.email === params.email.toLowerCase()))
-  );
-  if (already) return cls;
 
-  const activeCount = cls.members.filter((m) => m.status === 'active').length;
-  if (activeCount >= cls.seatLimit) {
-    throw new Error('Lớp học này đã đủ sĩ số. Vui lòng liên hệ giáo viên hoặc BCN CLB.');
+  const apply = (cls: TeacherClassroom): { classroom: TeacherClassroom; mutated: boolean } => {
+    const normalizedEmail = params.email ? params.email.trim().toLowerCase() : null;
+    const already = cls.members.find(
+      (m) =>
+        m.status === 'active' &&
+        (m.userId === params.userId || (normalizedEmail && m.email === normalizedEmail))
+    );
+    if (already) {
+      // Learner explicitly opted in by joining with the 6-char code -> safely link userId/username
+      if (!already.userId) {
+        already.userId = params.userId;
+        already.username = params.username;
+        cls.updatedAt = new Date().toISOString();
+        return { classroom: cls, mutated: true };
+      }
+      return { classroom: cls, mutated: false };
+    }
+
+    const activeCount = cls.members.filter((m) => m.status === 'active').length;
+    if (activeCount >= cls.seatLimit) {
+      throw new Error('Lớp học này đã đủ sĩ số. Vui lòng liên hệ giáo viên hoặc BCN CLB.');
+    }
+
+    const now = new Date().toISOString();
+    cls.members.push({
+      id: `mem_${crypto.randomBytes(5).toString('hex')}`,
+      studentCode: (params.studentCode || params.username).trim().toUpperCase().slice(0, 24),
+      displayName: params.displayName,
+      email: (normalizedEmail || `${params.username}@student.wordnest.vn`).toLowerCase(),
+      username: params.username,
+      userId: params.userId,
+      status: 'active',
+      seatAssignedAt: now,
+      predictedToeicScore: 480,
+      weeklyFsrsCards: 0,
+      weeklyAssignmentsDone: 0,
+      streakDays: 1,
+    });
+    cls.updatedAt = now;
+    return { classroom: cls, mutated: true };
+  };
+
+  if (isD1TeacherMode()) {
+    const cls = await d1LoadClassByCode(cleanCode);
+    if (!cls) {
+      throw new Error(`Không tìm thấy lớp học nào có mã "${cleanCode}".`);
+    }
+    const { classroom, mutated } = apply(cls);
+    if (mutated) {
+      return d1SaveClass(classroom);
+    }
+    return classroom;
   }
 
-  const now = new Date().toISOString();
-  cls.members.push({
-    id: `mem_${crypto.randomBytes(5).toString('hex')}`,
-    studentCode: (params.studentCode || params.username).trim().toUpperCase().slice(0, 24),
-    displayName: params.displayName,
-    email: (params.email || `${params.username}@student.wordnest.vn`).toLowerCase(),
-    username: params.username,
-    userId: params.userId,
-    status: 'active',
-    seatAssignedAt: now,
-    predictedToeicScore: 480,
-    weeklyFsrsCards: 0,
-    weeklyAssignmentsDone: 0,
-    streakDays: 1,
+  return withTeacherStoreLock(async () => {
+    const store = await readStore();
+    const cls = store.classes.find((c) => c.joinCode === cleanCode);
+    if (!cls) {
+      throw new Error(`Không tìm thấy lớp học nào có mã "${cleanCode}".`);
+    }
+    const { classroom, mutated } = apply(cls);
+    if (mutated) {
+      await writeStore(store);
+    }
+    return classroom;
   });
-  cls.updatedAt = now;
-  await writeStore(store);
-  return cls;
 }

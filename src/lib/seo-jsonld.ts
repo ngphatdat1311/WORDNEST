@@ -229,7 +229,7 @@ export function buildSoftwareApplicationJsonLd(siteOrigin?: string): SoftwareApp
     '@type': 'SoftwareApplication',
     name: APP_NAME,
     description:
-      'Nền tảng tự học TOEIC thực chiến toàn diện: 2.000+ từ vựng FSRS v5, 5 Bộ Đề Thực Chiến độc quyền 1.000 câu, 300+ câu Đi chợ tự lắp đề và Gia sư 1-1 Cô My.',
+      'Nền tảng tự học TOEIC thực chiến toàn diện: 2.000+ từ vựng FSRS v5, 12 Bộ Đề Thực Chiến độc quyền 2.400 câu, 373 câu Đi chợ tự lắp đề và Gia sư 1-1 Cô My.',
     applicationCategory: 'EducationalApplication',
     operatingSystem: 'Web, Windows, macOS, Linux',
     inLanguage: 'vi',
@@ -254,7 +254,7 @@ export function buildPricingOffersJsonLd(siteOrigin?: string): PricingOffersJson
     '@type': 'Product',
     name: 'Các gói tự học TOEIC WordNest',
     description:
-      'So sánh minh bạch các gói học WordNest: Trải Nghiệm miễn phí, Tự Học mở trọn 5 Bộ Đề Thực Chiến TOEIC, Gia Sư Pro kèm Cô My 1-1 và gói Lớp Học / CLB.',
+      'So sánh minh bạch các gói học WordNest: Trải Nghiệm miễn phí, Tự Học mở trọn 12 Bộ Đề Thực Chiến TOEIC (2.400 câu), Gia Sư Pro kèm Cô My 1-1 và gói Lớp Học / CLB.',
     url: pricingUrl,
     brand: {
       '@type': 'Brand',

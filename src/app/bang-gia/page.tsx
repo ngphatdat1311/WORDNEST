@@ -35,15 +35,15 @@ const PRICING_FAQS: FaqJsonLdItem[] = [
   },
   {
     question: 'Gói Tự Học và gói Gia Sư Pro khác nhau ở điểm nào?',
-    answer: `Gói Tự Học (${formatVnd(BILLING_SKUS.self_study_year.amountVnd)}/năm) mở 100% 5 Bộ Đề Thực Chiến TOEIC, 200/200 lời giải tiếng Việt, không giới hạn Sổ từ FSRS và cho phép tự gắn khóa Gemini cá nhân. Gói Gia Sư Pro (${formatVnd(BILLING_SKUS.pro_month.amountVnd)}/tháng hoặc ${formatVnd(BILLING_SKUS.pro_quarter.amountVnd)}/3 tháng) có sẵn toàn bộ quyền lợi Tự Học cộng thêm ${PLAN_ENTITLEMENTS.pro.tutorQuotaLimit} lượt hỏi Cô My 1-1/${PLAN_ENTITLEMENTS.pro.tutorQuotaPeriod} (${PLAN_ENTITLEMENTS.pro.aoedeQuotaLimit} giọng Aoede tự nhiên) không cần tự cài khóa.`,
+    answer: `Gói Tự Học (${formatVnd(BILLING_SKUS.self_study_year.amountVnd)}/năm) mở 100% 12 Bộ Đề Thực Chiến TOEIC (2.400 câu), 200/200 lời giải tiếng Việt mỗi bộ, không giới hạn Sổ từ FSRS và cho phép tự gắn khóa Gemini cá nhân. Gói Gia Sư Pro (${formatVnd(BILLING_SKUS.pro_month.amountVnd)}/tháng hoặc ${formatVnd(BILLING_SKUS.pro_quarter.amountVnd)}/3 tháng) có sẵn toàn bộ quyền lợi Tự Học cộng thêm ${PLAN_ENTITLEMENTS.pro.tutorQuotaLimit} lượt hỏi Cô My 1-1/${PLAN_ENTITLEMENTS.pro.tutorQuotaPeriod} (${PLAN_ENTITLEMENTS.pro.aoedeQuotaLimit} giọng Aoede tự nhiên) không cần tự cài khóa.`,
   },
   {
     question: 'Chính sách hoàn tiền 7 ngày và giới hạn thiết bị hoạt động ra sao?',
-    answer: `WordNest cam kết hoàn tiền 100% trong 7 ngày đầu nếu gặp lỗi kỹ thuật nghiêm trọng chưa được khắc phục hoặc trải nghiệm không đúng mô tả trên bảng giá. Mọi gói học viên hỗ trợ đăng nhập đồng thời tối đa ${PLAN_ENTITLEMENTS.pro.maxActiveDevices} thiết bị (ví dụ máy tính và điện thoại) và không tự động gia hạn trừ tiền ngầm.`,
+    answer: `WordNest cam kết hoàn tiền 100% trong 7 ngày đầu nếu gặp lỗi kỹ thuật nghiêm trọng chưa được khắc phục hoặc trải nghiệm không đúng mô tả trên bảng giá. Gói Trải Nghiệm miễn phí hỗ trợ đồng bộ tối đa ${PLAN_ENTITLEMENTS.free.maxActiveDevices} thiết bị; các gói trả phí (Tự Học, Gia Sư Pro, Lớp Học / CLB) hỗ trợ tối đa ${PLAN_ENTITLEMENTS.pro.maxActiveDevices} thiết bị cùng lúc và không tự động gia hạn trừ tiền ngầm.`,
   },
   {
-    question: 'Câu lạc bộ hoặc lớp ôn thi đại học đăng ký gói nhóm như thế nào?',
-    answer: `Gói Lớp Học & CLB áp dụng từ ${CLUB_MIN_MEMBERS} thành viên với chi phí ${formatVnd(CLUB_PRICE_PER_MEMBER_VND)}/học viên/tháng, cấp mã kích hoạt nhanh theo danh sách lớp và tặng tài khoản Gia Sư Pro cho từng thành viên. Ban Chủ Nhiệm có thể liên hệ trực tiếp qua ${SUPPORT_EMAIL}.`,
+    question: 'Nhóm bạn, câu lạc bộ hoặc lớp ôn thi đại học đăng ký gói nhóm như thế nào?',
+    answer: `WordNest hỗ trợ gói nhóm linh hoạt từ 3 thành viên (Nhóm Bạn, Lớp Kèm Nhỏ, Gói Học Kỳ Đại Học) và gói CLB từ ${CLUB_MIN_MEMBERS} thành viên với chi phí chỉ từ ${formatVnd(CLUB_PRICE_PER_MEMBER_VND)}/học viên/tháng, đi kèm Cổng Giáo viên /giao-vien quản lý lớp & giao bài trực tuyến cùng tài khoản Gia Sư Pro cho từng thành viên. Ban Chủ Nhiệm hoặc trưởng nhóm có thể liên hệ trực tiếp qua ${SUPPORT_EMAIL} để tư vấn & kích hoạt nhanh trong ngày.`,
   },
 ];
 

@@ -4,6 +4,7 @@ import {
   constantTimeEqualStrings,
   decryptSecretAtRestWeb,
   isPbkdf2PasswordHash,
+  isValidUserRole,
   MAX_ACTIVE_DEVICES_PER_USER,
   normalizePlanTier,
   normalizeRecoveryCode,
@@ -882,7 +883,7 @@ export function mapUserRow(r: Record<string, unknown>): UserRow {
     id: String(r.id),
     username: String(r.username),
     displayName: String(r.display_name),
-    role: r.role === 'admin' ? 'admin' : 'learner',
+    role: isValidUserRole(r.role) ? r.role : 'learner',
     passwordHash: String(r.password_hash),
     disabled: Boolean(Number(r.disabled)),
     mustChangePassword: Boolean(Number(r.must_change_password)),
@@ -999,7 +1000,7 @@ export async function authenticateBearerUser(
   if (
     !payload ||
     typeof payload.uid !== 'string' ||
-    (payload.role !== 'admin' && payload.role !== 'learner')
+    !isValidUserRole(payload.role)
   ) {
     return { ok: false, status: 401, error: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' };
   }

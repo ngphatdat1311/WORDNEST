@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminManualGrantPlan } from '@/lib/admin-commercial.server';
-import type { PlanTier } from '@/lib/auth-db.server';
+import { getStorageMode, type PlanTier } from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
+import { commercialManualFulfillOrderWorker } from '@/lib/commercial-db.server';
 import { fulfillPaidOrderOnce } from '@/lib/payos.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
@@ -29,11 +30,21 @@ export async function POST(req: NextRequest) {
 
     // Mode A: Approve a pending PayOS order manually (e.g. customer mistyped transfer memo)
     if (body.orderCode && body.orderCode.trim()) {
-      const fulfilled = await fulfillPaidOrderOnce({
-        orderCode: body.orderCode.trim(),
-        providerTxId: `manual_admin_${auth.user.username}_${Date.now()}`,
-        actor: `admin:${auth.user.username}`,
-      });
+      const cleanOrderCode = body.orderCode.trim();
+      const txId = `manual_admin_${auth.user.username}_${Date.now()}`;
+      const actor = `admin:${auth.user.username}`;
+      const fulfilled =
+        getStorageMode() === 'cloudflare_d1'
+          ? await commercialManualFulfillOrderWorker({
+              orderCode: cleanOrderCode,
+              providerTxId: txId,
+              actor,
+            })
+          : await fulfillPaidOrderOnce({
+              orderCode: cleanOrderCode,
+              providerTxId: txId,
+              actor,
+            });
       if (!fulfilled.ok) {
         return NextResponse.json(fulfilled, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
       }
@@ -45,7 +56,7 @@ export async function POST(req: NextRequest) {
           expiresAt: fulfilled.expiresAt,
           message: fulfilled.alreadyPaid
             ? 'Đơn hàng này đã được duyệt trước đó.'
-            : `Đã duyệt đơn #${body.orderCode.trim()} và mở gói cho học viên thành công!`,
+            : `Đã duyệt đơn #${cleanOrderCode} và mở gói cho học viên thành công!`,
         },
         { headers: PRIVATE_NO_STORE_HEADERS }
       );

@@ -249,6 +249,54 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
          )`
       ),
       db.prepare('CREATE INDEX IF NOT EXISTS idx_waitlist_created ON waitlist(created_at DESC)'),
+      db.prepare(
+        `CREATE TABLE IF NOT EXISTS teacher_classes (
+           id TEXT PRIMARY KEY,
+           owner_user_id TEXT NOT NULL,
+           owner_name TEXT NOT NULL,
+           name TEXT NOT NULL,
+           club_name TEXT NOT NULL,
+           join_code TEXT NOT NULL UNIQUE,
+           seat_limit INTEGER NOT NULL DEFAULT 30,
+           created_at TEXT NOT NULL,
+           updated_at TEXT NOT NULL
+         )`
+      ),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_teacher_classes_owner ON teacher_classes(owner_user_id, created_at DESC)'),
+      db.prepare(
+        `CREATE TABLE IF NOT EXISTS teacher_class_members (
+           id TEXT PRIMARY KEY,
+           class_id TEXT NOT NULL REFERENCES teacher_classes(id) ON DELETE CASCADE,
+           student_code TEXT NOT NULL,
+           display_name TEXT NOT NULL,
+           email TEXT NOT NULL,
+           username TEXT,
+           user_id TEXT,
+           status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'revoked')),
+           seat_assigned_at TEXT NOT NULL,
+           reallocated_from TEXT,
+           predicted_toeic_score INTEGER NOT NULL DEFAULT 450,
+           weekly_fsrs_cards INTEGER NOT NULL DEFAULT 0,
+           weekly_assignments_done INTEGER NOT NULL DEFAULT 0,
+           streak_days INTEGER NOT NULL DEFAULT 0
+         )`
+      ),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_teacher_members_class ON teacher_class_members(class_id, status)'),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_teacher_members_user ON teacher_class_members(user_id, status)'),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_teacher_members_email ON teacher_class_members(email, status)'),
+      db.prepare(
+        `CREATE TABLE IF NOT EXISTS teacher_assignments (
+           id TEXT PRIMARY KEY,
+           class_id TEXT NOT NULL REFERENCES teacher_classes(id) ON DELETE CASCADE,
+           title TEXT NOT NULL,
+           exam_id TEXT NOT NULL,
+           target_label TEXT NOT NULL,
+           due_at TEXT NOT NULL,
+           anti_tab_switch INTEGER NOT NULL DEFAULT 0,
+           created_at TEXT NOT NULL
+         )`
+      ),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_teacher_assignments_class ON teacher_assignments(class_id, created_at DESC)'),
     ]);
 
     // Backwards-compatible migration for legacy D1 databases where `user_devices` had single-column PK `id`

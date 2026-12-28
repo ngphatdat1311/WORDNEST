@@ -6,6 +6,27 @@
  *   seamless fallback to gemini-flash-lite-latest / gemini-3.5-flash-lite on quota/latency spikes.
  */
 
+export const GEMINI_TTS_MODEL = 'gemini-3.8-flash-lite-tts' as const;
+
+export const GEMINI_LITE_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest',
+] as const;
+
+export const ALLOWED_UTIL_GEMINI_MODELS = new Set<string>(GEMINI_LITE_MODELS);
+
+export const UTIL_SCOPE_MAX_OUTPUT_TOKENS = 2048;
+
+export const ALLOWED_GEMINI_MODELS = new Set<string>([
+  'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
+  'gemini-3.8-flash',
+  'gemini-flash-latest',
+  GEMINI_TTS_MODEL,
+]);
+
 export const GEMINI_FAST_MODELS = [
   'gemini-3.5-flash-lite',
   'gemini-flash-lite-latest',

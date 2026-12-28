@@ -476,6 +476,44 @@ export async function commercialGetOrderByCode(orderCode: string): Promise<Order
   return db.orders.find((o) => o.orderCode === code) || null;
 }
 
+export async function commercialManualFulfillOrderWorker(params: {
+  orderCode: string;
+  providerTxId?: string | null;
+  actor?: string;
+}): Promise<{
+  ok: boolean;
+  alreadyPaid?: boolean;
+  expiresAt?: string;
+  error?: string;
+}> {
+  const code = String(params.orderCode || '').trim();
+  if (!code) return { ok: false, error: 'Thiếu mã đơn hàng.' };
+  const res = await callD1WorkerJson<{
+    ok?: boolean;
+    alreadyPaid?: boolean;
+    expiresAt?: string;
+    error?: string;
+  }>(`/api/commercial/orders/${encodeURIComponent(code)}/manual-fulfill`, {
+    method: 'POST',
+    body: JSON.stringify({
+      providerTxId: params.providerTxId || undefined,
+      actor: params.actor || 'admin:manual',
+    }),
+  });
+  if (res.ok) {
+    invalidateD1UsersCache();
+    return {
+      ok: true,
+      alreadyPaid: Boolean(res.alreadyPaid),
+      expiresAt: res.expiresAt,
+    };
+  }
+  return {
+    ok: false,
+    error: res.error || 'Không thể duyệt đơn hàng trên Cloudflare Worker.',
+  };
+}
+
 export async function commercialUpdateOrderStatus(params: {
   orderCode: string;
   status: OrderStatus;

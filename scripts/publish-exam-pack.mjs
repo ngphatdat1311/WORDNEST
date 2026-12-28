@@ -8,6 +8,7 @@
  *   into the public GitHub Release bundle; paid assets are distributed exclusively via Worker Private R2.
  * - Defaults to `--dry-run`; requires `--upload --confirm-public-metadata-only` for any remote upload.
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -58,14 +59,23 @@ export function buildPublicOtaMetadataPack(rootDir = ROOT) {
   }
 
   const assets = Array.from(assetRelSet).sort();
+  const assetChecksums = {};
+  for (const rel of assets) {
+    const fullPath = path.join(publicDir, rel);
+    if (fs.existsSync(fullPath)) {
+      const digest = crypto.createHash('sha256').update(fs.readFileSync(fullPath)).digest('hex');
+      assetChecksums[rel] = digest;
+    }
+  }
 
-  // Strictly ZERO `answerKeys` in OTA catalog (MR-03)
+  // Strictly ZERO `answerKeys` in OTA catalog (MR-03); include SHA-256 checksums for OTA integrity
   const otaCatalog = {
     catalogVersion: LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion,
     updatedAt: LOCAL_EXAM_CATALOG_MANIFEST.updatedAt,
     highlights: LOCAL_EXAM_CATALOG_MANIFEST.highlights,
     exams: AI_GENERATED_EXAM_SPECS,
     assets,
+    assetChecksums,
   };
 
   return { publicDir, assets, otaCatalog };
