@@ -655,6 +655,32 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
     );
   };
 
+  const handleSaveUpgradeToFsrs = (phrase: string, meaningVi: string, exampleSentence?: string) => {
+    const cleanPhrase = stripSpeechMarkup(phrase).trim().slice(0, 120);
+    if (!cleanPhrase) return;
+    const key = cleanPhrase.toLowerCase();
+    if (existingWordSet.has(key)) {
+      showToast('Cụm nâng cấp này đã có sẵn trong Sổ từ FSRS!', 'default');
+      return;
+    }
+    const folderTitle = swTrack === 'toeic_sw' ? 'TOEIC S&W · Nâng cấp Cô My' : 'IELTS S&W · Nâng cấp Cô My';
+    const folder = createFolder(folderTitle);
+    const res = addWord({
+      word: cleanPhrase,
+      phonetic: '',
+      meaning: stripSpeechMarkup(meaningVi).trim().slice(0, 220) || 'Cụm diễn đạt nâng cấp từ Cô My',
+      example: exampleSentence ? stripSpeechMarkup(exampleSentence).trim().slice(0, 260) : cleanPhrase,
+      type: 'phrase',
+      level: 'medium',
+      folderIds: folder ? [folder.id] : undefined,
+    });
+    if (res && 'blockedByPlanLimit' in res && res.blockedByPlanLimit) {
+      showToast('Sổ từ gói Miễn phí đã đạt giới hạn. Nâng cấp Tự Học để lưu không giới hạn!', 'default');
+      return;
+    }
+    showToast(`Đã lưu cụm nâng cấp vào "${folder?.name || 'Sổ từ FSRS'}"!`, 'success');
+  };
+
   const toggleSpeakingRecord = async () => {
     if (isRecording) {
       discardNextRecordingRef.current = false;
@@ -1697,23 +1723,57 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                       className="rounded-2xl p-3.5 border space-y-1.5"
                       style={{ backgroundColor: 'var(--green-soft)', borderColor: 'var(--green-border)' }}
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
                         <span className="text-[11px] font-bold" style={{ color: 'var(--green-text)' }}>
-                          Phiên bản nâng cấp Band 8.0+ (giữ đúng ý của bạn):
+                          {swTrack === 'toeic_sw'
+                            ? 'Phiên bản nâng cấp TOEIC 170+ (giữ đúng ý của bạn):'
+                            : 'Phiên bản nâng cấp Band 8.0+ (giữ đúng ý của bạn):'}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => playEnglishPrompt(spResult.band8Upgrade)}
-                          className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border cursor-pointer"
-                          style={{
-                            backgroundColor: 'var(--card)',
-                            borderColor: 'var(--border)',
-                            color: 'var(--teal-text)',
-                          }}
-                        >
-                          <Volume2 className="w-3 h-3" />
-                          Nghe mẫu
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleSaveUpgradeToFsrs(
+                                spResult.band8Upgrade,
+                                spResult.mentorReplyVi || currentSp.topic,
+                                spResult.band8Upgrade
+                              )
+                            }
+                            className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border cursor-pointer"
+                            style={{
+                              backgroundColor: 'var(--card)',
+                              borderColor: 'var(--border)',
+                              color: existingWordSet.has(stripSpeechMarkup(spResult.band8Upgrade).trim().slice(0, 120).toLowerCase())
+                                ? 'var(--green-text)'
+                                : 'var(--accent-text)',
+                            }}
+                          >
+                            {existingWordSet.has(stripSpeechMarkup(spResult.band8Upgrade).trim().slice(0, 120).toLowerCase()) ? (
+                              <>
+                                <BookmarkCheck className="w-3 h-3" />
+                                Đã lưu FSRS
+                              </>
+                            ) : (
+                              <>
+                                <BookmarkPlus className="w-3 h-3" />
+                                Lưu vào FSRS
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => playEnglishPrompt(spResult.band8Upgrade)}
+                            className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border cursor-pointer"
+                            style={{
+                              backgroundColor: 'var(--card)',
+                              borderColor: 'var(--border)',
+                              color: 'var(--teal-text)',
+                            }}
+                          >
+                            <Volume2 className="w-3 h-3" />
+                            Nghe mẫu
+                          </button>
+                        </div>
                       </div>
                       <p className="text-xs leading-relaxed" style={{ color: 'var(--text)' }}>
                         {stripSpeechMarkup(spResult.band8Upgrade)}
@@ -2055,23 +2115,53 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                         Sửa trực tiếp từng câu (Gốc gạch đỏ → Nâng cấp màu xanh):
                       </div>
                       <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                        {wrResult.fixes.map((fix, i) => (
-                          <div
-                            key={i}
-                            className="rounded-2xl border p-3 text-xs space-y-1"
-                            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                          >
-                            <div className="line-through opacity-80" style={{ color: 'var(--red-text)' }}>
-                              {stripSpeechMarkup(fix.original)}
+                        {wrResult.fixes.map((fix, i) => {
+                          const upgradedClean = stripSpeechMarkup(fix.upgraded).trim().slice(0, 120);
+                          const savedFix = existingWordSet.has(upgradedClean.toLowerCase());
+                          return (
+                            <div
+                              key={i}
+                              className="rounded-2xl border p-3 text-xs space-y-1.5"
+                              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                            >
+                              <div className="line-through opacity-80" style={{ color: 'var(--red-text)' }}>
+                                {stripSpeechMarkup(fix.original)}
+                              </div>
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="font-semibold" style={{ color: 'var(--green-text)' }}>
+                                  → {stripSpeechMarkup(fix.upgraded)}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleSaveUpgradeToFsrs(fix.upgraded, fix.reasonVi, fix.upgraded)
+                                  }
+                                  className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border shrink-0 cursor-pointer"
+                                  style={{
+                                    backgroundColor: 'var(--card)',
+                                    borderColor: 'var(--border)',
+                                    color: savedFix ? 'var(--green-text)' : 'var(--accent-text)',
+                                  }}
+                                >
+                                  {savedFix ? (
+                                    <>
+                                      <BookmarkCheck className="w-3 h-3" />
+                                      Đã lưu
+                                    </>
+                                  ) : (
+                                    <>
+                                      <BookmarkPlus className="w-3 h-3" />
+                                      Lưu FSRS
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                              <div className="text-[11px]" style={{ color: 'var(--text2)' }}>
+                                {stripSpeechMarkup(fix.reasonVi)}
+                              </div>
                             </div>
-                            <div className="font-semibold" style={{ color: 'var(--green-text)' }}>
-                              → {stripSpeechMarkup(fix.upgraded)}
-                            </div>
-                            <div className="text-[11px]" style={{ color: 'var(--text2)' }}>
-                              {stripSpeechMarkup(fix.reasonVi)}
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   )}
