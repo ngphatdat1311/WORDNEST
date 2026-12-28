@@ -59,6 +59,15 @@ exports.default = async function afterPack(context) {
     dereference: true,
   });
 
+  // Copy standalone-bootstrap.cjs into resources/ outside app.asar so ELECTRON_RUN_AS_NODE=1
+  // can launch it directly without Electron's asar filesystem patch.
+  const srcBootstrapScript = path.join(projectDir, 'electron', 'standalone-bootstrap.cjs');
+  const dstBootstrapScript = path.join(resourcesDir, 'standalone-bootstrap.cjs');
+  if (!fs.existsSync(srcBootstrapScript) || !fs.statSync(srcBootstrapScript).isFile()) {
+    throw new Error(`[afterPack] Missing required bootstrap script: ${srcBootstrapScript}`);
+  }
+  fs.copyFileSync(srcBootstrapScript, dstBootstrapScript);
+
   // Owner Ruling C-3: Replace packaged server-only exam explanations with ONLY the 2 free operational
   // TOEIC 450 T1 sample JSONs, failing closed if either required source file is missing.
   const srcServerExplanations = path.join(projectDir, 'src', 'server-data', 'exam-explanations');
@@ -120,6 +129,7 @@ exports.default = async function afterPack(context) {
     examCoversDir,
     examsTranscriptsDir,
     tutorBridgeScript,
+    dstBootstrapScript,
   ]) {
     if (!fs.existsSync(requiredPath)) {
       throw new Error(`[afterPack] Verification failed: ${requiredPath} not found!`);

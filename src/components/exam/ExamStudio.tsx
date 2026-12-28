@@ -12,7 +12,6 @@ import {
 } from '@/lib/exam-catalog';
 import {
   fetchExamAnswerKeysFromServer,
-  flushPendingGradingAttempts,
   submitAndReconcileExamAttempt,
 } from '@/lib/exam-grading-client';
 import {
@@ -197,16 +196,6 @@ export function ExamStudio({
   const createFolder = useWordNestStore((s) => s.createFolder);
   const bulkAddWords = useWordNestStore((s) => s.bulkAddWords);
   const showToast = useWordNestStore((s) => s.showToast);
-  useEffect(() => {
-    const onOnline = () => {
-      void flushPendingGradingAttempts({
-        onGraded: (r) => { recordExamAttempt(r.summary, r.mistakes); showToast(`Đã chấm bài lưu ngoại tuyến: ${r.summary.scoreLabel}`, 'success'); },
-        onPlanExpired: () => showToast('Gói trả phí đã hết hạn — gia hạn để chấm bài làm đã lưu.', 'error'),
-      });
-    };
-    window.addEventListener('online', onOnline);
-    return () => window.removeEventListener('online', onOnline);
-  }, [recordExamAttempt, showToast]);
   const setExamStudioActive = useWordNestStore((s) => s.setExamStudioActive);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
   const learnerLevel = useWordNestStore((s) => s.learnerLevel);

@@ -216,6 +216,7 @@ export async function flushPendingGradingAttempts(options?: {
       answers: attempt.answers,
       mode: attempt.mode,
       durationSec: attempt.elapsedSec,
+      customQuestionOptions: attempt.customQuestionOptions,
       fetchImpl: options?.fetchImpl,
     });
 
@@ -273,6 +274,9 @@ export async function submitAndReconcileExamAttempt(params: {
   storage?: StorageLike | null;
 }): Promise<ExamSubmissionOutcome> {
   const attemptId = createPendingAttemptId(params.examId);
+  const customQuestionOptions = params.isCustomExam
+    ? extractCustomQuestionOptionsPayload(params.questions)
+    : undefined;
   const res = await submitExamForServerGrading({
     examId: params.examId,
     examTitle: params.examTitle,
@@ -280,9 +284,7 @@ export async function submitAndReconcileExamAttempt(params: {
     answers: params.answers,
     mode: params.mode,
     durationSec: params.elapsedSec,
-    customQuestionOptions: params.isCustomExam
-      ? extractCustomQuestionOptionsPayload(params.questions)
-      : undefined,
+    customQuestionOptions,
     fetchImpl: params.fetchImpl,
   });
 
@@ -307,6 +309,7 @@ export async function submitAndReconcileExamAttempt(params: {
         mode: params.mode,
         submittedAtMs: Date.now(),
         elapsedSec: params.elapsedSec,
+        customQuestionOptions,
       },
       params.storage
     );
@@ -323,6 +326,7 @@ export async function submitAndReconcileExamAttempt(params: {
         mode: params.mode,
         submittedAtMs: Date.now(),
         elapsedSec: params.elapsedSec,
+        customQuestionOptions,
         status: 'plan_expired_renew_required',
         lastErrorCode: res.code,
       },
@@ -332,4 +336,78 @@ export async function submitAndReconcileExamAttempt(params: {
   }
 
   return { kind: 'error', error: res.error };
+}
+
+export interface GlobalPendingGradesFlusherOptions {
+  isAuthenticated: () => boolean;
+  isOnline?: () => boolean;
+  storage?: StorageLike | null;
+  fetchImpl?: typeof fetch;
+  onGraded?: (
+    result: ServerGradeSuccessResponse,
+    attempt: PendingGradingAttempt
+  ) => void | Promise<void>;
+  onPlanExpired?: (attempt: PendingGradingAttempt) => void;
+}
+
+export interface GlobalPendingGradesFlusher {
+  flushIfReady: () => Promise<FlushPendingGradesResult | null>;
+  attachOnlineListener: (
+    target?: Pick<Window, 'addEventListener' | 'removeEventListener'> | null
+  ) => () => void;
+}
+
+/**
+ * Single-flight global authenticated lifecycle flusher so leaving `ExamStudio`
+ * never strands queued offline exam attempts.
+ */
+export function createGlobalPendingGradesFlusher(
+  options: GlobalPendingGradesFlusherOptions
+): GlobalPendingGradesFlusher {
+  let inFlight: Promise<FlushPendingGradesResult | null> | null = null;
+
+  const checkOnline = () => {
+    if (options.isOnline) return options.isOnline();
+    return typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+  };
+
+  const flushIfReady = (): Promise<FlushPendingGradesResult | null> => {
+    if (!options.isAuthenticated() || !checkOnline()) {
+      return Promise.resolve(null);
+    }
+    if (loadPendingGradingAttempts(options.storage).length === 0) {
+      return Promise.resolve(null);
+    }
+    if (inFlight) {
+      return inFlight;
+    }
+    inFlight = flushPendingGradingAttempts({
+      storage: options.storage,
+      fetchImpl: options.fetchImpl,
+      onGraded: options.onGraded,
+      onPlanExpired: options.onPlanExpired,
+    }).finally(() => {
+      inFlight = null;
+    });
+    return inFlight;
+  };
+
+  const attachOnlineListener = (
+    target: Pick<Window, 'addEventListener' | 'removeEventListener'> | null =
+      typeof window !== 'undefined' ? window : null
+  ) => {
+    if (!target) return () => {};
+    const onOnline = () => {
+      void flushIfReady();
+    };
+    target.addEventListener('online', onOnline);
+    return () => {
+      target.removeEventListener('online', onOnline);
+    };
+  };
+
+  return {
+    flushIfReady,
+    attachOnlineListener,
+  };
 }

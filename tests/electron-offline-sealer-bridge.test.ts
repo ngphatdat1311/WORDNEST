@@ -20,7 +20,7 @@ const {
   BOOTSTRAP_SYMBOL,
   readBootstrapSecretBounded,
 } = require(path.join(REPO_ROOT, 'electron', 'standalone-bootstrap.cjs'));
-const { createEmbeddedServerManager } = require(
+const { createEmbeddedServerManager, resolveBootstrapScriptPath } = require(
   path.join(REPO_ROOT, 'electron', 'embedded-server.js')
 );
 
@@ -488,6 +488,97 @@ srv.listen(Number(process.env.PORT), '127.0.0.1');
     } finally {
       await mgr.stop();
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('packaged embedded-server.js resolves standalone-bootstrap.cjs in resources/ outside app.asar and boots under ELECTRON_RUN_AS_NODE=1', async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wn-emb-pkg-'));
+    const userDataDir = path.join(tmpRoot, 'userData');
+    const resourcesDir = path.join(tmpRoot, 'resources');
+    const standaloneDir = path.join(resourcesDir, 'standalone');
+    fs.mkdirSync(userDataDir, { recursive: true });
+    fs.mkdirSync(standaloneDir, { recursive: true });
+
+    // Mirror what scripts/after-pack.cjs copies into resources/
+    const packagedBootstrapPath = path.join(resourcesDir, 'standalone-bootstrap.cjs');
+    fs.copyFileSync(path.join(REPO_ROOT, 'electron', 'standalone-bootstrap.cjs'), packagedBootstrapPath);
+
+    const expectedToken = crypto.randomBytes(32).toString('hex');
+    const fakeServerPath = path.join(standaloneDir, 'server.js');
+    fs.writeFileSync(
+      fakeServerPath,
+      `
+const http = require('http');
+const consume = globalThis[Symbol.for('wordnest.offlineSealerBootstrap')];
+const payload = typeof consume === 'function' ? consume() : null;
+const srv = http.createServer((_req, res) => {
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({
+    hasPayload: Boolean(payload && payload.token === ${JSON.stringify(expectedToken)}),
+    runAsNode: process.env.ELECTRON_RUN_AS_NODE,
+    dataDir: process.env.WORDNEST_DATA_DIR,
+    userDataDir: process.env.WORDNEST_USER_DATA_DIR,
+  }));
+});
+srv.listen(Number(process.env.PORT), '127.0.0.1');
+`
+    );
+
+    const resolvedPackaged = resolveBootstrapScriptPath({
+      isPackaged: true,
+      resourcesPath: resourcesDir,
+      electronDir: path.join(resourcesDir, 'app.asar', 'electron'),
+    });
+    assert.equal(resolvedPackaged, packagedBootstrapPath);
+    assert.equal(resolvedPackaged.includes('app.asar'), false);
+
+    const observedSpawns: Array<{ args: string[]; env: Record<string, string | undefined> }> = [];
+    const mgr = createEmbeddedServerManager({
+      app: {
+        isPackaged: true,
+        getPath: () => userDataDir,
+      },
+      resourcesPath: resourcesDir,
+      prepareOfflineSealerBootstrap: async () => ({
+        v: 1,
+        url: 'http://127.0.0.1:41235',
+        token: expectedToken,
+      }),
+      spawnImpl: (_cmd: string, args: string[], opts: { env: Record<string, string | undefined> }) => {
+        observedSpawns.push({ args, env: opts.env });
+        return spawn(process.execPath, args, opts as never);
+      },
+    });
+
+    try {
+      const url = await mgr.start();
+      assert.equal(observedSpawns.length, 1);
+      assert.equal(observedSpawns[0].args[0], packagedBootstrapPath);
+      assert.equal(observedSpawns[0].args[0].includes('app.asar'), false);
+      assert.equal(observedSpawns[0].args[1], fakeServerPath);
+      assert.equal(observedSpawns[0].env.ELECTRON_RUN_AS_NODE, '1');
+      assert.equal(observedSpawns[0].env.WORDNEST_DATA_DIR, path.join(userDataDir, 'auth-data'));
+      assert.equal(observedSpawns[0].env.WORDNEST_USER_DATA_DIR, userDataDir);
+
+      const res = await fetch(url);
+      assert.equal(res.status, 200);
+      const body = (await res.json()) as {
+        hasPayload: boolean;
+        runAsNode: string;
+        dataDir: string;
+        userDataDir: string;
+      };
+      assert.equal(body.hasPayload, true);
+      assert.equal(body.runAsNode, '1');
+      assert.equal(body.dataDir, path.join(userDataDir, 'auth-data'));
+      assert.equal(body.userDataDir, userDataDir);
+
+      // Verify after-pack.cjs references copying standalone-bootstrap.cjs into resourcesDir
+      const afterPackSrc = fs.readFileSync(path.join(REPO_ROOT, 'scripts', 'after-pack.cjs'), 'utf8');
+      assert.match(afterPackSrc, /standalone-bootstrap\.cjs/);
+    } finally {
+      await mgr.stop();
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
 });

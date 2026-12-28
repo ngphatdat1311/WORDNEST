@@ -362,6 +362,8 @@ test('Fix 04 (T1-02/T4-03/T8-03/T10-02): chunk auditor, manifest rewriter, after
 
   // 2. Scrubber + manifest rewriter + after-pack.cjs commercial gate
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wordnest-afterpack-'));
+    fs.mkdirSync(path.join(tmpRoot, 'electron'), { recursive: true });
+    fs.writeFileSync(path.join(tmpRoot, 'electron', 'standalone-bootstrap.cjs'), '// bootstrap fixture');
   try {
     const srcNodeModules = path.join(tmpRoot, '.next', 'standalone', 'node_modules', 'next');
     fs.mkdirSync(srcNodeModules, { recursive: true });

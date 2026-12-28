@@ -16,6 +16,12 @@ export type PendingGradingStatus =
   | 'pending_online_grade'
   | 'plan_expired_renew_required';
 
+export interface PendingCustomQuestionOption {
+  id: string;
+  number: number;
+  options?: Array<{ id: string; text: string }>;
+}
+
 export interface PendingGradingAttempt {
   attemptId: string;
   examId: string;
@@ -25,6 +31,8 @@ export interface PendingGradingAttempt {
   submittedAtMs: number;
   elapsedSec: number;
   status: PendingGradingStatus;
+  /** Optional custom exam shuffled option texts required for authoritative server replay grading */
+  customQuestionOptions?: PendingCustomQuestionOption[];
   lastErrorCode?: string;
   lastAttemptedAtMs?: number;
 }
@@ -50,6 +58,26 @@ export function createPendingAttemptId(examId: string): string {
   return `att_${clean}_${Date.now().toString(36)}_${rand}`;
 }
 
+function isValidCustomQuestionOptions(raw: unknown): raw is PendingCustomQuestionOption[] {
+  if (!Array.isArray(raw)) return false;
+  return raw.every((item) => {
+    if (!item || typeof item !== 'object') return false;
+    const rec = item as Record<string, unknown>;
+    if (typeof rec.id !== 'string' || !rec.id) return false;
+    if (typeof rec.number !== 'number' || !Number.isFinite(rec.number)) return false;
+    if (rec.options !== undefined) {
+      if (!Array.isArray(rec.options)) return false;
+      const validOpts = rec.options.every((opt) => {
+        if (!opt || typeof opt !== 'object') return false;
+        const o = opt as Record<string, unknown>;
+        return typeof o.id === 'string' && typeof o.text === 'string';
+      });
+      if (!validOpts) return false;
+    }
+    return true;
+  });
+}
+
 function isValidPendingAttempt(raw: unknown): raw is PendingGradingAttempt {
   if (!raw || typeof raw !== 'object') return false;
   const obj = raw as Record<string, unknown>;
@@ -66,7 +94,9 @@ function isValidPendingAttempt(raw: unknown): raw is PendingGradingAttempt {
     Number.isFinite(obj.submittedAtMs) &&
     typeof obj.elapsedSec === 'number' &&
     Number.isFinite(obj.elapsedSec) &&
-    (obj.status === 'pending_online_grade' || obj.status === 'plan_expired_renew_required')
+    (obj.status === 'pending_online_grade' || obj.status === 'plan_expired_renew_required') &&
+    (obj.customQuestionOptions === undefined ||
+      isValidCustomQuestionOptions(obj.customQuestionOptions))
   );
 }
 
@@ -109,6 +139,15 @@ export function enqueuePendingGradingAttempt(
   const entry: PendingGradingAttempt = {
     ...input,
     answers: { ...input.answers },
+    ...(input.customQuestionOptions
+      ? {
+          customQuestionOptions: input.customQuestionOptions.map((q) => ({
+            id: q.id,
+            number: q.number,
+            ...(q.options ? { options: q.options.map((o) => ({ id: o.id, text: o.text })) } : {}),
+          })),
+        }
+      : {}),
     status: input.status ?? 'pending_online_grade',
   };
   const current = loadPendingGradingAttempts(storage);

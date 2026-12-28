@@ -40,20 +40,35 @@ function getRuntimeBaseDir(): string {
 }
 
 /**
- * Deterministic SHA-256 hash of userId for per-user Desktop partition isolation
- * (`users/<uidHash>/exam-packs/`, aligned with W2A-S2).
+ * Resolves the root directory containing S2 per-user partitions (`users/<uidHash>/`).
+ * Desktop Electron passes `WORDNEST_DATA_DIR=<userData>/auth-data` alongside
+ * `WORDNEST_USER_DATA_DIR=<userData>`, while S2 partitions live at `<userData>/users/<uidHash>/`.
+ */
+function getOtaPartitionRootDir(): string {
+  const explicitUserDataDir = (process.env.WORDNEST_USER_DATA_DIR || '').trim();
+  if (explicitUserDataDir) return path.resolve(explicitUserDataDir);
+  const configured = (process.env.WORDNEST_DATA_DIR || '').trim();
+  if (configured) {
+    const resolved = path.resolve(configured);
+    return path.basename(resolved) === 'auth-data' ? path.dirname(resolved) : resolved;
+  }
+  return path.resolve(process.cwd(), 'data');
+}
+
+/**
+ * Deterministic full 64-char SHA-256 hash of userId for per-user Desktop partition isolation
+ * (`users/<uidHash>/exam-packs/`, strictly aligned with S2 `deriveUserPartitionHash` & `deriveClientUidHash`).
  */
 export function hashOtaUserId(userId: string): string {
-  return crypto.createHash('sha256').update(String(userId || '').trim()).digest('hex').slice(0, 32);
+  return crypto.createHash('sha256').update(String(userId || '').trim(), 'utf8').digest('hex');
 }
 
 export function getOtaPacksDir(userId?: string | null): string {
-  const baseDir = getRuntimeBaseDir();
   const cleanUid = typeof userId === 'string' ? userId.trim() : '';
   if (cleanUid) {
-    return path.join(baseDir, 'users', hashOtaUserId(cleanUid), 'exam-packs');
+    return path.join(getOtaPartitionRootDir(), 'users', hashOtaUserId(cleanUid), 'exam-packs');
   }
-  return path.join(baseDir, 'exam-packs');
+  return path.join(getRuntimeBaseDir(), 'exam-packs');
 }
 
 export function getOtaCatalogJsonPath(userId?: string | null): string {

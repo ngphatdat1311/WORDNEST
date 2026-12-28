@@ -176,3 +176,13 @@ test('MR-28: Web non-admin POST /api/exam-updates -> 403; Desktop free -> 403; D
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('publish:exams npm script includes required --confirm-public-metadata-only confirmation flag', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as {
+    scripts?: Record<string, string>;
+  };
+  const script = pkg.scripts?.['publish:exams'] || '';
+  assert.match(script, /scripts\/publish-exam-pack\.mjs/);
+  assert.match(script, /--upload/);
+  assert.match(script, /--confirm-public-metadata-only/);
+});

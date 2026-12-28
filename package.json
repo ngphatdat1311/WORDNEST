@@ -20,7 +20,7 @@
     "test:e2e": "node scripts/e2e-verify.mjs",
     "dist": "npm run build:electron && electron-builder",
     "dist:dir": "npm run build:electron && electron-builder --dir",
-    "publish:exams": "node --experimental-strip-types scripts/publish-exam-pack.mjs --upload",
+    "publish:exams": "node --experimental-strip-types scripts/publish-exam-pack.mjs --upload --confirm-public-metadata-only",
     "verify:commercial": "node --experimental-strip-types scripts/verify-commercial-clean.mjs",
     "upload:r2": "node --experimental-strip-types scripts/upload-media-to-r2.mjs",
     "build:commercial": "COMMERCIAL_BUILD=true NEXT_PUBLIC_COMMERCIAL_BUILD=true next build && node --experimental-strip-types scripts/verify-commercial-clean.mjs --check-chunks .next/static/chunks --scrub-dir .next/standalone/public"

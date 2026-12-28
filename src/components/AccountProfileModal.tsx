@@ -40,6 +40,7 @@ import { getPlanEntitlements, resolveEffectivePlanTier } from '@/lib/plan-entitl
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { BillingCheckoutModal } from './BillingCheckoutModal';
+import { DesktopLegacyQuarantineSection } from './DesktopLegacyQuarantineSection';
 import { PersonalGeminiKeyWizard } from './PersonalGeminiKeyWizard';
 
 interface DeviceItem extends UserDeviceRecord {
@@ -1002,6 +1003,12 @@ export function AccountProfileModal({
               </button>
             </div>
           </section>
+
+          <DesktopLegacyQuarantineSection
+            open={open}
+            currentUsername={user.username}
+            onToast={showToast}
+          />
         </div>
 
         {/* Footer */}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   BarChart3,
@@ -11,6 +11,7 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
+import { createGlobalPendingGradesFlusher } from '@/lib/exam-grading-client';
 import { resolveTourIdForTab, type GuidedTourId } from '@/lib/guided-tour-types';
 import { getEffectiveStreakCount, isSrsDue } from '@/lib/srs';
 import { useStoreHydrated, useWordNestStore } from '@/store/useWordNestStore';
@@ -146,6 +147,7 @@ export function AppShell() {
   const openDictationLesson = useWordNestStore((s) => s.openDictationLesson);
   const onboardingCompleted = useWordNestStore((s) => s.onboardingCompleted);
   const markTourSeen = useWordNestStore((s) => s.markTourSeen);
+  const recordExamAttempt = useWordNestStore((s) => s.recordExamAttempt);
   const showToast = useWordNestStore((s) => s.showToast);
   const hydrated = useStoreHydrated();
 
@@ -204,6 +206,28 @@ export function AppShell() {
     showToast,
     onDevAutoLogin: handleDevAutoLogin,
   });
+
+  // ═══ GLOBAL AUTHENTICATED OFFLINE EXAM GRADE RECONNECT FLUSHER (F12) ═══
+  // Mounted in AppShell so navigating away from ExamStudio never strands queued offline grades.
+  const authenticatedUserId = authState.user?.id || null;
+  useEffect(() => {
+    if (!hydrated || !authenticatedUserId) return;
+    const flusher = createGlobalPendingGradesFlusher({
+      isAuthenticated: () => true,
+      onGraded: (res) => {
+        recordExamAttempt(res.summary, res.mistakes);
+        showToast(`Đã chấm bài lưu ngoại tuyến: ${res.summary.scoreLabel}`, 'success');
+      },
+      onPlanExpired: () => {
+        showToast('Gói trả phí đã hết hạn — gia hạn để chấm bài làm đã lưu.', 'error');
+      },
+    });
+    const detach = flusher.attachOnlineListener(window);
+    if (isOnline) {
+      void flusher.flushIfReady();
+    }
+    return detach;
+  }, [hydrated, authenticatedUserId, isOnline, recordExamAttempt, showToast]);
 
   // ═══ CHROME EXTENSION / DESKTOP CAPTURE INBOX ═══
   const { extensionInbox, consumeExtensionWord, clearExtensionInbox } =

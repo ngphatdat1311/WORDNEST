@@ -135,9 +135,26 @@ function waitForServer(url, timeoutMs = 20000, signal) {
   });
 }
 
+function resolveBootstrapScriptPath({
+  isPackaged = false,
+  resourcesPath = process.resourcesPath,
+  electronDir = __dirname,
+} = {}) {
+  // Under ELECTRON_RUN_AS_NODE=1, Node does NOT mount Electron's app.asar patch.
+  // Packaged builds MUST launch standalone-bootstrap.cjs from resources/ outside app.asar.
+  if (isPackaged) {
+    if (!resourcesPath) {
+      throw new Error('Missing resourcesPath for packaged standalone-bootstrap.cjs');
+    }
+    return path.join(resourcesPath, 'standalone-bootstrap.cjs');
+  }
+  return path.join(electronDir, 'standalone-bootstrap.cjs');
+}
+
 function createEmbeddedServerManager({
   app,
   projectRootDir = path.join(__dirname, '..'),
+  resourcesPath = process.resourcesPath,
   getBridgeRuntimeEnv = () => ({}),
   prepareOfflineSealerBootstrap = null,
   stopTimeoutMs = 2500,
@@ -237,13 +254,24 @@ function createEmbeddedServerManager({
 
     serverStartPromise = (async () => {
       const standaloneDir = app.isPackaged
-        ? path.join(process.resourcesPath, 'standalone')
+        ? path.join(resourcesPath, 'standalone')
         : path.join(projectRootDir, '.next', 'standalone');
       const serverEntry = path.join(standaloneDir, 'server.js');
 
       if (!fs.existsSync(serverEntry)) {
         throw new Error(
           `Standalone server not found at ${serverEntry}. Run "npm run build:electron" first.`
+        );
+      }
+
+      const bootstrapScript = resolveBootstrapScriptPath({
+        isPackaged: Boolean(app.isPackaged),
+        resourcesPath,
+      });
+
+      if (!fs.existsSync(bootstrapScript)) {
+        throw new Error(
+          `Standalone bootstrap script not found at ${bootstrapScript}. Run "npm run build:electron" / afterPack first.`
         );
       }
 
@@ -280,7 +308,6 @@ function createEmbeddedServerManager({
           ? await prepareOfflineSealerBootstrap()
           : null;
 
-      const bootstrapScript = path.join(__dirname, 'standalone-bootstrap.cjs');
       const childEnv = {
         ...defaultCloudEnv,
         ...desktopRuntimeEnv,
@@ -292,6 +319,7 @@ function createEmbeddedServerManager({
         PORT: String(port),
         HOSTNAME: '127.0.0.1',
         WORDNEST_DATA_DIR: path.join(userDataDir, 'auth-data'),
+        WORDNEST_USER_DATA_DIR: userDataDir,
       };
       // Strictly prohibit sealer token transport via process.env in child process (C4/F6)
       delete childEnv.WORDNEST_OFFLINE_SEALER_TOKEN;
@@ -451,5 +479,6 @@ module.exports = {
   createEmbeddedServerManager,
   findFreePort,
   parseRuntimeEnvFile,
+  resolveBootstrapScriptPath,
   waitForServer,
 };

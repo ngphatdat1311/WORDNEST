@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { DEVICE_COOKIE_NAME, SESSION_COOKIE_NAME } from '@/lib/auth-db.server';
+import { DEVICE_COOKIE_NAME, SESSION_COOKIE_NAME, verifySessionToken } from '@/lib/auth-db.server';
 import {
   DEFAULT_REMOTE_REVOKE_TIMEOUT_MS,
   revokeOfflineAuthSession,
@@ -10,6 +10,7 @@ import {
   shouldUseSecureCookie,
   verifySameOriginRequest,
 } from '@/lib/auth-session.server';
+import { purgeUserOtaPacks } from '@/lib/exam-ota-store.server';
 
 export const runtime = 'nodejs';
 
@@ -21,6 +22,16 @@ export async function POST(req: NextRequest) {
 
   const sessionToken = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   const deviceCookie = req.cookies.get(DEVICE_COOKIE_NAME)?.value;
+
+  // 0. Best-effort synchronous purge of per-user downloaded paid OTA exam packs (D3 / F12)
+  try {
+    const verifiedSession = verifySessionToken(sessionToken);
+    if (verifiedSession?.uid) {
+      purgeUserOtaPacks(verifiedSession.uid);
+    }
+  } catch {
+    // Non-fatal; Electron IPC lockActivePartition also purges users/<uidHash>/exam-packs
+  }
 
   // 1. Revoke local snapshot & RAM cache first, then bounded sealer clear (<= 800 ms)
   const localResult = await revokeOfflineAuthSession({

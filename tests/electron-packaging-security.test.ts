@@ -707,6 +707,8 @@ test('C-3 (W2A-S3): after-pack.cjs replaces destination exam-explanations with O
 
   const makeAfterPackFixture = () => {
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wordnest-afterpack-c3-'));
+    fs.mkdirSync(path.join(tmpRoot, 'electron'), { recursive: true });
+    fs.writeFileSync(path.join(tmpRoot, 'electron', 'standalone-bootstrap.cjs'), '// bootstrap fixture');
     const srcNodeModules = path.join(tmpRoot, '.next', 'standalone', 'node_modules', 'next');
     fs.mkdirSync(srcNodeModules, { recursive: true });
     fs.writeFileSync(path.join(srcNodeModules, 'package.json'), '{"name":"next"}');
@@ -750,6 +752,7 @@ test('C-3 (W2A-S3): after-pack.cjs replaces destination exam-explanations with O
       tmpRoot,
       srcExplDir,
       dstExplDir: path.join(standaloneDir, 'src', 'server-data', 'exam-explanations'),
+      bootstrapPath: path.join(resourcesDir, 'standalone-bootstrap.cjs'),
       context,
     };
   };
@@ -771,6 +774,7 @@ test('C-3 (W2A-S3): after-pack.cjs replaces destination exam-explanations with O
     fs.writeFileSync(path.join(okFixture.dstExplDir, 'toeic-ai-450-t1-lc.json'), '{"stale":true}');
 
     await afterPackMod.default(okFixture.context);
+    assert.equal(fs.readFileSync(okFixture.bootstrapPath, 'utf8'), '// bootstrap fixture');
 
     assert.deepEqual(
       fs.readdirSync(okFixture.dstExplDir).sort(),
