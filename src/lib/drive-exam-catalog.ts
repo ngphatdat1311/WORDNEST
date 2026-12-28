@@ -1,6 +1,6 @@
 import type { ExamPaper, ExamQuestion, ExamSkill, ExamTrack } from '../types/exam.ts';
 import { OFFICIAL_EXAM_ANSWER_KEYS } from './exam-answer-keys.ts';
-import { buildAiGeneratedExams } from './ai-generated-exams.ts';
+import { buildAiGeneratedExamsMeta as buildAiGeneratedExams } from './ai-generated-exams-meta.ts';
 
 interface RawDriveExamSpec {
   id: string;

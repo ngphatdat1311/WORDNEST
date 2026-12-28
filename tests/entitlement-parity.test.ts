@@ -24,7 +24,11 @@ import {
   type Env,
   type ExecutionContext,
 } from '../cloudflare/d1-worker/src/types.ts';
-import { PLAN_ENTITLEMENTS } from '../src/lib/plan-entitlements.ts';
+import {
+  canAccessExam,
+  FREE_SAMPLE_EXAM_IDS,
+  PLAN_ENTITLEMENTS,
+} from '../src/lib/plan-entitlements.ts';
 import { hashPasswordPbkdf2, MAX_ACTIVE_DEVICES_PER_USER } from '../src/lib/shared-auth-core.ts';
 import {
   GEMINI_PROXY_MAX_PER_MIN_ADMIN as CORE_MAX_PER_MIN_ADMIN,
@@ -197,6 +201,18 @@ test('MR-25 (D4) & MR-26: Shared entitlements SSOT is pure TS (zero node:*), pre
   assert.equal(GEMINI_PROXY_MAX_PER_MIN_LEARNER, 30);
   assert.equal(GEMINI_PROXY_MAX_PER_MIN_ADMIN, 120);
   assert.equal(GEMINI_PROXY_RATE_WINDOW_MS, 60_000);
+
+  // D3/C-3: Free operational sample set is strictly the two TOEIC 450 T1 papers (no ielts-ai-b1)
+  assert.deepEqual(
+    Array.from(FREE_SAMPLE_EXAM_IDS).sort(),
+    ['toeic-ai-450-t1-lc', 'toeic-ai-450-t1-rc']
+  );
+  assert.equal(FREE_SAMPLE_EXAM_IDS.has('ielts-ai-b1'), false);
+  assert.equal(canAccessExam('free', 'toeic-ai-450-t1-lc').allowed, true);
+  assert.equal(canAccessExam('free', 'toeic-ai-450-t1-rc').allowed, true);
+  const ieltsFreeAccess = canAccessExam('free', 'ielts-ai-b1');
+  assert.equal(ieltsFreeAccess.allowed, false);
+  assert.equal(ieltsFreeAccess.requiredTier, 'self_study');
 });
 
 test('MR-25: Worker /public/ai/gemini uses unified quota_counters (no proxy: prefix) & deducts ONLY on successful upstream (retries/failures deduct 0)', async () => {

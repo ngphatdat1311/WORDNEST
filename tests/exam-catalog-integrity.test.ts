@@ -8,6 +8,25 @@ import { ALLOWED_DRIVE_MEDIA } from '../src/lib/drive-media-allowlist.server.ts'
 import { parseLatexExamDocument, type LatexBlockNode, type LatexInlineNode } from '../src/lib/latex-exam.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
+const PUBLIC_DIR = path.join(ROOT, 'public');
+const SERVER_ASSETS_DIR = path.join(ROOT, 'src', 'server-data', 'exam-assets');
+
+function extractAssetRelPath(assetUrl: string): string {
+  if (assetUrl.startsWith('/api/exam-pack-asset?')) {
+    const parsed = new URL(assetUrl, 'http://localhost');
+    return (parsed.searchParams.get('path') || '').replace(/^\/+/, '');
+  }
+  return assetUrl.replace(/^\/+/, '');
+}
+
+function resolveAssetPath(assetUrl: string): string {
+  const rel = extractAssetRelPath(assetUrl);
+  const publicCandidate = path.join(PUBLIC_DIR, rel);
+  if (fs.existsSync(publicCandidate)) return publicCandidate;
+  const serverCandidate = path.join(SERVER_ASSETS_DIR, rel);
+  if (fs.existsSync(serverCandidate)) return serverCandidate;
+  return publicCandidate;
+}
 
 function collectParsedText(nodes: LatexBlockNode[] | LatexInlineNode[], out: string[] = []): string[] {
   for (const n of nodes) {
@@ -33,7 +52,7 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
       assert.equal(exam.isLibraryDriveExam, true, `${exam.id} must have isLibraryDriveExam=true`);
       assert.ok(exam.coverImageUrl, `${exam.id} missing coverImageUrl`);
 
-      const coverPath = path.join(ROOT, 'public', exam.coverImageUrl.replace(/^\//, ''));
+      const coverPath = resolveAssetPath(exam.coverImageUrl);
       assert.ok(fs.existsSync(coverPath), `${exam.id} cover file missing: ${coverPath}`);
       assert.ok(
         fs.statSync(coverPath).size <= 25 * 1024,
@@ -41,7 +60,7 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
       );
 
       if (exam.latexUrl) {
-        const texPath = path.join(ROOT, 'public', exam.latexUrl.replace(/^\//, ''));
+        const texPath = resolveAssetPath(exam.latexUrl);
         assert.ok(fs.existsSync(texPath), `${exam.id} LaTeX file missing: ${texPath}`);
         const tex = fs.readFileSync(texPath, 'utf8');
         assert.equal(
@@ -116,7 +135,7 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
             `${exam.id} expected >= 6 Part 1 photographs, found ${imgs.length}`
           );
           for (const imgUrl of imgs) {
-            const imgPath = path.join(ROOT, 'public', imgUrl.replace(/^\//, ''));
+            const imgPath = resolveAssetPath(imgUrl);
             assert.ok(fs.existsSync(imgPath), `${exam.id} broken image ref: ${imgUrl}`);
           }
         }
@@ -175,21 +194,44 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
     }
   });
 
-  it('guarantees all 59 static LaTeX exam files are clean single-column with zero orphan files and zero unparsed LaTeX environments', () => {
-    const latexDir = path.join(ROOT, 'public', 'exams-latex');
-    const files = fs.readdirSync(latexDir).filter((f) => f.endsWith('.tex')).sort();
-    const expectedFiles = new Set(
-      DRIVE_LIBRARY_EXAMS.map((e) => (e.latexUrl ? path.basename(e.latexUrl) : '')).filter(Boolean)
-    );
+  it('guarantees all static LaTeX exam files are clean single-column with zero orphan files and zero unparsed LaTeX environments', () => {
+    const publicLatexDir = path.join(PUBLIC_DIR, 'exams-latex');
+    const serverLatexDir = path.join(SERVER_ASSETS_DIR, 'exams-latex');
+    const publicFiles = fs.readdirSync(publicLatexDir).filter((f) => f.endsWith('.tex')).sort();
+    const serverFiles = fs.existsSync(serverLatexDir)
+      ? fs.readdirSync(serverLatexDir).filter((f) => f.endsWith('.tex')).sort()
+      : [];
+    const latexFileEntries = [
+      ...publicFiles.map((file) => ({ file, fullPath: path.join(publicLatexDir, file) })),
+      ...serverFiles.map((file) => ({ file, fullPath: path.join(serverLatexDir, file) })),
+    ].sort((a, b) => a.file.localeCompare(b.file));
+
+    const duplicateFiles = latexFileEntries
+      .map((entry) => entry.file)
+      .filter((file, idx, arr) => arr.indexOf(file) !== idx);
     assert.equal(
-      files.length,
-      expectedFiles.size,
-      `Expected exact ${expectedFiles.size} referenced .tex files (0 orphans), found ${files.length}`
+      duplicateFiles.length,
+      0,
+      `Duplicate .tex files found across public/ and src/server-data/exam-assets/: ${duplicateFiles.join(', ')}`
     );
 
+    const expectedFiles = new Set(
+      DRIVE_LIBRARY_EXAMS.map((e) => (e.latexUrl ? path.basename(extractAssetRelPath(e.latexUrl)) : '')).filter(Boolean)
+    );
+    assert.equal(
+      latexFileEntries.length,
+      expectedFiles.size,
+      `Expected exact ${expectedFiles.size} referenced .tex files (0 orphans), found ${latexFileEntries.length}`
+    );
+    const actualFiles = new Set(latexFileEntries.map((entry) => entry.file));
+    const orphans = [...actualFiles].filter((f) => !expectedFiles.has(f));
+    const missing = [...expectedFiles].filter((f) => !actualFiles.has(f));
+    assert.deepEqual(orphans, [], `Found orphan .tex files: ${orphans.join(', ')}`);
+    assert.deepEqual(missing, [], `Missing referenced .tex files: ${missing.join(', ')}`);
+
     const violations: string[] = [];
-    for (const file of files) {
-      const tex = fs.readFileSync(path.join(latexDir, file), 'utf8');
+    for (const { file, fullPath } of latexFileEntries) {
+      const tex = fs.readFileSync(fullPath, 'utf8');
       const lines = tex.split('\n');
       lines.forEach((line, idx) => {
         const dupOpt = /(\(A\).*\(A\)|\(B\).*\(B\)|\(C\).*\(C\)|\(D\).*\(D\))/.test(line);
@@ -221,7 +263,7 @@ describe('Exam Library & AGENTS.md Integrity Guardrails', () => {
     );
 
     // Explicitly verify tabular table parsing on ETS 2020 RC (Shuttle Bus Schedule)
-    const ets20Rc = fs.readFileSync(path.join(latexDir, 'toeic-ets-2020-rc.tex'), 'utf8');
+    const ets20Rc = fs.readFileSync(resolveAssetPath('/exams-latex/toeic-ets-2020-rc.tex'), 'utf8');
     const ets20Blocks = parseLatexExamDocument(ets20Rc);
     const hasTable = ets20Blocks.some(
       (b) => b.kind === 'table' || (b.kind === 'box' && b.body.some((inner) => inner.kind === 'table'))

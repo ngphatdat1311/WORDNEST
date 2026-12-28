@@ -11,6 +11,11 @@ import {
   SKILL_TAG_LABELS_VI,
 } from '@/lib/exam-catalog';
 import {
+  fetchExamAnswerKeysFromServer,
+  flushPendingGradingAttempts,
+  submitAndReconcileExamAttempt,
+} from '@/lib/exam-grading-client';
+import {
   STATIC_EXAM_EXPLANATIONS,
   getStaticQuestionExplanation,
   loadStaticExamExplanations,
@@ -118,27 +123,31 @@ export function ExamStudio({
     [activePlanTier, rawExam.id, isCustomExam]
   );
 
-  // Never fetch external answer key JSON prematurely during authentic Mock Test mode (T4-13)
+  // Fetch answer keys ONLY in Tutor/Review mode (never during Mock mode — T4-13 / MR-02)
   useEffect(() => {
-    if (!examAccess.allowed || !rawExam.answerKeyJsonUrl || mode === 'mock') return;
+    if (!examAccess.allowed || mode === 'mock') return;
+    if (!rawExam.answerKeyJsonUrl && isCustomExam) return;
     let cancelled = false;
     const controller = new AbortController();
-    fetch(rawExam.answerKeyJsonUrl, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data || typeof data !== 'object') return;
-        const map =
-          data.answers && typeof data.answers === 'object'
-            ? (data.answers as Record<string, string>)
-            : (data as Record<string, string>);
-        setStaticKeyEntry({ examId: rawExam.id, map });
+    const loadKeys = rawExam.answerKeyJsonUrl
+      ? fetch(rawExam.answerKeyJsonUrl, { signal: controller.signal })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) =>
+            data && typeof data === 'object'
+              ? ((data.answers && typeof data.answers === 'object' ? data.answers : data) as Record<string, string>)
+              : null
+          )
+      : fetchExamAnswerKeysFromServer(rawExam.id, { signal: controller.signal });
+    loadKeys
+      .then((map) => {
+        if (!cancelled && map) setStaticKeyEntry({ examId: rawExam.id, map });
       })
       .catch(() => {});
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [examAccess.allowed, rawExam.id, rawExam.answerKeyJsonUrl, mode]);
+  }, [examAccess.allowed, isCustomExam, rawExam.id, rawExam.answerKeyJsonUrl, mode]);
 
   const staticKeyMap = staticKeyEntry?.examId === rawExam.id ? staticKeyEntry.map : null;
 
@@ -188,6 +197,16 @@ export function ExamStudio({
   const createFolder = useWordNestStore((s) => s.createFolder);
   const bulkAddWords = useWordNestStore((s) => s.bulkAddWords);
   const showToast = useWordNestStore((s) => s.showToast);
+  useEffect(() => {
+    const onOnline = () => {
+      void flushPendingGradingAttempts({
+        onGraded: (r) => { recordExamAttempt(r.summary, r.mistakes); showToast(`Đã chấm bài lưu ngoại tuyến: ${r.summary.scoreLabel}`, 'success'); },
+        onPlanExpired: () => showToast('Gói trả phí đã hết hạn — gia hạn để chấm bài làm đã lưu.', 'error'),
+      });
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [recordExamAttempt, showToast]);
   const setExamStudioActive = useWordNestStore((s) => s.setExamStudioActive);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
   const learnerLevel = useWordNestStore((s) => s.learnerLevel);
@@ -667,54 +686,52 @@ export function ExamStudio({
                 : exam;
             })()
           : exam;
-      const { summary, mistakes, perQuestionCorrect } = gradeExamAttempt({
-        exam: scopedExam,
-        answers: answersRef.current,
-        mode: initialMode,
-        durationSec: elapsedSec,
-        maxExplanations,
-      });
-
-      recordExamAttempt(summary, mistakes);
-      clearDraftOnSubmit();
-      trackProductEvent('exam_submitted', {
-        exam_id: exam.id,
-        mode: initialMode,
-        auto_submitted: autoSubmitted,
-        correct_count: summary.correctCount,
-        total_count: summary.totalCount,
-        duration_sec: elapsedSec,
-      });
-      setAttemptResult({ summary, perQuestionCorrect });
-      setMode('review');
-
-      const hasKeyed = exam.questions.some(
-        (q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer.trim())
-      );
-      const ratio = summary.totalCount > 0 ? summary.correctCount / summary.totalCount : 0;
-      if (hasKeyed && ratio >= 0.7) {
-        confetti({
-          particleCount: 70,
-          spread: 65,
-          origin: { y: 0.65 },
-          disableForReducedMotion: true,
-        });
+      const hasLocalKeys = scopedExam.questions.some((q) => q.hasAnswerKey !== false && Boolean(q.correctAnswer.trim()));
+      const finalizeGradedResult = (
+        summary: ExamAttemptSummary,
+        mistakes: ReturnType<typeof gradeExamAttempt>['mistakes'],
+        perQuestionCorrect: Record<string, boolean>,
+        hasKeyed: boolean
+      ) => {
+        recordExamAttempt(summary, mistakes);
+        clearDraftOnSubmit();
+        trackProductEvent('exam_submitted', { exam_id: exam.id, mode: initialMode, auto_submitted: autoSubmitted, correct_count: summary.correctCount, total_count: summary.totalCount, duration_sec: elapsedSec });
+        setAttemptResult({ summary, perQuestionCorrect });
+        setMode('review');
+        const ratio = summary.totalCount > 0 ? summary.correctCount / summary.totalCount : 0;
+        if (hasKeyed && ratio >= 0.7) confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 }, disableForReducedMotion: true });
+        const wrapMsg = hasKeyed
+          ? autoSubmitted
+            ? `⏱️ **Hết giờ làm bài!** Bạn đạt **${summary.correctCount}/${summary.totalCount} (${summary.scoreLabel})**.\n\nBấm vào bất kỳ câu nào bị sai bên Phiếu trả lời hoặc bấm **"Hỏi Cô My"** để mình gạch thẳng chỗ bẫy trên đề và chữa chi tiết nhé!`
+            : `🎉 **Hoàn thành bài làm!** Bạn đúng **${summary.correctCount}/${summary.totalCount} (${summary.scoreLabel})**.\n\nMuốn mình mổ xẻ câu nào trước thì bấm thẳng vào câu đó để xem dẫn chứng tô vàng & bẫy gạch đỏ ngay trên đề nhé!`
+          : `✅ **Đã lưu phiếu trả lời (${summary.scoreLabel})!** Bấm vào câu nào bạn muốn chữa để mình phân tích trực tiếp trên đề nhé!`;
+        setAvatarEmotion(hasKeyed && ratio >= 0.7 ? 'celebrating' : 'encouraging');
+        appendTeacherMessage({ id: `sum_${Date.now()}`, role: 'teacher', text: wrapMsg, replyChips: ['Chữa giúp mình câu đang chọn chi tiết', 'Mình hay dính bẫy dạng nào nhất?'], proactive: true, createdAt: new Date().toISOString() });
+      };
+      if (hasLocalKeys && rawExam.isCustomPdf) {
+        const local = gradeExamAttempt({ exam: scopedExam, answers: answersRef.current, mode: initialMode, durationSec: elapsedSec, maxExplanations });
+        finalizeGradedResult(local.summary, local.mistakes, local.perQuestionCorrect, true);
+        return;
       }
-
-      const wrapMsg = hasKeyed
-        ? autoSubmitted
-          ? `⏱️ **Hết giờ làm bài!** Bạn đạt **${summary.correctCount}/${summary.totalCount} (${summary.scoreLabel})**.\n\nBấm vào bất kỳ câu nào bị sai bên Phiếu trả lời hoặc bấm **"Hỏi Cô My"** để mình gạch thẳng chỗ bẫy trên đề và chữa chi tiết nhé!`
-          : `🎉 **Hoàn thành bài làm!** Bạn đúng **${summary.correctCount}/${summary.totalCount} (${summary.scoreLabel})**.\n\nMuốn mình mổ xẻ câu nào trước thì bấm thẳng vào câu đó để xem dẫn chứng tô vàng & bẫy gạch đỏ ngay trên đề nhé!`
-        : `✅ **Đã lưu phiếu trả lời (${summary.scoreLabel})!** Bấm vào câu nào bạn muốn chữa để mình phân tích trực tiếp trên đề nhé!`;
-
-      setAvatarEmotion(hasKeyed && ratio >= 0.7 ? 'celebrating' : 'encouraging');
-      appendTeacherMessage({
-        id: `sum_${Date.now()}`,
-        role: 'teacher',
-        text: wrapMsg,
-        replyChips: ['Chữa giúp mình câu đang chọn chi tiết', 'Mình hay dính bẫy dạng nào nhất?'],
-        proactive: true,
-        createdAt: new Date().toISOString(),
+      void submitAndReconcileExamAttempt({ examId: scopedExam.id, examTitle: scopedExam.title, answers: answersRef.current, mode: initialMode, elapsedSec, questions: scopedExam.questions, isCustomExam }).then((outcome) => {
+        if (outcome.kind === 'graded') {
+          if (outcome.answerKeys && Object.keys(outcome.answerKeys).length > 0) setStaticKeyEntry({ examId: rawExam.id, map: outcome.answerKeys });
+          finalizeGradedResult(outcome.summary, outcome.mistakes, outcome.perQuestionCorrect, outcome.hasKeyed);
+        } else if (outcome.kind === 'queued_offline') {
+          clearDraftOnSubmit();
+          setMode('review');
+          showToast('Đang ngoại tuyến — bài làm đã lưu an toàn, sẽ tự động chấm khi có mạng!', 'default');
+          appendTeacherMessage({ id: `pending_${Date.now()}`, role: 'teacher', text: '📡 **Đã lưu bài làm chờ chấm trực tuyến!** Hệ thống sẽ tự động chấm điểm chính xác ngay khi có Internet trở lại.', proactive: true, createdAt: new Date().toISOString() });
+        } else if (outcome.kind === 'plan_expired') {
+          setShowUpgradeModal(true);
+          showToast(outcome.error, 'error');
+        } else if (hasLocalKeys) {
+          const local = gradeExamAttempt({ exam: scopedExam, answers: answersRef.current, mode: initialMode, durationSec: elapsedSec, maxExplanations });
+          finalizeGradedResult(local.summary, local.mistakes, local.perQuestionCorrect, true);
+        } else {
+          showToast(outcome.error, 'error');
+          submittedRef.current = false;
+        }
       });
     },
     [
@@ -730,6 +747,9 @@ export function ExamStudio({
       recordExamAttempt,
       clearDraftOnSubmit,
       appendTeacherMessage,
+      rawExam.id,
+      rawExam.isCustomPdf,
+      showToast,
     ]
   );
 

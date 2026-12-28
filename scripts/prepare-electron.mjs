@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const {
+  FREE_SAMPLE_EXPLANATION_FILES,
   assertPackagedResourcesClean,
+  stripPaidAssetsFromStandalone,
   stripRuntimeDataFromStandalone,
 } = require('./verify-packaging-security.cjs');
 
@@ -24,6 +26,7 @@ const serverExplanationsDst = path.join(
   'server-data',
   'exam-explanations'
 );
+const serverAssetsDst = path.join(standaloneDir, 'src', 'server-data', 'exam-assets');
 
 if (!fs.existsSync(standaloneDir)) {
   console.error('Error: .next/standalone not found. Run "npm run build" first.');
@@ -47,17 +50,34 @@ fs.cpSync(staticSrc, staticDst, { recursive: true, force: true });
 fs.rmSync(publicDst, { recursive: true, force: true });
 fs.cpSync(publicSrc, publicDst, { recursive: true, force: true });
 
+// Owner Ruling C-3: Unconditionally remove any NFT-traced paid exam-assets directory
+fs.rmSync(serverAssetsDst, { recursive: true, force: true });
+
+// Owner Ruling C-3: Retain ONLY the 2 operational free TOEIC sample explanation JSONs
 if (!fs.existsSync(serverExplanationsSrc)) {
   console.error('Error: src/server-data/exam-explanations directory not found.');
   process.exit(1);
 }
 fs.rmSync(serverExplanationsDst, { recursive: true, force: true });
-fs.mkdirSync(path.dirname(serverExplanationsDst), { recursive: true });
-fs.cpSync(serverExplanationsSrc, serverExplanationsDst, { recursive: true, force: true });
+fs.mkdirSync(serverExplanationsDst, { recursive: true });
+for (const freeFile of FREE_SAMPLE_EXPLANATION_FILES) {
+  const src = path.join(serverExplanationsSrc, freeFile);
+  if (!fs.existsSync(src)) {
+    console.error(`Error: Missing required free sample explanation JSON: ${src}`);
+    process.exit(1);
+  }
+  fs.copyFileSync(src, path.join(serverExplanationsDst, freeFile));
+}
+
+// Strip any accidental paid assets that may have leaked into `.next/standalone/public` or `src/server-data`
+const paidStrip = stripPaidAssetsFromStandalone(standaloneDir);
+if (paidStrip.removedPaths.length > 0) {
+  console.log(
+    `[prepare-electron] Stripped ${paidStrip.removedPaths.length} paid exam asset(s) from .next/standalone.`
+  );
+}
 
 // Strip any accidental local .env* files and build-host runtime data directories/files
-// (e.g. data/wordnest-ai-keys.json, wordnest-auth-db.json) from standalone output.
-// Never touches repository-root data/.
 const { removedPaths } = stripRuntimeDataFromStandalone(standaloneDir);
 if (removedPaths.length > 0) {
   console.log(
@@ -102,7 +122,6 @@ if (!includeExternalExams) {
     );
     verifiedDirect = true;
   } catch (err) {
-    // Fallback for Node 22.12–22.17 where strip-types requires the CLI flag
     if (err && typeof err === 'object' && 'code' in err && err.code === 'ERR_UNKNOWN_FILE_EXTENSION') {
       const verifyScript = path.join(__dirname, 'verify-commercial-clean.mjs');
       execFileSync(
@@ -126,9 +145,10 @@ if (!includeExternalExams) {
 const securityAudit = assertPackagedResourcesClean({
   standaloneDir,
   projectDir: root,
+  requireFreeSampleExplanations: true,
 });
 console.log(
-  `[prepare-electron] Packaging security gate passed: scanned ${securityAudit.scannedFiles} standalone files (0 secret/runtime-data leaks).`
+  `[prepare-electron] Packaging security gate passed: scanned ${securityAudit.scannedFiles} standalone files (0 secret/runtime-data/paid-asset leaks; 2 free sample explanations verified).`
 );
 
 console.log('Prepared .next/standalone with static assets and commercial-clean public/ for Electron.');

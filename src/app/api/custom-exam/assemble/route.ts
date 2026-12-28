@@ -1,0 +1,173 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
+import {
+  FREE_CUSTOM_BUILDER_MAX_QUESTIONS,
+  GRAMMAR_PATTERN_MAP,
+  VOCAB_TOPIC_MAP,
+  type CustomExamBuilderConfig,
+  type CustomQuestionFormat,
+  type GrammarPatternId,
+  type VocabTopicId,
+} from '@/lib/custom-question-bank-meta';
+import {
+  assembleCustomExamPaper,
+  assembleMistakeDrillPaper,
+  previewCustomExam,
+  stripCustomExamAnswersForMock,
+} from '@/lib/custom-question-bank.server';
+import { getPlanEntitlements, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
+import type { AiExamTargetLevel, ExamMistakeRecord } from '@/types/exam';
+
+export const runtime = 'nodejs';
+
+const VALID_LEVELS = new Set<string>(['all', '450-550', '600-700', '750-850', '850-990']);
+const VALID_FORMATS = new Set<string>(['all', 'part5', 'part6_cloze', 'part7_mini', 'mini_listening']);
+
+interface AssembleRequestBody {
+  action?: 'preview' | 'assemble' | 'mistake_drill';
+  examMode?: 'tutor' | 'mock';
+  config?: Partial<CustomExamBuilderConfig>;
+  mistakes?: ExamMistakeRecord[];
+  maxQuestions?: number;
+  seed?: number;
+}
+
+function sanitizeConfig(
+  raw: Partial<CustomExamBuilderConfig> | undefined,
+  maxAllowedQuestions: number
+): CustomExamBuilderConfig {
+  const mode: 'market' | 'random' = raw?.mode === 'random' ? 'random' : 'market';
+  const topics: VocabTopicId[] = Array.isArray(raw?.topics)
+    ? raw.topics.filter((t): t is VocabTopicId => typeof t === 'string' && t in VOCAB_TOPIC_MAP)
+    : [];
+  const grammars: GrammarPatternId[] = Array.isArray(raw?.grammars)
+    ? raw.grammars.filter(
+        (g): g is GrammarPatternId => typeof g === 'string' && g in GRAMMAR_PATTERN_MAP
+      )
+    : [];
+  const levelFilter =
+    typeof raw?.levelFilter === 'string' && VALID_LEVELS.has(raw.levelFilter)
+      ? (raw.levelFilter as 'all' | AiExamTargetLevel)
+      : 'all';
+  const formatFilter =
+    typeof raw?.formatFilter === 'string' && VALID_FORMATS.has(raw.formatFilter)
+      ? (raw.formatFilter as 'all' | CustomQuestionFormat)
+      : 'all';
+  const requestedCount =
+    typeof raw?.questionCount === 'number' && Number.isFinite(raw.questionCount)
+      ? Math.round(raw.questionCount)
+      : 15;
+  const questionCount = Math.max(5, Math.min(requestedCount, maxAllowedQuestions, 60));
+  const seed =
+    typeof raw?.seed === 'number' && Number.isFinite(raw.seed)
+      ? Math.floor(raw.seed)
+      : 20270130;
+  const excludeIds = Array.isArray(raw?.excludeIds)
+    ? raw.excludeIds.filter((x): x is string => typeof x === 'string').slice(0, 500)
+    : undefined;
+  const priorityIds = Array.isArray(raw?.priorityIds)
+    ? raw.priorityIds.filter((x): x is string => typeof x === 'string').slice(0, 200)
+    : undefined;
+
+  return {
+    mode,
+    topics,
+    grammars,
+    levelFilter,
+    formatFilter,
+    questionCount,
+    seed,
+    excludeIds,
+    priorityIds,
+  };
+}
+
+export async function POST(req: NextRequest): Promise<NextResponse> {
+  const auth = await requireAuthenticatedUser(req);
+  if (auth.errorResponse) return auth.errorResponse;
+
+  const tier = resolveEffectivePlanTier(auth.user);
+  const planSpec = getPlanEntitlements(tier);
+  const maxAllowedQuestions = planSpec.unlimitedCustomBuilder
+    ? 60
+    : FREE_CUSTOM_BUILDER_MAX_QUESTIONS;
+
+  const body = (await req.json().catch(() => null)) as AssembleRequestBody | null;
+  if (!body || typeof body !== 'object') {
+    return NextResponse.json(
+      { ok: false, error: 'Thiếu cấu hình lắp đề.' },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+
+  const action = body.action || 'assemble';
+  const examMode: 'tutor' | 'mock' = body.examMode === 'mock' ? 'mock' : 'tutor';
+
+  if (action === 'mistake_drill') {
+    const mistakes = Array.isArray(body.mistakes) ? body.mistakes.slice(0, 200) : [];
+    const requestedMax =
+      typeof body.maxQuestions === 'number' && Number.isFinite(body.maxQuestions)
+        ? Math.round(body.maxQuestions)
+        : 20;
+    const clampedMax = Math.max(5, Math.min(requestedMax, maxAllowedQuestions, 30));
+    const seed =
+      typeof body.seed === 'number' && Number.isFinite(body.seed)
+        ? Math.floor(body.seed)
+        : 20270217;
+
+    const rawPaper = assembleMistakeDrillPaper(mistakes, { maxQuestions: clampedMax, seed });
+    if (!rawPaper) {
+      return NextResponse.json(
+        { ok: false, error: 'Chưa có lỗi sai nào trong Sổ lỗi để tạo đề ôn tập.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    const paper = examMode === 'mock' ? stripCustomExamAnswersForMock(rawPaper) : rawPaper;
+    return NextResponse.json(
+      { ok: true, paper, tier, maxAllowedQuestions },
+      { status: 200, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+
+  const config = sanitizeConfig(body.config, maxAllowedQuestions);
+
+  if (action === 'preview') {
+    const preview = previewCustomExam(config);
+    return NextResponse.json(
+      {
+        ok: true,
+        preview: {
+          exactMatchCount: preview.exactMatchCount,
+          partialMatchCount: preview.partialMatchCount,
+          unseenCount: preview.unseenCount,
+          mistakePriorityCount: preview.mistakePriorityCount,
+          totalSelected: preview.totalSelected,
+          vocabCount: preview.vocabCount,
+          structureCount: preview.structureCount,
+          vocabHighlights: preview.vocabHighlights,
+          preExamStructures: preview.preExamStructures,
+        },
+        tier,
+        maxAllowedQuestions,
+      },
+      { status: 200, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+
+  const preview = previewCustomExam(config);
+  const rawPaper = assembleCustomExamPaper(config);
+  const paper = examMode === 'mock' ? stripCustomExamAnswersForMock(rawPaper) : rawPaper;
+  const usedBankIds = preview.selectedQuestions.map((q) => q.id);
+
+  return NextResponse.json(
+    {
+      ok: true,
+      paper,
+      usedBankIds,
+      tier,
+      maxAllowedQuestions,
+    },
+    { status: 200, headers: PRIVATE_NO_STORE_HEADERS }
+  );
+}

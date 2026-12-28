@@ -22,12 +22,39 @@ export interface D1Database {
   batch<T = unknown>(statements: D1PreparedStatement[]): Promise<T[]>;
 }
 
+export interface R2Range {
+  offset?: number;
+  length?: number;
+  suffix?: number;
+}
+
+export interface R2Object {
+  key: string;
+  size: number;
+  etag?: string;
+  httpMetadata?: {
+    contentType?: string;
+  };
+}
+
+export interface R2ObjectBody extends R2Object {
+  body: ReadableStream<Uint8Array> | null;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}
+
+export interface R2Bucket {
+  head(key: string): Promise<R2Object | null>;
+  get(key: string, options?: { range?: R2Range }): Promise<R2ObjectBody | null>;
+}
+
 export interface ExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
 }
 
 export interface Env {
   DB: D1Database;
+  /** Optional Private R2 bucket for paid WordNest exam assets (D3 / GATE-W2B). */
+  EXAM_ASSETS?: R2Bucket;
   WORKER_SECRET: string;
   SESSION_SECRET?: string;
   SECRETS_ENC_KEY?: string;

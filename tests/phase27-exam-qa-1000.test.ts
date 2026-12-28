@@ -5,9 +5,9 @@ import test from 'node:test';
 import { AI_GENERATED_EXAM_SPECS } from '../src/lib/ai-generated-exams.ts';
 import { CUSTOM_QUESTION_BANK } from '../src/lib/custom-question-bank.ts';
 import { OFFICIAL_EXAM_ANSWER_KEYS } from '../src/lib/exam-answer-keys.ts';
+import { examAssetPath } from './helpers/exam-asset-path.ts';
 
 const ROOT = process.cwd();
-const PUBLIC = path.join(ROOT, 'public');
 
 function extractItemBlocks(tex: string): Map<number, string> {
   const blocks = new Map<number, string>();
@@ -39,13 +39,13 @@ test('Phase 27 QA: All exclusive TOEIC sets pass Layer 1C integrity, keys, optio
 
     // Cover image exists & non-empty
     if (spec.coverImageUrl) {
-      const covPath = path.join(PUBLIC, spec.coverImageUrl.replace(/^\//, ''));
+      const covPath = examAssetPath(ROOT, spec.coverImageUrl);
       assert.ok(fs.existsSync(covPath), `Missing cover image: ${spec.coverImageUrl}`);
       assert.ok(fs.statSync(covPath).size >= 2000, `Tiny cover image: ${spec.coverImageUrl}`);
     }
 
     // LaTeX file checks
-    const texPath = path.join(PUBLIC, spec.latexUrl.replace(/^\//, ''));
+    const texPath = examAssetPath(ROOT, spec.latexUrl);
     assert.ok(fs.existsSync(texPath), `Missing LaTeX file: ${spec.latexUrl}`);
     const tex = fs.readFileSync(texPath, 'utf8');
     assert.ok(!tex.includes('\\0'), `${spec.id} contains \\0 escape artifact`);
@@ -117,16 +117,16 @@ test('Phase 27 QA: All exclusive TOEIC sets pass Layer 1C integrity, keys, optio
       assert.equal(imgRefs.length, 6, `${spec.id} must have 6 Part 1 images`);
       totalPart1Images += imgRefs.length;
       for (const ref of imgRefs) {
-        const imgPath = path.join(PUBLIC, ref.replace(/^\//, ''));
+        const imgPath = examAssetPath(ROOT, ref);
         assert.ok(fs.existsSync(imgPath), `${spec.id} missing Part 1 image ${ref}`);
         assert.ok(fs.statSync(imgPath).size >= 10_000, `${spec.id} Part 1 image too small: ${ref}`);
       }
 
-      const mp3Path = path.join(PUBLIC, (spec.audioUrl || '').replace(/^\//, ''));
+      const mp3Path = examAssetPath(ROOT, spec.audioUrl || '');
       assert.ok(fs.existsSync(mp3Path), `${spec.id} missing MP3 audio`);
       assert.ok(fs.statSync(mp3Path).size >= 5_000_000, `${spec.id} MP3 audio unexpectedly small`);
 
-      const trPath = path.join(PUBLIC, (spec.transcriptSegmentsUrl || '').replace(/^\//, ''));
+      const trPath = examAssetPath(ROOT, spec.transcriptSegmentsUrl || '');
       assert.ok(fs.existsSync(trPath), `${spec.id} missing transcript JSON`);
       const tr = JSON.parse(fs.readFileSync(trPath, 'utf8')) as {
         totalDurationSec?: number;

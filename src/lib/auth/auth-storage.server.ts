@@ -402,7 +402,7 @@ async function readSealedSnapshotCiphertext(): Promise<Buffer | null> {
   const filePath = offlineAuthState.snapshotFilePath;
   if (!filePath) return null;
   try {
-    const buf = await fs.readFile(filePath);
+    const buf = await fs.readFile(/*turbopackIgnore: true*/ filePath);
     return buf.length > 0 ? buf : null;
   } catch {
     return null;

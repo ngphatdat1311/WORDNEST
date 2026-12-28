@@ -577,7 +577,7 @@ describe('Fix27 (T9-10): HTTP Cache helper + ETag / 304 on /api/exam-catalog & /
     assert.equal(httpCache.isIfNoneMatchSatisfied(null, first.etag), false);
   });
 
-  it('GET /api/exam-catalog emits public Cache-Control + ETag and returns 304 Not Modified on If-None-Match', async () => {
+  it('GET /api/exam-catalog keeps user-scoped metadata private and disables shared caching', async () => {
     const req1 = new Request('https://wordnest.vn/api/exam-catalog', { method: 'GET' });
     const res1 = await examCatalogRoute.GET(req1);
 
@@ -585,10 +585,11 @@ describe('Fix27 (T9-10): HTTP Cache helper + ETag / 304 on /api/exam-catalog & /
     const etag = res1.headers.get('etag');
     const cacheControl = res1.headers.get('cache-control') || '';
     const vary = res1.headers.get('vary') || '';
-    assert.ok(etag && etag.startsWith('"') && etag.endsWith('"'), `Expected strong ETag, got ${etag}`);
-    assert.equal(cacheControl, 'public, max-age=60, stale-while-revalidate=300');
-    assert.equal(cacheControl.includes('no-store'), false);
-    assert.ok(vary.includes('Accept-Encoding'));
+    assert.equal(etag, null, 'Private user catalog must not expose a reusable ETag');
+    assert.match(cacheControl, /private/);
+    assert.match(cacheControl, /no-store/);
+    assert.ok(vary.includes('Cookie'));
+    assert.ok(vary.includes('Authorization'));
 
     const body1 = (await res1.json()) as {
       catalogVersion: string;
@@ -599,32 +600,15 @@ describe('Fix27 (T9-10): HTTP Cache helper + ETag / 304 on /api/exam-catalog & /
     assert.ok(typeof body1.catalogVersion === 'string' && body1.catalogVersion.length > 0);
     assert.ok(body1.totalExams >= 10);
 
-    // Conditional request with matching ETag -> 304 empty body
+    // Conditional headers must not turn a private catalog response into a shared-cache 304.
     const req2 = new Request('https://wordnest.vn/api/exam-catalog', {
       method: 'GET',
-      headers: { 'If-None-Match': etag },
+      headers: { 'If-None-Match': '"stale-tag"' },
     });
     const res2 = await examCatalogRoute.GET(req2);
-    assert.equal(res2.status, 304);
-    assert.equal(res2.headers.get('etag'), etag);
-    assert.equal(res2.headers.get('cache-control'), 'public, max-age=60, stale-while-revalidate=300');
-    assert.equal(await res2.text(), '');
-
-    // Conditional request with weak ETag in comma-separated list -> 304
-    const req3 = new Request('https://wordnest.vn/api/exam-catalog', {
-      method: 'GET',
-      headers: { 'If-None-Match': `"stale-tag", W/${etag}` },
-    });
-    const res3 = await examCatalogRoute.GET(req3);
-    assert.equal(res3.status, 304);
-
-    // Non-matching ETag -> 200 full payload
-    const req4 = new Request('https://wordnest.vn/api/exam-catalog', {
-      method: 'GET',
-      headers: { 'If-None-Match': '"outdated-tag"' },
-    });
-    const res4 = await examCatalogRoute.GET(req4);
-    assert.equal(res4.status, 200);
+    assert.equal(res2.status, 200);
+    assert.equal(res2.headers.get('etag'), null);
+    assert.match(res2.headers.get('cache-control') || '', /no-store/);
   });
 
   it('GET /api/auth/providers emits production Cache-Control + ETag, returns 304 on match, and invalidates ETag when provider env changes', async () => {
@@ -750,7 +734,7 @@ describe('Fix27 (T9-08): next.config.ts image optimization, optimize-media-image
 
   it('optimize-media-images.mjs targets ONLY exclusive WordNest images, keeps them progressive & compact, and passes --dry-run', async () => {
     const targets = discoverExclusiveImageTargets();
-    assert.ok(targets.length >= 35, `Expected >= 35 exclusive commercial images (got ${targets.length})`);
+    assert.ok(targets.length >= 18, `Expected public covers and free sample images (got ${targets.length})`);
     for (const t of targets) {
       assert.match(path.basename(t.relPath), EXCLUSIVE_FILENAME_RE);
       assert.equal(t.relPath.includes('ets'), false, 'Must NEVER touch legacy ETS files');

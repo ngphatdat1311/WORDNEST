@@ -18,3 +18,8 @@ database_id = "<YOUR_CLOUDFLARE_D1_DATABASE_ID>"
 # Every 5 minutes: reconcile pending PayOS VietQR orders whose webhook was delayed/dropped
 [triggers]
 crons = ["*/5 * * * *"]
+
+# Private R2 bucket template for paid WordNest exam assets (D3 — enable ONLY under GATE-W2B)
+# [[r2_buckets]]
+# binding = "EXAM_ASSETS"
+# bucket_name = "wordnest-exam-assets-private"

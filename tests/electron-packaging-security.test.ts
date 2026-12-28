@@ -9,8 +9,10 @@ const require = createRequire(import.meta.url);
 const {
   auditPackagedResources,
   assertPackagedResourcesClean,
+  stripPaidAssetsFromStandalone,
   stripRuntimeDataFromStandalone,
   FORBIDDEN_RUNTIME_DATA_FILES,
+  FREE_SAMPLE_EXPLANATION_FILES,
   MIN_SECRET_VALUE_LENGTH,
 } = require('../scripts/verify-packaging-security.cjs');
 
@@ -615,5 +617,210 @@ test('stripRuntimeDataFromStandalone removes standalone/data, nested data/, and 
     );
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// W2A-S3 / OWNER RULING C-3: PAID ASSET, PAID EXPLANATION & NFT PACKAGING GATES
+// ═══════════════════════════════════════════════════════════════════════════════
+
+test('C-3 (W2A-S3): stripPaidAssetsFromStandalone retains ONLY the 2 free TOEIC sample explanations and 0 paid assets', () => {
+  const { tmpRoot, resourcesDir, standaloneDir } = createCleanMockResources();
+  try {
+    const explDir = path.join(standaloneDir, 'src', 'server-data', 'exam-explanations');
+    fs.mkdirSync(explDir, { recursive: true });
+    for (const f of FREE_SAMPLE_EXPLANATION_FILES) {
+      fs.writeFileSync(path.join(explDir, f), '{"examId":"free","questions":{}}');
+    }
+    fs.writeFileSync(path.join(explDir, 'toeic-ai-600-t1-rc.json'), '{"examId":"paid"}');
+    const assetsDir = path.join(standaloneDir, 'src', 'server-data', 'exam-assets', 'exams-latex');
+    fs.mkdirSync(assetsDir, { recursive: true });
+    fs.writeFileSync(path.join(assetsDir, 'toeic-ai-600-t1-lc.tex'), 'paid tex');
+    fs.mkdirSync(path.join(standaloneDir, 'public', 'audio'), { recursive: true });
+    fs.writeFileSync(path.join(standaloneDir, 'public', 'audio', 'mini-lc-01.mp3'), 'fake mp3');
+
+    const stripped = stripPaidAssetsFromStandalone(standaloneDir);
+    assert.ok(stripped.removedPaths.length >= 3);
+    assert.deepEqual(fs.readdirSync(explDir).sort(), [...FREE_SAMPLE_EXPLANATION_FILES].sort());
+    assert.equal(fs.existsSync(path.join(standaloneDir, 'src', 'server-data', 'exam-assets')), false);
+
+    const res = assertPackagedResourcesClean({
+      resourcesDir,
+      standaloneDir,
+      requireFreeSampleExplanations: true,
+    });
+    assert.equal(res.ok, true);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('C-3 (W2A-S3): NFT-injected paid explanation, paid exam asset, mini-lc clip, NFT manifest reference, and missing free sample ALL FAIL', () => {
+  const { tmpRoot, resourcesDir, standaloneDir } = createCleanMockResources();
+  try {
+    // 1. Seed paid explanation JSON + omit one free sample
+    const explDir = path.join(standaloneDir, 'src', 'server-data', 'exam-explanations');
+    fs.mkdirSync(explDir, { recursive: true });
+    fs.writeFileSync(path.join(explDir, 'toeic-ai-450-t1-lc.json'), '{}');
+    fs.writeFileSync(path.join(explDir, 'toeic-ai-600-t1-rc.json'), '{}');
+
+    // 2. Seed paid exam-assets directory + public paid audio + mini-lc
+    const paidAssetsDir = path.join(standaloneDir, 'src', 'server-data', 'exam-assets', 'exams-latex');
+    fs.mkdirSync(paidAssetsDir, { recursive: true });
+    fs.writeFileSync(path.join(paidAssetsDir, 'toeic-ai-600-t1-lc.tex'), 'paid');
+    fs.mkdirSync(path.join(standaloneDir, 'public', 'exam-audio'), { recursive: true });
+    fs.writeFileSync(path.join(standaloneDir, 'public', 'exam-audio', 'toeic-ai-600-t1-lc.mp3'), 'paid');
+    fs.mkdirSync(path.join(standaloneDir, 'public', 'audio'), { recursive: true });
+    fs.writeFileSync(path.join(standaloneDir, 'public', 'audio', 'mini-lc-01.mp3'), 'paid');
+
+    // 3. Synthetic .nft.json referencing paid explanation
+    const nftPath = path.join(standaloneDir, '.next', 'server', 'route.js.nft.json');
+    fs.writeFileSync(
+      nftPath,
+      JSON.stringify({
+        files: ['../../../src/server-data/exam-explanations/toeic-ai-600-t1-rc.json'],
+      })
+    );
+
+    const res = auditPackagedResources({
+      resourcesDir,
+      standaloneDir,
+      requireFreeSampleExplanations: true,
+    });
+    assert.equal(res.ok, false);
+    const rules = new Set(res.violations.map((v: { rule: string }) => v.rule));
+    assert.equal(rules.has('FORBIDDEN_PAID_EXAM_ASSETS_DIR'), true);
+    assert.equal(rules.has('FORBIDDEN_PAID_EXPLANATION_JSON'), true);
+    assert.equal(rules.has('MISSING_FREE_SAMPLE_EXPLANATION'), true);
+    assert.equal(rules.has('FORBIDDEN_PAID_EXAM_ASSET'), true);
+    assert.equal(rules.has('FORBIDDEN_NFT_PAID_ASSET_REFERENCE'), true);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('C-3 (W2A-S3): after-pack.cjs replaces destination exam-explanations with ONLY the 2 free TOEIC 450 T1 JSONs and fails closed if either source file is missing', async () => {
+  const afterPackMod = require('../scripts/after-pack.cjs') as {
+    default: (ctx: unknown) => Promise<void>;
+  };
+
+  const makeAfterPackFixture = () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wordnest-afterpack-c3-'));
+    const srcNodeModules = path.join(tmpRoot, '.next', 'standalone', 'node_modules', 'next');
+    fs.mkdirSync(srcNodeModules, { recursive: true });
+    fs.writeFileSync(path.join(srcNodeModules, 'package.json'), '{"name":"next"}');
+
+    const srcExplDir = path.join(tmpRoot, 'src', 'server-data', 'exam-explanations');
+    fs.mkdirSync(srcExplDir, { recursive: true });
+
+    const appOutDir = path.join(tmpRoot, 'out');
+    const resourcesDir = path.join(appOutDir, 'resources');
+    const standaloneDir = path.join(resourcesDir, 'standalone');
+    const pubDir = path.join(standaloneDir, 'public');
+
+    fs.mkdirSync(path.join(standaloneDir, '.next', 'static'), { recursive: true });
+    fs.writeFileSync(path.join(standaloneDir, '.next', 'required-server-files.json'), '{}');
+    fs.mkdirSync(path.join(pubDir, 'lessons'), { recursive: true });
+    fs.writeFileSync(path.join(pubDir, 'pdf.worker.min.mjs'), '// worker');
+    fs.writeFileSync(path.join(resourcesDir, 'antigravity-tutor-bridge.py'), '# bridge');
+
+    for (const d of ['exams-latex', 'exam-images', 'exam-covers', 'exams-transcripts']) {
+      fs.mkdirSync(path.join(pubDir, d), { recursive: true });
+    }
+    fs.writeFileSync(path.join(pubDir, 'exams-latex', 'toeic-ai-450-t1-lc.tex'), 'free sample');
+    fs.writeFileSync(path.join(pubDir, 'exam-covers', 'toeic-ai-450-t1.jpg'), 'free cover');
+    fs.writeFileSync(path.join(pubDir, 'exams-transcripts', 'toeic-ai-450-t1-lc.json'), '{}');
+    fs.writeFileSync(
+      path.join(pubDir, 'exams-manifest.json'),
+      JSON.stringify({ totalExams: 24 })
+    );
+
+    const context = {
+      electronPlatformName: 'linux',
+      arch: 'x64',
+      appOutDir,
+      packager: {
+        projectDir: tmpRoot,
+        appInfo: { productFilename: 'WordNest' },
+      },
+    };
+
+    return {
+      tmpRoot,
+      srcExplDir,
+      dstExplDir: path.join(standaloneDir, 'src', 'server-data', 'exam-explanations'),
+      context,
+    };
+  };
+
+  // 1. Source has 2 free + paid explanations, destination has stale paid file -> destination is replaced with exact 2 free files
+  const okFixture = makeAfterPackFixture();
+  try {
+    const lcPayload = '{"examId":"toeic-ai-450-t1-lc","source":"fresh"}';
+    const rcPayload = '{"examId":"toeic-ai-450-t1-rc","source":"fresh"}';
+    fs.writeFileSync(path.join(okFixture.srcExplDir, 'toeic-ai-450-t1-lc.json'), lcPayload);
+    fs.writeFileSync(path.join(okFixture.srcExplDir, 'toeic-ai-450-t1-rc.json'), rcPayload);
+    fs.writeFileSync(path.join(okFixture.srcExplDir, 'toeic-ai-450-t2-lc.json'), '{"paid":true}');
+    fs.writeFileSync(path.join(okFixture.srcExplDir, 'toeic-ai-600-t1-rc.json'), '{"paid":true}');
+    fs.writeFileSync(path.join(okFixture.srcExplDir, 'toeic-ai-850-t3-rc.json'), '{"paid":true}');
+
+    // Pre-populate destination with a stale paid file and stale free content
+    fs.mkdirSync(okFixture.dstExplDir, { recursive: true });
+    fs.writeFileSync(path.join(okFixture.dstExplDir, 'toeic-ai-750-t2-lc.json'), '{"stalePaid":true}');
+    fs.writeFileSync(path.join(okFixture.dstExplDir, 'toeic-ai-450-t1-lc.json'), '{"stale":true}');
+
+    await afterPackMod.default(okFixture.context);
+
+    assert.deepEqual(
+      fs.readdirSync(okFixture.dstExplDir).sort(),
+      ['toeic-ai-450-t1-lc.json', 'toeic-ai-450-t1-rc.json']
+    );
+    assert.equal(
+      fs.readFileSync(path.join(okFixture.dstExplDir, 'toeic-ai-450-t1-lc.json'), 'utf8'),
+      lcPayload
+    );
+    assert.equal(
+      fs.readFileSync(path.join(okFixture.dstExplDir, 'toeic-ai-450-t1-rc.json'), 'utf8'),
+      rcPayload
+    );
+  } finally {
+    fs.rmSync(okFixture.tmpRoot, { recursive: true, force: true });
+  }
+
+  // 2. Fail closed when toeic-ai-450-t1-lc.json is missing from source
+  const missingLcFixture = makeAfterPackFixture();
+  try {
+    fs.writeFileSync(path.join(missingLcFixture.srcExplDir, 'toeic-ai-450-t1-rc.json'), '{}');
+    await assert.rejects(
+      () => afterPackMod.default(missingLcFixture.context),
+      /Missing required free sample explanation JSON:.*toeic-ai-450-t1-lc\.json/
+    );
+  } finally {
+    fs.rmSync(missingLcFixture.tmpRoot, { recursive: true, force: true });
+  }
+
+  // 3. Fail closed when toeic-ai-450-t1-rc.json is missing from source
+  const missingRcFixture = makeAfterPackFixture();
+  try {
+    fs.writeFileSync(path.join(missingRcFixture.srcExplDir, 'toeic-ai-450-t1-lc.json'), '{}');
+    await assert.rejects(
+      () => afterPackMod.default(missingRcFixture.context),
+      /Missing required free sample explanation JSON:.*toeic-ai-450-t1-rc\.json/
+    );
+  } finally {
+    fs.rmSync(missingRcFixture.tmpRoot, { recursive: true, force: true });
+  }
+
+  // 4. Fail closed when source exam-explanations directory itself is missing
+  const missingDirFixture = makeAfterPackFixture();
+  try {
+    fs.rmSync(missingDirFixture.srcExplDir, { recursive: true, force: true });
+    await assert.rejects(
+      () => afterPackMod.default(missingDirFixture.context),
+      /Missing required server explanations directory/
+    );
+  } finally {
+    fs.rmSync(missingDirFixture.tmpRoot, { recursive: true, force: true });
   }
 });

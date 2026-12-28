@@ -19,7 +19,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { AI_GENERATED_EXAM_SPECS } from '@/lib/ai-generated-exams';
+import { AI_GENERATED_EXAM_SPECS } from '@/lib/ai-generated-exams-meta';
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { getLessonSegmentCount } from '@/lib/lesson-loader';

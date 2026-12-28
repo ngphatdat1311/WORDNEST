@@ -21,6 +21,7 @@ import {
 } from '../src/lib/custom-question-bank.ts';
 import { MAX_PARTIAL_CHUNK_BYTES, parseHttpByteRange } from '../src/lib/http-range.ts';
 import { generateLatexFromExamPaper } from '../src/lib/latex-exam.ts';
+import { getOtaFilesDir } from '../src/lib/exam-ota-store.server.ts';
 import { speakEnglish, stopSpeaking } from '../src/lib/speech.ts';
 import type { ExamMistakeRecord } from '../src/types/exam.ts';
 
@@ -99,7 +100,7 @@ const examPackAssetRoute = (await import(
   '../src/app/api/exam-pack-asset/route.ts'
 )) as typeof import('../src/app/api/exam-pack-asset/route.ts');
 
-async function withTempAssetEnv(fn: (tmpDir: string, freeCookie: string) => Promise<void>): Promise<void> {
+async function withTempAssetEnv(fn: (tmpDir: string, freeCookie: string, userId: string) => Promise<void>): Promise<void> {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wordnest-fix17-'));
   const prevEnv: Record<string, string | undefined> = {
     WORDNEST_AUTH_MODE: process.env.WORDNEST_AUTH_MODE,
@@ -137,7 +138,7 @@ async function withTempAssetEnv(fn: (tmpDir: string, freeCookie: string) => Prom
     });
     const token = authDb.createSessionToken(created, 3600);
     const freeCookie = `${authDb.SESSION_COOKIE_NAME}=${token}`;
-    await fn(tmpDir, freeCookie);
+    await fn(tmpDir, freeCookie, created.id);
   } finally {
     for (const [k, v] of Object.entries(prevEnv)) {
       if (v === undefined) delete process.env[k];
@@ -261,14 +262,14 @@ test('Fix 17 (T4-11): /api/exam-pack-asset streams 200/206/416/HEAD asynchronous
   assert.ok(routeSource.includes('nodeStream.destroy()'), 'Stream cancel() must destroy nodeStream');
   assert.ok(/export\s+async\s+function\s+HEAD\b/.test(routeSource), 'Route must export HEAD handler');
 
-  await withTempAssetEnv(async (tmpDir, freeCookie) => {
+  await withTempAssetEnv(async (tmpDir, freeCookie, userId) => {
     // Write a 2.6 MB deterministic MP3 fixture into OTA files directory for Set 1 (free accessible)
     const audioSize = 2 * 1024 * 1024 + 600_000;
     const payload = Buffer.alloc(audioSize);
     for (let i = 0; i < audioSize; i++) {
       payload[i] = (i * 31 + 7) & 0xff;
     }
-    const audioPath = path.join(tmpDir, 'exam-packs', 'files', 'exam-audio', 'toeic-ai-450-t1-lc.mp3');
+    const audioPath = path.join(getOtaFilesDir(userId), 'exam-audio', 'toeic-ai-450-t1-lc.mp3');
     fs.mkdirSync(path.dirname(audioPath), { recursive: true });
     fs.writeFileSync(audioPath, payload);
 

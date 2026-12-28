@@ -1,8 +1,12 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AiExamTargetLevel, ExamPaper, ExamQuestion, ExamSkill, ExamTrack } from '../types/exam.ts';
 import { AI_EXAM_LEVEL_MAP } from './ai-exam-levels.ts';
-import type { AiGeneratedExamSpec } from './ai-generated-exams.ts';
+import {
+  FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS,
+  type AiGeneratedExamSpec,
+} from './ai-generated-exams-meta.ts';
 import {
   GITHUB_RELEASES_DOWNLOAD_PREFIX,
   GITHUB_RELEASES_LATEST_DOWNLOAD_URL,
@@ -15,8 +19,6 @@ export interface OtaExamPackManifest {
   updatedAt: string;
   highlights?: string[];
   exams: AiGeneratedExamSpec[];
-  /** Compact or object answer keys keyed by examId */
-  answerKeys?: Record<string, Record<string, string> | string>;
   /** Optional relative asset paths to pre-download locally (tex, covers, part 1 photos, transcripts) */
   assets?: string[];
 }
@@ -31,17 +33,35 @@ export const ALLOWED_OTA_REMOTE_PREFIXES = [
 
 const SAFE_REL_PATH_RE = /^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,180}$/;
 
-export function getOtaPacksDir(): string {
-  const baseDir = (process.env.WORDNEST_DATA_DIR || '').trim() || path.join(process.cwd(), 'data');
+function getRuntimeBaseDir(): string {
+  const configured = (process.env.WORDNEST_DATA_DIR || '').trim();
+  if (configured) return configured;
+  return path.resolve(process.cwd(), 'data');
+}
+
+/**
+ * Deterministic SHA-256 hash of userId for per-user Desktop partition isolation
+ * (`users/<uidHash>/exam-packs/`, aligned with W2A-S2).
+ */
+export function hashOtaUserId(userId: string): string {
+  return crypto.createHash('sha256').update(String(userId || '').trim()).digest('hex').slice(0, 32);
+}
+
+export function getOtaPacksDir(userId?: string | null): string {
+  const baseDir = getRuntimeBaseDir();
+  const cleanUid = typeof userId === 'string' ? userId.trim() : '';
+  if (cleanUid) {
+    return path.join(baseDir, 'users', hashOtaUserId(cleanUid), 'exam-packs');
+  }
   return path.join(baseDir, 'exam-packs');
 }
 
-export function getOtaCatalogJsonPath(): string {
-  return path.join(getOtaPacksDir(), 'ota-catalog.json');
+export function getOtaCatalogJsonPath(userId?: string | null): string {
+  return path.join(getOtaPacksDir(userId), 'ota-catalog.json');
 }
 
-export function getOtaFilesDir(): string {
-  return path.join(getOtaPacksDir(), 'files');
+export function getOtaFilesDir(userId?: string | null): string {
+  return path.join(getOtaPacksDir(userId), 'files');
 }
 
 /**
@@ -59,7 +79,10 @@ export function sanitizeOtaRelPath(input: string): string | null {
   return cleaned;
 }
 
-export function resolveOtaLocalFilePath(relOrUrl: string): string | null {
+export function resolveOtaLocalFilePath(
+  relOrUrl: string,
+  userId?: string | null
+): string | null {
   let candidate = String(relOrUrl || '').trim();
   if (!candidate) return null;
   if (candidate.startsWith('/api/exam-pack-asset')) {
@@ -72,7 +95,21 @@ export function resolveOtaLocalFilePath(relOrUrl: string): string | null {
   }
   const safeRel = sanitizeOtaRelPath(candidate);
   if (!safeRel) return null;
-  const root = path.resolve(getOtaFilesDir());
+  const root = path.resolve(getOtaFilesDir(userId));
+  const full = path.resolve(root, safeRel);
+  if (!full.startsWith(root + path.sep)) return null;
+  return full;
+}
+
+/**
+ * Resolves a paid exam asset inside `src/server-data/exam-assets/` without triggering
+ * `@vercel/nft` static glob tracing across `public/` or `src/server-data/`.
+ */
+export function resolveServerDataAssetFilePath(relOrUrl: string): string | null {
+  const safeRel = sanitizeOtaRelPath(relOrUrl);
+  if (!safeRel) return null;
+  const parts = ['src', 'server-data', 'exam-assets'];
+  const root = path.resolve(/*turbopackIgnore: true*/ process.cwd(), ...parts);
   const full = path.resolve(root, safeRel);
   if (!full.startsWith(root + path.sep)) return null;
   return full;
@@ -92,44 +129,66 @@ export function getRemoteReleaseAssetUrl(relPath: string): string | null {
   return `${OTA_RELEASE_BASE_URL}/${encodeURIComponent(flatName)}`;
 }
 
-let cachedPack: { mtimeMs: number; pack: OtaExamPackManifest | null } | null = null;
-
-export function invalidateOtaPackCache(): void {
-  cachedPack = null;
+/**
+ * Purges a user's downloaded paid offline exam packs (`users/<uidHash>/exam-packs/`).
+ * Called on logout, account switch, or subscription downgrade (`D3` / `F12`).
+ */
+export function purgeUserOtaPacks(userId: string): { ok: boolean; purgedDir: string } {
+  const dir = getOtaPacksDir(userId);
+  try {
+    if (fs.existsSync(dir)) {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+    invalidateOtaPackCache(userId);
+    return { ok: true, purgedDir: dir };
+  } catch {
+    return { ok: false, purgedDir: dir };
+  }
 }
 
-export function readInstalledOtaPack(): OtaExamPackManifest | null {
-  const catalogPath = getOtaCatalogJsonPath();
+const cachedPacks = new Map<string, { mtimeMs: number; pack: OtaExamPackManifest | null }>();
+
+export function invalidateOtaPackCache(userId?: string | null): void {
+  if (userId === undefined) {
+    cachedPacks.clear();
+  } else {
+    cachedPacks.delete(getOtaCatalogJsonPath(userId));
+  }
+}
+
+export function readInstalledOtaPack(userId?: string | null): OtaExamPackManifest | null {
+  const catalogPath = getOtaCatalogJsonPath(userId);
   try {
-    if (!fs.existsSync(/*turbopackIgnore: true*/ catalogPath)) {
-      cachedPack = null;
+    if (!fs.existsSync(catalogPath)) {
+      cachedPacks.delete(catalogPath);
       return null;
     }
-    const stat = fs.statSync(/*turbopackIgnore: true*/ catalogPath);
-    if (cachedPack && cachedPack.mtimeMs === stat.mtimeMs) {
-      return cachedPack.pack;
+    const stat = fs.statSync(catalogPath);
+    const cached = cachedPacks.get(catalogPath);
+    if (cached && cached.mtimeMs === stat.mtimeMs) {
+      return cached.pack;
     }
-    const raw = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ catalogPath, 'utf8'));
+    const raw = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.exams)) {
       return null;
     }
+    // Never retain or expose `answerKeys` in OTA manifests (MR-03)
     const pack: OtaExamPackManifest = {
       catalogVersion: String(raw.catalogVersion || '').trim(),
       updatedAt: String(raw.updatedAt || '').trim(),
       highlights: Array.isArray(raw.highlights) ? raw.highlights.map(String).slice(0, 6) : [],
       exams: raw.exams as AiGeneratedExamSpec[],
-      answerKeys: raw.answerKeys && typeof raw.answerKeys === 'object' ? raw.answerKeys : {},
       assets: Array.isArray(raw.assets) ? raw.assets.map(String) : [],
     };
-    cachedPack = { mtimeMs: stat.mtimeMs, pack };
+    cachedPacks.set(catalogPath, { mtimeMs: stat.mtimeMs, pack });
     return pack;
   } catch {
     return null;
   }
 }
 
-export function getEffectiveLocalCatalogVersion(): string {
-  const ota = readInstalledOtaPack();
+export function getEffectiveLocalCatalogVersion(userId?: string | null): string {
+  const ota = readInstalledOtaPack(userId);
   if (
     ota?.catalogVersion &&
     compareCatalogVersions(ota.catalogVersion, LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion) > 0
@@ -139,32 +198,9 @@ export function getEffectiveLocalCatalogVersion(): string {
   return LOCAL_EXAM_CATALOG_MANIFEST.catalogVersion;
 }
 
-function normalizeAnswerMap(
-  startNum: number,
-  raw: Record<string, string> | string | undefined
-): Record<number, string> {
-  const out: Record<number, string> = {};
-  if (!raw) return out;
-  if (typeof raw === 'string') {
-    const clean = raw.trim().toUpperCase();
-    for (let i = 0; i < clean.length; i++) {
-      out[startNum + i] = clean[i];
-    }
-    return out;
-  }
-  for (const [k, v] of Object.entries(raw)) {
-    const n = Number(k);
-    if (Number.isFinite(n) && typeof v === 'string' && v.trim()) {
-      out[n] = v.trim().toUpperCase();
-    }
-  }
-  return out;
-}
-
-function buildOtaQuestions(
+function buildOtaQuestionsMeta(
   examId: string,
-  qSpec: { startNum: number; count: number; track: ExamTrack; skill: ExamSkill },
-  answerMap: Record<number, string>
+  qSpec: { startNum: number; count: number; track: ExamTrack; skill: ExamSkill }
 ): ExamQuestion[] {
   const out: ExamQuestion[] = [];
   for (let i = 0; i < qSpec.count; i++) {
@@ -189,7 +225,7 @@ function buildOtaQuestions(
           ? 'IELTS Listening'
           : 'IELTS Reading';
 
-    const officialKey = answerMap[num] || '';
+    // ZERO answer keys in OTA exam papers — server-side grading only (MR-02 / MR-03)
     out.push({
       id: `${examId}_q${num}`,
       number: num,
@@ -208,48 +244,42 @@ function buildOtaQuestions(
             { id: 'C', label: 'C', text: '(C)' },
             { id: 'D', label: 'D', text: '(D)' },
           ],
-      correctAnswer: officialKey,
-      hasAnswerKey: Boolean(officialKey),
+      correctAnswer: '',
+      hasAnswerKey: false,
       skillTags: [qSpec.track, qSpec.skill],
       socraticHintVi: 'Em xem kỹ từ khóa trong câu hỏi và đối chiếu với ngữ cảnh trong đề nhé.',
-      explanationVi: officialKey
-        ? `Đáp án chính thức của câu ${num} là (${officialKey}). Bấm Hỏi Cô My để xem giải thích chi tiết từng phương án & từ bẫy nhé!`
-        : `Bấm Hỏi Cô My để được hướng dẫn chi tiết câu ${num} nhé!`,
+      explanationVi: `Bấm Hỏi Cô My để được hướng dẫn chi tiết câu ${num} nhé!`,
     });
   }
   return out;
 }
 
-function rewriteToOtaUrlIfPresent(url: string | undefined): string | undefined {
+function rewriteToOtaAssetUrl(url: string | undefined, examId: string): string | undefined {
   if (!url) return undefined;
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/api/')) {
     return url;
   }
   const safe = sanitizeOtaRelPath(url);
   if (!safe) return url;
-  // If bundled in public/, return as-is; otherwise route through /api/exam-pack-asset
-  const publicPath = path.join(process.cwd(), 'public', safe);
-  if (fs.existsSync(/*turbopackIgnore: true*/ publicPath)) {
+  if (safe.startsWith('exam-covers/') || FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS.has(examId)) {
     return '/' + safe;
   }
   return toOtaAssetUrl(safe);
 }
 
-export function buildInstalledOtaExamPapers(): ExamPaper[] {
-  const pack = readInstalledOtaPack();
+export function buildInstalledOtaExamPapers(userId?: string | null): ExamPaper[] {
+  const pack = readInstalledOtaPack(userId);
   if (!pack || pack.exams.length === 0) return [];
 
   const result: ExamPaper[] = [];
   for (const spec of pack.exams) {
     if (!spec || typeof spec.id !== 'string' || !spec.qSpec) continue;
     const levelMeta = AI_EXAM_LEVEL_MAP[spec.targetLevel as AiExamTargetLevel];
-    const answerMap = normalizeAnswerMap(spec.qSpec.startNum, pack.answerKeys?.[spec.id]);
-    const hasOfficialKeys = Object.keys(answerMap).length > 0;
     result.push({
       id: spec.id,
       track: spec.track,
       skill: spec.skill,
-      sourceGroup: 'WordNest AI',
+      sourceGroup: 'WordNest',
       examOrigin: 'ai_generated',
       targetLevel: spec.targetLevel,
       bookGroup: spec.bookGroup,
@@ -261,31 +291,30 @@ export function buildInstalledOtaExamPapers(): ExamPaper[] {
       badge: spec.badge,
       durationMin: spec.durationMin,
       levelLabel: levelMeta ? levelMeta.label : `Level ${spec.targetLevel}`,
-      description:
-        spec.description + (hasOfficialKeys ? '' : ' (Đang chờ nạp đáp án chính thức)'),
-      pdfUrl: rewriteToOtaUrlIfPresent(spec.pdfUrl),
-      coverImageUrl: rewriteToOtaUrlIfPresent(spec.coverImageUrl),
-      audioUrl: rewriteToOtaUrlIfPresent(spec.audioUrl),
+      description: spec.description,
+      pdfUrl: rewriteToOtaAssetUrl(spec.pdfUrl, spec.id),
+      coverImageUrl: rewriteToOtaAssetUrl(spec.coverImageUrl, spec.id),
+      audioUrl: rewriteToOtaAssetUrl(spec.audioUrl, spec.id),
       audioTracks: spec.audioTracks?.map((t) => ({
         ...t,
-        url: rewriteToOtaUrlIfPresent(t.url) || t.url,
+        url: rewriteToOtaAssetUrl(t.url, spec.id) || t.url,
       })),
-      latexUrl: rewriteToOtaUrlIfPresent(spec.latexUrl),
-      transcriptSegmentsUrl: rewriteToOtaUrlIfPresent(spec.transcriptSegmentsUrl),
+      latexUrl: rewriteToOtaAssetUrl(spec.latexUrl, spec.id),
+      transcriptSegmentsUrl: rewriteToOtaAssetUrl(spec.transcriptSegmentsUrl, spec.id),
       passages: [],
-      questions: buildOtaQuestions(spec.id, spec.qSpec, answerMap),
+      questions: buildOtaQuestionsMeta(spec.id, spec.qSpec),
       vocabHighlights: [],
     });
   }
   return result;
 }
 
-export function getOtaExamById(examId: string): ExamPaper | undefined {
-  return buildInstalledOtaExamPapers().find((e) => e.id === examId);
+export function getOtaExamById(examId: string, userId?: string | null): ExamPaper | undefined {
+  return buildInstalledOtaExamPapers(userId).find((e) => e.id === examId);
 }
 
-export function mergeWithOtaExams(bundledExams: ExamPaper[]): ExamPaper[] {
-  const otaExams = buildInstalledOtaExamPapers();
+export function mergeWithOtaExams(bundledExams: ExamPaper[], userId?: string | null): ExamPaper[] {
+  const otaExams = buildInstalledOtaExamPapers(userId);
   if (otaExams.length === 0) return bundledExams;
   const otaById = new Map(otaExams.map((e) => [e.id, e]));
   const merged = bundledExams.map((e) => otaById.get(e.id) || e);
@@ -298,10 +327,142 @@ export function mergeWithOtaExams(bundledExams: ExamPaper[]): ExamPaper[] {
   return merged;
 }
 
+function writeAtomicallyPrivate(dst: string, data: Buffer | string): void {
+  fs.mkdirSync(path.dirname(dst), { recursive: true, mode: 0o700 });
+  const tmp = `${dst}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  fs.writeFileSync(tmp, data, { mode: 0o600 });
+  fs.renameSync(tmp, dst);
+}
+
 /**
- * Downloads the latest OTA exam pack (`ota-catalog.json` + lightweight assets: .tex, .jpg, .json)
- * from `WORDNEST-releases/releases/download/exam-catalog-latest` into local `exam-packs/` storage.
- * Audio MP3s are streamed on-demand with Range 206 via `/api/exam-pack-asset` so OTA sync stays < 1MB and completes in ~2-3s.
+ * Authenticated Desktop learner OTA sync via Cloudflare Worker Private R2 (`D3` / `MR-28`).
+ * Downloads ONLY Worker-authorized entitled assets into per-user `users/<uidHash>/exam-packs/`
+ * and strips any `answerKeys` field defensively.
+ */
+export async function syncOtaExamPackFromWorker(options: {
+  workerUrl: string;
+  bearerToken: string;
+  userId: string;
+  fetchImpl?: typeof fetch;
+  signal?: AbortSignal;
+}): Promise<{
+  ok: boolean;
+  catalogVersion: string;
+  syncedExamCount: number;
+  downloadedFiles: number;
+  error?: string;
+}> {
+  const fetchFn = options.fetchImpl ?? globalThis.fetch;
+  const baseUrl = options.workerUrl.trim().replace(/\/+$/, '');
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${options.bearerToken}`,
+    Accept: 'application/json',
+    'User-Agent': 'WordNest-DesktopOTA/3.2',
+  };
+
+  let manifest: OtaExamPackManifest | null = null;
+  try {
+    const res = await fetchFn(`${baseUrl}/public/ota/manifest`, {
+      method: 'GET',
+      headers,
+      cache: 'no-store',
+      signal: options.signal,
+    });
+    if (!res.ok) {
+      return {
+        ok: false,
+        catalogVersion: getEffectiveLocalCatalogVersion(options.userId),
+        syncedExamCount: 0,
+        downloadedFiles: 0,
+        error:
+          res.status === 403
+            ? 'Tài khoản hiện tại không có quyền tải gói đề trả phí.'
+            : `Không thể tải danh mục đề từ máy chủ (${res.status}).`,
+      };
+    }
+    const parsed = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!parsed || typeof parsed.catalogVersion !== 'string' || !Array.isArray(parsed.exams)) {
+      return {
+        ok: false,
+        catalogVersion: getEffectiveLocalCatalogVersion(options.userId),
+        syncedExamCount: 0,
+        downloadedFiles: 0,
+        error: 'Danh mục đề từ máy chủ không hợp lệ.',
+      };
+    }
+    // Strip answerKeys defensively even if upstream ever included them
+    manifest = {
+      catalogVersion: parsed.catalogVersion,
+      updatedAt: String(parsed.updatedAt || ''),
+      highlights: Array.isArray(parsed.highlights) ? parsed.highlights.map(String).slice(0, 6) : [],
+      exams: parsed.exams as AiGeneratedExamSpec[],
+      assets: Array.isArray(parsed.assets) ? parsed.assets.map(String) : [],
+    };
+  } catch {
+    return {
+      ok: false,
+      catalogVersion: getEffectiveLocalCatalogVersion(options.userId),
+      syncedExamCount: 0,
+      downloadedFiles: 0,
+      error: 'Không thể kết nối máy chủ kho đề lúc này.',
+    };
+  }
+
+  const relSet = new Set<string>();
+  for (const a of manifest.assets || []) {
+    const safe = sanitizeOtaRelPath(a);
+    if (safe && !safe.toLowerCase().endsWith('.mp3')) relSet.add(safe);
+  }
+  for (const ex of manifest.exams) {
+    for (const u of [ex.latexUrl, ex.coverImageUrl, ex.transcriptSegmentsUrl]) {
+      if (u && !u.startsWith('http') && !u.startsWith('/api/')) {
+        const safe = sanitizeOtaRelPath(u);
+        if (safe && !safe.toLowerCase().endsWith('.mp3')) relSet.add(safe);
+      }
+    }
+  }
+
+  const filesDir = getOtaFilesDir(options.userId);
+  fs.mkdirSync(filesDir, { recursive: true, mode: 0o700 });
+
+  let downloadedFiles = 0;
+  for (const rel of relSet) {
+    const dst = resolveOtaLocalFilePath(rel, options.userId);
+    if (!dst) continue;
+    try {
+      const res = await fetchFn(`${baseUrl}/public/assets/${rel}`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${options.bearerToken}`,
+          'User-Agent': 'WordNest-DesktopOTA/3.2',
+        },
+        cache: 'no-store',
+        signal: options.signal,
+      });
+      if (!res.ok) continue;
+      const buf = Buffer.from(await res.arrayBuffer());
+      writeAtomicallyPrivate(dst, buf);
+      downloadedFiles++;
+    } catch {
+      // non-fatal per-asset failure
+    }
+  }
+
+  const catalogPath = getOtaCatalogJsonPath(options.userId);
+  writeAtomicallyPrivate(catalogPath, JSON.stringify(manifest, null, 2));
+  invalidateOtaPackCache(options.userId);
+
+  return {
+    ok: true,
+    catalogVersion: manifest.catalogVersion,
+    syncedExamCount: manifest.exams.length,
+    downloadedFiles,
+  };
+}
+
+/**
+ * Admin-only metadata sync from remote release manifest (`ota-catalog.json`).
+ * Strips `answerKeys` unconditionally and never downloads paid assets from public GitHub Releases.
  */
 export async function syncOtaExamPackFromRemote(
   signal?: AbortSignal
@@ -321,14 +482,27 @@ export async function syncOtaExamPackFromRemote(
   for (const url of catalogUrls) {
     try {
       const res = await fetch(url, {
-        headers: { 'User-Agent': 'WordNest-ExamOTA/2.14', Accept: 'application/json' },
+        headers: { 'User-Agent': 'WordNest-ExamOTA/3.2', Accept: 'application/json' },
         signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000),
         cache: 'no-store',
       });
       if (res.ok) {
-        const parsed = (await res.json().catch(() => null)) as OtaExamPackManifest | null;
+        const parsed = (await res.json().catch(() => null)) as Record<string, unknown> | null;
         if (parsed && typeof parsed.catalogVersion === 'string' && Array.isArray(parsed.exams)) {
-          pack = parsed;
+          // Strip answerKeys & non-cover paid assets defensively (MR-03)
+          pack = {
+            catalogVersion: parsed.catalogVersion,
+            updatedAt: String(parsed.updatedAt || ''),
+            highlights: Array.isArray(parsed.highlights)
+              ? parsed.highlights.map(String).slice(0, 6)
+              : [],
+            exams: parsed.exams as AiGeneratedExamSpec[],
+            assets: Array.isArray(parsed.assets)
+              ? parsed.assets
+                  .map(String)
+                  .filter((a) => a.startsWith('exam-covers/'))
+              : [],
+          };
           break;
         }
       }
@@ -347,82 +521,34 @@ export async function syncOtaExamPackFromRemote(
     };
   }
 
-  // Collect all lightweight assets (exclude heavy .mp3 which streams on-demand with Range 206)
-  const relSet = new Set<string>();
-  for (const a of pack.assets || []) {
-    const safe = sanitizeOtaRelPath(a);
-    if (safe && !safe.toLowerCase().endsWith('.mp3')) relSet.add(safe);
-  }
-  for (const ex of pack.exams) {
-    for (const u of [ex.latexUrl, ex.coverImageUrl, ex.transcriptSegmentsUrl]) {
-      if (u && !u.startsWith('http')) {
-        const safe = sanitizeOtaRelPath(u);
-        if (safe && !safe.toLowerCase().endsWith('.mp3')) relSet.add(safe);
-      }
-    }
-  }
-
   const filesDir = getOtaFilesDir();
   fs.mkdirSync(filesDir, { recursive: true, mode: 0o700 });
 
   let downloadedFiles = 0;
-  const relList = Array.from(relSet);
-  const CONCURRENCY = 5;
-  let cursor = 0;
-
-  async function worker() {
-    while (cursor < relList.length) {
-      const idx = cursor++;
-      const rel = relList[idx];
-      const dst = resolveOtaLocalFilePath(rel);
-      if (!dst) continue;
-      // Skip if already bundled in public/
-      const publicFile = path.join(process.cwd(), 'public', rel);
-      if (fs.existsSync(/*turbopackIgnore: true*/ publicFile)) continue;
-
-      const remoteUrl = getRemoteReleaseAssetUrl(rel);
-      if (!remoteUrl) continue;
-      try {
-        const res = await fetch(remoteUrl, {
-          headers: { 'User-Agent': 'WordNest-ExamOTA/2.14' },
-          signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
-          cache: 'no-store',
-        });
-        if (!res.ok) continue;
-        const buf = Buffer.from(await res.arrayBuffer());
-        fs.mkdirSync(path.dirname(dst), { recursive: true, mode: 0o700 });
-        const tmp = `${dst}.tmp-${process.pid}-${Date.now()}`;
-        fs.writeFileSync(tmp, buf, { mode: 0o600 });
-        fs.renameSync(tmp, dst);
-        downloadedFiles++;
-
-        // If this is a .tex file, also discover any \includegraphics{/exam-images/...} referenced inside it
-        if (rel.endsWith('.tex')) {
-          const texStr = buf.toString('utf8');
-          const imgRe = /\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}/g;
-          let m: RegExpExecArray | null;
-          while ((m = imgRe.exec(texStr)) !== null) {
-            const imgRel = sanitizeOtaRelPath(m[1]);
-            if (imgRel && !relSet.has(imgRel)) {
-              relSet.add(imgRel);
-              relList.push(imgRel);
-            }
-          }
-        }
-      } catch {
-        // non-fatal per-asset error
-      }
+  for (const rel of pack.assets || []) {
+    const safe = sanitizeOtaRelPath(rel);
+    if (!safe || !safe.startsWith('exam-covers/')) continue;
+    const dst = resolveOtaLocalFilePath(safe);
+    if (!dst) continue;
+    const remoteUrl = getRemoteReleaseAssetUrl(safe);
+    if (!remoteUrl) continue;
+    try {
+      const res = await fetch(remoteUrl, {
+        headers: { 'User-Agent': 'WordNest-ExamOTA/3.2' },
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
+        cache: 'no-store',
+      });
+      if (!res.ok) continue;
+      const buf = Buffer.from(await res.arrayBuffer());
+      writeAtomicallyPrivate(dst, buf);
+      downloadedFiles++;
+    } catch {
+      // non-fatal
     }
   }
 
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, Math.max(1, relList.length)) }, () => worker()));
-
-  // Persist ota-catalog.json atomically
   const catalogPath = getOtaCatalogJsonPath();
-  fs.mkdirSync(path.dirname(catalogPath), { recursive: true, mode: 0o700 });
-  const tmpCatalog = `${catalogPath}.tmp-${process.pid}-${Date.now()}`;
-  fs.writeFileSync(tmpCatalog, JSON.stringify(pack, null, 2), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmpCatalog, catalogPath);
+  writeAtomicallyPrivate(catalogPath, JSON.stringify(pack, null, 2));
   invalidateOtaPackCache();
 
   return {
