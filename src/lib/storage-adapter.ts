@@ -5,6 +5,15 @@ const pendingDesktopWrites = new Map<string, string>();
 const desktopWriteChain = new Map<string, Promise<void>>();
 let unloadHookRegistered = false;
 
+/**
+ * Synchronously discards any queued in-flight Desktop or IndexedDB writes so
+ * logout / account switch (Phase 0) cannot flush stale User A snapshots.
+ */
+export function clearPendingDesktopWrites(): void {
+  pendingDesktopWrites.clear();
+  pendingIdbWrites.clear();
+}
+
 function registerDesktopUnloadFlush(): void {
   if (unloadHookRegistered || typeof window === 'undefined') return;
   unloadHookRegistered = true;
@@ -376,6 +385,11 @@ export const wordNestStateStorage: StateStorage = {
       } catch {
         // Fallback below
       }
+      // W2A-S2: When per-user Desktop account partitioning is active, NEVER auto-migrate
+      // unpartitioned browser localStorage into a signed-in user's Desktop partition.
+      if (window.wordnestDesktop?.account) {
+        return null;
+      }
       try {
         const legacyVal = validateOrQuarantineJson(
           window.localStorage.getItem(name),
@@ -547,12 +561,23 @@ export const wordNestStateStorage: StateStorage = {
   },
 };
 
+export interface ClearWordNestStoresOptions {
+  /**
+   * F3 Data-Preserving Logout / Account Switch:
+   * When true on Desktop, preserves the user's partitioned disk storage (`users/<uidHash>/storage/`)
+   * while unconditionally clearing browser localStorage, IndexedDB, and pending write buffers.
+   */
+  preserveDesktopPartition?: boolean;
+}
+
 /**
  * Purges all persisted learning state and local audio blobs from IndexedDB (`wordnest-idb`),
- * Desktop disk bridge, and localStorage fallback keys (MR-04 cross-account isolation).
+ * Desktop disk bridge (unless `preserveDesktopPartition` is true), and localStorage fallback keys
+ * (MR-04 cross-account isolation & F3 data-preserving logout).
  */
 export async function clearAllWordNestIndexedDbStores(
-  primaryStorageKey = 'wordnest-v2-storage'
+  primaryStorageKey = 'wordnest-v2-storage',
+  opts?: ClearWordNestStoresOptions
 ): Promise<void> {
   pendingDesktopWrites.clear();
   pendingIdbWrites.clear();
@@ -560,7 +585,7 @@ export async function clearAllWordNestIndexedDbStores(
   if (typeof window === 'undefined') return;
 
   const desktopStorage = getDesktopStorage();
-  if (desktopStorage) {
+  if (desktopStorage && !opts?.preserveDesktopPartition) {
     try {
       await desktopStorage.removeItem(primaryStorageKey);
     } catch {

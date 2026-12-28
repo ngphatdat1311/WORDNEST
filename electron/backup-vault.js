@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const { execFileSync } = require('child_process');
+const { isValidUidHash, resolveUserPartitionDir } = require('./durable-storage');
 
 const MAGIC_V1 = Buffer.from('WNBK1'); // Legacy 5-byte magic header (no AAD)
 const MAGIC_V2 = Buffer.from('WNBK2'); // 5-byte magic header with AES-256-GCM AAD header authentication
@@ -290,13 +291,65 @@ function createBackupVaultManager({
   safeStorage,
   forbiddenDirs = [],
   forbiddenSubtrees = [],
+  partitioned = false,
+  uidHash = null,
 }) {
-  const configPath = path.join(userDataDir, 'vault-config.json');
+  const isPartitioned = Boolean(partitioned || uidHash);
+  let activeUidHash = uidHash || null;
+  if (uidHash && !isValidUidHash(uidHash)) {
+    throw new Error('Invalid uidHash provided to createBackupVaultManager');
+  }
+
   let failedAttempts = 0;
   let lockedUntilMs = 0;
   // Session-only in-RAM data key so headless Linux/environments without OS Keychain
   // never persist plaintext AES-256 keys to disk in vault-config.json.
   let inMemoryDataKey = null;
+
+  function isPartitionLocked() {
+    return isPartitioned && !activeUidHash;
+  }
+
+  function getActiveConfigDir() {
+    if (isPartitioned) {
+      if (!activeUidHash) return null;
+      return resolveUserPartitionDir(userDataDir, activeUidHash);
+    }
+    return userDataDir;
+  }
+
+  function getActiveConfigPath() {
+    const dir = getActiveConfigDir();
+    return dir ? path.join(dir, 'vault-config.json') : null;
+  }
+
+  function getEffectiveDefaultVaultDir() {
+    if (isPartitioned) {
+      if (!activeUidHash) return '';
+      return path.join(defaultVaultDir, activeUidHash);
+    }
+    return defaultVaultDir;
+  }
+
+  function setActivePartition(nextUidHash) {
+    // Wipe in-RAM DEK on every lock/switch so User A's DEK never leaks to User B
+    inMemoryDataKey = null;
+    failedAttempts = 0;
+    lockedUntilMs = 0;
+    if (nextUidHash === null || nextUidHash === undefined) {
+      activeUidHash = null;
+      return null;
+    }
+    if (!isValidUidHash(nextUidHash)) {
+      throw new Error('Invalid uidHash format');
+    }
+    activeUidHash = nextUidHash;
+    return activeUidHash;
+  }
+
+  function getActivePartition() {
+    return activeUidHash;
+  }
 
   function checkRateLimit() {
     if (Date.now() < lockedUntilMs) {
@@ -388,6 +441,8 @@ function createBackupVaultManager({
   }
 
   function readConfig() {
+    const configPath = getActiveConfigPath();
+    if (!configPath) return null;
     try {
       if (!fs.existsSync(configPath)) return null;
       return JSON.parse(fs.readFileSync(configPath, 'utf8'));
@@ -397,7 +452,12 @@ function createBackupVaultManager({
   }
 
   function saveConfig(cfg) {
-    fs.mkdirSync(userDataDir, { recursive: true });
+    const configDir = getActiveConfigDir();
+    const configPath = getActiveConfigPath();
+    if (!configDir || !configPath) {
+      throw new Error('PARTITION_LOCKED');
+    }
+    fs.mkdirSync(configDir, { recursive: true, mode: 0o700 });
     const tmp = `${configPath}.tmp`;
     const serialized = JSON.stringify(cfg, null, 2);
     fs.writeFileSync(tmp, serialized, { encoding: 'utf8', mode: 0o600 });
@@ -481,13 +541,26 @@ function createBackupVaultManager({
   }
 
   function getStatus() {
+    if (isPartitionLocked()) {
+      return {
+        configured: false,
+        enabled: false,
+        locked: true,
+        partitionLocked: true,
+        vaultDir: '',
+        lastBackupAt: null,
+        lastBackupSizeBytes: 0,
+        fileCount: 0,
+      };
+    }
+    const effectiveDefaultDir = getEffectiveDefaultVaultDir();
     const cfg = readConfig();
     if (!cfg) {
       return {
         configured: false,
         enabled: false,
         locked: false,
-        vaultDir: defaultVaultDir,
+        vaultDir: effectiveDefaultDir,
         lastBackupAt: null,
         lastBackupSizeBytes: 0,
         fileCount: 0,
@@ -517,7 +590,7 @@ function createBackupVaultManager({
       enabled: Boolean(cfg.enabled),
       locked: Boolean(cfg.locked),
       runtimeKeyReady,
-      vaultDir: cfg.vaultDir || defaultVaultDir,
+      vaultDir: cfg.vaultDir || effectiveDefaultDir,
       lastBackupAt: cfg.lastBackupAt || null,
       lastBackupSizeBytes: cfg.lastBackupSizeBytes || 0,
       fileCount,
@@ -525,6 +598,9 @@ function createBackupVaultManager({
   }
 
   function setupVault({ password, currentPassword, vaultDir }) {
+    if (isPartitionLocked()) {
+      return { ok: false, error: 'PARTITION_LOCKED' };
+    }
     const cleanPass = String(password || '').trim();
     if (cleanPass.length < 4) {
       return { ok: false, error: 'Mật khẩu bảo vệ cần tối thiểu 4 ký tự.' };
@@ -546,8 +622,9 @@ function createBackupVaultManager({
       resetFailedAttempts();
     }
 
+    const effectiveDefaultDir = getEffectiveDefaultVaultDir();
     const targetDir =
-      [vaultDir, existing?.vaultDir, defaultVaultDir]
+      [vaultDir, existing?.vaultDir, effectiveDefaultDir]
         .map((d) => String(d || '').trim())
         .find(Boolean) || '';
     if (!targetDir || isUnsafeVaultDir(targetDir)) {
@@ -600,6 +677,9 @@ function createBackupVaultManager({
   }
 
   function writeContinuousBackup(rawJsonString) {
+    if (isPartitionLocked()) {
+      return { ok: false, skipped: true, locked: true };
+    }
     const cfg = readConfig();
     if (!cfg || !cfg.enabled || !cfg.vaultDir || !cfg.wrappedKeyBlock) {
       return { ok: false, skipped: true };
@@ -682,6 +762,7 @@ function createBackupVaultManager({
   }
 
   function unlockWithPassword(password, action = 'unlock-folder') {
+    if (isPartitionLocked()) return { ok: false, error: 'PARTITION_LOCKED' };
     const cfg = readConfig();
     if (!cfg) return { ok: false, error: 'Chưa thiết lập két sao lưu.' };
     const rateErr = checkRateLimit();
@@ -746,6 +827,7 @@ function createBackupVaultManager({
   }
 
   function relockVault() {
+    if (isPartitionLocked()) return { ok: false, error: 'PARTITION_LOCKED' };
     const cfg = readConfig();
     if (!cfg || !cfg.vaultDir) return { ok: false, error: 'Chưa thiết lập két sao lưu.' };
     if (fs.existsSync(cfg.vaultDir)) {
@@ -762,6 +844,7 @@ function createBackupVaultManager({
   }
 
   function restoreFromFile(filePath, password) {
+    if (isPartitionLocked()) return { ok: false, error: 'PARTITION_LOCKED' };
     const rateErr = checkRateLimit();
     if (rateErr) return { ok: false, error: rateErr };
     const cfg = readConfig();
@@ -794,6 +877,9 @@ function createBackupVaultManager({
     unlockWithPassword,
     relockVault,
     restoreFromFile,
+    setActivePartition,
+    getActivePartition,
+    isPartitionLocked,
   };
 }
 

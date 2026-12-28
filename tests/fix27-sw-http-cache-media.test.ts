@@ -390,19 +390,20 @@ function createMockSwHarness(origin = 'https://wordnest.vn'): MockSwHarness {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 describe('Fix27 (T9-03): Service Worker v3 precache, per-pathname nav cache, Cache-First chunks & exclusions', () => {
-  it('uses CACHE_NAME wordnest-v3-offline-v2 (MR-05), excludes /pdf.worker.min.mjs from install precache, and purges older caches on activate', async () => {
+  it('uses CACHE_NAME wordnest-v3-offline-v3 (PR-MED-5), excludes /pdf.worker.min.mjs from install precache, and purges older caches on activate', async () => {
     const swSrc = fs.readFileSync(path.join(REPO_ROOT, 'public/sw.js'), 'utf8');
-    assert.match(swSrc, /const CACHE_NAME = 'wordnest-v3-offline-v2';/);
+    assert.match(swSrc, /const CACHE_NAME = 'wordnest-v3-offline-v3';/);
 
     const sw = createMockSwHarness();
     sw.seedCache('wordnest-v2-offline-v7', '/', sw.makeResponse('legacy-v2'));
     sw.seedCache('wordnest-v3-offline-v1', '/', sw.makeResponse('legacy-v3-v1'));
+    sw.seedCache('wordnest-v3-offline-v2', '/', sw.makeResponse('legacy-v3-v2'));
 
     await sw.dispatchLifecycle('install');
     assert.equal(sw.skipWaitingCalled(), true);
 
-    const v3Bucket = sw.cacheStore.get('wordnest-v3-offline-v2');
-    assert.ok(v3Bucket, 'Expected wordnest-v3-offline-v2 cache to be created on install');
+    const v3Bucket = sw.cacheStore.get('wordnest-v3-offline-v3');
+    assert.ok(v3Bucket, 'Expected wordnest-v3-offline-v3 cache to be created on install');
     const precachedPaths = Array.from(v3Bucket.keys()).map((u) => new URL(u).pathname);
     assert.ok(precachedPaths.includes('/'));
     assert.ok(precachedPaths.includes('/manifest.json'));
@@ -418,13 +419,14 @@ describe('Fix27 (T9-03): Service Worker v3 precache, per-pathname nav cache, Cac
     assert.equal(sw.clientsClaimCalled(), true);
     assert.equal(sw.cacheStore.has('wordnest-v2-offline-v7'), false, 'Legacy v2 cache must be purged');
     assert.equal(sw.cacheStore.has('wordnest-v3-offline-v1'), false, 'Legacy v3-v1 cache must be purged');
-    assert.equal(sw.cacheStore.has('wordnest-v3-offline-v2'), true, 'Active v3-v2 cache must survive activate');
+    assert.equal(sw.cacheStore.has('wordnest-v3-offline-v2'), false, 'Legacy v3-v2 cache must be purged');
+    assert.equal(sw.cacheStore.has('wordnest-v3-offline-v3'), true, 'Active v3-v3 cache must survive activate');
   });
 
   it('caches navigation HTML per exact pathname without overwriting "/" and respects private/no-store + offline fallbacks', async () => {
     const sw = createMockSwHarness();
     sw.seedCache(
-      'wordnest-v3-offline-v2',
+      'wordnest-v3-offline-v3',
       '/',
       sw.makeResponse('<html><body>HOME_SHELL</body></html>', {
         headers: { 'content-type': 'text/html; charset=utf-8' },
@@ -461,8 +463,8 @@ describe('Fix27 (T9-03): Service Worker v3 precache, per-pathname nav cache, Cac
     assert.equal(pricingNav.intercepted, true);
     assert.equal(await pricingNav.response?.text(), '<html><body>BANG_GIA_PAGE</body></html>');
 
-    const rootCached = sw.getCachedResponse('wordnest-v3-offline-v2', '/');
-    const pricingCached = sw.getCachedResponse('wordnest-v3-offline-v2', '/bang-gia');
+    const rootCached = sw.getCachedResponse('wordnest-v3-offline-v3', '/');
+    const pricingCached = sw.getCachedResponse('wordnest-v3-offline-v3', '/bang-gia');
     assert.equal(
       await rootCached?.text(),
       '<html><body>HOME_SHELL</body></html>',
@@ -474,7 +476,7 @@ describe('Fix27 (T9-03): Service Worker v3 precache, per-pathname nav cache, Cac
       '/bang-gia must be cached under its own clean pathname key (no query string)'
     );
     assert.equal(
-      sw.getCachedResponse('wordnest-v3-offline-v2', '/bang-gia?ref=campaign&token=secret'),
+      sw.getCachedResponse('wordnest-v3-offline-v3', '/bang-gia?ref=campaign&token=secret'),
       undefined,
       'Query strings must NOT be stored as part of navigation cache key'
     );
@@ -483,7 +485,7 @@ describe('Fix27 (T9-03): Service Worker v3 precache, per-pathname nav cache, Cac
     const privateNav = await sw.dispatchFetch('/tai-khoan', { mode: 'navigate' });
     assert.equal(privateNav.intercepted, true);
     assert.equal(
-      sw.getCachedResponse('wordnest-v3-offline-v2', '/tai-khoan'),
+      sw.getCachedResponse('wordnest-v3-offline-v3', '/tai-khoan'),
       undefined,
       'Pages with Cache-Control: private / no-store must NOT be cached'
     );
@@ -541,16 +543,22 @@ describe('Fix27 (T9-03): Service Worker v3 precache, per-pathname nav cache, Cac
     const pdfWorker = await sw.dispatchFetch('/pdf.worker.min.mjs');
     assert.equal(pdfWorker.intercepted, true);
     assert.ok(
-      sw.getCachedResponse('wordnest-v3-offline-v2', '/pdf.worker.min.mjs'),
+      sw.getCachedResponse('wordnest-v3-offline-v3', '/pdf.worker.min.mjs'),
       '/pdf.worker.min.mjs should be cached on-demand once requested'
     );
 
-    // 4. /api/* and /exam-explanations/* are NEVER intercepted or cached by SW
+    // 4. /api/*, /exam-explanations/*, /exams/*, /exam-audio/*, and /audio/mini-lc-* are NEVER intercepted or cached by SW (PR-MED-5)
     sw.fetchCalls.length = 0;
     const apiResult = await sw.dispatchFetch('/api/exam-catalog');
     assert.equal(apiResult.intercepted, false, '/api/* must bypass Service Worker');
     const expResult = await sw.dispatchFetch('/exam-explanations/toeic-ai-450-t1-lc.json');
     assert.equal(expResult.intercepted, false, '/exam-explanations/* must bypass Service Worker');
+    const examsResult = await sw.dispatchFetch('/exams/paid-exam.pdf');
+    assert.equal(examsResult.intercepted, false, '/exams/* must bypass Service Worker (PR-MED-5)');
+    const examAudioResult = await sw.dispatchFetch('/exam-audio/toeic-ai-600-t1-lc.mp3');
+    assert.equal(examAudioResult.intercepted, false, '/exam-audio/* must bypass Service Worker (PR-MED-5)');
+    const miniLcResult = await sw.dispatchFetch('/audio/mini-lc-01.mp3');
+    assert.equal(miniLcResult.intercepted, false, '/audio/mini-lc-* must bypass Service Worker (PR-MED-5)');
     assert.equal(sw.fetchCalls.length, 0);
   });
 });
