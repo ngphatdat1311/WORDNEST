@@ -17,7 +17,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   sm: 'min-h-[36px] sm:min-h-[32px] px-3 py-1.5 rounded-[var(--radius-control)] text-xs gap-1.5',
-  md: 'min-h-[40px] sm:min-h-[36px] px-3.5 py-2 rounded-[var(--radius-control)] text-xs gap-1.5',
+  md: 'min-h-[40px] sm:min-h-[38px] px-4 py-2 rounded-[var(--radius-control)] text-xs sm:text-[13px] gap-1.5',
   lg: 'min-h-[44px] px-5 py-2.5 rounded-[var(--radius-control)] text-sm gap-2',
   icon: 'min-w-[40px] min-h-[40px] sm:min-w-[36px] sm:min-h-[36px] p-2 rounded-[var(--radius-control)]',
 };
@@ -31,11 +31,11 @@ const VARIANT_STYLES: Record<ButtonVariant, React.CSSProperties> = {
   secondary: {
     backgroundColor: 'var(--card)',
     borderColor: 'var(--border)',
-    color: 'var(--text2)',
+    color: 'var(--text)',
   },
   soft: {
     backgroundColor: 'var(--accent-soft)',
-    borderColor: 'var(--border2)',
+    borderColor: 'var(--zone-border)',
     color: 'var(--accent-text)',
   },
   ghost: {
@@ -51,11 +51,11 @@ const VARIANT_STYLES: Record<ButtonVariant, React.CSSProperties> = {
 };
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'border font-semibold hover:opacity-92 shadow-xs',
-  secondary: 'border font-semibold hover:bg-black/[0.025]',
-  soft: 'border font-semibold hover:opacity-90',
-  ghost: 'border font-medium hover:bg-black/[0.04]',
-  danger: 'border font-semibold hover:opacity-92 shadow-xs',
+  primary: 'border font-semibold hover:brightness-95 active:scale-[0.99] shadow-xs',
+  secondary: 'border font-semibold hover:bg-[var(--card-hover)] hover:border-[var(--border2)] active:scale-[0.99]',
+  soft: 'border font-semibold hover:brightness-95 active:scale-[0.99]',
+  ghost: 'border font-medium hover:bg-[var(--bg2)] hover:text-[var(--text)]',
+  danger: 'border font-semibold hover:brightness-95 active:scale-[0.99] shadow-xs',
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(

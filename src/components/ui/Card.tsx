@@ -2,14 +2,16 @@
 
 import React from 'react';
 
-export type CardSurface = 'default' | 'subtle' | 'elevated' | 'accent' | 'locked';
+export type CardSurface = 'default' | 'subtle' | 'elevated' | 'accent' | 'locked' | 'tint';
 export type CardPadding = 'none' | 'sm' | 'md' | 'lg';
+export type CardAccentTop = 'accent' | 'success' | 'wood' | 'indigo' | 'rose' | 'sky' | 'amber' | 'teal';
 
 export interface CardProps extends React.HTMLAttributes<HTMLElement> {
   as?: 'div' | 'section' | 'article';
   surface?: CardSurface;
   padding?: CardPadding;
-  accentTop?: 'accent' | 'success' | 'wood';
+  accentTop?: CardAccentTop;
+  interactive?: boolean;
 }
 
 const SURFACE_STYLES: Record<CardSurface, React.CSSProperties> = {
@@ -29,7 +31,11 @@ const SURFACE_STYLES: Record<CardSurface, React.CSSProperties> = {
   },
   accent: {
     backgroundColor: 'var(--accent-soft)',
-    borderColor: 'var(--border2)',
+    borderColor: 'var(--zone-border)',
+  },
+  tint: {
+    backgroundColor: 'var(--zone-tint)',
+    borderColor: 'var(--zone-border)',
   },
   locked: {
     backgroundColor: 'var(--locked-bg)',
@@ -44,10 +50,15 @@ const PADDING_CLASSES: Record<CardPadding, string> = {
   lg: 'p-5 sm:p-6',
 };
 
-const ACCENT_TOP_COLOR: Record<'accent' | 'success' | 'wood', string> = {
+const ACCENT_TOP_COLOR: Record<CardAccentTop, string> = {
   accent: 'var(--accent)',
   success: 'var(--green)',
   wood: 'var(--wood)',
+  indigo: 'var(--indigo)',
+  rose: 'var(--rose)',
+  sky: 'var(--sky)',
+  amber: 'var(--amber)',
+  teal: 'var(--teal)',
 };
 
 export function Card({
@@ -55,6 +66,7 @@ export function Card({
   surface = 'default',
   padding = 'md',
   accentTop,
+  interactive = false,
   className = '',
   style,
   children,
@@ -63,8 +75,8 @@ export function Card({
   return (
     <Tag
       className={`rounded-[var(--radius-card)] border overflow-hidden ${
-        accentTop ? '' : PADDING_CLASSES[padding]
-      } ${className}`}
+        interactive ? 'wn-interactive-card' : ''
+      } ${accentTop ? '' : PADDING_CLASSES[padding]} ${className}`}
       style={{
         ...SURFACE_STYLES[surface],
         ...style,

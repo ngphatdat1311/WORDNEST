@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { AlertCircle } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 export interface TextInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   invalid?: boolean;
@@ -15,7 +15,7 @@ export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(func
     <input
       ref={ref}
       aria-invalid={invalid || undefined}
-      className={`w-full min-h-[40px] sm:min-h-[36px] px-3 py-2 rounded-[var(--radius-control)] border text-sm sm:text-xs outline-none transition-colors disabled:opacity-[var(--disabled-opacity)] ${className}`}
+      className={`w-full min-h-[42px] sm:min-h-[38px] px-3 py-2 rounded-[var(--radius-control)] border text-base sm:text-sm outline-none transition-colors disabled:opacity-[var(--disabled-opacity)] ${className}`}
       style={{
         backgroundColor: 'var(--card)',
         borderColor: invalid ? 'var(--red)' : 'var(--border)',
@@ -38,7 +38,7 @@ export const SelectInput = React.forwardRef<HTMLSelectElement, SelectInputProps>
       <select
         ref={ref}
         aria-invalid={invalid || undefined}
-        className={`h-9 px-3 rounded-[var(--radius-control)] border text-xs font-medium outline-none cursor-pointer transition-colors disabled:opacity-[var(--disabled-opacity)] ${className}`}
+        className={`min-h-[42px] sm:min-h-[38px] px-3 rounded-[var(--radius-control)] border text-sm sm:text-xs font-medium outline-none cursor-pointer transition-colors disabled:opacity-[var(--disabled-opacity)] ${className}`}
         style={{
           backgroundColor: 'var(--card)',
           borderColor: invalid ? 'var(--red)' : active ? 'var(--accent)' : 'var(--border)',
@@ -67,3 +67,87 @@ export function FieldError({ message, id }: { message?: string | null; id?: stri
     </p>
   );
 }
+
+export interface FormFieldProps {
+  label: React.ReactNode;
+  htmlFor?: string;
+  hint?: React.ReactNode;
+  error?: string | null;
+  required?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}
+
+export function FormField({
+  label,
+  htmlFor,
+  hint,
+  error,
+  required = false,
+  className = '',
+  children,
+}: FormFieldProps) {
+  const autoId = useId();
+  const errId = error ? `${htmlFor || autoId}-err` : undefined;
+  return (
+    <div className={`space-y-1.5 ${className}`}>
+      <label
+        htmlFor={htmlFor}
+        className="block text-xs font-semibold"
+        style={{ color: 'var(--text2)' }}
+      >
+        {label}
+        {required && (
+          <span className="ml-0.5" style={{ color: 'var(--red-text)' }} aria-hidden="true">
+            *
+          </span>
+        )}
+      </label>
+      {children}
+      {hint && !error && (
+        <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text3)' }}>
+          {hint}
+        </p>
+      )}
+      <FieldError message={error} id={errId} />
+    </div>
+  );
+}
+
+export interface PasswordInputProps extends Omit<TextInputProps, 'type'> {
+  visible?: boolean;
+  onToggleVisible?: () => void;
+}
+
+export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
+  function PasswordInput({ visible, onToggleVisible, className = '', ...rest }, ref) {
+    const [internalVisible, setInternalVisible] = useState(false);
+    const isControlled = typeof visible === 'boolean';
+    const shown = isControlled ? visible : internalVisible;
+    const toggle = () => {
+      if (onToggleVisible) onToggleVisible();
+      if (!isControlled) setInternalVisible((v) => !v);
+    };
+
+    return (
+      <div className="relative">
+        <TextInput
+          ref={ref}
+          type={shown ? 'text' : 'password'}
+          className={`pr-11 ${className}`}
+          {...rest}
+        />
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={shown ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+          aria-pressed={shown}
+          className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--bg2)]"
+          style={{ color: 'var(--text3)' }}
+        >
+          {shown ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+        </button>
+      </div>
+    );
+  }
+);
