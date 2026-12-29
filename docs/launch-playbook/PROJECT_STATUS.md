@@ -1,6 +1,6 @@
 # WORDNEST — PRODUCTION READINESS PROJECT STATUS
 
-> **Updated:** 2026-12-29 (Prompt 3 Staging Readiness & Real-World Integration Hardening Complete)  
+> **Updated:** 2026-12-29 (Prompt 4 Code Hardening & Staging Deployment Prep Complete)  
 > **Active Integration Branch:** `integration/wordnest-production-readiness` (pushed to `origin`)  
 > **Base Commit on `main`:** `795005f` (v3.4.0 — untouched per RED restriction)
 
@@ -17,11 +17,13 @@
 | **S04** | Integration Merge & Full Verification | **COMPLETED** | `tsc` + Worker `tsc` + `lint` + `verify:commercial` + `verify:toeic` + `preflight:prod` + `774/775` tests + `build:commercial` + `build:electron` + `11/11` Playwright E2E ALL PASS |
 | **S05** | Final Launch Readiness Assessment & Handoff | **COMPLETED** | `docs/launch-playbook/LAUNCH_READINESS_REPORT.md`, `SESSION_HANDOFF.md`, `AGENT_TASK_BOARD.md` updated |
 | **P2** | Independent Release Validation & Production Hardening | **COMPLETED** | `feature/release-validation` merged: closed `MR-15 Repro` (`780/780` PASS, `0` skipped), fixed 11 defects, controlled load test `c10/c30/c50/c100` (`0%` error) |
-| **P3** | Staging Readiness & Real-World Integration Hardening | **COMPLETED** | `feature/staging-readiness` merged: fixed 12 real-world outage/staging/payment/security defects (`tests/p3-staging-hardening.test.ts`), **`784/784` PASS (`0` skipped)**, all builds & `11/11` E2E PASS (`STAGING_READINESS_REPORT.md`, `STAGING_TEST_EVIDENCE.md`) |
+| **P3** | Staging Readiness & Real-World Integration Hardening | **COMPLETED** | `feature/staging-readiness` merged: fixed 12 real-world outage/staging/payment/security defects (`tests/p3-staging-hardening.test.ts`), `784/784` PASS |
+| **P4** | Final Code Closures (Direct-D1 Refund & Electron OTP) & Staging Deployment Prep | **COMPLETED** | `feature/staging-deployment` merged: closed Direct-D1 atomic quota refund (`3A`), Electron Desktop OTP Web redirect (`3B`), Staging D1 isolation guard (`3C`), **`787/787` PASS (`0` skipped)** + `11/11` E2E (`STAGING_DEPLOYMENT_REPORT.md`, `STAGING_ENVIRONMENT_SETUP.md`) |
 
 ---
 
 ## Current Readiness Verdict
 
-- **Engineering Verdict:** **`READY FOR STAGING`** (all local & Worker SQLite gates green; zero secrets exposed; `main` untouched at `795005f`).
-- **Commercial Production Verdict:** **`NO-GO`** until Owner provisions Staging/Production Cloudflare D1/R2/Worker secrets, verifies Resend/OAuth, and executes 1 live 2,000 VND PayOS test (`docs/launch-playbook/PRODUCTION_BLOCKERS.md`).
+- **Engineering Verdict:** **`READY FOR STAGING DEPLOYMENT`** (zero open code-level blockers; `787/787` tests + `11/11` E2E green; `main` untouched at `795005f`).
+- **Remote Staging Status:** **NOT YET DEPLOYED** (dedicated staging D1/R2/Worker await Owner creation per `docs/launch-playbook/STAGING_ENVIRONMENT_SETUP.md`).
+- **Commercial Production Verdict:** **`NO-GO`** until Staging is deployed & verified + Owner executes live 2,000 VND PayOS test (`docs/launch-playbook/PRODUCTION_BLOCKERS.md`).

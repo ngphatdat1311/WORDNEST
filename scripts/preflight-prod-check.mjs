@@ -301,6 +301,23 @@ if (wranglerText.includes('# binding = "EXAM_ASSETS"')) {
 }
 if (!wranglerText.includes('[env.staging]')) {
   errors.push('wrangler.toml: thiếu cấu hình `[env.staging]`.');
+} else {
+  const stagingBlock = wranglerText.slice(wranglerText.indexOf('[env.staging]'));
+  const prodBlock = wranglerText.slice(0, wranglerText.indexOf('[env.staging]'));
+  const prodDbId = prodBlock.match(/database_id\s*=\s*"([^"]+)"/)?.[1];
+  const stagingDbId = stagingBlock.match(/database_id\s*=\s*"([^"]+)"/)?.[1];
+  if (
+    prodDbId &&
+    stagingDbId &&
+    !prodDbId.startsWith('<') &&
+    !stagingDbId.startsWith('<') &&
+    prodDbId === stagingDbId
+  ) {
+    errors.push('wrangler.toml: [env.staging] KHÔNG ĐƯỢC dùng chung database_id với production!');
+  }
+  if (stagingBlock.includes('database_name = "wordnest-db"')) {
+    errors.push('wrangler.toml: [env.staging] KHÔNG ĐƯỢC trỏ vào database_name production "wordnest-db"!');
+  }
 }
 
 console.log('\n=== PREFLIGHT SUMMARY ===');
