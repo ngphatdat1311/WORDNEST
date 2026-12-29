@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CheckCircle2,
   Download,
@@ -78,17 +79,17 @@ export function UpdateNoticeModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose, isLocked]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const percent = Math.max(0, Math.min(100, Math.round(state.progress?.percent || 0)));
   const formattedDate = formatReleaseDateVi(state.releaseDate);
   const safeReleaseHref =
     state.releaseUrl && /^https:\/\//i.test(state.releaseUrl) ? state.releaseUrl : '';
 
-  return (
+  return createPortal(
     <div
       data-testid="update-notice-modal"
-      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-[3px]"
+      className="fixed inset-0 m-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-[3px]"
       onClick={() => {
         if (!isLocked) onClose();
       }}
@@ -176,7 +177,7 @@ export function UpdateNoticeModal({
                 if (!isInstalling) onClose();
               }}
               aria-label="Đóng thông báo cập nhật"
-              className="p-1.5 rounded-xl border cursor-pointer shrink-0 opacity-75 hover:opacity-100 disabled:opacity-30 disabled:cursor-not-allowed"
+              className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border inline-flex items-center justify-center cursor-pointer shrink-0 opacity-75 hover:opacity-100 disabled:opacity-30 disabled:cursor-not-allowed"
               style={{ borderColor: 'var(--border)', color: 'var(--text3)', backgroundColor: 'var(--card)' }}
             >
               <X className="w-4 h-4" />
@@ -407,6 +408,7 @@ export function UpdateNoticeModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

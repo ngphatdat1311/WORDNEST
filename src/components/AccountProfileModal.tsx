@@ -20,6 +20,7 @@ import {
   LogOut,
   Moon,
   RefreshCw,
+  Settings2,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -45,8 +46,24 @@ import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { PreferredStudyMode, PrioritySkillFocus } from '@/types/wordnest';
 import { BillingCheckoutModal } from './BillingCheckoutModal';
+import { ConfirmDialog } from './ConfirmDialog';
 import { DesktopLegacyQuarantineSection } from './DesktopLegacyQuarantineSection';
 import { PersonalGeminiKeyWizard } from './PersonalGeminiKeyWizard';
+
+type AccountModalTab = 'plan' | 'security' | 'study' | 'advanced';
+
+function getRoleSubtitle(role: PublicAuthUser['role']): string {
+  switch (role) {
+    case 'admin':
+      return 'Quản trị viên';
+    case 'teacher':
+      return 'Giáo viên';
+    case 'club_leader':
+      return 'Chủ nhiệm CLB';
+    default:
+      return 'Tài khoản học viên';
+  }
+}
 
 interface DeviceItem extends UserDeviceRecord {
   isCurrent?: boolean;
@@ -145,8 +162,10 @@ export function AccountProfileModal({
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // Device revoke loading
+  // Active modal tab & Device revoke confirmation
+  const [activeTab, setActiveTab] = useState<AccountModalTab>('plan');
   const [revokingDeviceId, setRevokingDeviceId] = useState<string | null>(null);
+  const [pendingRevokeDevice, setPendingRevokeDevice] = useState<DeviceItem | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -157,11 +176,14 @@ export function AccountProfileModal({
       setLoadingProfile(true);
       setProfileError(false);
       setDisplayName(user.displayName);
+      setActiveTab('plan');
+      setPendingRevokeDevice(null);
     }
   }
 
   useDialogA11y(open, dialogRef);
   // T3-05: Only close AccountProfileModal on Escape when BillingCheckoutModal child is NOT open
+  // (ConfirmDialog also registers on the LIFO capture-phase useModalEscape stack above this modal)
   useModalEscape(open && !checkoutOpen, onClose);
 
   useEffect(() => {
@@ -323,6 +345,7 @@ export function AccountProfileModal({
         setDevices((prev) => prev.filter((d) => d.id !== deviceId));
       }
       showToast('Đã đăng xuất thiết bị kia khỏi tài khoản!', 'success');
+      setPendingRevokeDevice(null);
     } catch {
       showToast('Không có kết nối mạng để đăng xuất thiết bị kia.', 'error');
     } finally {
@@ -363,7 +386,7 @@ export function AccountProfileModal({
       >
       <div
         ref={dialogRef}
-        className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-3xl border shadow-2xl"
+        className="w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden rounded-3xl border shadow-2xl"
         style={{
           backgroundColor: 'var(--bg)',
           borderColor: 'var(--border2)',
@@ -373,7 +396,7 @@ export function AccountProfileModal({
       >
         {/* Header */}
         <div
-          className="sticky top-0 z-10 px-5 sm:px-6 py-4 border-b flex items-center justify-between gap-3"
+          className="shrink-0 px-5 sm:px-6 py-4 border-b flex items-center justify-between gap-3"
           style={{
             backgroundColor: 'var(--card)',
             borderColor: 'var(--border)',
@@ -396,7 +419,7 @@ export function AccountProfileModal({
               </h2>
               <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                 <p className="text-xs truncate" style={{ color: 'var(--text3)' }}>
-                  @{user.username} · {user.role === 'admin' ? 'Quản trị viên WordNest' : 'Tài khoản học viên'}
+                  @{user.username} · {getRoleSubtitle(user.role)}
                 </p>
                 <button
                   type="button"
@@ -441,7 +464,53 @@ export function AccountProfileModal({
           </button>
         </div>
 
-        <div className="p-5 sm:p-6 space-y-5">
+        {/* Sticky 4-Tab Navigation Bar */}
+        <div
+          role="tablist"
+          aria-label="Danh mục cài đặt tài khoản"
+          data-testid="account-profile-tabs"
+          className="shrink-0 px-4 sm:px-6 py-2.5 border-b flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+          style={{
+            backgroundColor: 'var(--surface-subtle)',
+            borderColor: 'var(--border)',
+          }}
+        >
+          {(
+            [
+              { id: 'plan', label: 'Gói & Hạn mức', icon: Crown },
+              { id: 'security', label: 'Tài khoản & Bảo mật', icon: ShieldCheck },
+              { id: 'study', label: 'Học tập & Đồng bộ', icon: Target },
+              { id: 'advanced', label: 'Nâng cao', icon: Settings2 },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                data-testid={`account-tab-${item.id}`}
+                onClick={() => setActiveTab(item.id)}
+                className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: isActive ? 'var(--accent)' : 'var(--card)',
+                  borderColor: isActive ? 'var(--accent)' : 'var(--border)',
+                  color: isActive ? '#fff' : 'var(--text2)',
+                }}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+          {/* TAB 1: Plan & Cô My Quota + Classroom Shortcut */}
+          {activeTab === 'plan' && (
+          <>
           {/* 1. Plan & Cô My Quota */}
           <section
             className="rounded-2xl border p-4 sm:p-5 space-y-3"
@@ -636,7 +705,56 @@ export function AccountProfileModal({
             )}
           </section>
 
-          {/* 2. Profile & Password (everyday settings first — immediately visible on open!) */}
+          {/* 3. Classroom & Club Portal Shortcut */}
+          <section
+            data-testid="profile-classroom-portal-card"
+            className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="flex items-start gap-2.5 min-w-0">
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+              >
+                <GraduationCap className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text)' }}>
+                  {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
+                    ? 'Cổng Quản lý Lớp học & CLB'
+                    : 'Tham gia Lớp học / CLB'}
+                </div>
+                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
+                    ? 'Tạo mã lớp 6 ký tự, nhập danh sách CSV, giao bài tập tuần và theo dõi tiến độ lớp.'
+                    : 'Nhập mã lớp 6 ký tự từ giáo viên hoặc Ban Chủ Nhiệm CLB để vào lớp học chung.'}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/giao-vien"
+              onClick={onClose}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--bg)',
+                borderColor: 'var(--border2)',
+                color: 'var(--accent-text)',
+              }}
+            >
+              <span>
+                {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
+                  ? 'Mở Cổng Giáo viên →'
+                  : 'Nhập mã lớp →'}
+              </span>
+            </Link>
+          </section>
+          </>
+          )}
+
+          {/* TAB 2: Profile, Password & Active Devices */}
+          {activeTab === 'security' && (
+          <>
+          {/* 2. Profile & Password */}
           <section
             className="rounded-2xl border p-4 sm:p-5 space-y-4"
             style={{
@@ -794,50 +912,6 @@ export function AccountProfileModal({
             </div>
           </section>
 
-          {/* 3. Classroom & Club Portal Shortcut */}
-          <section
-            data-testid="profile-classroom-portal-card"
-            className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <div className="flex items-start gap-2.5 min-w-0">
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-              >
-                <GraduationCap className="w-4.5 h-4.5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text)' }}>
-                  {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
-                    ? 'Cổng Quản lý Lớp học & CLB'
-                    : 'Tham gia Lớp học / CLB'}
-                </div>
-                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text2)' }}>
-                  {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
-                    ? 'Tạo mã lớp 6 ký tự, nhập danh sách CSV, giao bài tập tuần và theo dõi tiến độ lớp.'
-                    : 'Nhập mã lớp 6 ký tự từ giáo viên hoặc Ban Chủ Nhiệm CLB để vào lớp học chung.'}
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/giao-vien"
-              onClick={onClose}
-              className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:opacity-90"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border2)',
-                color: 'var(--accent-text)',
-              }}
-            >
-              <span>
-                {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
-                  ? 'Mở Cổng Giáo viên →'
-                  : 'Nhập mã lớp →'}
-              </span>
-            </Link>
-          </section>
-
           {/* 3. Active Devices (Max 2) */}
           <section
             className="rounded-2xl border p-4 sm:p-5 space-y-3"
@@ -936,8 +1010,8 @@ export function AccountProfileModal({
                           type="button"
                           data-testid="revoke-other-device-btn"
                           disabled={revokingDeviceId === dev.id}
-                          onClick={() => void handleRevokeDevice(dev.id)}
-                          className="px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer hover:opacity-85 disabled:opacity-50 shrink-0"
+                          onClick={() => setPendingRevokeDevice(dev)}
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer hover:opacity-85 disabled:opacity-50 shrink-0"
                           style={{
                             backgroundColor: 'var(--card)',
                             borderColor: 'var(--border2)',
@@ -953,7 +1027,12 @@ export function AccountProfileModal({
               </div>
             )}
           </section>
+          </>
+          )}
 
+          {/* TAB 3: Study Preferences & Offline Sync */}
+          {activeTab === 'study' && (
+          <>
           {/* 4. Study Preferences & Offline Sync */}
           <section
             className="rounded-2xl border p-4 sm:p-5 space-y-4"
@@ -1218,20 +1297,27 @@ export function AccountProfileModal({
               </button>
             </div>
           </section>
+          </>
+          )}
 
-          {/* 5. Optional Personal Gemini Key Setup (Collapsed by default so everyday settings stay visible) */}
-          <PersonalGeminiKeyWizard canUsePersonalKey={resolvedCanUsePersonalKey} defaultCollapsed />
+          {/* TAB 4: Advanced Settings (Personal Gemini Key & Desktop Quarantine) */}
+          {activeTab === 'advanced' && (
+          <>
+          {/* 5. Optional Personal Gemini Key Setup */}
+          <PersonalGeminiKeyWizard canUsePersonalKey={resolvedCanUsePersonalKey} defaultCollapsed={false} />
 
           <DesktopLegacyQuarantineSection
             open={open}
             currentUsername={user.username}
             onToast={showToast}
           />
+          </>
+          )}
         </div>
 
         {/* Footer */}
         <div
-          className="px-5 sm:px-6 py-3.5 border-t flex items-center justify-between gap-3"
+          className="shrink-0 px-5 sm:px-6 py-3.5 border-t flex items-center justify-between gap-3"
           style={{
             backgroundColor: 'var(--card)',
             borderColor: 'var(--border)',
@@ -1279,6 +1365,35 @@ export function AccountProfileModal({
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingRevokeDevice)}
+        testId="confirm-revoke-device-dialog"
+        variant="danger"
+        title="Đăng xuất thiết bị từ xa?"
+        description="Thiết bị này sẽ bị ngắt phiên đăng nhập ngay lập tức và cần đăng nhập lại nếu muốn tiếp tục sử dụng WordNest."
+        details={
+          pendingRevokeDevice ? (
+            <div className="space-y-1">
+              <div className="font-semibold" style={{ color: 'var(--text)' }}>
+                {pendingRevokeDevice.deviceLabel}
+              </div>
+              <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                Hoạt động gần nhất: {formatDeviceTime(pendingRevokeDevice.lastActiveAt)}
+              </div>
+            </div>
+          ) : undefined
+        }
+        confirmLabel="Xác nhận đăng xuất"
+        cancelLabel="Giữ nguyên"
+        loading={Boolean(pendingRevokeDevice && revokingDeviceId === pendingRevokeDevice.id)}
+        onConfirm={() => {
+          if (pendingRevokeDevice) {
+            void handleRevokeDevice(pendingRevokeDevice.id);
+          }
+        }}
+        onCancel={() => setPendingRevokeDevice(null)}
+      />
     </>,
     document.body
   );

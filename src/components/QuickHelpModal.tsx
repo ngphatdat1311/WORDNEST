@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   ChevronDown,
@@ -49,22 +50,22 @@ export function QuickHelpModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const currentTour = GUIDED_TOURS[activeTourId];
 
-  return (
+  return createPortal(
     <div
-      ref={dialogRef}
-      data-testid="quick-help-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
-      style={{ backgroundColor: 'rgba(20, 17, 13, 0.52)' }}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Hướng dẫn nhanh WordNest"
+      className="fixed inset-0 m-0 z-[60] flex items-center justify-center p-4 backdrop-blur-xs"
+      style={{ backgroundColor: 'var(--backdrop)' }}
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        data-testid="quick-help-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Hướng dẫn nhanh WordNest"
         className="w-full max-w-lg rounded-3xl border shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         onClick={(e) => e.stopPropagation()}
@@ -94,7 +95,7 @@ export function QuickHelpModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng trợ giúp"
-            className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer hover:opacity-85 shrink-0"
             style={{
               backgroundColor: 'var(--card)',
               borderColor: 'var(--border)',
@@ -168,8 +169,9 @@ export function QuickHelpModal({
                   >
                     <button
                       type="button"
+                      aria-expanded={isOpen}
                       onClick={() => setOpenFaqId(isOpen ? null : item.id)}
-                      className="w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
+                      className="w-full min-h-[40px] px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
                       style={{ color: 'var(--text)' }}
                     >
                       <span>{item.question}</span>
@@ -217,6 +219,7 @@ export function QuickHelpModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
