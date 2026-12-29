@@ -1091,6 +1091,25 @@ export function mergeWordNestBackups(
     liveMistakeMsByKey.set(key, Math.max(liveMistakeMsByKey.get(key) || 0, ms));
   }
 
+  const localSavedSet = new Set(
+    asArray<string>(local.savedExamIds).filter((x) => typeof x === 'string' && x.trim().length > 0)
+  );
+  const remoteSavedSet = new Set(
+    asArray<string>(remote.savedExamIds).filter((x) => typeof x === 'string' && x.trim().length > 0)
+  );
+  const activeSavedExamIds = new Set<string>([...localSavedSet, ...remoteSavedSet]);
+
+  const localSettingsMs = parseIsoMs(local.settingsUpdatedAt);
+  const remoteSettingsMs = parseIsoMs(remote.settingsUpdatedAt);
+  const latestSavedActivityMs = Math.max(
+    localSettingsMs,
+    remoteSettingsMs,
+    parseIsoMs(local.exportedAt),
+    parseIsoMs(remote.exportedAt)
+  );
+
+  // BE-08: Allow re-saving an exam after an older tombstone (and prune superseded saved_exam tombstones)
+  const effectiveDeletedSavedExams = new Set<string>();
   const prunedDeletedItems = deletedItems.filter((t) => {
     const delMs = parseIsoMs(t.deletedAt);
     if (t.kind === 'word') {
@@ -1117,11 +1136,30 @@ export function mergeWordNestBackups(
       );
       return !(liveMs > delMs);
     }
+    if (t.kind === 'saved_exam') {
+      // If the exam was explicitly re-saved on a side that does NOT carry this tombstone and has newer settings/activity,
+      // prune the old tombstone instead of blocking re-bookmarking for 90 days!
+      const localHasTombstone = asArray<DeletedTombstone>(local.deletedItems).some(
+        (d) => d.kind === 'saved_exam' && d.id === t.id
+      );
+      const remoteHasTombstone = asArray<DeletedTombstone>(remote.deletedItems).some(
+        (d) => d.kind === 'saved_exam' && d.id === t.id
+      );
+      const reSavedLocally = localSavedSet.has(t.id) && !localHasTombstone && localSettingsMs > delMs;
+      const reSavedRemotely =
+        remoteSavedSet.has(t.id) && !remoteHasTombstone && remoteSettingsMs > delMs;
+      if (reSavedLocally || reSavedRemotely) {
+        return false;
+      }
+      if (activeSavedExamIds.has(t.id) && latestSavedActivityMs > delMs && !localHasTombstone && !remoteHasTombstone) {
+        return false;
+      }
+      effectiveDeletedSavedExams.add(t.id);
+      return true;
+    }
     return true;
   });
 
-  const localSettingsMs = parseIsoMs(local.settingsUpdatedAt);
-  const remoteSettingsMs = parseIsoMs(remote.settingsUpdatedAt);
   const preferRemoteSettings = remoteSettingsMs > localSettingsMs;
   const mergedSettingsUpdatedAt =
     localSettingsMs === 0 && remoteSettingsMs === 0
@@ -1147,12 +1185,9 @@ export function mergeWordNestBackups(
         ? local.learningPreferences
         : remote.learningPreferences);
 
-  const mergedSavedExamIds = Array.from(
-    new Set([
-      ...asArray<string>(local.savedExamIds).filter((x) => typeof x === 'string' && x.trim().length > 0),
-      ...asArray<string>(remote.savedExamIds).filter((x) => typeof x === 'string' && x.trim().length > 0),
-    ])
-  ).filter((examId) => !deletedSavedExams.has(examId));
+  const mergedSavedExamIds = Array.from(activeSavedExamIds).filter(
+    (examId) => !effectiveDeletedSavedExams.has(examId)
+  );
 
   const mergedStarterChecklistDismissed =
     typeof local.starterChecklistDismissed === 'boolean' ||

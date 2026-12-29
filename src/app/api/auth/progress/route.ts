@@ -139,11 +139,22 @@ export async function PUT(req: NextRequest) {
         const existingRec = await dbGetUserProgress(auth.user.id, {
           bearerToken: auth.sessionToken,
         });
-        if (existingRec?.payloadJson) {
-          try {
-            existingCounts = extractProgressCounts(JSON.parse(existingRec.payloadJson));
-          } catch {
-            existingCounts = { words: 0, customLessons: 0 };
+        if (existingRec) {
+          // BE-08: Prefer indexed wordsCount/lessonsCount columns instead of JSON-parsing up to 900KB
+          if (
+            typeof existingRec.wordsCount === 'number' &&
+            typeof existingRec.lessonsCount === 'number'
+          ) {
+            existingCounts = {
+              words: Math.max(0, existingRec.wordsCount),
+              customLessons: Math.max(0, existingRec.lessonsCount),
+            };
+          } else if (existingRec.payloadJson) {
+            try {
+              existingCounts = extractProgressCounts(JSON.parse(existingRec.payloadJson));
+            } catch {
+              existingCounts = { words: 0, customLessons: 0 };
+            }
           }
         }
 

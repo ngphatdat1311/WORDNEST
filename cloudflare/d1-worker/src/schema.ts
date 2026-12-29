@@ -257,6 +257,7 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
            full_name TEXT NOT NULL DEFAULT '',
            target_track TEXT NOT NULL DEFAULT 'toeic_600',
            source TEXT NOT NULL DEFAULT 'landing',
+           note TEXT,
            created_at TEXT NOT NULL
          )`
       ),
@@ -287,6 +288,8 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
            status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'revoked')),
            seat_assigned_at TEXT NOT NULL,
            reallocated_from TEXT,
+           granted_club_entitlement INTEGER NOT NULL DEFAULT 0,
+           granted_by_class_id TEXT,
            predicted_toeic_score INTEGER NOT NULL DEFAULT 450,
            weekly_fsrs_cards INTEGER NOT NULL DEFAULT 0,
            weekly_assignments_done INTEGER NOT NULL DEFAULT 0,
@@ -311,6 +314,30 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
       ),
       db.prepare('CREATE INDEX IF NOT EXISTS idx_teacher_assignments_class ON teacher_assignments(class_id, created_at DESC)'),
     ]);
+
+    // Backwards-compatible idempotent column upgrades for waitlist (`note`) and teacher_class_members (`granted_club_entitlement`, `granted_by_class_id`)
+    const waitlistCols = await db.prepare('PRAGMA table_info(waitlist)').all<{ name?: string }>();
+    const existingWaitlistCols = new Set(waitlistCols.results.map((c) => String(c.name || '')));
+    if (!existingWaitlistCols.has('note')) {
+      await db.prepare('ALTER TABLE waitlist ADD COLUMN note TEXT').run();
+    }
+
+    const memberCols = await db
+      .prepare('PRAGMA table_info(teacher_class_members)')
+      .all<{ name?: string }>();
+    const existingMemberCols = new Set(memberCols.results.map((c) => String(c.name || '')));
+    if (!existingMemberCols.has('granted_club_entitlement')) {
+      await db
+        .prepare(
+          'ALTER TABLE teacher_class_members ADD COLUMN granted_club_entitlement INTEGER NOT NULL DEFAULT 0'
+        )
+        .run();
+    }
+    if (!existingMemberCols.has('granted_by_class_id')) {
+      await db
+        .prepare('ALTER TABLE teacher_class_members ADD COLUMN granted_by_class_id TEXT')
+        .run();
+    }
 
     // Backwards-compatible migration for legacy D1 databases where `user_devices` had single-column PK `id`
     const devCols = await db.prepare('PRAGMA table_info(user_devices)').all<{ name?: string; pk?: number }>();

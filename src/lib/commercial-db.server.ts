@@ -122,6 +122,7 @@ export interface WaitlistRecord {
   fullName: string;
   targetTrack: string;
   source: string;
+  note?: string;
   createdAt: string;
 }
 
@@ -131,6 +132,7 @@ interface LocalCommercialStore {
   subscriptions: SubscriptionRecord[];
   orders: OrderRecord[];
   coupons: CouponRecord[];
+  couponRedemptions?: Record<string, string>; // key: `${couponCode}::${userId}` -> ISO timestamp (BE-09)
   quotaCounters: Record<string, QuotaCounterRecord>;
   questionFeedback: QuestionFeedbackRecord[];
   waitlist: WaitlistRecord[];
@@ -178,6 +180,10 @@ async function readLocalCommercialDb(): Promise<LocalCommercialStore> {
         subscriptions: Array.isArray(parsed.subscriptions) ? parsed.subscriptions : [],
         orders: Array.isArray(parsed.orders) ? parsed.orders : [],
         coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [],
+        couponRedemptions:
+          parsed.couponRedemptions && typeof parsed.couponRedemptions === 'object'
+            ? parsed.couponRedemptions
+            : {},
         quotaCounters:
           parsed.quotaCounters && typeof parsed.quotaCounters === 'object' ? parsed.quotaCounters : {},
         questionFeedback: Array.isArray(parsed.questionFeedback) ? parsed.questionFeedback : [],
@@ -207,9 +213,14 @@ async function writeLocalCommercialDb(store: LocalCommercialStore): Promise<void
 export function hashOtpCode(email: string, purpose: OtpPurpose, code: string): string {
   const cleanEmail = normalizeEmail(email);
   const cleanCode = String(code || '').trim();
+  // SEC-10: Keyed HMAC-SHA256 prevents offline brute-force over the 6-digit OTP space if D1 leaks
+  const hmacKey =
+    (process.env.WORDNEST_SESSION_SECRET || '').trim() ||
+    (process.env.WORDNEST_D1_API_SECRET || '').trim() ||
+    'wn-local-otp-hmac-dev-key';
   return crypto
-    .createHash('sha256')
-    .update(`wn-otp-v1::${cleanEmail}::${purpose}::${cleanCode}`)
+    .createHmac('sha256', hmacKey)
+    .update(`wn-otp-v2::${cleanEmail}::${purpose}::${cleanCode}`)
     .digest('hex');
 }
 
@@ -942,7 +953,10 @@ export async function commercialCreateCoupon(params: {
   });
 }
 
-export async function commercialRedeemCoupon(code: string): Promise<{
+export async function commercialRedeemCoupon(
+  code: string,
+  userId?: string
+): Promise<{
   ok: boolean;
   coupon?: CouponRecord;
   error?: string;
@@ -994,9 +1008,66 @@ export async function commercialRedeemCoupon(code: string): Promise<{
     if (coupon.usedCount >= coupon.maxUses) {
       return { ok: false, error: 'Mã ưu đãi đã hết lượt sử dụng.' };
     }
+    const cleanUserId = typeof userId === 'string' ? userId.trim() : '';
+    if (cleanUserId) {
+      if (!db.couponRedemptions) db.couponRedemptions = {};
+      const redemptionKey = `${cleanCode}::${cleanUserId}`;
+      if (db.couponRedemptions[redemptionKey]) {
+        return { ok: false, error: 'Tài khoản của bạn đã sử dụng mã ưu đãi này trước đó.' };
+      }
+      db.couponRedemptions[redemptionKey] = new Date().toISOString();
+    }
     coupon.usedCount += 1;
     await writeLocalCommercialDb(db);
     return { ok: true, coupon: { ...coupon } };
+  });
+}
+
+export async function commercialReconcilePendingOrdersWorker(): Promise<{
+  checked: number;
+  rescued: number;
+  expired: number;
+}> {
+  const res = await callD1WorkerJson<{
+    ok?: boolean;
+    checked?: number;
+    rescued?: number;
+    fulfilled?: number;
+    expired?: number;
+    cancelled?: number;
+  }>('/api/commercial/orders/reconcile', { method: 'POST', body: JSON.stringify({}) });
+  return {
+    checked: Number(res.checked ?? 0),
+    rescued: Number(res.rescued ?? res.fulfilled ?? 0),
+    expired: Number(res.expired ?? res.cancelled ?? 0),
+  };
+}
+
+export async function commercialCancelActiveClubSubscriptions(params: {
+  userId: string;
+  clubName?: string | null;
+}): Promise<void> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    return;
+  }
+  await withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
+    let changed = false;
+    const normClub = (params.clubName || '').trim().toLowerCase();
+    for (const sub of db.subscriptions) {
+      if (
+        sub.userId === params.userId &&
+        sub.planTier === 'club' &&
+        sub.status === 'active' &&
+        (!normClub || (sub.clubName || '').trim().toLowerCase() === normClub)
+      ) {
+        sub.status = 'cancelled';
+        changed = true;
+      }
+    }
+    if (changed) {
+      await writeLocalCommercialDb(db);
+    }
   });
 }
 
@@ -1514,7 +1585,9 @@ export async function commercialConsumeQuotaIfBelowLimit(params: {
   metric: QuotaMetric;
   maxLimit: number;
   delta?: number;
-}): Promise<{ consumed: boolean; usedCount: number }> {
+  turnId?: string | null;
+  maxClausesPerTurn?: number;
+}): Promise<{ consumed: boolean; usedCount: number; deduplicated?: boolean }> {
   const delta = Math.max(1, Math.round(params.delta ?? 1));
   const maxLimit = Math.max(0, Math.floor(params.maxLimit));
 
@@ -1526,6 +1599,8 @@ export async function commercialConsumeQuotaIfBelowLimit(params: {
           metric: params.metric,
           delta,
           maxLimit,
+          ...(params.turnId ? { turnId: params.turnId } : {}),
+          ...(params.maxClausesPerTurn ? { maxClausesPerTurn: params.maxClausesPerTurn } : {}),
         }
       : {
           userId: params.userId,
@@ -1533,14 +1608,23 @@ export async function commercialConsumeQuotaIfBelowLimit(params: {
           metric: params.metric,
           delta,
           maxLimit,
+          ...(params.turnId ? { turnId: params.turnId } : {}),
+          ...(params.maxClausesPerTurn ? { maxClausesPerTurn: params.maxClausesPerTurn } : {}),
         };
-    const res = await callD1WorkerJson<{ consumed?: boolean; usedCount?: number }>(endpoint, {
+    const res = await callD1WorkerJson<{
+      consumed?: boolean;
+      allowed?: boolean;
+      usedCount?: number;
+      used?: number;
+      deduplicated?: boolean;
+    }>(endpoint, {
       method: 'POST',
       body: JSON.stringify(body),
     });
     return {
-      consumed: Boolean(res.consumed),
-      usedCount: Number(res.usedCount ?? 0),
+      consumed: Boolean(res.consumed ?? res.allowed),
+      usedCount: Number(res.usedCount ?? res.used ?? 0),
+      ...(res.deduplicated ? { deduplicated: true } : {}),
     };
   }
 
@@ -1669,18 +1753,21 @@ export async function commercialAddWaitlistEntry(params: {
   fullName?: string;
   targetTrack?: string;
   source?: string;
+  note?: string;
 }): Promise<{ entry: WaitlistRecord; alreadyRegistered: boolean }> {
   const email = normalizeEmail(params.email);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error('Địa chỉ email chưa đúng định dạng.');
   }
   const now = new Date().toISOString();
+  const cleanNote = String(params.note || '').trim().slice(0, 600);
   const entry: WaitlistRecord = {
     id: `wl_${crypto.randomBytes(6).toString('hex')}`,
     email,
     fullName: String(params.fullName || '').trim().slice(0, 80),
     targetTrack: String(params.targetTrack || 'toeic_600').trim().slice(0, 40),
     source: String(params.source || 'landing').trim().slice(0, 40),
+    ...(cleanNote ? { note: cleanNote } : {}),
     createdAt: now,
   };
 
@@ -1731,6 +1818,7 @@ export async function commercialAddWaitlistEntry(params: {
     if (existing) {
       if (entry.fullName) existing.fullName = entry.fullName;
       existing.targetTrack = entry.targetTrack;
+      if (entry.note) existing.note = entry.note;
       await writeLocalCommercialDb(db);
       return { entry: { ...existing }, alreadyRegistered: true };
     }
@@ -1749,6 +1837,7 @@ export async function commercialListWaitlist(): Promise<WaitlistRecord[]> {
       fullName: String(r.full_name || ''),
       targetTrack: String(r.target_track || 'toeic_600'),
       source: String(r.source || 'landing'),
+      ...(r.note ? { note: String(r.note) } : {}),
       createdAt: String(r.created_at),
     }));
   }

@@ -14,6 +14,7 @@ import {
   getStorageMode,
   isCloudGatewayMode,
 } from './auth-db.server.ts';
+import { commercialCancelActiveClubSubscriptions } from './commercial-db.server.ts';
 
 export interface TeacherClassMember {
   id: string;
@@ -397,9 +398,17 @@ export async function createTeacherClassroom(params: {
 }): Promise<TeacherClassroom> {
   const maxSeatCap = params.isAdmin ? 500 : 100;
   const now = new Date().toISOString();
+  // BE-02: Non-admin teachers/club leaders cannot spoof another club's name — lock to their assigned clubName when set
+  let effectiveClubName = (params.clubName || params.name).trim().slice(0, 80);
+  if (!params.isAdmin && !isCloudGatewayMode()) {
+    const ownerRecord = await dbFindUserById(params.ownerUserId).catch(() => null);
+    if (ownerRecord?.clubName && ownerRecord.clubName.trim()) {
+      effectiveClubName = ownerRecord.clubName.trim().slice(0, 80);
+    }
+  }
 
   if (isD1TeacherMode()) {
-    let joinCode = generateClassJoinCode(params.clubName || params.name);
+    let joinCode = generateClassJoinCode(effectiveClubName || params.name);
     for (let attempt = 0; attempt < 8; attempt++) {
       const existing = await d1LoadClassByCode(joinCode);
       if (!existing) break;
@@ -410,7 +419,7 @@ export async function createTeacherClassroom(params: {
       ownerUserId: params.ownerUserId,
       ownerName: params.ownerName,
       name: params.name.trim().slice(0, 80),
-      clubName: (params.clubName || params.name).trim().slice(0, 80),
+      clubName: effectiveClubName,
       joinCode,
       seatLimit: Math.max(3, Math.min(maxSeatCap, Math.floor(params.seatLimit || 30))),
       members: [],
@@ -424,7 +433,7 @@ export async function createTeacherClassroom(params: {
   return withTeacherStoreLock(async () => {
     const store = await readStore();
     const existingCodes = new Set(store.classes.map((c) => c.joinCode));
-    let joinCode = generateClassJoinCode(params.clubName || params.name);
+    let joinCode = generateClassJoinCode(effectiveClubName || params.name);
     while (existingCodes.has(joinCode)) {
       joinCode = generateClassJoinCode();
     }
@@ -433,7 +442,7 @@ export async function createTeacherClassroom(params: {
       ownerUserId: params.ownerUserId,
       ownerName: params.ownerName,
       name: params.name.trim().slice(0, 80),
-      clubName: (params.clubName || params.name).trim().slice(0, 80),
+      clubName: effectiveClubName,
       joinCode,
       seatLimit: Math.max(3, Math.min(maxSeatCap, Math.floor(params.seatLimit || 30))),
       members: [],
@@ -689,6 +698,10 @@ export async function reallocateClassSeat(params: {
           );
         }
         if (!stillActiveInSameClub) {
+          await commercialCancelActiveClubSubscriptions({
+            userId: oldUser.id,
+            clubName,
+          }).catch(() => {});
           await dbUpdateUser({
             userId: oldUser.id,
             planTier: 'free',
@@ -711,6 +724,14 @@ export async function reallocateClassSeat(params: {
     const oldMember = cls.members.find((m) => m.id === params.fromMemberId && m.status === 'active');
     if (!oldMember) {
       throw new Error('Không tìm thấy thành viên đang giữ ghế để thu hồi.');
+    }
+    // BE-07: Prevent duplicate active member with the same email in this classroom
+    if (
+      cls.members.some(
+        (m) => m.status === 'active' && m.id !== oldMember.id && m.email.trim().toLowerCase() === cleanNewEmail
+      )
+    ) {
+      throw new Error('Email thành viên mới đã đang có ghế hoạt động trong lớp này.');
     }
     const now = new Date().toISOString();
     oldMember.status = 'revoked';
