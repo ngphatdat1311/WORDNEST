@@ -360,8 +360,11 @@ async function callGeminiJson(params: {
           }
           break;
         }
+        if (res.status === 413) {
+          return { authStatus: 413 };
+        }
         if (isTransientGeminiStatus(res.status)) {
-          if (modelIdx < params.models.length - 1 && deadlineMs - Date.now() > 2200) {
+          if (modelIdx < effectiveModels.length - 1 && deadlineMs - Date.now() > 2200) {
             await waitTransientGeminiBackoff(params.signal);
           }
           break;

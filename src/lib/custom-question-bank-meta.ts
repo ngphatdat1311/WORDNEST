@@ -183,6 +183,7 @@ export interface CustomExamBuilderConfig {
   questionCount: number;
   seed?: number;
   excludeIds?: string[];
+  hardExcludeIds?: string[];
   priorityIds?: string[];
 }
 

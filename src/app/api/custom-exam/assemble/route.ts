@@ -180,8 +180,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
+    // AI-04: Hard-exclude paid mini_listening BEFORE bucketing/priority AND strip from priorityIds
+    const paidMiniSet = new Set<string>(PAID_MINI_LISTENING_IDS);
+    config.hardExcludeIds = Array.from(paidMiniSet);
     const mergedExclude = new Set<string>([...(config.excludeIds || []), ...PAID_MINI_LISTENING_IDS]);
     config.excludeIds = Array.from(mergedExclude);
+    if (Array.isArray(config.priorityIds) && config.priorityIds.length > 0) {
+      config.priorityIds = config.priorityIds.filter((id) => !paidMiniSet.has(id));
+    }
   }
 
   if (action === 'preview') {

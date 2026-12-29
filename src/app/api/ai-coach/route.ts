@@ -243,7 +243,7 @@ Return STRICT JSON with keys:
           break;
         }
         if (isTransientGeminiStatus(res.status)) {
-          if (modelIdx < GEMINI_FAST_MODELS.length - 1) {
+          if (modelIdx < candidateModels.length - 1) {
             await waitTransientGeminiBackoff(reqSignal);
           }
           break;

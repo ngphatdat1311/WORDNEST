@@ -221,8 +221,14 @@ Rules:
           }
           break;
         }
+        if (res.status === 413) {
+          return NextResponse.json(
+            { error: 'Đoạn ghi âm vượt quá giới hạn dung lượng máy chủ. Vui lòng nói ngắn gọn hơn.' },
+            { status: 413, headers: PRIVATE_NO_STORE_HEADERS }
+          );
+        }
         if (isTransientGeminiStatus(res.status)) {
-          if (modelIdx < GEMINI_MULTIMODAL_MODELS.length - 1 && deadlineMs - Date.now() > 2000) {
+          if (modelIdx < candidateModels.length - 1 && deadlineMs - Date.now() > 2000) {
             await waitTransientGeminiBackoff(request.signal);
           }
           break;

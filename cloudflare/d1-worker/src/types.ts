@@ -183,7 +183,7 @@ export const ALLOWED_FEEDBACK_REASONS = new Set([
   'audio_image_mismatch',
   'other',
 ]);
-export const MAX_GEMINI_PROXY_BYTES = 4 * 1024 * 1024; // 4 MB
+export const MAX_GEMINI_PROXY_BYTES = 4 * 1024 * 1024; // 4 MB (DoS cap; routes short-circuit HTTP 413 cleanly — AI-06)
 export {
   GEMINI_PROXY_RATE_WINDOW_MS,
   GEMINI_PROXY_MAX_PER_MIN_LEARNER,
