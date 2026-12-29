@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useId, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   BarChart3,
@@ -37,6 +37,7 @@ import {
   type NavGroupKey,
 } from '@/lib/app-navigation';
 import type { PublicAuthUser } from '@/lib/auth-db.server';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import type { NavTab } from '@/types/wordnest';
 import type { CapturedWordItem } from './useDesktopExtensionInbox';
 import { prefetchTabView } from './useGlobalShortcuts';
@@ -774,15 +775,10 @@ export function MobileBottomNav({
   onOpenAccountModal,
 }: MobileBottomNavProps) {
   const [moreOpen, setMoreOpen] = useState(false);
+  const moreSheetRef = useRef<HTMLDivElement | null>(null);
 
-  React.useEffect(() => {
-    if (!moreOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMoreOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [moreOpen]);
+  useDialogA11y(moreOpen, moreSheetRef);
+  useModalEscape(moreOpen, () => setMoreOpen(false));
 
   const badgeByTestId = new Map<string, string>();
   for (const item of primaryNavItems) {
@@ -819,10 +815,11 @@ export function MobileBottomNav({
           style={{ backgroundColor: 'var(--backdrop)' }}
           role="dialog"
           aria-modal="true"
-          aria-label="Mục học và tiện ích khác"
+          aria-labelledby="mobile-more-nav-title"
           onClick={() => setMoreOpen(false)}
         >
           <div
+            ref={moreSheetRef}
             data-testid="mobile-more-nav-sheet"
             className="w-full rounded-t-3xl border-t p-4 pb-safe space-y-4 shadow-2xl"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
@@ -830,7 +827,7 @@ export function MobileBottomNav({
           >
             <div className="flex items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--border)' }}>
               <div>
-                <h2 className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                <h2 id="mobile-more-nav-title" className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
                   Thêm mục học &amp; Cá nhân
                 </h2>
                 <p className="text-[11px]" style={{ color: 'var(--text3)' }}>

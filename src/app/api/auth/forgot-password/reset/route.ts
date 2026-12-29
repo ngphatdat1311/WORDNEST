@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getPublicAppOrigin } from '@/lib/app-config';
 import { checkApiRateLimit } from '@/lib/api-rate-limit.server';
-import { normalizeEmail } from '@/lib/auth-db.server';
-import { completePasswordResetByEmail } from '@/lib/auth-self-signup.server';
+import { isCloudGatewayMode, isValidPassword, normalizeEmail } from '@/lib/auth-db.server';
+import { completePasswordResetByEmail, isValidEmailAddress } from '@/lib/auth-self-signup.server';
 import {
   getClientIp,
   PRIVATE_NO_STORE_HEADERS,
@@ -26,6 +27,18 @@ const RESET_VERIFY_EMAIL_LIMIT = {
 export async function POST(req: NextRequest) {
   const csrfErr = verifySameOriginRequest(req);
   if (csrfErr) return csrfErr;
+
+  if (isCloudGatewayMode()) {
+    return NextResponse.json(
+      {
+        code: 'DESKTOP_USE_WEB_AUTH',
+        webAuthUrl: `${getPublicAppOrigin()}/?login=1`,
+        error:
+          'Ứng dụng Desktop không hỗ trợ đặt lại mật khẩu trực tiếp. Vui lòng thực hiện trên cổng web chính thức của WordNest rồi quay lại đăng nhập.',
+      },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
 
   try {
     const raw = await readRequestTextWithByteLimit(req, 8 * 1024);
@@ -67,9 +80,23 @@ export async function POST(req: NextRequest) {
     }
 
     const code = String(body?.code || '').replace(/\s+/g, '');
+    if (!isValidEmailAddress(email)) {
+      return NextResponse.json(
+        { error: 'Vui lòng nhập đúng địa chỉ email đã đăng ký.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
     if (!/^\d{6}$/.test(code)) {
       return NextResponse.json(
         { error: 'Mã xác thực phải gồm đúng 6 chữ số.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    // Validate new password BEFORE consuming the one-time OTP so typos do not burn the code.
+    const newPassword = String(body?.newPassword || '');
+    if (!isValidPassword(newPassword)) {
+      return NextResponse.json(
+        { error: 'Mật khẩu mới cần tối thiểu 6 ký tự (tối đa 128 ký tự).' },
         { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
@@ -95,7 +122,7 @@ export async function POST(req: NextRequest) {
 
     await completePasswordResetByEmail({
       email,
-      newPassword: String(body?.newPassword || ''),
+      newPassword,
     });
 
     return NextResponse.json(

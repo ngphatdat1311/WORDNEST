@@ -8,6 +8,7 @@ import {
   SESSION_COOKIE_NAME,
   SESSION_REMEMBER_TTL_SEC,
 } from '@/lib/auth-db.server';
+import { ADMIN_SESSION_MAX_TTL_SEC } from '@/lib/auth/auth-storage.server';
 import { getUserLiveTutorQuotaSummary } from '@/lib/ai-quota-guard.server';
 import {
   PRIVATE_NO_STORE_HEADERS,
@@ -120,12 +121,16 @@ export async function PATCH(req: NextRequest) {
     );
 
     if (updated.refreshedSessionToken) {
+      const cookieMaxAge =
+        updated.user.role === 'admin'
+          ? Math.min(SESSION_REMEMBER_TTL_SEC, ADMIN_SESSION_MAX_TTL_SEC)
+          : SESSION_REMEMBER_TTL_SEC;
       res.cookies.set(SESSION_COOKIE_NAME, updated.refreshedSessionToken, {
         httpOnly: true,
         sameSite: 'lax',
         secure: shouldUseSecureCookie(req),
         path: '/',
-        maxAge: SESSION_REMEMBER_TTL_SEC,
+        maxAge: cookieMaxAge,
       });
     }
 

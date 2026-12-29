@@ -12,6 +12,7 @@ import {
   createTwoFactorChallengeToken,
   dbFindUserByEmail,
   dbFindUserByUsername,
+  dbIsDeviceActive,
   dbMarkUserLogin,
   dbTouchUserDevice,
   DEVICE_COOKIE_NAME,
@@ -27,6 +28,13 @@ import {
   toPublicUser,
   verifyPassword,
 } from '@/lib/auth-db.server';
+import {
+  ADMIN_MAX_ACTIVE_DEVICES,
+  ADMIN_SESSION_MAX_TTL_SEC,
+  distributedRateLimitCheck,
+  distributedRateLimitClear,
+  distributedRateLimitRecord,
+} from '@/lib/auth/auth-storage.server';
 import {
   getClientIp,
   PRIVATE_NO_STORE_HEADERS,
@@ -92,12 +100,16 @@ export async function POST(req: NextRequest) {
         },
         { headers: PRIVATE_NO_STORE_HEADERS }
       );
+      const cloudCookieMaxAge =
+        cloudRes.user.role === 'admin'
+          ? Math.min(SESSION_REMEMBER_TTL_SEC, ADMIN_SESSION_MAX_TTL_SEC)
+          : SESSION_REMEMBER_TTL_SEC;
       res.cookies.set(SESSION_COOKIE_NAME, cloudRes.sessionToken, {
         httpOnly: true,
         sameSite: 'lax',
         secure: shouldUseSecureCookie(req),
         path: '/',
-        ...(cloudRes.rememberMe ? { maxAge: SESSION_REMEMBER_TTL_SEC } : {}),
+        ...(cloudRes.rememberMe ? { maxAge: cloudCookieMaxAge } : {}),
       });
       const resolvedDeviceId = cloudRes.deviceId || deviceId;
       if (!existingDeviceId || existingDeviceId !== resolvedDeviceId) {
@@ -117,11 +129,30 @@ export async function POST(req: NextRequest) {
     const rate = checkLoginRateLimit(rateKey);
     const ipRate = checkIpLoginRateLimit(clientIp);
     const userRate = checkUsernameLoginRateLimit(username);
-    if (!rate.allowed || !ipRate.allowed || !userRate.allowed) {
+    const isDirectD1 = getStorageMode() === 'cloudflare_d1';
+    const [distPair, distIp, distUser] = isDirectD1
+      ? await Promise.all([
+          distributedRateLimitCheck({ scope: 'login_pair', key: rateKey, limit: 12, windowSec: 300 }),
+          distributedRateLimitCheck({ scope: 'login_ip', key: clientIp, limit: 24, windowSec: 300 }),
+          distributedRateLimitCheck({ scope: 'login_user', key: username, limit: 20, windowSec: 300 }),
+        ])
+      : [{ allowed: true }, { allowed: true }, { allowed: true }];
+    if (
+      !rate.allowed ||
+      !ipRate.allowed ||
+      !userRate.allowed ||
+      !distPair.allowed ||
+      !distIp.allowed ||
+      !distUser.allowed
+    ) {
       const waitSec = Math.max(
         rate.retryAfterSec || 0,
         ipRate.retryAfterSec || 0,
-        userRate.retryAfterSec || 0
+        userRate.retryAfterSec || 0,
+        distPair.retryAfterSec || 0,
+        distIp.retryAfterSec || 0,
+        distUser.retryAfterSec || 0,
+        1
       );
       return NextResponse.json(
         { error: `Quá nhiều lần đăng nhập sai. Vui lòng thử lại sau ${waitSec} giây.` },
@@ -136,6 +167,13 @@ export async function POST(req: NextRequest) {
       recordLoginFailure(rateKey);
       recordIpLoginFailure(clientIp);
       recordUsernameLoginFailure(username);
+      if (isDirectD1) {
+        await Promise.all([
+          distributedRateLimitRecord({ scope: 'login_pair', key: rateKey, limit: 12, windowSec: 300 }),
+          distributedRateLimitRecord({ scope: 'login_ip', key: clientIp, limit: 24, windowSec: 300 }),
+          distributedRateLimitRecord({ scope: 'login_user', key: username, limit: 20, windowSec: 300 }),
+        ]);
+      }
       return NextResponse.json(
         { error: 'Tên đăng nhập hoặc mật khẩu không đúng.' },
         { status: 401, headers: PRIVATE_NO_STORE_HEADERS }
@@ -151,6 +189,12 @@ export async function POST(req: NextRequest) {
 
     clearLoginFailures(rateKey);
     clearUsernameLoginFailures(username);
+    if (isDirectD1) {
+      await Promise.all([
+        distributedRateLimitClear({ scope: 'login_pair', key: rateKey }),
+        distributedRateLimitClear({ scope: 'login_user', key: username }),
+      ]);
+    }
 
     // Admin-only Two-Factor Authentication (TOTP Authenticator) challenge
     // Security P0 fail-closed: NEVER skip 2FA when `totpEnabled` is true even if at-rest secret decryption fails.
@@ -182,15 +226,24 @@ export async function POST(req: NextRequest) {
     await dbMarkUserLogin(user.id, user.username);
 
     const existingDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim();
-    const deviceId = existingDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
+    const canReuseDeviceId =
+      Boolean(existingDeviceId) && (await dbIsDeviceActive(user.id, existingDeviceId!));
+    const deviceId = canReuseDeviceId
+      ? existingDeviceId!
+      : `dev_${crypto.randomBytes(8).toString('hex')}`;
+    const maxDevices =
+      user.role === 'admin'
+        ? ADMIN_MAX_ACTIVE_DEVICES
+        : getPlanEntitlements(resolveEffectivePlanTier(user)).maxActiveDevices;
     await dbTouchUserDevice({
       userId: user.id,
       deviceId,
       userAgent: req.headers.get('user-agent') || '',
-      maxDevices: getPlanEntitlements(resolveEffectivePlanTier(user)).maxActiveDevices,
+      maxDevices,
     }).catch(() => {});
 
-    const tokenTtl = rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
+    const rawTtl = rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
+    const tokenTtl = user.role === 'admin' ? Math.min(rawTtl, ADMIN_SESSION_MAX_TTL_SEC) : rawTtl;
     const token = createSessionToken(user, tokenTtl, deviceId);
     const res = NextResponse.json(
       {
@@ -206,9 +259,9 @@ export async function POST(req: NextRequest) {
       sameSite: 'lax',
       secure: shouldUseSecureCookie(req),
       path: '/',
-      ...(rememberMe ? { maxAge: SESSION_REMEMBER_TTL_SEC } : {}),
+      ...(rememberMe ? { maxAge: tokenTtl } : {}),
     });
-    if (!existingDeviceId) {
+    if (!existingDeviceId || existingDeviceId !== deviceId) {
       res.cookies.set(DEVICE_COOKIE_NAME, deviceId, {
         httpOnly: true,
         sameSite: 'lax',

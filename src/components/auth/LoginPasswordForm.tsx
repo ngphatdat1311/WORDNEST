@@ -14,6 +14,8 @@ export const GOOGLE_AUTH_ERROR_VI: Record<string, string> = {
   google_state_mismatch:
     'Phiên xác thực Google đã hết hạn. Vui lòng bấm lại nút Đăng nhập bằng Google.',
   google_email_unverified: 'Tài khoản Google này chưa xác minh địa chỉ email.',
+  admin_google_blocked:
+    'Tài khoản quản trị viên không được phép đăng nhập bằng Google. Vui lòng dùng mật khẩu và mã 2FA.',
 };
 
 export interface TwoFactorChallenge {

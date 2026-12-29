@@ -3,7 +3,7 @@
  * WordNest Production Preflight Self-Check (100% Read-Only & Local-Safe)
  *
  * Verifies:
- *  1. Complete Cloudflare D1 migration chain (`schema.sql` fresh + legacy pre-0002 -> `0002`..`0010`)
+ *  1. Complete Cloudflare D1 migration chain (`schema.sql` fresh + legacy pre-0002 -> `0002`..`0014`)
  *     on an isolated in-memory SQLite DB with sample users, orders, and user_progress rows
  *     (ensuring ZERO row loss from `0005_expand_user_roles.sql` and clean additive `0009`/`0010`).
  *  2. `.vercelignore` excludes third-party copyrighted publisher assets under `public/`.
@@ -52,9 +52,13 @@ check('D1 schema.sql loads cleanly on empty SQLite DB', () => {
     'chat_conversations',
     'chat_friendships',
     'admin_idempotency_keys',
+    'used_totp_codes',
+    'rate_limit_counters',
   ]) {
     assert.ok(tables.includes(required), `Missing table ${required} in schema.sql`);
   }
+  const waitlistCols = db.prepare('PRAGMA table_info(waitlist)').all().map((r) => String(r.name));
+  assert.ok(waitlistCols.includes('note'), 'waitlist.note missing in schema.sql');
   const indexes = db
     .prepare("SELECT name FROM sqlite_master WHERE type='index'")
     .all()
@@ -63,22 +67,26 @@ check('D1 schema.sql loads cleanly on empty SQLite DB', () => {
     'idx_email_otps_created_at',
     'idx_user_devices_revoked_at',
     'idx_orders_status_provider_updated',
+    'idx_orders_paid_at',
     'idx_teacher_members_lower_email',
   ]) {
     assert.ok(indexes.includes(reqIdx), `Missing operational index ${reqIdx} in schema.sql`);
   }
-  // Verify 0011 forward migration is idempotent on top of fresh schema.sql
-  db.exec(
-    fs.readFileSync(
-      path.join(ROOT, 'cloudflare/d1-worker/migrations/0011_operational_indexes.sql'),
-      'utf8'
-    )
-  );
+  // Verify 0011, 0012, 0014 forward migrations are idempotent on top of fresh schema.sql
+  for (const idempotentMig of [
+    '0011_operational_indexes.sql',
+    '0012_hardening_parity.sql',
+    '0014_parity_indexes.sql',
+  ]) {
+    db.exec(
+      fs.readFileSync(path.join(ROOT, 'cloudflare/d1-worker/migrations', idempotentMig), 'utf8')
+    );
+  }
   db.close();
 });
 
-// 2. Legacy upgrade chain 0002 -> 0011 with sample data preservation
-check('D1 migration chain 0002 -> 0011 upgrades legacy DB cleanly without losing user/order/progress rows', () => {
+// 2. Legacy upgrade chain 0002 -> 0014 with sample data preservation
+check('D1 migration chain 0002 -> 0014 upgrades legacy DB cleanly without losing user/order/progress rows', () => {
   const db = new DatabaseSync(':memory:');
   db.exec(`
     PRAGMA foreign_keys = ON;
@@ -128,6 +136,9 @@ check('D1 migration chain 0002 -> 0011 upgrades legacy DB cleanly without losing
   assert.ok(migFiles.includes('0009_admin_scopes.sql'), '0009_admin_scopes.sql missing');
   assert.ok(migFiles.includes('0010_admin_idempotency.sql'), '0010_admin_idempotency.sql missing');
   assert.ok(migFiles.includes('0011_operational_indexes.sql'), '0011_operational_indexes.sql missing');
+  assert.ok(migFiles.includes('0012_hardening_parity.sql'), '0012_hardening_parity.sql missing');
+  assert.ok(migFiles.includes('0013_waitlist_note.sql'), '0013_waitlist_note.sql missing');
+  assert.ok(migFiles.includes('0014_parity_indexes.sql'), '0014_parity_indexes.sql missing');
 
   // Seed legacy pre-0002 columns on users before 0002/0005 if needed
   const userColsBefore = new Set(db.prepare('PRAGMA table_info(users)').all().map((r) => String(r.name)));
@@ -176,10 +187,20 @@ check('D1 migration chain 0002 -> 0011 upgrades legacy DB cleanly without losing
 
   const finalUserCols = db.prepare('PRAGMA table_info(users)').all().map((r) => String(r.name));
   assert.ok(finalUserCols.includes('admin_scopes'), 'admin_scopes column missing after 0009');
+  const finalWaitlistCols = db.prepare('PRAGMA table_info(waitlist)').all().map((r) => String(r.name));
+  assert.ok(finalWaitlistCols.includes('note'), 'waitlist.note column missing after 0013');
+  const finalTables = db
+    .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+    .all()
+    .map((r) => String(r.name));
+  assert.ok(finalTables.includes('used_totp_codes'), 'used_totp_codes table missing after 0012');
+  assert.ok(finalTables.includes('rate_limit_counters'), 'rate_limit_counters table missing after 0012');
 
-  // Verify 0010 and 0011 are safe to re-run (idempotent)
+  // Verify 0010, 0011, 0012, 0014 are safe to re-run (idempotent)
   db.exec(fs.readFileSync(path.join(migDir, '0010_admin_idempotency.sql'), 'utf8'));
   db.exec(fs.readFileSync(path.join(migDir, '0011_operational_indexes.sql'), 'utf8'));
+  db.exec(fs.readFileSync(path.join(migDir, '0012_hardening_parity.sql'), 'utf8'));
+  db.exec(fs.readFileSync(path.join(migDir, '0014_parity_indexes.sql'), 'utf8'));
   const finalIndexes = db
     .prepare("SELECT name FROM sqlite_master WHERE type='index'")
     .all()
@@ -188,28 +209,34 @@ check('D1 migration chain 0002 -> 0011 upgrades legacy DB cleanly without losing
     'idx_email_otps_created_at',
     'idx_user_devices_revoked_at',
     'idx_orders_status_provider_updated',
+    'idx_orders_paid_at',
     'idx_teacher_members_lower_email',
   ]) {
-    assert.ok(finalIndexes.includes(reqIdx), `Missing operational index ${reqIdx} after 0011`);
+    assert.ok(finalIndexes.includes(reqIdx), `Missing operational index ${reqIdx} after 0014`);
   }
   db.close();
 });
 
-// 2b. Verify BOTH out-of-order hazards on SQLite:
-// (a) 0009 fails with duplicate column if already applied (e.g. schema.sql or Worker cold-start)
+// 2b. Verify out-of-order hazards on SQLite:
+// (a) 0009 & 0013 fail with duplicate column if already applied (e.g. schema.sql or Worker cold-start)
 // (b) 0005 run AFTER admin_scopes exists STILL drops admin_scopes (known open hazard on legacy DBs)
-check('D1 out-of-order migration hazards verified (0009 duplicate + 0005-after-admin_scopes drop)', () => {
+check('D1 out-of-order migration hazards verified (0009/0013 duplicate + 0005-after-admin_scopes drop)', () => {
   const db = new DatabaseSync(':memory:');
   db.exec(fs.readFileSync(path.join(ROOT, 'cloudflare/d1-worker/schema.sql'), 'utf8'));
-  let duplicateFailed = false;
-  try {
-    db.exec(
-      fs.readFileSync(path.join(ROOT, 'cloudflare/d1-worker/migrations/0009_admin_scopes.sql'), 'utf8')
+  for (const oneShotMig of ['0009_admin_scopes.sql', '0013_waitlist_note.sql']) {
+    let duplicateFailed = false;
+    try {
+      db.exec(
+        fs.readFileSync(path.join(ROOT, 'cloudflare/d1-worker/migrations', oneShotMig), 'utf8')
+      );
+    } catch (err) {
+      duplicateFailed = /duplicate column/i.test(String(err));
+    }
+    assert.ok(
+      duplicateFailed,
+      `${oneShotMig} is one-shot and must fail with duplicate column when already applied`
     );
-  } catch (err) {
-    duplicateFailed = /duplicate column/i.test(String(err));
   }
-  assert.ok(duplicateFailed, '0009_admin_scopes.sql is one-shot and must fail with duplicate column when already applied');
 
   // Prove 0005 run after admin_scopes drops admin_scopes (reminding operators to NEVER run 0005 after 0009/Worker deploy)
   const colsBefore = db.prepare('PRAGMA table_info(users)').all().map((r) => String(r.name));
@@ -221,7 +248,7 @@ check('D1 out-of-order migration hazards verified (0009 duplicate + 0005-after-a
     'Expected 0005_expand_user_roles.sql to omit admin_scopes when run out of order'
   );
   warnings.push(
-    'MIGRATION HAZARD (DB cũ nâng cấp): Chưa có bảng theo dõi migration (d1_migrations). Phải chạy đúng thứ tự 0002 -> 0005 -> ... -> 0009 -> 0010 -> 0011 TRƯỚC khi deploy Worker, và TUYỆT ĐỐI không chạy lại 0005 sau khi cột admin_scopes đã tồn tại. (DB cài mới hoàn toàn chỉ chạy duy nhất schema.sql.)'
+    'MIGRATION HAZARD (DB cũ nâng cấp): Chưa có bảng theo dõi migration (d1_migrations). Phải chạy đúng thứ tự 0002 -> 0005 -> ... -> 0009 -> 0010 -> 0011 -> 0012 -> 0013 -> 0014 TRƯỚC khi deploy Worker, và TUYỆT ĐỐI không chạy lại 0005 sau khi cột admin_scopes đã tồn tại. (DB cài mới hoàn toàn chỉ chạy duy nhất schema.sql.)'
   );
   db.close();
 });
@@ -232,6 +259,10 @@ check('.vercelignore excludes all third-party publisher prefixes in public/', ()
   assert.ok(fs.existsSync(ignorePath), 'Missing .vercelignore');
   const content = fs.readFileSync(ignorePath, 'utf8');
   for (const pattern of [
+    '.env*',
+    '!.env.example',
+    '/src/server-data/exam-assets/',
+    'public/exams-manifest.json',
     'public/exams-latex/toeic-ets-*',
     'public/exams-latex/toeic-hackers-*',
     'public/exams-latex/ielts-*',
@@ -255,16 +286,54 @@ check('Placement audio (3 files) and TOEIC Office Dictation audio (10 files) exi
   }
 });
 
-// 5. wrangler.toml readiness reminders (warnings, not hard local failures)
+// 5. wrangler.toml readiness reminders (warnings in default mode; hard errors in --strict mode)
+const strictPreflight = process.argv.includes('--strict');
 const wranglerText = fs.readFileSync(path.join(ROOT, 'cloudflare/d1-worker/wrangler.toml'), 'utf8');
 if (wranglerText.includes('<YOUR_CLOUDFLARE_D1_DATABASE_ID>')) {
-  warnings.push('wrangler.toml: chưa điền `database_id` thật cho production (bắt buộc điền cục bộ trước khi `wrangler deploy`).');
+  const msg = 'wrangler.toml: chưa điền `database_id` thật cho production (bắt buộc điền cục bộ trước khi `wrangler deploy`).';
+  if (strictPreflight) errors.push(msg);
+  else warnings.push(msg);
 }
 if (wranglerText.includes('# binding = "EXAM_ASSETS"')) {
-  warnings.push('wrangler.toml: `EXAM_ASSETS` (Private R2) đang comment — nhớ bỏ dấu `#` trước khi mở bán đề trả phí.');
+  const msg = 'wrangler.toml: `EXAM_ASSETS` (Private R2) đang comment — nhớ bỏ dấu `#` trước khi mở bán đề trả phí.';
+  if (strictPreflight) errors.push(msg);
+  else warnings.push(msg);
 }
 if (!wranglerText.includes('[env.staging]')) {
   errors.push('wrangler.toml: thiếu cấu hình `[env.staging]`.');
+} else {
+  const stagingBlock = wranglerText.slice(wranglerText.indexOf('[env.staging]'));
+  const prodBlock = wranglerText.slice(0, wranglerText.indexOf('[env.staging]'));
+  const prodDbId = prodBlock.match(/database_id\s*=\s*"([^"]+)"/)?.[1];
+  const stagingDbId = stagingBlock.match(/database_id\s*=\s*"([^"]+)"/)?.[1];
+  if (
+    prodDbId &&
+    stagingDbId &&
+    !prodDbId.startsWith('<') &&
+    !stagingDbId.startsWith('<') &&
+    prodDbId === stagingDbId
+  ) {
+    errors.push('wrangler.toml: [env.staging] KHÔNG ĐƯỢC dùng chung database_id với production!');
+  }
+  if (stagingBlock.includes('database_name = "wordnest-db"')) {
+    errors.push('wrangler.toml: [env.staging] KHÔNG ĐƯỢC trỏ vào database_name production "wordnest-db"!');
+  }
+  if (
+    stagingBlock.includes('bucket_name = "wordnest-exam-assets-private"') ||
+    stagingBlock.includes('bucket_name = "wordnest-media"')
+  ) {
+    errors.push('wrangler.toml: [env.staging] KHÔNG ĐƯỢC trỏ vào R2 bucket production!');
+  }
+  if (
+    /APP_ORIGIN\s*=\s*"https:\/\/wordnest\.io\.vn"/.test(stagingBlock) ||
+    /PAYOS_RETURN_BASE_URL\s*=\s*"https:\/\/wordnest\.io\.vn"/.test(stagingBlock) ||
+    /APP_RECONCILE_URL\s*=\s*"https:\/\/wordnest\.io\.vn\//.test(stagingBlock)
+  ) {
+    errors.push('wrangler.toml: [env.staging.vars] KHÔNG ĐƯỢC trỏ về URL Production https://wordnest.io.vn!');
+  }
+  if (!stagingBlock.includes('binding = "DB"') || !stagingBlock.includes('binding = "EXAM_ASSETS"')) {
+    errors.push('wrangler.toml: [env.staging] thiếu binding bắt buộc DB hoặc EXAM_ASSETS!');
+  }
 }
 
 console.log('\n=== PREFLIGHT SUMMARY ===');

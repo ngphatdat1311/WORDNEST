@@ -53,12 +53,26 @@ export async function GET(
     // D1 endpoint (`commercialGetOrderByCode`) because `/public/billing/orders/:orderCode` is strictly user-scoped.
     const canBillingInspect = hasAdminScope(auth.user, 'billing_ops');
     const isAdminDirectD1 = canBillingInspect && Boolean(getD1Config());
-    if (!isAdminDirectD1 && shouldUseWorkerBillingGateway(auth.sessionToken)) {
+    if (shouldUseWorkerBillingGateway(auth.sessionToken)) {
       const cloudRes = await commercialPollOrderCloudGateway({
         orderCode,
         bearerToken: auth.sessionToken,
       });
-      if (!cloudRes.ok) {
+      if (cloudRes.ok) {
+        const order = cloudRes.order;
+        if (order && (order.userId === auth.user.id || canBillingInspect)) {
+          return NextResponse.json(
+            {
+              ok: true,
+              order,
+              paid: cloudRes.paid === true && order.status === 'paid',
+              ...(cloudRes.user ? { user: cloudRes.user } : {}),
+              ...(cloudRes.warning ? { warning: cloudRes.warning } : {}),
+            },
+            { headers: PRIVATE_NO_STORE_HEADERS }
+          );
+        }
+      } else if (!isAdminDirectD1 || cloudRes.httpStatus !== 404) {
         const { httpStatus, retryAfterSec, ...errPayload } = cloudRes;
         return NextResponse.json(errPayload, {
           status: httpStatus,
@@ -68,23 +82,8 @@ export async function GET(
           },
         });
       }
-      const order = cloudRes.order;
-      if (!order || (order.userId !== auth.user.id && !canBillingInspect)) {
-        return NextResponse.json(
-          { ok: false, error: 'Không tìm thấy đơn hàng.' },
-          { status: 404, headers: PRIVATE_NO_STORE_HEADERS }
-        );
-      }
-      return NextResponse.json(
-        {
-          ok: true,
-          order,
-          paid: cloudRes.paid === true && order.status === 'paid',
-          ...(cloudRes.user ? { user: cloudRes.user } : {}),
-          ...(cloudRes.warning ? { warning: cloudRes.warning } : {}),
-        },
-        { headers: PRIVATE_NO_STORE_HEADERS }
-      );
+      // BE-03: If admin is inspecting another learner's order (404 from user-scoped /public/billing/orders),
+      // fall through cleanly to admin direct-D1 inspection below!
     }
 
     const order = await commercialGetOrderByCode(orderCode);

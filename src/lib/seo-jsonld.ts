@@ -178,7 +178,7 @@ function buildPublicBillingOffers(origin: string, includeFreeAndClub: boolean): 
       '@type': 'Offer',
       sku: 'club_member_month',
       name: `${club.label} (từ ${CLUB_MIN_MEMBERS} thành viên)`,
-      description: `Gói Gia Sư Pro cho CLB & Lớp học (${club.tutorQuotaLimit} lượt Cô My/${club.tutorQuotaPeriod} mỗi học viên).`,
+      description: `Gói Lớp Học / CLB cho sinh viên & trung tâm (${club.tutorQuotaLimit} lượt Cô My/${club.tutorQuotaPeriod} · ${club.aoedeQuotaLimit} giọng Aoede · ${club.swGradeLimit} chấm Nói/Viết/tháng mỗi học viên).`,
       price: CLUB_PRICE_PER_MEMBER_VND,
       priceCurrency: 'VND',
       availability: 'https://schema.org/InStock',

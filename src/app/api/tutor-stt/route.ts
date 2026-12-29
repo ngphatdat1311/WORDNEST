@@ -15,6 +15,7 @@ import {
 } from '@/lib/server-cache';
 import {
   checkAndConsumeGeneralAiQuota,
+  refundQuotaIfConsumed,
   resolveByokHeaderForUser,
 } from '@/lib/ai-quota-guard.server';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
@@ -115,12 +116,14 @@ export async function POST(request: NextRequest) {
 
   const keyInfo = await resolveSharedGeminiApiKey(byok.effectiveHeaders);
   if (keyInfo.invalidHeaderKey) {
+    await refundQuotaIfConsumed(quota.consumptionReceipt);
     return NextResponse.json(
       { error: 'Gemini API Key không đúng định dạng (AIza... hoặc AQ....).' },
       { status: 400 }
     );
   }
   if (!keyInfo.apiKey) {
+    await refundQuotaIfConsumed(quota.consumptionReceipt);
     return NextResponse.json(
       {
         error:
@@ -154,6 +157,7 @@ Rules:
 
     while (keyRetriesForModel <= 2) {
       if (request.signal.aborted) {
+        await refundQuotaIfConsumed(quota.consumptionReceipt);
         return NextResponse.json({ error: 'Đã hủy ghi âm.' }, { status: 499, headers: PRIVATE_NO_STORE_HEADERS });
       }
       const remainingMs = deadlineMs - Date.now();
@@ -196,6 +200,7 @@ Rules:
               continue;
             }
           }
+          await refundQuotaIfConsumed(quota.consumptionReceipt);
           return NextResponse.json(
             { error: 'Gemini API Key bị từ chối hoặc không hợp lệ.' },
             { status: res.status, headers: PRIVATE_NO_STORE_HEADERS }
@@ -221,8 +226,15 @@ Rules:
           }
           break;
         }
+        if (res.status === 413) {
+          await refundQuotaIfConsumed(quota.consumptionReceipt);
+          return NextResponse.json(
+            { error: 'Đoạn ghi âm vượt quá giới hạn dung lượng máy chủ. Vui lòng nói ngắn gọn hơn.' },
+            { status: 413, headers: PRIVATE_NO_STORE_HEADERS }
+          );
+        }
         if (isTransientGeminiStatus(res.status)) {
-          if (modelIdx < GEMINI_MULTIMODAL_MODELS.length - 1 && deadlineMs - Date.now() > 2000) {
+          if (modelIdx < candidateModels.length - 1 && deadlineMs - Date.now() > 2000) {
             await waitTransientGeminiBackoff(request.signal);
           }
           break;
@@ -264,6 +276,7 @@ Rules:
     }
   }
 
+  await refundQuotaIfConsumed(quota.consumptionReceipt);
   return NextResponse.json(
     { error: 'Không thể nhận diện giọng nói lúc này. Bạn thử nói lại hoặc gõ câu hỏi nhé.' },
     { status: 502 }

@@ -13,7 +13,7 @@ import {
   SITE_DOMAIN,
   SUPPORT_EMAIL,
 } from '@/lib/app-config';
-import { useWordNestStore } from '@/store/useWordNestStore';
+import { useStoreHydrated, useWordNestStore } from '@/store/useWordNestStore';
 
 export function WordNestEmblem({ size = 34 }: { size?: number }) {
   const gradId = `wnMark-${useId().replace(/:/g, '')}`;
@@ -57,6 +57,7 @@ const NAV_LINKS = [
 
 export function MarketingHeader() {
   const pathname = usePathname();
+  const hydrated = useStoreHydrated();
   const theme = useWordNestStore((s) => s.theme);
   const toggleTheme = useWordNestStore((s) => s.toggleTheme);
   const { scrollYProgress } = useScroll();
@@ -67,10 +68,14 @@ export function MarketingHeader() {
   });
 
   useEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', theme);
+    if (!hydrated || typeof document === 'undefined') return;
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      window.localStorage.setItem('wordnest-theme', theme);
+    } catch {
+      // ignore storage restrictions
     }
-  }, [theme]);
+  }, [hydrated, theme]);
 
   return (
     <header

@@ -81,6 +81,8 @@ export function LoginGate({
   const gradId = `wnLoginLogo-${useId().replace(/:/g, '')}`;
   const [authTab, setAuthTab] = useState<AuthTab>('login');
   const [googleEnabled, setGoogleEnabled] = useState<boolean>(false);
+  const [emailOtpEnabled, setEmailOtpEnabled] = useState<boolean>(true);
+  const [webAuthUrl, setWebAuthUrl] = useState<string>('https://wordnest.io.vn/?login=1');
 
   const [username, setUsername] = useState(() => {
     if (typeof window === 'undefined') return '';
@@ -104,10 +106,24 @@ export function LoginGate({
   useEffect(() => {
     let active = true;
     void fetch('/api/auth/providers', { cache: 'no-store' })
-      .then(async (res) => (res.ok ? ((await res.json()) as { googleEnabled?: boolean }) : null))
+      .then(async (res) =>
+        res.ok
+          ? ((await res.json()) as {
+              googleEnabled?: boolean;
+              emailOtpEnabled?: boolean;
+              webAuthUrl?: string;
+            })
+          : null
+      )
       .then((data) => {
         if (active && data) {
           setGoogleEnabled(Boolean(data.googleEnabled));
+          if (typeof data.emailOtpEnabled === 'boolean') {
+            setEmailOtpEnabled(data.emailOtpEnabled);
+          }
+          if (typeof data.webAuthUrl === 'string' && /^https?:\/\//i.test(data.webAuthUrl)) {
+            setWebAuthUrl(data.webAuthUrl);
+          }
         }
       })
       .catch(() => {});
@@ -322,8 +338,12 @@ export function LoginGate({
                   : authTab === 'login'
                     ? 'Đăng nhập bằng Email, tên đăng nhập hoặc Google để đồng bộ tiến độ học.'
                     : authTab === 'register'
-                      ? 'Trải nghiệm miễn phí ngay — chỉ cần xác thực email bằng mã 6 số.'
-                      : 'Nhập email đã đăng ký để nhận mã xác thực 6 số đặt lại mật khẩu mới.'}
+                      ? emailOtpEnabled
+                        ? 'Trải nghiệm miễn phí ngay — chỉ cần xác thực email bằng mã 6 số.'
+                        : 'Tạo tài khoản mới an toàn trên cổng web chính thức rồi quay lại đăng nhập trên Desktop.'
+                      : emailOtpEnabled
+                        ? 'Nhập email đã đăng ký để nhận mã xác thực 6 số đặt lại mật khẩu mới.'
+                        : 'Đặt lại mật khẩu an toàn trên cổng web chính thức rồi quay lại đăng nhập trên Desktop.'}
               </p>
             </div>
 
@@ -338,7 +358,7 @@ export function LoginGate({
                   style={{
                     backgroundColor: 'var(--green-soft)',
                     borderColor: 'var(--green-border)',
-                    color: '#15803D',
+                    color: 'var(--green-text)',
                   }}
                 >
                   <strong>✓ Giữ nguyên dữ liệu bản cũ trên máy</strong> (
@@ -416,6 +436,41 @@ export function LoginGate({
                 onTwoFactorRequired={setTwoFactorChallenge}
                 onLoginSuccess={onLoginSuccess}
               />
+            ) : (authTab === 'register' || authTab === 'forgot') && !emailOtpEnabled ? (
+              <div
+                data-testid="desktop-web-auth-redirect"
+                className="rounded-2xl border p-4 space-y-3 text-center"
+                style={{
+                  backgroundColor: 'var(--bg2)',
+                  borderColor: 'var(--border2)',
+                }}
+              >
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  {authTab === 'register'
+                    ? 'Để bảo vệ an toàn email và không lưu khóa máy chủ trên ứng dụng Desktop, việc tạo tài khoản mới qua mã OTP 6 số được thực hiện trực tiếp trên cổng web chính thức của WordNest.'
+                    : 'Để bảo vệ an toàn tài khoản, việc đặt lại mật khẩu qua mã OTP 6 số được thực hiện trực tiếp trên cổng web chính thức của WordNest.'}
+                </p>
+                <a
+                  href={webAuthUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="desktop-web-auth-link"
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  {authTab === 'register'
+                    ? 'Mở WordNest Web để đăng ký miễn phí →'
+                    : 'Mở WordNest Web để đặt lại mật khẩu →'}
+                </a>
+                <button
+                  type="button"
+                  onClick={() => switchTab('login')}
+                  className="text-xs font-medium underline cursor-pointer"
+                  style={{ color: 'var(--text2)' }}
+                >
+                  Đã có tài khoản? Quay lại đăng nhập trên Desktop
+                </button>
+              </div>
             ) : authTab === 'register' ? (
               <RegisterOtpForm
                 showPassword={showPassword}

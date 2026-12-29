@@ -31,6 +31,21 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/gioi-thieu',
   },
+  openGraph: {
+    title: 'WordNest — Hệ sinh thái tự học tiếng Anh & luyện TOEIC thực chiến',
+    description:
+      'Hành trình 6 Chặng, 12 Bộ Đề Thực Chiến TOEIC (2.400 câu kiểm định 3 lớp), 373 câu Luyện theo chủ đề, 2.000+ từ vựng FSRS v5 và Gia sư 1-1 Cô My.',
+    url: '/gioi-thieu',
+    type: 'website',
+    locale: 'vi_VN',
+    siteName: 'WordNest',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'WordNest — Tự học tiếng Anh & luyện TOEIC thực chiến',
+    description:
+      'Hành trình 6 Chặng, 12 Bộ Đề Thực Chiến TOEIC (2.400 câu), 2.000+ từ vựng FSRS v5 và Gia sư 1-1 Cô My.',
+  },
 };
 
 const TWO_PATHS = [
@@ -74,7 +89,7 @@ const PILLARS = [
     title: 'Từ vựng & Nghe chép gắn thẳng vào bài học mỗi ngày',
     body: 'Thay vì học từ vựng rời rạc rồi vào phòng thi vẫn quên, mỗi bộ đề đều có bảng Ôn nhanh từ vựng trọng tâm và bẫy hay gặp. Bấm 1 chạm để lưu vào Sổ từ cá nhân — hệ thống tự nhắc ôn đúng lúc sắp quên, kết hợp luyện Nghe chép video và nói nhại.',
     points: [
-      '2.000+ từ vựng chia sẵn 40 bộ theo trình độ, có phiên âm và phát âm chuẩn',
+      '2.000+ từ vựng chia sẵn 42 bộ theo trình độ, có phiên âm và phát âm chuẩn',
       'Lưu từng từ ngay khi đang đọc đề hoặc nghe chép chỉ trong 1 giây',
       'Ôn lại linh hoạt bằng thẻ lật, trắc nghiệm, chính tả và 6 trò chơi ngắn',
     ],
@@ -187,7 +202,7 @@ export default function LandingPage() {
                   }}
                 >
                   <BookOpen className="w-3.5 h-3.5" />
-                  <span>WordNest v3.2 · Hệ sinh thái tự học tiếng Anh thực chiến</span>
+                  <span>WordNest v3.4 · Hệ sinh thái tự học tiếng Anh thực chiến</span>
                 </div>
 
                 <h1 className="font-serif-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.14]">
@@ -255,7 +270,7 @@ export default function LandingPage() {
               {[
                 { value: '6 Chặng', label: 'Hành trình có hướng dẫn', sub: 'Test đầu vào 3p · Boss 10 câu/chặng' },
                 { value: '2.400 câu', label: '12 Bộ Đề Thực Chiến TOEIC', sub: 'Kiểm định 3 lớp · 4 giọng đọc chuẩn' },
-                { value: '2.000+', label: 'Từ vựng & 373 câu theo chủ đề', sub: '40 bộ sẵn · Tự nhắc ôn lúc sắp quên' },
+                { value: '2.000+', label: 'Từ vựng & 373 câu theo chủ đề', sub: '42 bộ sẵn · Tự nhắc ôn lúc sắp quên' },
                 { value: '1-1 Cô My', label: 'Lời giải 200/200 + Gia sư', sub: 'Giải thích tiếng Việt dễ hiểu tức thì' },
               ].map((stat) => (
                 <div

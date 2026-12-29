@@ -221,9 +221,10 @@ test('T2-04 — Mobile Bottom Nav hides while ExamStudio is active, resets clean
   assert.equal(sliceState.activeTab, 'exam');
   assert.equal(sliceState.examStudioActive, true);
 
-  // Switching tab away from 'exam' must automatically reset examStudioActive so bottom nav is never stuck hidden
+  // FE-02: Switching tab away from 'exam' preserves examStudioActive so keep-mounted custom drills/answers
+  // are never lost, while hideMobileBottomNav (activeTab === 'exam' && examStudioActive) keeps nav visible on other tabs.
   sliceState.setActiveTab('home');
-  assert.equal(sliceState.examStudioActive, false);
+  assert.equal(sliceState.examStudioActive, true);
 
   // Re-entering exam studio & exiting cleanly via setExamStudioActive(false)
   sliceState.setActiveTab('exam');

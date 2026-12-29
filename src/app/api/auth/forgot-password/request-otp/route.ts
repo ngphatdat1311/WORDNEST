@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { dbFindUserByEmail, normalizeEmail } from '@/lib/auth-db.server';
+import { getPublicAppOrigin } from '@/lib/app-config';
+import { dbFindUserByEmail, isCloudGatewayMode, normalizeEmail } from '@/lib/auth-db.server';
 import { isValidEmailAddress } from '@/lib/auth-self-signup.server';
 import {
   getClientIp,
@@ -8,7 +9,10 @@ import {
   verifySameOriginRequest,
 } from '@/lib/auth-session.server';
 import { commercialCreateOtp, generateSixDigitOtp } from '@/lib/commercial-db.server';
-import { checkAndRecordOtpSendRate, sendWordNestOtpEmail } from '@/lib/email-resend.server';
+import {
+  checkAndRecordOtpSendRateDistributed,
+  sendWordNestOtpEmail,
+} from '@/lib/email-resend.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -20,6 +24,19 @@ export async function POST(req: NextRequest) {
   const csrfErr = verifySameOriginRequest(req);
   if (csrfErr) return csrfErr;
 
+  if (isCloudGatewayMode()) {
+    const webOrigin = getPublicAppOrigin();
+    return NextResponse.json(
+      {
+        code: 'DESKTOP_USE_WEB_AUTH',
+        webAuthUrl: `${webOrigin}/?login=1`,
+        error:
+          'Ứng dụng Desktop không lưu khóa gửi email. Vui lòng đặt lại mật khẩu trên cổng web chính thức của WordNest rồi quay lại đăng nhập nhé.',
+      },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+
   try {
     const raw = await readRequestTextWithByteLimit(req, 8 * 1024);
     if (!raw.ok) {
@@ -28,7 +45,15 @@ export async function POST(req: NextRequest) {
         { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    const body = JSON.parse(raw.text) as { email?: string };
+    let body: { email?: string };
+    try {
+      body = JSON.parse(raw.text) as { email?: string };
+    } catch {
+      return NextResponse.json(
+        { error: 'Dữ liệu yêu cầu không hợp lệ.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
     const email = normalizeEmail(body?.email || '');
     if (!isValidEmailAddress(email)) {
       return NextResponse.json(
@@ -38,8 +63,10 @@ export async function POST(req: NextRequest) {
     }
 
     const ip = getClientIp(req);
-    const ipRate = checkAndRecordOtpSendRate(`reset:ip:${ip}`);
-    const emailRate = checkAndRecordOtpSendRate(`reset:email:${email}`);
+    const [ipRate, emailRate] = await Promise.all([
+      checkAndRecordOtpSendRateDistributed(`reset:ip:${ip}`),
+      checkAndRecordOtpSendRateDistributed(`reset:email:${email}`),
+    ]);
     if (!ipRate.allowed || !emailRate.allowed) {
       const wait = Math.max(ipRate.retryAfterSec || 0, emailRate.retryAfterSec || 0);
       return NextResponse.json(
@@ -50,8 +77,9 @@ export async function POST(req: NextRequest) {
 
     const isProd = process.env.NODE_ENV === 'production';
     const user = await dbFindUserByEmail(email);
-    // Avoid user enumeration: return uniform response shape & message whether or not email exists
-    if (!user || user.disabled) {
+    // Avoid user enumeration & block Admin password reset via Email OTP (SEC-07):
+    // return identical uniform HTTP 200 response without creating/sending an OTP.
+    if (!user || user.disabled || user.role === 'admin') {
       if (isProd) {
         await new Promise((r) => setTimeout(r, 80 + crypto.randomInt(0, 70)));
       }
@@ -106,7 +134,7 @@ export async function POST(req: NextRequest) {
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
-    console.error('[POST /api/auth/forgot-password/request-otp]', err);
+    console.error('[POST /api/auth/forgot-password/request-otp]', err instanceof Error ? err.name : 'UnknownError');
     return NextResponse.json(
       { error: 'Lỗi hệ thống khi gửi mã đặt lại mật khẩu.' },
       { status: 500, headers: PRIVATE_NO_STORE_HEADERS }

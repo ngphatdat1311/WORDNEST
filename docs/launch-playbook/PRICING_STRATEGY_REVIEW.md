@@ -1,15 +1,31 @@
 # WordNest — Đánh Giá Mô Hình Giá, Chi Phí AI & Khả Năng Bền Vững Lâu Dài
 
 > **Ngày lập báo cáo:** 29/12/2026  
-> **Trạng thái áp dụng:** **ĐÃ CHỐT & ÁP DỤNG PHƯƠNG ÁN 1 + TÊN MIỀN CHÍNH THỨC `wordnest.io.vn` (29/12/2026).**  
-> Toàn bộ giá (`pro_month: 69.000đ`, `pro_quarter: 179.000đ`, `semester_campus: 149.000đ/4 tháng`) và hạn mức AI (`free: 3 text + 1 Aoede/ngày`, `self_study: 3 text/ngày + 0 Aoede [Hoài My 0đ/BYOK]`, `pro: 300 text + 80 Aoede + 10 chấm S&W/tháng`, `club: 150 text + 30 Aoede + 5 chấm S&W/tháng`) đã được đồng bộ từ 1 nguồn gốc (`shared-payos-core.ts` & `shared-entitlements-core.ts`) sang Frontend, Backend, Cloudflare D1 Worker và bộ kiểm thử. Phần bảng phân tích lịch sử bên dưới giữ nguyên mốc trước khi áp dụng để đối chiếu.
+> **Trạng thái áp dụng:** **ĐÃ CHỐT & ÁP DỤNG PHƯƠNG ÁN 1 + TÊN MIỀN CHÍNH THỨC `wordnest.io.vn` (v3.4.0 · 29/12/2026).**  
+> Toàn bộ giá (`self_study_year: 149.000đ/năm`, `pro_month: 69.000đ/tháng`, `pro_quarter: 179.000đ/3 tháng`, `semester_campus: 149.000đ/4 tháng`, `club: từ 39.000đ/HV/tháng`) và hạn mức AI (`free: 3 text + 1 Aoede/ngày`, `self_study: 3 text/ngày + 0 Aoede [Hoài My 0đ/BYOK]`, `pro: 300 text + 80 Aoede + 10 chấm S&W/tháng`, `club: 150 text + 30 Aoede + 5 chấm S&W/tháng`) đã được đồng bộ từ 1 nguồn gốc (`shared-payos-core.ts` & `shared-entitlements-core.ts`) sang Frontend, Backend, Cloudflare D1 Worker và bộ kiểm thử.
+
+### Bảng Tóm Tắt SSOT Hiện Hành — Phương Án 1 Đã Áp Dụng Trong Mã Nguồn (v3.4.0)
+
+> **DÀNH CHO MỌI PHIÊN AI SAU:** Đây là thông số **đang chạy thật trong mã nguồn v3.4.0** (`src/lib/shared-payos-core.ts`, `src/lib/shared-entitlements-core.ts`, `src/lib/billing-catalog.ts`, `src/lib/app-config.ts`). Phần Mục 1A bên dưới chỉ giữ lại làm **mốc lịch sử đối chiếu trước 29/12/2026**.
+
+| Gói (SKU) | Giá niêm yết SSOT | Hỏi Cô My (Text) | Giọng Aoede | Chấm Nói/Viết | AI tiện ích (`util`) / YouTube AI | Thiết bị |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Trải Nghiệm** (`free`) | **0đ** (1 bộ mẫu · 15 câu giải thích · 100 từ FSRS) | 3 lượt/ngày | 1 lượt/ngày | 0 | 15/ngày · 1 video/ngày | 2 |
+| **Tự Học** (`self_study_year`) | **149.000đ / năm** (365 ngày · ~12.400đ/th) | 3 lượt/ngày *(Hoài My 0đ / BYOK)* | **0** *(hệ thống)* | 0 | 40/ngày · 2 video/ngày | 3 |
+| **Gia Sư Pro** (`pro_month` / `pro_quarter`) | **69.000đ / tháng** · **179.000đ / 3 tháng** *(tiết kiệm 14%)* | **300 lượt/tháng** | **80 lượt/tháng** | **10 lượt/tháng** | 150/ngày · 5 video/ngày | 3 |
+| **Lớp Học / CLB** (`club`) | Từ **39.000đ/HV/th** *(>=20 HV)* · Học kỳ **149.000đ/4th** *(>=15 SV)* | **150 lượt/tháng** | **30 lượt/tháng** | **5 lượt/tháng** | 100/ngày · 3 video/ngày | 3 |
+
+- **Tên miền & Email SSOT:** `https://wordnest.io.vn`, `https://media.wordnest.io.vn`, `https://api.wordnest.io.vn`, `support@wordnest.io.vn`, `no-reply@wordnest.io.vn`.
+- **Mã Early-Bird Founders:** Mức giảm cụ thể cho đợt Soft Launch trên nền giá `69k` Pro cần **Chủ dự án xác nhận lại** trước khi tạo mã giảm giá trong bảng `coupons`.
 
 ---
 
-## 1. Bức Tranh Hiện Tại Đã Xác Minh (Phân Tách Rõ Nguồn)
+## 1. Bức Tranh Tham Chiếu & Phân Tích Ban Đầu (Trước Khi Áp Dụng Phương Án 1)
 
-### A. Đã xác minh trực tiếp trong mã nguồn đang chạy (SSOT)
-Nguồn: `src/lib/shared-payos-core.ts`, `src/lib/shared-entitlements-core.ts`, `src/lib/billing-catalog.ts`, `src/lib/plan-entitlements.ts`, `src/lib/ai-models.ts`, `src/lib/app-config.ts`.
+### A. Mốc lịch sử đối chiếu trước 29/12/2026 (trước khi áp dụng Phương án 1)
+> *Lưu ý: Bảng dưới đây ghi lại cấu hình cũ trước đợt điều chỉnh ngày 29/12/2026 để phục vụ so sánh rủi ro chi phí ở Mục 2. Để lấy số liệu đang chạy hiện tại, luôn xem **Bảng Tóm Tắt SSOT Hiện Hành** ở đầu tài liệu này.*
+
+Nguồn đối chiếu lịch sử: `src/lib/shared-payos-core.ts`, `src/lib/shared-entitlements-core.ts`, `src/lib/billing-catalog.ts`, `src/lib/plan-entitlements.ts`, `src/lib/ai-models.ts`, `src/lib/app-config.ts`.
 
 - **Giá bán đang khóa đồng bộ giữa UI `/bang-gia`, Checkout, PayOS Backend & Cloudflare Worker (0 lệch giá):**
   | Gói | SKU Backend | Giá niêm yết | Thời hạn | Quy đổi/tháng |

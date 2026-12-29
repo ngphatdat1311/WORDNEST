@@ -31,6 +31,9 @@ export const CLIENT_CHUNK_FORBIDDEN_PATTERNS = [
   { label: 'ETS TOEIC', re: /ETS\s+TOEIC/i },
   { label: 'Hackers 1000', re: /Hackers\s+1000/i },
   { label: 'Sinagong', re: /\bSinagong\b/i },
+  { label: 'Cambridge IELTS', re: /\bCambridge\s+\d+\b/i },
+  { label: 'New Economy TOEIC', re: /\bNew\s+Economy\s+TOEIC\b/i },
+  { label: "Jim's TOEIC", re: /\bJim['’]?s\s+TOEIC\b/i },
   { label: '/api/drive-media', re: /\/api\/drive-media/i },
   { label: 'toeic-ets-*', re: /\btoeic-ets-[a-z0-9-]+/i },
   { label: 'toeic-hackers-*', re: /\btoeic-hackers-[a-z0-9-]+/i },
@@ -255,8 +258,10 @@ if (isMain) {
   const scrubIdx = process.argv.indexOf('--scrub-dir');
   if (scrubIdx >= 0 && process.argv[scrubIdx + 1]) {
     const targetDir = path.resolve(process.argv[scrubIdx + 1]);
-    if (targetDir === PUBLIC_DIR) {
-      console.error('Refusing to scrub source public/ directly — pass a staged build output dir (e.g. .next/standalone/public).');
+    const allowVercelPublicScrub =
+      process.env.VERCEL === '1' && process.argv.includes('--allow-vercel-public-scrub');
+    if (targetDir === PUBLIC_DIR && !allowVercelPublicScrub) {
+      console.error('Refusing to scrub source public/ directly — pass a staged build output dir (e.g. .next/standalone/public), or run inside Vercel with --allow-vercel-public-scrub.');
       process.exit(1);
     }
     if (!fs.existsSync(targetDir)) {

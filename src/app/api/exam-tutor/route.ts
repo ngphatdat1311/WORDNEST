@@ -30,7 +30,11 @@ import {
   SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
 import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
-import { checkAndConsumeTutorQuota, resolveByokHeaderForUser } from '@/lib/ai-quota-guard.server';
+import {
+  checkAndConsumeTutorQuota,
+  refundQuotaIfConsumed,
+  resolveByokHeaderForUser,
+} from '@/lib/ai-quota-guard.server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { captureServerError } from '@/lib/observability.server';
@@ -206,7 +210,7 @@ async function handleExamTutorPost(request: NextRequest) {
       { status: 404 }
     );
   }
-  const otaCandidate = getOtaExamById(examId);
+  const otaCandidate = getOtaExamById(examId, auth.user.id);
   const allowedOtaExam =
     otaCandidate && (allowExternalExams || otaCandidate.examOrigin === 'ai_generated')
       ? otaCandidate
@@ -394,6 +398,11 @@ async function handleExamTutorPost(request: NextRequest) {
   }
 
   // ═══ TOKEN-EFFICIENT SERVER KNOWLEDGE LOADER ═══
+  const examAssetOpts = {
+    userId: auth.user.id,
+    bearerToken: auth.sessionToken,
+    planTier: resolveEffectivePlanTier(auth.user),
+  };
   const referencedQNums = extractReferencedQuestionNumbers(studentMessage, question.number);
   const primaryTargetQNum =
     referencedQNums.find((n) => n !== question.number) ?? question.number;
@@ -401,8 +410,8 @@ async function handleExamTutorPost(request: NextRequest) {
     { examTextExcerpt: baseExamTextExcerpt, questionImagePaths },
     { transcriptExcerpt: staticTranscriptExcerpt, matchedSegmentCount },
   ] = await Promise.all([
-    loadExamLatexContext(exam, referencedQNums),
-    loadExamTranscriptContext(exam, referencedQNums, activeAudioContext),
+    loadExamLatexContext(exam, referencedQNums, examAssetOpts),
+    loadExamTranscriptContext(exam, referencedQNums, activeAudioContext, examAssetOpts),
   ]);
 
   const cachedDbTranscript =
@@ -424,7 +433,7 @@ async function handleExamTutorPost(request: NextRequest) {
   let attachedImageBase64 = pdfImageRawBase64;
   let attachedImageMime = pdfImageMimeType;
   if (!attachedImageBase64 && questionImagePaths.length > 0) {
-    const localPhoto = await loadLocalExamImageBase64(questionImagePaths[0]);
+    const localPhoto = await loadLocalExamImageBase64(questionImagePaths[0], examAssetOpts);
     if (localPhoto) {
       attachedImageBase64 = localPhoto.data;
       attachedImageMime = localPhoto.mimeType;
@@ -577,6 +586,7 @@ async function handleExamTutorPost(request: NextRequest) {
   if (backendMode === 'auto' || backendMode === 'gemini') {
     const geminiKeyRes = await resolveSharedGeminiApiKey(byok.effectiveHeaders);
     if (geminiKeyRes.invalidHeaderKey) {
+      await refundQuotaIfConsumed(quotaCheck.consumptionReceipt);
       return NextResponse.json(
         { error: 'Gemini API Key không đúng định dạng (AIza... hoặc AQ....).' },
         { status: 400 }
@@ -656,6 +666,7 @@ async function handleExamTutorPost(request: NextRequest) {
           suppressAnswerReveal,
           authUser: { id: auth.user.id, username: auth.user.username },
           requestSignal: request.signal,
+          onFailureRefund: () => refundQuotaIfConsumed(quotaCheck.consumptionReceipt),
           offlineFallbackParams: {
             exam,
             question,
@@ -698,6 +709,7 @@ async function handleExamTutorPost(request: NextRequest) {
   }
 
   // 4. Guaranteed Deterministic Offline Smart Coach fallback (never fails or hangs!)
+  await refundQuotaIfConsumed(quotaCheck.consumptionReceipt);
   const offline = await buildSmartOfflineReply({
     exam,
     question,

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { dbFindUserByEmail, normalizeEmail } from '@/lib/auth-db.server';
+import { getPublicAppOrigin } from '@/lib/app-config';
+import { dbFindUserByEmail, isCloudGatewayMode, normalizeEmail } from '@/lib/auth-db.server';
 import { isValidEmailAddress } from '@/lib/auth-self-signup.server';
 import {
   getClientIp,
@@ -7,7 +8,7 @@ import {
   verifySameOriginRequest,
 } from '@/lib/auth-session.server';
 import { commercialCreateOtp, generateSixDigitOtp } from '@/lib/commercial-db.server';
-import { checkAndRecordOtpSendRate, sendWordNestOtpEmail } from '@/lib/email-resend.server';
+import { checkAndRecordOtpSendRateDistributed, sendWordNestOtpEmail } from '@/lib/email-resend.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -15,6 +16,19 @@ export const runtime = 'nodejs';
 export async function POST(req: NextRequest) {
   const csrfErr = verifySameOriginRequest(req);
   if (csrfErr) return csrfErr;
+
+  if (isCloudGatewayMode()) {
+    const webOrigin = getPublicAppOrigin();
+    return NextResponse.json(
+      {
+        code: 'DESKTOP_USE_WEB_AUTH',
+        webAuthUrl: `${webOrigin}/?login=1`,
+        error:
+          'Ứng dụng Desktop không lưu khóa gửi email. Vui lòng tạo tài khoản trên cổng web chính thức của WordNest rồi quay lại đăng nhập nhé.',
+      },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
 
   try {
     const raw = await readRequestTextWithByteLimit(req, 8 * 1024);
@@ -24,7 +38,15 @@ export async function POST(req: NextRequest) {
         { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    const body = JSON.parse(raw.text) as { email?: string; displayName?: string };
+    let body: { email?: string; displayName?: string };
+    try {
+      body = JSON.parse(raw.text) as { email?: string; displayName?: string };
+    } catch {
+      return NextResponse.json(
+        { error: 'Dữ liệu yêu cầu không hợp lệ.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
     const email = normalizeEmail(body?.email || '');
     if (!isValidEmailAddress(email)) {
       return NextResponse.json(
@@ -34,8 +56,10 @@ export async function POST(req: NextRequest) {
     }
 
     const ip = getClientIp(req);
-    const ipRate = checkAndRecordOtpSendRate(`reg:ip:${ip}`);
-    const emailRate = checkAndRecordOtpSendRate(`reg:email:${email}`);
+    const [ipRate, emailRate] = await Promise.all([
+      checkAndRecordOtpSendRateDistributed(`reg:ip:${ip}`),
+      checkAndRecordOtpSendRateDistributed(`reg:email:${email}`),
+    ]);
     if (!ipRate.allowed || !emailRate.allowed) {
       const wait = Math.max(ipRate.retryAfterSec || 0, emailRate.retryAfterSec || 0);
       return NextResponse.json(
@@ -80,7 +104,7 @@ export async function POST(req: NextRequest) {
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
-    console.error('[POST /api/auth/register/request-otp]', err);
+    console.error('[POST /api/auth/register/request-otp]', err instanceof Error ? err.name : 'UnknownError');
     return NextResponse.json(
       { error: 'Lỗi hệ thống khi gửi mã xác thực.' },
       { status: 500, headers: PRIVATE_NO_STORE_HEADERS }

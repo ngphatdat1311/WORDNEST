@@ -30,7 +30,7 @@ import {
   buildPayosPaymentRequestCanonical,
   calculateCouponDiscountCore,
   computeNextExpirationIsoCore,
-  detectSelfStudyToProPlanSwitch,
+  detectPlanTierSwitch,
   generatePayosOrderCodeWeb,
   getSharedBillingSku,
   parsePayosStatusAmountPaid,
@@ -279,7 +279,7 @@ export async function fulfillPaidOrderOnce(params: {
   }
 
   if (existing.couponCode && !params.skipCouponRedeem) {
-    const couponRes = await commercialRedeemCoupon(existing.couponCode).catch((err) => ({
+    const couponRes = await commercialRedeemCoupon(existing.couponCode, existing.userId).catch((err) => ({
       ok: false as const,
       error: err instanceof Error ? err.message : String(err),
     }));
@@ -345,6 +345,8 @@ export interface CreateCheckoutResult {
   user?: PublicAuthUser;
   code?: string;
   requiresAcknowledgement?: boolean;
+  requiresConfirmation?: boolean;
+  isDowngrade?: boolean;
   currentPlanTier?: string;
   targetPlanTier?: string;
   remainingDays?: number;
@@ -360,6 +362,7 @@ export async function createVietQrCheckout(params: {
   couponCode?: string;
   appOrigin: string;
   acknowledgePlanSwitch?: boolean;
+  confirmPlanSwitch?: boolean;
   bearerToken?: string;
 }): Promise<CreateCheckoutResult> {
   // Worker Billing Gateway path (Desktop Cloud Gateway + Web `cloudflare_d1` with Bearer token):
@@ -370,6 +373,7 @@ export async function createVietQrCheckout(params: {
       skuId: params.skuId,
       couponCode: params.couponCode,
       acknowledgePlanSwitch: params.acknowledgePlanSwitch,
+      confirmPlanSwitch: params.confirmPlanSwitch,
       bearerToken: params.bearerToken,
     });
     if (!cloudRes.ok) {
@@ -400,23 +404,31 @@ export async function createVietQrCheckout(params: {
     return { ok: false, httpStatus: 400, error: 'Gói học không hợp lệ hoặc đã ngừng áp dụng.' };
   }
 
-  // Policy PA3 Guard (consistent across both Cloud Gateway and Local/Direct D1):
-  // Require explicit acknowledgement when an active `self_study` user upgrades to `pro`.
-  const switchCheck = detectSelfStudyToProPlanSwitch({
-    currentPlanTier: params.user.planTier,
-    currentExpiresAt: params.user.planExpiresAt,
-    targetPlanTier: sku.planTier,
-  });
-  if (switchCheck.requiresAcknowledgement && params.acknowledgePlanSwitch !== true) {
+  // Generalized Plan-Tier Transition Guard (BE-04 / Policy PA3):
+  // Require explicit confirmation whenever switching between two different active paid tiers.
+  const switchCheck = detectPlanTierSwitch(
+    params.user.planTier,
+    params.user.planExpiresAt,
+    sku.planTier
+  );
+  const confirmedPlanSwitch =
+    switchCheck.kind === 'self_study_to_pro'
+      ? params.confirmPlanSwitch === true || params.acknowledgePlanSwitch === true
+      : params.confirmPlanSwitch === true;
+  if (switchCheck.requiresConfirmation && !confirmedPlanSwitch) {
     return {
       ok: false,
       httpStatus: 409,
-      code: 'PLAN_SWITCH_ACK_REQUIRED',
+      code: switchCheck.warningCode || 'PLAN_SWITCH_CONFIRMATION_REQUIRED',
       requiresAcknowledgement: true,
-      currentPlanTier: 'self_study',
-      targetPlanTier: sku.planTier,
+      requiresConfirmation: true,
+      isDowngrade: switchCheck.isDowngrade,
+      currentPlanTier: switchCheck.currentPlanTier,
+      targetPlanTier: switchCheck.targetPlanTier,
       remainingDays: switchCheck.remainingDays,
-      error: `Bạn đang có gói Tự Học còn ${switchCheck.remainingDays} ngày. Khi nâng cấp sang Gia Sư Pro, thời hạn gói Pro sẽ tính mới từ hôm nay (chưa cộng dồn ngày còn lại của gói Tự Học). Vui lòng xác nhận để tiếp tục tạo đơn.`,
+      error:
+        switchCheck.warningMessage ||
+        `Bạn đang có gói ${PAYOS_PLAN_LABELS_VI[switchCheck.currentPlanTier as Exclude<PlanTier, 'free'>] || switchCheck.currentPlanTier} còn ${switchCheck.remainingDays} ngày. Vui lòng xác nhận để chuyển sang gói mới.`,
     };
   }
 
@@ -440,7 +452,7 @@ export async function createVietQrCheckout(params: {
   // 100% discount coupon -> atomically redeem coupon FIRST before activating!
   if (calc.finalAmountVnd === 0) {
     if (coupon) {
-      const redeemed = await commercialRedeemCoupon(coupon.code);
+      const redeemed = await commercialRedeemCoupon(coupon.code, params.user.id);
       if (!redeemed.ok) {
         return {
           ok: false,
@@ -537,6 +549,8 @@ export async function createVietQrCheckout(params: {
     if (!res.ok || data.code !== '00' || !data.data?.qrCode) {
       return {
         ok: false,
+        httpStatus: res.status >= 500 || !res.ok ? 502 : 400,
+        retryable: res.status >= 500 || res.status === 429,
         error: data.desc || 'Không thể khởi tạo mã VietQR từ PayOS lúc này. Vui lòng thử lại.',
       };
     }
@@ -709,6 +723,7 @@ export async function reconcilePendingPayosOrders(): Promise<{
 export async function redeemClubActivationCode(params: {
   user: PublicAuthUser;
   code: string;
+  confirmPlanSwitch?: boolean;
   bearerToken?: string;
 }): Promise<{
   ok: boolean;
@@ -717,12 +732,21 @@ export async function redeemClubActivationCode(params: {
   clubName?: string | null;
   expiresAt?: string;
   user?: PublicAuthUser;
+  code?: string;
+  requiresAcknowledgement?: boolean;
+  requiresConfirmation?: boolean;
+  isDowngrade?: boolean;
+  currentPlanTier?: string;
+  targetPlanTier?: string;
+  remainingDays?: number;
   retryable?: boolean;
   retryAfterSec?: number;
   error?: string;
 }> {
   if (shouldUseWorkerBillingGateway(params.bearerToken)) {
-    return commercialRedeemClubCodeCloudGateway(params.code, params.bearerToken);
+    return commercialRedeemClubCodeCloudGateway(params.code, params.bearerToken, {
+      confirmPlanSwitch: params.confirmPlanSwitch,
+    });
   }
   if (isLegacyDirectPayosBlockedInProduction()) {
     return {
@@ -746,14 +770,45 @@ export async function redeemClubActivationCode(params: {
       error: 'Đây là mã giảm giá đơn hàng — vui lòng áp dụng ở bước thanh toán VietQR.',
     };
   }
-  const redeemed = await commercialRedeemCoupon(cleanCode);
+  if (!found.active) {
+    return { ok: false, error: 'Mã kích hoạt đã tạm ngưng.' };
+  }
+  if (found.expiresAt && found.expiresAt < new Date().toISOString()) {
+    return { ok: false, error: 'Mã kích hoạt đã hết hạn.' };
+  }
+  if (found.usedCount >= found.maxUses) {
+    return { ok: false, error: 'Mã kích hoạt đã hết lượt sử dụng.' };
+  }
+  const targetTier: Exclude<PlanTier, 'free'> = found.grantPlanTier || 'club';
+  const currentUser = await dbFindUserById(params.user.id);
+  const switchCheck = detectPlanTierSwitch(
+    currentUser?.planTier ?? params.user.planTier,
+    currentUser?.planExpiresAt ?? params.user.planExpiresAt,
+    targetTier
+  );
+  if (switchCheck.requiresConfirmation && params.confirmPlanSwitch !== true) {
+    return {
+      ok: false,
+      httpStatus: 409,
+      code: switchCheck.warningCode || 'PLAN_SWITCH_CONFIRMATION_REQUIRED',
+      requiresAcknowledgement: true,
+      requiresConfirmation: true,
+      isDowngrade: switchCheck.isDowngrade,
+      currentPlanTier: switchCheck.currentPlanTier,
+      targetPlanTier: switchCheck.targetPlanTier,
+      remainingDays: switchCheck.remainingDays,
+      error:
+        switchCheck.warningMessage ||
+        `Bạn đang có gói học khác còn ${switchCheck.remainingDays} ngày. Vui lòng xác nhận để chuyển sang gói CLB.`,
+    };
+  }
+
+  const redeemed = await commercialRedeemCoupon(cleanCode, params.user.id);
   if (!redeemed.ok || !redeemed.coupon) {
     return { ok: false, error: redeemed.error || 'Không thể sử dụng mã kích hoạt này.' };
   }
 
-  const targetTier: Exclude<PlanTier, 'free'> = redeemed.coupon.grantPlanTier || 'club';
   const durationDays = Math.max(1, redeemed.coupon.grantDurationDays || 30);
-  const currentUser = await dbFindUserById(params.user.id);
   const expiresAt = computeNextExpirationIso(
     currentUser?.planTier,
     currentUser?.planExpiresAt,

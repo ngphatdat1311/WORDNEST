@@ -66,7 +66,10 @@ export async function GET(req: NextRequest) {
       d1Status = {
         reachable: false,
         latencyMs: Date.now() - t0,
-        detail: err instanceof Error ? err.message : 'Không kết nối được Worker',
+        detail:
+          err instanceof Error
+            ? `Không kết nối được Worker (${err.name})`
+            : 'Không kết nối được Worker',
       };
     }
   }
@@ -92,7 +95,9 @@ export async function GET(req: NextRequest) {
       d1Status,
       ...(workerInternalHealth ? { workerInternalHealth } : {}),
       ai: {
-        serverGeminiConfigured: aiSummary.enabled > 0 || Boolean((process.env.GEMINI_API_KEY || '').trim()),
+        serverGeminiConfigured:
+          aiSummary.enabled > 0 ||
+          Boolean((process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEYS || '').trim()),
         totalKeys: aiSummary.total,
         enabledKeys: aiSummary.enabled,
         healthyKeys: aiSummary.healthy,

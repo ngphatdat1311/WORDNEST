@@ -214,7 +214,7 @@ export async function adminManualGrantPlan(params: {
     userId: target.id,
     planTier: params.planTier,
     expiresAt,
-    clubName: params.clubName ?? target.clubName ?? null,
+    clubName: params.planTier === 'club' ? (params.clubName ?? target.clubName ?? null) : null,
     actor: params.actor,
     actorId: params.actorId,
   });

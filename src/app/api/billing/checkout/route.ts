@@ -31,7 +31,12 @@ export async function POST(req: NextRequest) {
         { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    let body: { skuId?: string; couponCode?: string; acknowledgePlanSwitch?: boolean };
+    let body: {
+      skuId?: string;
+      couponCode?: string;
+      acknowledgePlanSwitch?: boolean;
+      confirmPlanSwitch?: boolean;
+    };
     try {
       body = JSON.parse(raw.text) as typeof body;
     } catch {
@@ -47,6 +52,7 @@ export async function POST(req: NextRequest) {
       skuId: String(body?.skuId || ''),
       couponCode: body?.couponCode,
       acknowledgePlanSwitch: body?.acknowledgePlanSwitch === true,
+      confirmPlanSwitch: body?.confirmPlanSwitch === true,
       appOrigin,
       bearerToken: auth.sessionToken,
     });

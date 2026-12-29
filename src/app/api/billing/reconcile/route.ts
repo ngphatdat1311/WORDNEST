@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { formatAdminAuditDetail } from '@/lib/admin-rbac';
-import { dbRecordAuditEvent } from '@/lib/auth-db.server';
+import { dbRecordAuditEvent, getStorageMode } from '@/lib/auth-db.server';
+import { getD1Config } from '@/lib/auth/auth-storage.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
+import { commercialReconcilePendingOrdersWorker } from '@/lib/commercial-db.server';
 import { reconcilePendingPayosOrders } from '@/lib/payos.server';
 
 export const runtime = 'nodejs';
@@ -29,7 +31,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const stats = await reconcilePendingPayosOrders();
+    const useWorkerReconcile = getStorageMode() === 'cloudflare_d1' && Boolean(getD1Config());
+    const stats = useWorkerReconcile
+      ? await commercialReconcilePendingOrdersWorker()
+      : await reconcilePendingPayosOrders();
     if (adminActor) {
       await dbRecordAuditEvent({
         actor: adminActor,
@@ -43,7 +48,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ok: true, ...stats }, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
-    console.error('[POST /api/billing/reconcile]', err);
+    console.error('[POST /api/billing/reconcile]', err instanceof Error ? err.name : 'UnknownError');
     return NextResponse.json(
       { ok: false, error: 'Lỗi khi đối soát đơn hàng treo.' },
       { status: 500, headers: PRIVATE_NO_STORE_HEADERS }

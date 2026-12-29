@@ -21,6 +21,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,6 +41,7 @@ jobs:
       - run: npm test
       - run: npm run verify:commercial
       - run: npm run verify:toeic
+      - run: npm run preflight:prod
       - run: npm run build:commercial
         env:
           COMMERCIAL_BUILD: 'true'
@@ -50,12 +52,22 @@ jobs:
     needs: [verify]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Verify release tag descends from origin/main (prevent unauthorized branch publish)
+        run: |
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+            echo "::error::Release tag ${GITHUB_REF_NAME} MUST be created on a commit merged into main."
+            exit 1
+          fi
 
       - uses: actions/setup-node@v4
         with:
@@ -245,4 +257,11 @@ jobs:
             export GH_TOKEN="$DEFAULT_TOKEN"
             TARGET_REPO="$CURRENT_REPO"
           fi
+          # QA-03: Verify all required platform installers exist before publishing a Mandatory Update release
+          ASSETS=$(gh release view "$TAG_NAME" --repo "$TARGET_REPO" --json assets --jq '.assets[].name')
+          echo "Release assets found:"
+          echo "$ASSETS"
+          echo "$ASSETS" | grep -q '\.exe$' || { echo "::error::Missing Windows .exe installer — refusing to publish release!"; exit 1; }
+          echo "$ASSETS" | grep -qE '\.(AppImage|deb)$' || { echo "::error::Missing Linux installer — refusing to publish release!"; exit 1; }
+          echo "$ASSETS" | grep -qE '\.(dmg|zip)$' || { echo "::error::Missing macOS .dmg/.zip installer — refusing to publish release (would lock out macOS users under Mandatory Update Gate)!"; exit 1; }
           gh release edit "$TAG_NAME" --repo "$TARGET_REPO" --draft=false

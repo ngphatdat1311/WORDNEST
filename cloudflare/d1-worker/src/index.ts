@@ -17,7 +17,7 @@
 import { MAX_ACTIVE_DEVICES_PER_USER } from '../../../src/lib/shared-auth-core.ts';
 import { handleAdminRoutes } from './admin-routes.ts';
 import { handleAdminAiRoutes } from './ai-routes.ts';
-import { handlePublicAssetRoutes } from './asset-routes.ts';
+import { handleInternalAssetRoutes, handlePublicAssetRoutes } from './asset-routes.ts';
 import { handlePublicChatRoutes, handleServerChatRoutes } from './chat-routes.ts';
 import { handleCommercialRoutes } from './commercial-routes.ts';
 import { handleScheduled } from './cron.ts';
@@ -37,15 +37,75 @@ import type { Env, ExecutionContext } from './types.ts';
 
 export { ensureSchema, resetInMemorySecurityCaches };
 
+function attachRequestId(response: Response, requestId: string): Response {
+  const headers = new Headers(response.headers);
+  if (!headers.has('X-Request-Id')) {
+    headers.set('X-Request-Id', requestId);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    const requestId =
+      request.headers.get('x-request-id')?.trim().slice(0, 64) ||
+      request.headers.get('cf-ray')?.trim().slice(0, 64) ||
+      crypto.randomUUID();
 
-    // ═══ 0. PUBLIC HEALTH CHECK ═══
+    try {
+      const response = await dispatchWorkerRequest(request, url, env, ctx, requestId);
+      return attachRequestId(response, requestId);
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          requestId,
+          method: request.method,
+          path: url.pathname,
+          errorName: err instanceof Error ? err.name : 'UnknownError',
+        })
+      );
+      return attachRequestId(jsonResponse({ error: 'Internal D1 Worker error' }, 500), requestId);
+    }
+  },
+
+  async scheduled(event: unknown, env: Env): Promise<void> {
+    return handleScheduled(event, env);
+  },
+};
+
+async function dispatchWorkerRequest(
+  request: Request,
+  url: URL,
+  env: Env,
+  ctx: ExecutionContext,
+  requestId: string
+): Promise<Response> {
+
+    // ═══ 0. PUBLIC HEALTH CHECK (with lightweight D1 probe — zero secrets leaked) ═══
     if (request.method === 'GET' && url.pathname === '/health') {
+      try {
+        await env.DB.prepare('SELECT 1 AS ok').first();
+      } catch {
+        return jsonResponse(
+          {
+            ok: false,
+            engine: 'cloudflare-d1',
+            db: 'unreachable',
+          },
+          503
+        );
+      }
       return jsonResponse({
         ok: true,
         engine: 'cloudflare-d1',
+        db: 'ok',
+        r2Bound: Boolean(env.EXAM_ASSETS),
         cloudGateway: true,
         maxActiveDevices: MAX_ACTIVE_DEVICES_PER_USER,
       });
@@ -87,6 +147,9 @@ const worker = {
     }
 
     try {
+      const internalAssetRes = await handleInternalAssetRoutes(request, url, env, adminAuth);
+      if (internalAssetRes) return internalAssetRes;
+
       const commercialRes = await handleCommercialRoutes(request, url, env, adminAuth);
       if (commercialRes) return commercialRes;
 
@@ -106,16 +169,16 @@ const worker = {
     } catch (err) {
       // Log only safe diagnostic metadata (route path + error class name); NEVER return raw err.message or secrets (MR-06)
       console.error(
-        `[Worker ${request.method} ${url.pathname}] Unexpected error:`,
-        err instanceof Error ? err.name : 'UnknownError'
+        JSON.stringify({
+          level: 'error',
+          requestId,
+          method: request.method,
+          path: url.pathname,
+          errorName: err instanceof Error ? err.name : 'UnknownError',
+        })
       );
       return jsonResponse({ error: 'Internal D1 Worker error' }, 500);
     }
-  },
-
-  async scheduled(event: unknown, env: Env): Promise<void> {
-    return handleScheduled(event, env);
-  },
-};
+}
 
 export default worker;

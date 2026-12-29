@@ -1,7 +1,18 @@
-import { isCloudGatewayMode, type PublicAuthUser } from './auth-db.server.ts';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { createAsyncJsonFileStore, withPerFileLock } from './async-json-store.server.ts';
+import {
+  callD1WorkerJson,
+  getLocalAuthDbPath,
+  getStorageMode,
+  isCloudGatewayMode,
+  type PublicAuthUser,
+} from './auth-db.server.ts';
 import {
   commercialConsumeQuotaIfBelowLimit,
   commercialGetQuotaCount,
+  commercialRefundQuota,
+  invalidateLocalCommercialDbCache,
   type QuotaMetric,
 } from './commercial-db.server.ts';
 import { isValidGeminiKeyFormat } from './gemini-key-pool.server.ts';
@@ -34,7 +45,9 @@ async function precheckOrConsumeQuota(params: {
   metric: QuotaMetric;
   maxLimit: number;
   delta?: number;
-}): Promise<{ consumed: boolean; usedCount: number }> {
+  turnId?: string | null;
+  maxClausesPerTurn?: number;
+}): Promise<{ consumed: boolean; usedCount: number; deduplicated?: boolean }> {
   const delta = params.delta ?? 1;
   if (isCloudGatewayMode()) {
     const currentUsed = await commercialGetQuotaCount({
@@ -53,6 +66,8 @@ async function precheckOrConsumeQuota(params: {
     metric: params.metric,
     maxLimit: params.maxLimit,
     delta,
+    ...(params.turnId ? { turnId: params.turnId } : {}),
+    ...(params.maxClausesPerTurn ? { maxClausesPerTurn: params.maxClausesPerTurn } : {}),
   });
 }
 
@@ -168,6 +183,86 @@ export function getQuotaPeriodKeys(now: Date = new Date()): {
   return getQuotaPeriodKeysCore(now);
 }
 
+export interface QuotaConsumptionReceipt {
+  userId: string;
+  periodKey: string;
+  metric: QuotaMetric;
+  delta: number;
+  refundId?: string;
+  refunded?: boolean;
+}
+
+const localCommercialRefundStore = createAsyncJsonFileStore<{
+  quotaCounters?: Record<
+    string,
+    { userId: string; periodKey: string; metric: QuotaMetric; usedCount: number; updatedAt: string }
+  >;
+  [k: string]: unknown;
+}>(4);
+
+/**
+ * Refunds a pre-consumed quota turn when upstream Gemini fails, times out,
+ * or no API key is configured (AI-12 + Prompt 4 Direct-D1 parity).
+ * - Idempotent per receipt (`receipt.refunded`) AND server-side in D1 via `refundId`.
+ * - Guaranteed no-op in Cloud Gateway mode (where Worker only deducts post-success).
+ */
+export async function refundQuotaIfConsumed(
+  receipt: QuotaConsumptionReceipt | null | undefined
+): Promise<boolean> {
+  if (!receipt || receipt.refunded) return false;
+  if (isCloudGatewayMode()) return false;
+
+  receipt.refunded = true;
+  const delta = Math.max(1, Math.round(receipt.delta || 1));
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    try {
+      const refundId =
+        receipt.refundId ||
+        `rf_${receipt.userId}_${receipt.periodKey}_${receipt.metric}_${crypto.randomUUID()}`;
+      const res = await commercialRefundQuota({
+        userId: receipt.userId,
+        periodKey: receipt.periodKey,
+        metric: receipt.metric,
+        delta,
+        refundId,
+      });
+      return res.refunded;
+    } catch {
+      return false;
+    }
+  }
+
+  if (getStorageMode() !== 'local_file') return false;
+  const commercialPath = path.join(path.dirname(getLocalAuthDbPath()), 'wordnest-commercial-db.json');
+  const key = `${receipt.userId}::${receipt.periodKey}::${receipt.metric}`;
+
+  try {
+    return await withPerFileLock(commercialPath, async () => {
+      localCommercialRefundStore.invalidate(commercialPath);
+      const res = await localCommercialRefundStore.read(commercialPath);
+      if (!res.exists || !res.value || typeof res.value !== 'object') return false;
+      const counters =
+        res.value.quotaCounters && typeof res.value.quotaCounters === 'object'
+          ? res.value.quotaCounters
+          : null;
+      if (!counters || !counters[key]) return false;
+      const prev = Number(counters[key].usedCount || 0);
+      if (prev <= 0) return false;
+      counters[key] = {
+        ...counters[key],
+        usedCount: Math.max(0, prev - delta),
+        updatedAt: new Date().toISOString(),
+      };
+      await localCommercialRefundStore.writeAtomic(commercialPath, res.value, { pretty: true });
+      invalidateLocalCommercialDbCache(commercialPath);
+      return true;
+    });
+  } catch {
+    return false;
+  }
+}
+
 export interface TutorQuotaCheckResult {
   allowed: boolean;
   tier: EffectivePlanTier;
@@ -178,6 +273,7 @@ export interface TutorQuotaCheckResult {
   bypassedByPersonalKey: boolean;
   canUsePersonalKey: boolean;
   reasonVi?: string;
+  consumptionReceipt?: QuotaConsumptionReceipt;
 }
 
 export interface AiFeatureQuotaResult {
@@ -192,6 +288,7 @@ export interface AiFeatureQuotaResult {
   canUsePersonalKey: boolean;
   requiredPlanUpgrade?: boolean;
   reasonVi?: string;
+  consumptionReceipt?: QuotaConsumptionReceipt;
 }
 
 export async function getUserLiveTutorQuotaSummary(
@@ -302,6 +399,16 @@ export async function checkAndConsumeTutorQuota(
     };
   }
 
+  const consumptionReceipt: QuotaConsumptionReceipt | undefined = !isCloudGatewayMode()
+    ? {
+        userId: user.id,
+        periodKey,
+        metric: 'tutor_turns',
+        delta: 1,
+        refundId: crypto.randomUUID(),
+      }
+    : undefined;
+
   return {
     allowed: true,
     tier,
@@ -311,6 +418,7 @@ export async function checkAndConsumeTutorQuota(
     period: spec.tutorQuotaPeriod,
     bypassedByPersonalKey: false,
     canUsePersonalKey: spec.canUsePersonalGeminiKey,
+    ...(consumptionReceipt ? { consumptionReceipt } : {}),
   };
 }
 
@@ -404,6 +512,16 @@ export async function checkAndConsumeSwGradeQuota(
     };
   }
 
+  const consumptionReceipt: QuotaConsumptionReceipt | undefined = !isCloudGatewayMode()
+    ? {
+        userId: user.id,
+        periodKey: monthKey,
+        metric: 'sw_grades',
+        delta: 1,
+        refundId: crypto.randomUUID(),
+      }
+    : undefined;
+
   return {
     allowed: true,
     tier,
@@ -414,6 +532,7 @@ export async function checkAndConsumeSwGradeQuota(
     metric: 'sw_grades',
     bypassedByPersonalKey: false,
     canUsePersonalKey: spec.canUsePersonalGeminiKey,
+    ...(consumptionReceipt ? { consumptionReceipt } : {}),
   };
 }
 
@@ -489,6 +608,16 @@ export async function checkAndConsumeGeneralAiQuota(
     };
   }
 
+  const consumptionReceipt: QuotaConsumptionReceipt | undefined = !isCloudGatewayMode()
+    ? {
+        userId: user.id,
+        periodKey,
+        metric: 'tutor_turns',
+        delta: 1,
+        refundId: crypto.randomUUID(),
+      }
+    : undefined;
+
   return {
     allowed: true,
     tier,
@@ -499,6 +628,7 @@ export async function checkAndConsumeGeneralAiQuota(
     metric: 'tutor_turns',
     bypassedByPersonalKey: false,
     canUsePersonalKey: spec.canUsePersonalGeminiKey,
+    ...(consumptionReceipt ? { consumptionReceipt } : {}),
   };
 }
 
@@ -572,6 +702,16 @@ export async function checkAndConsumeYoutubeAiQuota(
     };
   }
 
+  const consumptionReceipt: QuotaConsumptionReceipt | undefined = !isCloudGatewayMode()
+    ? {
+        userId: user.id,
+        periodKey,
+        metric: 'tutor_turns',
+        delta: 1,
+        refundId: crypto.randomUUID(),
+      }
+    : undefined;
+
   return {
     allowed: true,
     tier,
@@ -582,6 +722,7 @@ export async function checkAndConsumeYoutubeAiQuota(
     metric: 'tutor_turns',
     bypassedByPersonalKey: false,
     canUsePersonalKey: spec.canUsePersonalGeminiKey,
+    ...(consumptionReceipt ? { consumptionReceipt } : {}),
   };
 }
 
@@ -591,6 +732,7 @@ export interface VoiceQuotaPolicyDecision {
   aoedeUsed: number;
   aoedeLimit: number;
   deduplicatedByTurnId?: boolean;
+  consumptionReceipt?: QuotaConsumptionReceipt;
 }
 
 /**
@@ -685,15 +827,88 @@ export async function evaluateAndConsumeAoedePolicy(
   }
 
   const runConsume = async (): Promise<VoiceQuotaPolicyDecision> => {
-    const consumedRes = await precheckOrConsumeQuota({
-      userId: user.id,
-      periodKey,
-      metric: 'aoede_turns',
-      maxLimit: spec.aoedeQuotaLimit,
-      delta: 1,
-    });
+    let consumedRes: { consumed: boolean; usedCount: number; deduplicated?: boolean };
+
+    if (getStorageMode() === 'cloudflare_d1' && !isCloudGatewayMode() && cleanTurnId) {
+      // Pass turnId to D1 quota endpoint so multi-clause replies share 1 aoede_turns across serverless instances.
+      // Gracefully falls back to standard atomic quota consumption if Worker does not yet handle turnId.
+      try {
+        const res = await callD1WorkerJson<{
+          consumed?: boolean;
+          usedCount?: number;
+          deduplicated?: boolean;
+        }>('/api/commercial/quota', {
+          method: 'POST',
+          body: JSON.stringify({
+            userId: user.id,
+            periodKey,
+            metric: 'aoede_turns',
+            delta: 1,
+            maxLimit: spec.aoedeQuotaLimit,
+            turnId: cleanTurnId,
+            maxClausesPerTurn: MAX_AOEDE_CLAUSES_PER_TURN,
+          }),
+        });
+        consumedRes = {
+          consumed: Boolean(res.consumed),
+          usedCount: Number(res.usedCount ?? 0),
+          deduplicated: Boolean(res.deduplicated),
+        };
+      } catch {
+        consumedRes = await precheckOrConsumeQuota({
+          userId: user.id,
+          periodKey,
+          metric: 'aoede_turns',
+          maxLimit: spec.aoedeQuotaLimit,
+          delta: 1,
+          turnId: cleanTurnId,
+          maxClausesPerTurn: MAX_AOEDE_CLAUSES_PER_TURN,
+        });
+      }
+    } else {
+      consumedRes = await precheckOrConsumeQuota({
+        userId: user.id,
+        periodKey,
+        metric: 'aoede_turns',
+        maxLimit: spec.aoedeQuotaLimit,
+        delta: 1,
+        turnId: cleanTurnId,
+        maxClausesPerTurn: MAX_AOEDE_CLAUSES_PER_TURN,
+      });
+    }
 
     if (!consumedRes.consumed) {
+      // In Cloud Gateway mode, when currentUsed >= maxLimit and cleanTurnId is present,
+      // check Worker's atomic D1 `hasActiveTurnDedupD1` so a cold serverless instance never
+      // prematurely cuts off multi-clause replies mid-sentence!
+      if (isCloudGatewayMode() && cleanTurnId) {
+        let allowViaWorkerDedup = false;
+        try {
+          const checkRes = await callD1WorkerJson<{ active?: boolean }>(
+            `/public/ai/aoede-turn-active?periodKey=${encodeURIComponent(periodKey)}&turnId=${encodeURIComponent(cleanTurnId)}`
+          );
+          allowViaWorkerDedup = Boolean(checkRes?.active);
+        } catch {
+          // Fail closed: do NOT allow over-limit turnId when check endpoint is unavailable
+          allowViaWorkerDedup = false;
+        }
+        if (allowViaWorkerDedup) {
+          if (dedupeKey) {
+            consumedAoedeTurnIds.set(dedupeKey, {
+              expiresAt: nowMs + AOEDE_TURN_DEDUPE_TTL_MS,
+              count: 1,
+            });
+            pruneExpiredAoedeTurnIds(nowMs);
+          }
+          return {
+            allowAoede: true,
+            voicePolicyHeader: 'aoede_quota_ok',
+            aoedeUsed: consumedRes.usedCount,
+            aoedeLimit: spec.aoedeQuotaLimit,
+            deduplicatedByTurnId: true,
+          };
+        }
+      }
       return {
         allowAoede: false,
         voicePolicyHeader: tier === 'pro' || tier === 'club' ? 'pro_hoaimy_eco' : 'free_hoaimy_eco',
@@ -710,11 +925,24 @@ export async function evaluateAndConsumeAoedePolicy(
       pruneExpiredAoedeTurnIds(nowMs);
     }
 
+    const consumptionReceipt: QuotaConsumptionReceipt | undefined =
+      !isCloudGatewayMode() && !consumedRes.deduplicated
+        ? {
+            userId: user.id,
+            periodKey,
+            metric: 'aoede_turns',
+            delta: 1,
+            refundId: crypto.randomUUID(),
+          }
+        : undefined;
+
     return {
       allowAoede: true,
       voicePolicyHeader: 'aoede_quota_ok',
       aoedeUsed: consumedRes.usedCount,
       aoedeLimit: spec.aoedeQuotaLimit,
+      ...(consumedRes.deduplicated ? { deduplicatedByTurnId: true } : {}),
+      ...(consumptionReceipt ? { consumptionReceipt } : {}),
     };
   };
 
@@ -729,4 +957,43 @@ export async function evaluateAndConsumeAoedePolicy(
   } finally {
     inFlightAoedeTurnDecisions.delete(dedupeKey);
   }
+}
+
+/**
+ * Read-only cold-cache precheck for official voice preview (`preview: true` with `TUTOR_VOICE_SAMPLE_SCRIPT`).
+ * Ensures plans with `aoedeQuotaLimit === 0` (e.g. `self_study`) or users whose Aoede quota is already
+ * exhausted do NOT hammer Worker `aoede_turns` or trip the global Aoede circuit breaker (AI-03).
+ */
+export async function canAttemptAoedePreviewWithoutQuotaError(
+  user: PublicAuthUser,
+  options: { hasValidPersonalKey?: boolean; now?: Date } = {}
+): Promise<{
+  allowAoede: boolean;
+  voicePolicyHeader: 'preview_audition_free' | 'pro_hoaimy_eco' | 'free_hoaimy_eco';
+}> {
+  const now = options.now || new Date();
+  const tier = resolveEffectivePlanTier(user, now.getTime());
+  const spec = getPlanEntitlements(tier);
+
+  if (tier === 'admin' || (spec.canUsePersonalGeminiKey && options.hasValidPersonalKey)) {
+    return { allowAoede: true, voicePolicyHeader: 'preview_audition_free' };
+  }
+  if (spec.aoedeQuotaLimit <= 0) {
+    return { allowAoede: false, voicePolicyHeader: 'free_hoaimy_eco' };
+  }
+
+  const { dayKey, monthKey } = getQuotaPeriodKeys(now);
+  const periodKey = spec.tutorQuotaPeriod === 'ngày' ? dayKey : monthKey;
+  const used = await commercialGetQuotaCount({
+    userId: user.id,
+    periodKey,
+    metric: 'aoede_turns',
+  });
+  if (used >= spec.aoedeQuotaLimit) {
+    return {
+      allowAoede: false,
+      voicePolicyHeader: tier === 'pro' || tier === 'club' ? 'pro_hoaimy_eco' : 'free_hoaimy_eco',
+    };
+  }
+  return { allowAoede: true, voicePolicyHeader: 'preview_audition_free' };
 }

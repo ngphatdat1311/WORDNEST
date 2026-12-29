@@ -60,6 +60,7 @@ import {
   type ExamShelfMode,
   type ExamUrlMode,
 } from '@/lib/spa-url-state';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type {
   AiExamTargetLevel,
@@ -187,6 +188,9 @@ export function ExamView() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [warmupExam, setWarmupExam] = useState<ExamPaper | null>(null);
   const [liveEventOpen, setLiveEventOpen] = useState(false);
+  const liveEventDialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(liveEventOpen, liveEventDialogRef);
+  useModalEscape(liveEventOpen, () => setLiveEventOpen(false));
   const [liveEventCode, setLiveEventCode] = useState('LIVE-BEC-2027');
   const [liveEventExamId, setLiveEventExamId] = useState('toeic-ai-450-t1-rc');
   const filterKey = `${shelfMode}|${onlySaved}|${originFilter}|${aiLevelFilter}|${trackFilter}|${skillFilter}|${groupFilter}|${searchQuery}`;
@@ -1152,6 +1156,8 @@ export function ExamView() {
                       } else {
                         showToast(data?.error || 'Không thể tạo đề ôn lỗi sai lúc này.', 'error');
                       }
+                    } catch {
+                      showToast('Không thể kết nối máy chủ để tạo bài ôn lỗi. Vui lòng thử lại.', 'error');
                     } finally {
                       setLoadingMistakeDrill(false);
                     }
@@ -1997,8 +2003,10 @@ export function ExamView() {
           onClick={() => setLiveEventOpen(false)}
         >
           <div
+            ref={liveEventDialogRef}
             role="dialog"
             aria-modal="true"
+            aria-labelledby="live-mock-event-modal-title"
             data-testid="live-mock-event-modal"
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md rounded-3xl border p-5 sm:p-6 space-y-4 shadow-2xl"
@@ -2011,7 +2019,7 @@ export function ExamView() {
               >
                 Live Mock Exam Event · CLB 300–500 SV
               </span>
-              <h3 className="font-serif-display text-lg font-bold">
+              <h3 id="live-mock-event-modal-title" className="font-serif-display text-lg font-bold">
                 Thi Thử Đồng Loạt Theo Mã Sự Kiện
               </h3>
               <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>

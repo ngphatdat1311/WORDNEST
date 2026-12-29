@@ -20,13 +20,26 @@ const SELF_STUDY_PLAN = PLAN_ENTITLEMENTS.self_study;
 const PRO_PLAN = PLAN_ENTITLEMENTS.pro;
 const CLUB_PLAN = PLAN_ENTITLEMENTS.club;
 const PRO_HOAI_MY_QUOTA = Math.max(0, PRO_PLAN.tutorQuotaLimit - PRO_PLAN.aoedeQuotaLimit);
-const MAX_DEVICES = FREE_PLAN.maxActiveDevices;
+const DEVICE_LIMIT_RANGE = `${FREE_PLAN.maxActiveDevices}–${PRO_PLAN.maxActiveDevices}`;
 
 export const metadata: Metadata = {
   title: 'Điều khoản sử dụng — WordNest',
-  description: `Quy định minh bạch về quyền sử dụng tài khoản, giới hạn ${MAX_DEVICES} thiết bị, bản quyền kho Đề Thực Chiến TOEIC độc quyền và hạn mức các gói học trên WordNest.`,
+  description: `Quy định minh bạch về quyền sử dụng tài khoản, giới hạn ${DEVICE_LIMIT_RANGE} thiết bị, bản quyền kho Đề Thực Chiến TOEIC độc quyền và hạn mức các gói học trên WordNest.`,
   alternates: {
     canonical: '/dieu-khoan',
+  },
+  openGraph: {
+    title: 'Điều khoản sử dụng — WordNest',
+    description: `Quy định minh bạch về quyền sử dụng tài khoản (${DEVICE_LIMIT_RANGE} thiết bị), bản quyền kho Đề Thực Chiến TOEIC độc quyền và hạn mức các gói học trên WordNest.`,
+    url: '/dieu-khoan',
+    type: 'article',
+    locale: 'vi_VN',
+    siteName: 'WordNest',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Điều khoản sử dụng — WordNest',
+    description: `Quy định tài khoản (${DEVICE_LIMIT_RANGE} thiết bị), bản quyền kho đề TOEIC độc quyền và hạn mức sử dụng WordNest.`,
   },
 };
 
@@ -48,11 +61,11 @@ const SECTIONS = [
     ],
   },
   {
-    title: '3. Hạn mức sử dụng hợp lý với Gia sư 1-1 Cô My',
+    title: '3. Hạn mức sử dụng hợp lý với Gia sư 1-1 Cô My & Miễn trừ AI',
     items: [
-      `Gói Trải Nghiệm miễn phí gồm ${FREE_PLAN.tutorQuotaLimit} lượt hỏi Cô My mỗi ${FREE_PLAN.tutorQuotaPeriod} (${FREE_PLAN.aoedeQuotaLimit} lượt giọng Aoede trải nghiệm/${FREE_PLAN.tutorQuotaPeriod}); gói Tự Học gồm ${SELF_STUDY_PLAN.tutorQuotaLimit} lượt hỏi Cô My/${SELF_STUDY_PLAN.tutorQuotaPeriod} (giọng Hoài My hoặc gắn khóa cá nhân); gói Gia Sư Pro (${formatVnd(BILLING_SKUS.pro_month.amountVnd)}/tháng hoặc ${formatVnd(BILLING_SKUS.pro_quarter.amountVnd)}/3 tháng) gồm ${PRO_PLAN.tutorQuotaLimit} lượt hỏi Cô My mỗi ${PRO_PLAN.tutorQuotaPeriod} (${PRO_PLAN.aoedeQuotaLimit} lượt đầu giọng Aoede cao cấp, ${PRO_HOAI_MY_QUOTA} lượt tiếp theo tự chuyển mượt sang giọng Hoài My); gói Lớp Học / CLB gồm ${CLUB_PLAN.tutorQuotaLimit} lượt hỏi Cô My/${CLUB_PLAN.tutorQuotaPeriod} (${CLUB_PLAN.aoedeQuotaLimit} lượt Aoede).`,
+      `Gói Trải Nghiệm miễn phí gồm ${FREE_PLAN.tutorQuotaLimit} lượt hỏi Cô My mỗi ${FREE_PLAN.tutorQuotaPeriod} (${FREE_PLAN.aoedeQuotaLimit} lượt giọng Aoede trải nghiệm/${FREE_PLAN.tutorQuotaPeriod}); gói Tự Học gồm ${SELF_STUDY_PLAN.tutorQuotaLimit} lượt hỏi Cô My/${SELF_STUDY_PLAN.tutorQuotaPeriod} (giọng Hoài My hoặc gắn khóa cá nhân); gói Gia Sư Pro (${formatVnd(BILLING_SKUS.pro_month.amountVnd)}/tháng hoặc ${formatVnd(BILLING_SKUS.pro_quarter.amountVnd)}/3 tháng) gồm ${PRO_PLAN.tutorQuotaLimit} lượt hỏi Cô My (${PRO_PLAN.aoedeQuotaLimit} lượt đầu giọng Aoede, ${PRO_HOAI_MY_QUOTA} lượt tiếp theo giọng Hoài My) và ${PRO_PLAN.swGradeLimit} lượt chấm Nói & Viết mỗi ${PRO_PLAN.tutorQuotaPeriod}; gói Lớp Học / CLB gồm ${CLUB_PLAN.tutorQuotaLimit} lượt hỏi Cô My (${CLUB_PLAN.aoedeQuotaLimit} lượt Aoede) và ${CLUB_PLAN.swGradeLimit} lượt chấm Nói & Viết/${CLUB_PLAN.tutorQuotaPeriod}.`,
       `Tính năng tự gắn khóa Google Gemini cá nhân mở khóa từ gói ${SELF_STUDY_PLAN.shortLabel} (${SELF_STUDY_PLAN.priceText}) trở lên; gói Trải Nghiệm miễn phí chưa hỗ trợ gắn khóa cá nhân. Khi sử dụng hết hạn mức tháng của gói Pro, học viên vẫn tiếp tục dùng 100% kho đề, 2.400 lời giải chi tiết có sẵn hoặc gắn khóa Gemini cá nhân để hỏi thêm không gián đoạn.`,
-      'Nghiêm cấm mọi hành vi dùng công cụ tự động tấn công hoặc spam API nhằm làm ảnh hưởng tới học viên khác.',
+      'Lưu ý về nội dung do AI hỗ trợ: Gia sư Cô My sử dụng mô hình Google Gemini để giải thích và ước lượng điểm Speaking/Writing phục vụ luyện tập tham khảo; kết quả ước lượng không phải điểm thi chính thức của ETS/IELTS. Nghiêm cấm mọi hành vi dùng công cụ tự động tấn công hoặc spam API nhằm làm ảnh hưởng tới học viên khác.',
     ],
   },
   {
@@ -152,7 +165,7 @@ export default function TermsPage() {
             <Link href="/chinh-sach-hoan-tien" className="font-semibold underline" style={{ color: 'var(--accent-text)' }}>
               Hoàn tiền
             </Link>
-            <Link href="/" className="font-semibold underline" style={{ color: 'var(--text)' }}>
+            <Link href="/?app=1" className="font-semibold underline" style={{ color: 'var(--text)' }}>
               Vào học miễn phí →
             </Link>
           </div>

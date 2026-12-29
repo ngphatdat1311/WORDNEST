@@ -6,6 +6,7 @@ import {
   FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS,
   getExclusiveWordNestAssetSet,
 } from '@/lib/ai-generated-exams-meta';
+import { getD1Config } from '@/lib/auth/auth-storage.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
   resolveOtaLocalFilePath,
@@ -17,7 +18,7 @@ import {
   isWordNestExclusiveAssetPath,
 } from '@/lib/feature-flags';
 import { MAX_PARTIAL_CHUNK_BYTES, parseHttpByteRange } from '@/lib/http-range';
-import { canAccessExam, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
+import { canAccessExam, resolveEffectivePlanTier, type EffectivePlanTier } from '@/lib/plan-entitlements';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -320,6 +321,7 @@ async function handleExamPackAssetRequest(
 
   let authUserId: string | null = null;
   let bearerToken: string | undefined;
+  let effectiveTier: EffectivePlanTier = 'free';
 
   if (!isPublicCover) {
     const auth = await requireAuthenticatedUser(req);
@@ -330,6 +332,7 @@ async function handleExamPackAssetRequest(
     bearerToken = auth.sessionToken;
 
     const tier = resolveEffectivePlanTier(auth.user);
+    effectiveTier = tier;
     if (isPaidMiniLc) {
       if (tier === 'free') {
         return toHeadCompatibleError(
@@ -395,17 +398,33 @@ async function handleExamPackAssetRequest(
   }
 
   // 4. Authenticated Cloudflare Worker Private R2 stream (NO public GitHub Release fallback for paid assets!)
+  // - Web Direct D1 mode (SEC-05): authenticate server-to-server via `GET ${d1Config.url}/api/assets/${safeRel}`
+  //   with `X-WordNest-Worker-Secret` + `X-WordNest-User-Plan` (never forwarding Vercel user session token).
+  // - Desktop Cloud Gateway mode: keep `GET ${workerUrl}/public/assets/${safeRel}` with Bearer token untouched.
+  const d1Config = getD1Config();
   const workerUrl = getWorkerBaseUrl();
-  if (!isPublicCover && workerUrl && bearerToken) {
+  const useInternalDirectProxy = Boolean(!isPublicCover && d1Config);
+  const useCloudGatewayProxy = Boolean(!isPublicCover && !d1Config && workerUrl && bearerToken);
+
+  if (useInternalDirectProxy || useCloudGatewayProxy) {
     try {
-      const upstreamHeaders: Record<string, string> = {
-        Authorization: `Bearer ${bearerToken}`,
-        'User-Agent': 'WordNest-AssetProxy/3.2',
-      };
+      const upstreamUrl = useInternalDirectProxy
+        ? `${d1Config!.url}/api/assets/${safeRel}`
+        : `${workerUrl}/public/assets/${safeRel}`;
+      const upstreamHeaders: Record<string, string> = useInternalDirectProxy
+        ? {
+            'X-WordNest-Worker-Secret': d1Config!.secret,
+            'X-WordNest-User-Plan': effectiveTier,
+            'User-Agent': 'WordNest-AssetProxy/3.2',
+          }
+        : {
+            Authorization: `Bearer ${bearerToken}`,
+            'User-Agent': 'WordNest-AssetProxy/3.2',
+          };
       const range = method === 'GET' ? req.headers.get('range') : null;
       if (range) upstreamHeaders['Range'] = range;
 
-      const upstream = await fetch(`${workerUrl}/public/assets/${safeRel}`, {
+      const upstream = await fetch(upstreamUrl, {
         method,
         headers: upstreamHeaders,
         redirect: 'manual',
@@ -426,6 +445,22 @@ async function handleExamPackAssetRequest(
           NextResponse.json(
             { error: 'Không có quyền truy cập tài nguyên đề thi này.' },
             { status: upstream.status, headers: PRIVATE_ASSET_HEADERS }
+          ),
+          method
+        );
+      }
+
+      if (upstream.status === 429 || upstream.status >= 500) {
+        await upstream.body?.cancel().catch(() => {});
+        return toHeadCompatibleError(
+          NextResponse.json(
+            {
+              error:
+                upstream.status === 429
+                  ? 'Bạn tải tài nguyên đề thi quá nhanh. Vui lòng thử lại sau vài giây.'
+                  : 'Kho tài nguyên đề thi đang tạm gián đoạn. Vui lòng thử lại sau giây lát.',
+            },
+            { status: upstream.status === 429 ? 429 : 503, headers: PRIVATE_ASSET_HEADERS }
           ),
           method
         );
@@ -457,6 +492,8 @@ async function handleExamPackAssetRequest(
           headers: respHeaders,
         });
       }
+
+      await upstream.body?.cancel().catch(() => {});
     } catch {
       return toHeadCompatibleError(
         NextResponse.json(

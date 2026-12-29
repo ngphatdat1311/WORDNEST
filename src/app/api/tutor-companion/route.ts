@@ -24,6 +24,7 @@ import {
 import {
   checkAndConsumeGeneralAiQuota,
   checkAndConsumeSwGradeQuota,
+  refundQuotaIfConsumed,
   resolveByokHeaderForUser,
 } from '@/lib/ai-quota-guard.server';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
@@ -360,8 +361,11 @@ async function callGeminiJson(params: {
           }
           break;
         }
+        if (res.status === 413) {
+          return { authStatus: 413 };
+        }
         if (isTransientGeminiStatus(res.status)) {
-          if (modelIdx < params.models.length - 1 && deadlineMs - Date.now() > 2200) {
+          if (modelIdx < effectiveModels.length - 1 && deadlineMs - Date.now() > 2200) {
             await waitTransientGeminiBackoff(params.signal);
           }
           break;
@@ -529,6 +533,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!keyInfo.apiKey) {
+      await refundQuotaIfConsumed(genQuota.consumptionReceipt);
       return NextResponse.json({
         provider: 'offline-coach',
         mentorReplyVi: `Rồi nhìn kỹ câu "${targetSentence}" nha bạn! Khi người bản xứ nói nhanh, các từ chức năng như giới từ/mạo từ hay bị đọc lướt (weak form) và nối phụ âm cuối sang nguyên âm đầu từ sau. Bạn nghe chậm 0.75x ở cụm vừa gõ lệch rồi nhẩm lại 2 lần là bắt nhịp liền!`,
@@ -569,6 +574,7 @@ Trả về DUY NHẤT JSON:
     });
 
     if (ai && 'authStatus' in ai) {
+      await refundQuotaIfConsumed(genQuota.consumptionReceipt);
       return NextResponse.json({ error: 'Gemini API Key không hợp lệ hoặc bị từ chối.' }, { status: ai.authStatus });
     }
     if (ai && 'text' in ai) {
@@ -589,6 +595,7 @@ Trả về DUY NHẤT JSON:
       }
     }
 
+    await refundQuotaIfConsumed(genQuota.consumptionReceipt);
     return NextResponse.json(
       {
         provider: 'offline-coach',
@@ -624,6 +631,7 @@ Trả về DUY NHẤT JSON:
       );
     }
     if (!keyInfo.apiKey) {
+      await refundQuotaIfConsumed(genQuota.consumptionReceipt);
       const spoken = String(payload.spokenTranscript || '').trim();
       const localScore =
         typeof payload.localScore === 'number' && Number.isFinite(payload.localScore)
@@ -674,6 +682,7 @@ Trả về DUY NHẤT JSON:
       );
     }
     if (!audioInline) {
+      await refundQuotaIfConsumed(genQuota.consumptionReceipt);
       return NextResponse.json({ error: 'Chưa có đoạn thu âm Shadowing để Cô My nghe.' }, { status: 400 });
     }
 
@@ -712,6 +721,7 @@ Trả về DUY NHẤT JSON:
     });
 
     if (ai && 'authStatus' in ai) {
+      await refundQuotaIfConsumed(genQuota.consumptionReceipt);
       return NextResponse.json({ error: 'Gemini API Key bị từ chối.' }, { status: ai.authStatus });
     }
     if (ai && 'text' in ai) {
@@ -736,6 +746,7 @@ Trả về DUY NHẤT JSON:
         });
       }
     }
+    await refundQuotaIfConsumed(genQuota.consumptionReceipt);
     return NextResponse.json({ error: 'Cô My chưa nghe rõ đoạn thu âm, bạn thu lại nhé!' }, { status: 502 });
   }
 
@@ -768,6 +779,7 @@ Trả về DUY NHẤT JSON:
     }
 
     if (!keyInfo.apiKey) {
+      await refundQuotaIfConsumed(genQuota.consumptionReceipt);
       return NextResponse.json(
         {
           provider: 'offline-coach',
@@ -811,6 +823,7 @@ Trả về DUY NHẤT JSON:
     });
 
     if (ai && 'authStatus' in ai) {
+      await refundQuotaIfConsumed(genQuota.consumptionReceipt);
       return NextResponse.json({ error: 'Gemini API Key không hợp lệ.' }, { status: ai.authStatus });
     }
     if (ai && 'text' in ai) {
@@ -835,6 +848,7 @@ Trả về DUY NHẤT JSON:
         });
       }
     }
+    await refundQuotaIfConsumed(genQuota.consumptionReceipt);
     return NextResponse.json(
       {
         provider: 'offline-coach',
@@ -889,6 +903,7 @@ Trả về DUY NHẤT JSON:
     }
 
     if (!keyInfo.apiKey) {
+      await refundQuotaIfConsumed(swQuota.consumptionReceipt);
       return NextResponse.json(
         evaluateSpeakingLocally(partLabel, typedAnswer, Boolean(audioInline)),
         { headers: PRIVATE_NO_STORE_HEADERS }
@@ -951,6 +966,7 @@ Trả về DUY NHẤT JSON:
     });
 
     if (ai && 'authStatus' in ai) {
+      await refundQuotaIfConsumed(swQuota.consumptionReceipt);
       return NextResponse.json({ error: 'Gemini API Key bị từ chối.' }, { status: ai.authStatus });
     }
     if (ai && 'text' in ai) {
@@ -979,6 +995,7 @@ Trả về DUY NHẤT JSON:
         } satisfies SpeakingEvalResult);
       }
     }
+    await refundQuotaIfConsumed(swQuota.consumptionReceipt);
     return NextResponse.json({ error: 'Không thể chấm bài nói lúc này, bạn thử lại nhé!' }, { status: 502 });
   }
 
@@ -1026,6 +1043,7 @@ Trả về DUY NHẤT JSON:
   }
 
   if (!keyInfo.apiKey) {
+    await refundQuotaIfConsumed(swQuota.consumptionReceipt);
     return NextResponse.json(evaluateWritingLocally(taskLabel, essay, wordCount));
   }
 
@@ -1074,6 +1092,7 @@ Trả về DUY NHẤT JSON:
   });
 
   if (ai && 'authStatus' in ai) {
+    await refundQuotaIfConsumed(swQuota.consumptionReceipt);
     return NextResponse.json({ error: 'Gemini API Key bị từ chối.' }, { status: ai.authStatus });
   }
   if (ai && 'text' in ai) {
@@ -1116,5 +1135,6 @@ Trả về DUY NHẤT JSON:
     }
   }
 
+  await refundQuotaIfConsumed(swQuota.consumptionReceipt);
   return NextResponse.json({ error: 'Không thể chấm bài viết lúc này, bạn thử lại nhé!' }, { status: 502 });
 }

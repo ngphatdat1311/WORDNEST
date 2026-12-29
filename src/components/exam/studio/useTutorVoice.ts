@@ -33,10 +33,36 @@ export function useTutorVoice({
     draining: boolean;
   }>({ sessionId: 0, msgId: null, items: [], draining: false });
 
+  const revokeQueuedItems = useCallback(
+    (
+      items: Array<{
+        text: string;
+        promise?: Promise<{ url: string; provider: string } | null>;
+      }>
+    ) => {
+      for (const item of items) {
+        if (item.promise) {
+          void item.promise
+            .then((f) => {
+              if (f?.url) URL.revokeObjectURL(f.url);
+            })
+            .catch(() => {});
+        }
+      }
+    },
+    []
+  );
+
   useEffect(() => {
     mountedRef.current = true;
+    const queue = voiceQueueRef.current;
     return () => {
       mountedRef.current = false;
+      queue.sessionId += 1;
+      revokeQueuedItems(queue.items);
+      queue.items = [];
+      queue.draining = false;
+      queue.msgId = null;
       tutorVoiceAbortRef.current?.abort();
       try {
         tutorAudioRef.current?.pause();
@@ -49,13 +75,15 @@ export function useTutorVoice({
       }
       releaseAudioChannel('tutor_voice');
     };
-  }, []);
+  }, [revokeQueuedItems]);
 
   const stopTutorVoice = useCallback(() => {
-    voiceQueueRef.current.sessionId += 1;
-    voiceQueueRef.current.items = [];
-    voiceQueueRef.current.draining = false;
-    voiceQueueRef.current.msgId = null;
+    const q = voiceQueueRef.current;
+    q.sessionId += 1;
+    revokeQueuedItems(q.items);
+    q.items = [];
+    q.draining = false;
+    q.msgId = null;
     tutorVoiceAbortRef.current?.abort();
     tutorVoiceAbortRef.current = null;
     try {
@@ -72,7 +100,7 @@ export function useTutorVoice({
     setVoiceLoadingMsgId(null);
     setVoicePlayingMsgId(null);
     releaseAudioChannel('tutor_voice');
-  }, []);
+  }, [revokeQueuedItems]);
 
   const fetchVoiceClauseBlobUrl = useCallback(
     async (
@@ -160,6 +188,7 @@ export function useTutorVoice({
               // ignore
             }
             if (q.sessionId === sessionId) {
+              revokeQueuedItems(q.items);
               q.items = [];
             }
             finishPlayback();
@@ -200,7 +229,7 @@ export function useTutorVoice({
         }
       }
     },
-    [fetchVoiceClauseBlobUrl, voiceRate]
+    [fetchVoiceClauseBlobUrl, revokeQueuedItems, voiceRate]
   );
 
   const enqueueTutorVoiceClause = useCallback(

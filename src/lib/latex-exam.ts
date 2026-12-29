@@ -391,17 +391,21 @@ export function parseLatexInlines(raw: string): LatexInlineNode[] {
       }
     }
 
-    // Explicit line break \\
+    // Explicit line break \\ with optional vertical spacing argument (e.g. \\[4pt], \\[6pt], \\[0.5em])
     if (raw[i] === '\\' && raw[i + 1] === '\\') {
       flushBuf();
       nodes.push({ kind: 'text', value: '\n' });
       i += 2;
+      const spacingMatch = raw.slice(i).match(/^\*?\s*\[[-+]?[0-9.]+(?:pt|em|ex|mm|cm)\]/i);
+      if (spacingMatch) {
+        i += spacingMatch[0].length;
+      }
       continue;
     }
 
     if (raw[i] === '\\') {
       const rest = raw.slice(i);
-      const cmdMatch = rest.match(/^\\(textbf|textit|emph|underline|url|blank|includegraphics)\b/);
+      const cmdMatch = rest.match(/^\\(textbf|textit|emph|underline|url|texttt|blank|includegraphics)\b/);
       if (cmdMatch) {
         const cmd = cmdMatch[1];
         const afterCmd = i + cmdMatch[0].length;
@@ -462,6 +466,7 @@ export function parseLatexInlines(raw: string): LatexInlineNode[] {
           if (cmd === 'textbf') nodes.push({ kind: 'bold', children });
           else if (cmd === 'textit' || cmd === 'emph') nodes.push({ kind: 'italic', children });
           else if (cmd === 'underline' || cmd === 'url') nodes.push({ kind: 'underline', children });
+          else if (cmd === 'texttt') nodes.push(...children);
           i = nextIdx;
           continue;
         }
@@ -512,11 +517,13 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
     cleaned = cleaned.slice(0, endDoc);
   }
 
-  // Strip line comments (preserving escaped \% and percent-encoded URLs inside \includegraphics / \url)
+  // Strip line comments (preserving escaped \%, percent-encoded URLs inside \includegraphics / \url,
+  // and defensive inline percentages like "15%" or "(% of Monthly Fee)" on non-comment lines)
   cleaned = cleaned
     .split('\n')
     .map((line) => {
       if (!line.includes('%')) return line;
+      if (/^\s*%/.test(line)) return '';
       const protectedRanges: Array<[number, number]> = [];
       const protectedRe = /\\(?:includegraphics(?:\[[^\]]*\])?|url)\{[^}]*\}/g;
       let match: RegExpExecArray | null;
@@ -525,6 +532,10 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
       }
       for (let i = 0; i < line.length; i++) {
         if (line[i] === '%' && line[i - 1] !== '\\') {
+          const prev = i > 0 ? line[i - 1] : '';
+          if (prev && /[0-9(]/.test(prev)) {
+            continue;
+          }
           const inProtected = protectedRanges.some(([start, end]) => i >= start && i < end);
           if (!inProtected) {
             return line.slice(0, i);
@@ -599,7 +610,7 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
           .join('\n')
           .replace(/\\(?:hline|toprule|midrule|bottomrule)\b/g, '')
           .replace(/\\cline\{[^{}]*\}/g, '');
-        for (const rawRow of rawBody.split(/\\\\|\n/)) {
+        for (const rawRow of rawBody.split(/\\\\(?:\*?\s*\[[-+]?[0-9.]+(?:pt|em|ex|mm|cm)\])?|\n/i)) {
           const cleanRow = rawRow.trim();
           if (!cleanRow) continue;
           const rawCells = cleanRow.split(/(?<!\\)&/);
@@ -819,10 +830,10 @@ export function extractPlainTextFromLatex(source: string): string {
     .replace(/\\begin\{tabular\}\{[^}]*\}/g, '\n')
     .replace(/\\begin\{[^}]+\}(?:\[[^\]]*\])?/g, '\n')
     .replace(/\\end\{[^}]+\}/g, '\n')
-    .replace(/\\(?:title|subtitle|badge|section\*?|subsection\*?|paragraph|textbf|textit|emph|underline)\{([^{}]*)\}/g, '$1')
+    .replace(/\\(?:title|subtitle|badge|section\*?|subsection\*?|paragraph|textbf|textit|emph|underline|texttt|url)\{([^{}]*)\}/g, '$1')
     .replace(/\\item(?:\[([^\]]+)\])?/g, '\n$1 ')
     .replace(/\\blank(?:\[([^\]]+)\])?/g, '______')
-    .replace(/\\\\/g, '\n')
+    .replace(/\\\\(?:\*?\s*\[[-+]?[0-9.]+(?:pt|em|ex|mm|cm)\])?/gi, '\n')
     .replace(/\\(?:hrule|hline|toprule|midrule|bottomrule|quad|qquad|noindent)\b/g, ' ')
     .replace(/\\cline\{[^{}]*\}/g, ' ')
     .replace(/(?<!\\)\s&\s/g, ' | ')

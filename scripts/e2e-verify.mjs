@@ -14,7 +14,8 @@ const standaloneServer = path.join(rootDir, '.next', 'standalone', 'server.js');
 
 const COMMERCIAL_PUBLIC_ROUTES = [
   { path: '/gioi-thieu', expectedText: /WordNest|TOEIC/i },
-  { path: '/bang-gia', expectedText: /149\.000|Tự Học|Gia Sư Pro/i },
+  { path: '/bang-gia', expectedText: /149\.000|69\.000|Tự Học|Gia Sư Pro/i },
+  { path: '/huong-dan', expectedText: /Hướng dẫn|Test đầu vào|Hành trình/i },
   { path: '/chinh-sach-bao-mat', expectedText: /bảo mật/i },
   { path: '/dieu-khoan', expectedText: /điều khoản/i },
   { path: '/chinh-sach-hoan-tien', expectedText: /hoàn tiền/i },
@@ -355,24 +356,30 @@ async function run() {
     const pricingCta = page
       .locator('[data-testid="pricing-cta-pro"], [data-testid="pricing-cta-self_study"]')
       .first();
-    if (await pricingCta.isVisible().catch(() => false)) {
-      await pricingCta.click();
-      const dialog = page.getByRole('dialog').first();
-      await dialog.waitFor({ state: 'visible', timeout: 5000 });
-      const portalCheck = await page.evaluate(() => {
-        const overlay = document.body.querySelector(':scope > div.fixed.inset-0');
-        if (!overlay) return { isDirectBodyChild: false, bottomGap: 999 };
-        const rect = overlay.getBoundingClientRect();
-        return {
-          isDirectBodyChild: overlay.parentElement === document.body,
-          bottomGap: Math.round(Math.abs(window.innerHeight - rect.bottom)),
-        };
-      });
-      assert.equal(portalCheck.isDirectBodyChild, true, 'BillingCheckoutModal must portal directly into document.body');
-      assert.equal(portalCheck.bottomGap, 0, `BillingCheckoutModal overlay bottom gap must be 0px, got ${portalCheck.bottomGap}px`);
-      await page.keyboard.press('Escape');
-      await dialog.waitFor({ state: 'hidden', timeout: 4000 });
-    }
+    await pricingCta.waitFor({ state: 'visible', timeout: 8000 });
+    await pricingCta.click();
+    const dialog = page.getByRole('dialog').first();
+    await dialog.waitFor({ state: 'visible', timeout: 5000 });
+    const portalCheck = await page.evaluate(() => {
+      const overlay = document.body.querySelector(':scope > div.fixed.inset-0');
+      if (!overlay) return { isDirectBodyChild: false, bottomGap: 999 };
+      const rect = overlay.getBoundingClientRect();
+      return {
+        isDirectBodyChild: overlay.parentElement === document.body,
+        bottomGap: Math.round(Math.abs(window.innerHeight - rect.bottom)),
+      };
+    });
+    assert.equal(portalCheck.isDirectBodyChild, true, 'BillingCheckoutModal must portal directly into document.body');
+    assert.equal(portalCheck.bottomGap, 0, `BillingCheckoutModal overlay bottom gap must be 0px, got ${portalCheck.bottomGap}px`);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden', timeout: 4000 });
+
+    // QA-04 / PROD-07: Verify /api/health returns 200 ok with no-store
+    const healthRes = await fetch(`${baseUrl}/api/health`);
+    assert.equal(healthRes.status, 200, 'Expected GET /api/health to return HTTP 200');
+    const healthBody = await healthRes.json();
+    assert.equal(healthBody.ok, true);
+    assert.equal(healthBody.version, '3.4.0');
 
     await page.setViewportSize({ width: 1440, height: 900 });
     console.log(

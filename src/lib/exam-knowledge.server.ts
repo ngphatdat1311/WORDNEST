@@ -14,7 +14,11 @@ import {
 } from './auth-db.server.ts';
 import { DRIVE_LIBRARY_EXAMS } from './drive-exam-catalog.ts';
 import { ALLOWED_DRIVE_MEDIA } from './drive-media-allowlist.server.ts';
-import { resolveOtaLocalFilePath } from './exam-ota-store.server.ts';
+import {
+  resolveOtaLocalFilePath,
+  resolveServerDataAssetFilePath,
+  sanitizeOtaRelPath,
+} from './exam-ota-store.server.ts';
 import { TtlLruCache } from './server-cache.ts';
 import { groupTracksIntoUnifiedTests } from './unified-exam-audio.ts';
 import type { ExamPaper } from '../types/exam.ts';
@@ -47,6 +51,21 @@ const audioClipCache = new TtlLruCache<{ base64: string; mimeType: string; label
 const driveSizeCache = new TtlLruCache<number>(200, 6 * 60 * 60 * 1000);
 const userDbCache = new TtlLruCache<{ data: Record<string, unknown> | null }>(60, 20 * 1000);
 const dbTranscriptMemo = new TtlLruCache<string>(240, 6 * 60 * 60 * 1000);
+// Bounded short-TTL LRU cache for Worker Private R2 exam assets (ONLY populated/read after caller entitlement checks)
+const remoteExamAssetCache = new TtlLruCache<Buffer>(30, 5 * 60 * 1000);
+const MAX_REMOTE_EXAM_ASSET_BYTES = 3_000_000;
+
+export interface ExamAssetReadOptions {
+  userId?: string;
+  bearerToken?: string;
+  planTier?: string;
+}
+
+export function resetRemoteExamAssetCacheForTests(): void {
+  remoteExamAssetCache.clear();
+  latexTextCache.clear();
+  transcriptJsonCache.clear();
+}
 
 // Token-efficient audio slicing: ~800 KB (~50s at 128kbps ≈ 1,500 tokens instead of 2.4MB ≈ 5,000+ tokens!)
 // Anything > 1.8 MB is range-sliced around the exact question position to prevent 10k+ token spikes.
@@ -217,21 +236,165 @@ export async function saveCachedDbTranscript(params: {
   }
 }
 
-async function resolvePublicFileSafe(publicRelUrl: string | undefined): Promise<string | null> {
-  if (!publicRelUrl || typeof publicRelUrl !== 'string') return null;
-  // 1. Check locally synced OTA exam-packs storage first (supports /api/exam-pack-asset?path=... or /exams-...)
-  const otaPath = resolveOtaLocalFilePath(publicRelUrl);
-  if (otaPath && (await fileExistsAsync(otaPath))) {
-    return otaPath;
+function normalizeExamAssetRelPath(relOrUrl: string | undefined): string | null {
+  if (!relOrUrl || typeof relOrUrl !== 'string') return null;
+  let candidate = relOrUrl.trim();
+  if (!candidate) return null;
+  if (candidate.startsWith('/api/exam-pack-asset')) {
+    try {
+      const parsed = new URL(candidate, 'http://localhost');
+      candidate = parsed.searchParams.get('path') || '';
+    } catch {
+      return null;
+    }
+  } else {
+    candidate = candidate.split('?')[0];
   }
-  // 2. Fallback to bundled public/ directory
-  const cleanRel = publicRelUrl.split('?')[0].replace(/^\/+/, '');
-  if (!cleanRel || cleanRel.includes('..') || cleanRel.includes('\0')) return null;
-  const publicRoot = path.resolve(process.cwd(), 'public');
-  const fullPath = path.resolve(publicRoot, cleanRel);
+  return sanitizeOtaRelPath(candidate);
+}
+
+async function resolveLocalExamAssetPath(
+  publicRelUrl: string | undefined,
+  userId?: string
+): Promise<{ fullPath: string; relPath: string } | null> {
+  if (!publicRelUrl || typeof publicRelUrl !== 'string') return null;
+  const safeRel = normalizeExamAssetRelPath(publicRelUrl);
+  if (!safeRel) return null;
+
+  // 1. Desktop per-user locally synced OTA exam-packs storage
+  const otaPath = resolveOtaLocalFilePath(publicRelUrl, userId);
+  if (otaPath && (await fileExistsAsync(otaPath))) {
+    return { fullPath: otaPath, relPath: safeRel };
+  }
+  if (userId) {
+    // Fallback to shared desktop OTA dir if per-user dir doesn't have the asset
+    const sharedOtaPath = resolveOtaLocalFilePath(publicRelUrl);
+    if (sharedOtaPath && (await fileExistsAsync(sharedOtaPath))) {
+      return { fullPath: sharedOtaPath, relPath: safeRel };
+    }
+  }
+
+  // 2. Server-only paid exam assets (`src/server-data/exam-assets/`)
+  const serverDataPath = resolveServerDataAssetFilePath(safeRel);
+  if (serverDataPath && (await fileExistsAsync(serverDataPath))) {
+    return { fullPath: serverDataPath, relPath: safeRel };
+  }
+
+  // 3. Bundled `public/` directory (free operational samples)
+  const publicDirName = 'public';
+  const publicRoot = path.resolve(/*turbopackIgnore: true*/ process.cwd(), publicDirName);
+  const fullPath = path.resolve(publicRoot, safeRel);
   if (!fullPath.startsWith(publicRoot + path.sep)) return null;
   if (!(await fileExistsAsync(fullPath))) return null;
-  return fullPath;
+  return { fullPath, relPath: safeRel };
+}
+
+/**
+ * Unified server-side exam asset reader supporting all 4 storage layers:
+ * 1. Desktop per-user OTA partition (`resolveOtaLocalFilePath`)
+ * 2. Local server-only paid exam assets (`src/server-data/exam-assets/`)
+ * 3. Bundled `public/` free samples
+ * 4. Authenticated Cloudflare Worker Private R2 (`/api/assets/` with worker secret or `/public/assets/` with user Bearer)
+ *
+ * SECURITY: Must ONLY be called after the caller has verified exam entitlement!
+ */
+export async function readExamAssetBuffer(
+  relUrl: string | undefined,
+  opts?: ExamAssetReadOptions
+): Promise<{ buffer: Buffer; cacheKey: string; relPath: string } | null> {
+  if (!relUrl || typeof relUrl !== 'string') return null;
+  const safeRel = normalizeExamAssetRelPath(relUrl);
+  if (!safeRel) return null;
+
+  const local = await resolveLocalExamAssetPath(relUrl, opts?.userId);
+  if (local) {
+    try {
+      const buf = await fs.readFile(/*turbopackIgnore: true*/ local.fullPath);
+      return { buffer: buf, cacheKey: `local:${local.fullPath}`, relPath: local.relPath };
+    } catch {
+      // Fall through to remote R2 if local file read fails
+    }
+  }
+
+  // 4. Authenticated Worker Private R2 (ONLY when an authenticated context is available)
+  const direct = getD1Config();
+  const cloudUrl = (getCloudGatewayUrl() || '').trim().replace(/\/+$/, '');
+  const bearerToken = (opts?.bearerToken || getRequestBearerToken() || '').trim();
+  const hasAuthContext = Boolean((direct?.url && direct?.secret) || (cloudUrl && bearerToken));
+  if (!hasAuthContext) return null;
+
+  const normalizedPlan = (opts?.planTier || 'free').trim().toLowerCase();
+  const allowRemoteCache = normalizedPlan !== 'free';
+  if (allowRemoteCache) {
+    const cachedRemote = remoteExamAssetCache.get(safeRel);
+    if (cachedRemote) {
+      return { buffer: cachedRemote, cacheKey: `r2:${safeRel}`, relPath: safeRel };
+    }
+  }
+
+  const encodedRel = safeRel
+    .split('/')
+    .map((seg) => encodeURIComponent(seg))
+    .join('/');
+
+  const tryFetchR2 = async (url: string, headers: Record<string, string>): Promise<Buffer | null> => {
+    try {
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'User-Agent': 'WordNest-ExamKnowledge/3.2',
+          ...headers,
+        },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(10_000),
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        await res.body?.cancel().catch(() => {});
+        return null;
+      }
+      const declared = Number(res.headers.get('content-length') || 0);
+      if (Number.isFinite(declared) && declared > MAX_REMOTE_EXAM_ASSET_BYTES) {
+        await res.body?.cancel().catch(() => {});
+        return null;
+      }
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length === 0 || buf.length > MAX_REMOTE_EXAM_ASSET_BYTES) return null;
+      return buf;
+    } catch {
+      return null;
+    }
+  };
+
+  let fetchedBuf: Buffer | null = null;
+  if (direct?.url && direct?.secret) {
+    fetchedBuf = await tryFetchR2(`${direct.url.replace(/\/+$/, '')}/api/assets/${encodedRel}`, {
+      'X-WordNest-Worker-Secret': direct.secret,
+      'X-WordNest-User-Plan': (opts?.planTier || 'free').trim().toLowerCase(),
+    });
+  }
+  if (!fetchedBuf && cloudUrl && bearerToken) {
+    fetchedBuf = await tryFetchR2(`${cloudUrl}/public/assets/${encodedRel}`, {
+      Authorization: `Bearer ${bearerToken}`,
+    });
+  }
+
+  if (!fetchedBuf) return null;
+  remoteExamAssetCache.set(safeRel, fetchedBuf);
+  return { buffer: fetchedBuf, cacheKey: `r2:${safeRel}`, relPath: safeRel };
+}
+
+export async function readExamAssetText(
+  relUrl: string | undefined,
+  opts?: ExamAssetReadOptions
+): Promise<{ text: string; cacheKey: string; relPath: string } | null> {
+  const res = await readExamAssetBuffer(relUrl, opts);
+  if (!res) return null;
+  return {
+    text: res.buffer.toString('utf8'),
+    cacheKey: res.cacheKey,
+    relPath: res.relPath,
+  };
 }
 
 /**
@@ -260,8 +423,10 @@ export function stripLatexToReadableText(tex: string): string {
     .replace(/\\textit\{([^}]+)\}/g, '$1')
     .replace(/\\emph\{([^}]+)\}/g, '$1')
     .replace(/\\underline\{([^}]+)\}/g, '$1')
+    .replace(/\\texttt\{([^}]+)\}/g, '$1')
+    .replace(/\\url\{([^}]+)\}/g, '$1')
     .replace(/\\(?:quad|qquad|hfill|hrule|medskip|bigskip|smallskip|noindent|newline|par)\b/g, ' ')
-    .replace(/\\\\/g, '\n')
+    .replace(/\\\\(?:\*?\s*\[[-+]?[0-9.]+(?:pt|em|ex|mm|cm)\])?/gi, '\n')
     .replace(/\\([%&$_#{}])/g, '$1')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
@@ -292,33 +457,34 @@ export function extractReferencedQuestionNumbers(message: string | undefined, ac
 }
 
 /**
- * Loads the static LaTeX exam paper directly from `public/exams-latex/` and slices
- * the exact target question(s) + surrounding passage/group + official Answer Keys.
+ * Loads the exam LaTeX paper (from Desktop OTA, `src/server-data/exam-assets/`, `public/`, or Worker R2)
+ * and slices the exact target question(s) + surrounding passage/group + official Answer Keys.
  */
 export async function loadExamLatexContext(
   exam: ExamPaper,
-  targetQuestionNumbers: number[]
+  targetQuestionNumbers: number[],
+  opts?: ExamAssetReadOptions
 ): Promise<{ examTextExcerpt: string; questionImagePaths: string[] }> {
-  const rawTexPath = await resolvePublicFileSafe(exam.latexUrl);
-  if (!rawTexPath) return { examTextExcerpt: '', questionImagePaths: [] };
+  const safeLatexRel = normalizeExamAssetRelPath(exam.latexUrl);
+  const memoBaseKey = safeLatexRel ? `${opts?.userId ? `u:${opts.userId}:` : ''}${safeLatexRel}` : '';
 
-  let rawTex = latexTextCache.get(`raw:${rawTexPath}`);
+  let rawTex = memoBaseKey ? latexTextCache.get(`raw:${memoBaseKey}`) : undefined;
+  let resolvedCacheKey = memoBaseKey;
   if (!rawTex) {
-    try {
-      rawTex = await fs.readFile(/*turbopackIgnore: true*/ rawTexPath, 'utf8');
-      latexTextCache.set(`raw:${rawTexPath}`, rawTex);
-    } catch {
-      return { examTextExcerpt: '', questionImagePaths: [] };
-    }
+    const loaded = await readExamAssetText(exam.latexUrl, opts);
+    if (!loaded) return { examTextExcerpt: '', questionImagePaths: [] };
+    rawTex = loaded.text;
+    resolvedCacheKey = memoBaseKey || loaded.cacheKey;
+    latexTextCache.set(`raw:${resolvedCacheKey}`, rawTex);
   }
 
-  let readable = latexTextCache.get(`txt:${rawTexPath}`);
+  let readable = latexTextCache.get(`txt:${resolvedCacheKey}`);
   if (!readable) {
     readable = stripLatexToReadableText(rawTex);
-    latexTextCache.set(`txt:${rawTexPath}`, readable);
+    latexTextCache.set(`txt:${resolvedCacheKey}`, readable);
   }
 
-  // Extract any referenced local image paths for the requested question(s) (e.g. Part 1 photographs!)
+  // Extract any referenced local/private image paths for the requested question(s) (e.g. Part 1 photographs!)
   const imagePaths: string[] = [];
   for (const qNum of targetQuestionNumbers.slice(0, 2)) {
     const imgMatch = rawTex.match(
@@ -328,7 +494,7 @@ export async function loadExamLatexContext(
       imagePaths.push(imgMatch[1].trim());
     } else if (exam.skill === 'listening' && qNum >= 1 && qNum <= 6) {
       const candidate = `/exam-images/${exam.id}-q${qNum}.jpg`;
-      if (await resolvePublicFileSafe(candidate)) imagePaths.push(candidate);
+      if (await readExamAssetBuffer(candidate, opts)) imagePaths.push(candidate);
     }
   }
 
@@ -376,28 +542,30 @@ function formatClockSec(sec: number | undefined): string {
 }
 
 /**
- * Loads pre-built timecoded Listening transcript segments from `public/exams-transcripts/<id>.json`
- * matching the requested question number(s) or active playback timestamp (`currentSec`).
- * Eliminates 8-9s MP3 download + ~15k audio-token upload latency when an exact transcript is already on disk!
+ * Loads pre-built timecoded Listening transcript segments (from Desktop OTA, `src/server-data/exam-assets/`,
+ * `public/`, or Worker R2) matching the requested question number(s) or active playback timestamp (`currentSec`).
+ * Eliminates 8-9s MP3 download + ~15k audio-token upload latency when an exact transcript is already available!
  */
 export async function loadExamTranscriptContext(
   exam: ExamPaper,
   targetQuestionNumbers: number[],
-  activeAudioContext?: { currentSec?: number; durationSec?: number }
+  activeAudioContext?: { currentSec?: number; durationSec?: number },
+  opts?: ExamAssetReadOptions
 ): Promise<{ transcriptExcerpt: string; matchedSegmentCount: number }> {
   const relUrl = exam.transcriptSegmentsUrl;
-  const fullPath = await resolvePublicFileSafe(relUrl);
-  if (!fullPath) return { transcriptExcerpt: '', matchedSegmentCount: 0 };
+  const safeRel = normalizeExamAssetRelPath(relUrl);
+  if (!safeRel) return { transcriptExcerpt: '', matchedSegmentCount: 0 };
 
-  let parsed = transcriptJsonCache.get(fullPath);
+  const cacheKey = `${opts?.userId ? `u:${opts.userId}:` : ''}${safeRel}`;
+  let parsed = transcriptJsonCache.get(cacheKey);
   if (!parsed) {
+    const loaded = await readExamAssetText(relUrl, opts);
+    if (!loaded) return { transcriptExcerpt: '', matchedSegmentCount: 0 };
     try {
-      const raw = JSON.parse(
-        await fs.readFile(/*turbopackIgnore: true*/ fullPath, 'utf8')
-      ) as TimedTranscriptFile;
+      const raw = JSON.parse(loaded.text) as TimedTranscriptFile;
       if (raw && Array.isArray(raw.segments)) {
         parsed = raw;
-        transcriptJsonCache.set(fullPath, parsed);
+        transcriptJsonCache.set(cacheKey, parsed);
       }
     } catch {
       return { transcriptExcerpt: '', matchedSegmentCount: 0 };
@@ -466,17 +634,19 @@ export async function loadExamTranscriptContext(
 }
 
 /**
- * Reads a Part 1 / diagram exam image from `public/` as base64 for Gemini Vision.
+ * Reads a Part 1 / diagram exam image (from Desktop OTA, `src/server-data/exam-assets/`,
+ * `public/`, or Worker R2) as base64 for Gemini Vision.
  */
 export async function loadLocalExamImageBase64(
-  relPath: string | undefined
+  relPath: string | undefined,
+  opts?: ExamAssetReadOptions
 ): Promise<{ mimeType: string; data: string } | null> {
-  const full = await resolvePublicFileSafe(relPath);
-  if (!full) return null;
+  const loaded = await readExamAssetBuffer(relPath, opts);
+  if (!loaded) return null;
   try {
-    const buf = await fs.readFile(/*turbopackIgnore: true*/ full);
+    const buf = loaded.buffer;
     if (buf.length === 0 || buf.length > 2_500_000) return null;
-    const ext = path.extname(full).toLowerCase();
+    const ext = path.extname(loaded.relPath).toLowerCase();
     const mimeType =
       ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
     return { mimeType, data: buf.toString('base64') };

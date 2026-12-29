@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
@@ -9,6 +9,7 @@ import {
   BillingCheckoutModal,
   type CheckoutSkuOption,
 } from '@/components/BillingCheckoutModal';
+import { SUPPORT_EMAIL } from '@/lib/app-config';
 import {
   B2B_GROUP_PRICING_TIERS,
   getPricingComparisonRows,
@@ -16,6 +17,7 @@ import {
   PRO_QUARTER_SAVINGS_PCT,
 } from '@/lib/billing-catalog';
 import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 
 export function PricingInteractive() {
   const [proCycle, setProCycle] = useState<'monthly' | 'quarterly'>('quarterly');
@@ -25,43 +27,54 @@ export function PricingInteractive() {
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
   const [quoteOrg, setQuoteOrg] = useState('');
   const [quoteEmail, setQuoteEmail] = useState('');
+  const [quoteZalo, setQuoteZalo] = useState('');
   const [quoteTierId, setQuoteTierId] = useState<string>('semester_campus');
   const [quoteNeedVat, setQuoteNeedVat] = useState(true);
   const [quoteSending, setQuoteSending] = useState(false);
-  const [quoteDoneMsg, setQuoteDoneMsg] = useState<string | null>(null);
+  const [quoteStatus, setQuoteStatus] = useState<{ text: string; tone: 'ok' | 'err' } | null>(null);
+  const quoteDialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!quoteModalOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setQuoteModalOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [quoteModalOpen]);
+  useDialogA11y(quoteModalOpen, quoteDialogRef);
+  useModalEscape(quoteModalOpen, () => setQuoteModalOpen(false));
 
   const handleSubmitB2bQuote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quoteEmail.trim()) return;
     setQuoteSending(true);
-    setQuoteDoneMsg(null);
+    setQuoteStatus(null);
     try {
       const selectedTier = B2B_GROUP_PRICING_TIERS.find((t) => t.id === quoteTierId);
+      const zaloPart = quoteZalo.trim() ? ` · Zalo/SĐT: ${quoteZalo.trim()}` : '';
       const res = await fetch('/api/waitlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: quoteEmail.trim(),
+          fullName: quoteOrg.trim() || undefined,
+          targetTrack: selectedTier?.id || 'club',
           source: 'b2b_quote',
-          note: `[Báo giá ${selectedTier?.name || quoteTierId}] Đơn vị: ${quoteOrg.trim() || 'Chưa nêu'} · ${quoteNeedVat ? 'Cần biên lai Đoàn-Hội/VAT' : 'Không cần VAT'}`,
+          note: `[Báo giá ${selectedTier?.name || quoteTierId}] Đơn vị: ${quoteOrg.trim() || 'Chưa nêu'}${zaloPart} · ${quoteNeedVat ? 'Cần biên lai Đoàn-Hội/VAT' : 'Không cần VAT'}`,
         }),
       });
       if (res.ok) {
-        setQuoteDoneMsg('Đã gửi yêu cầu báo giá! WordNest sẽ liên hệ kèm bảng giá & tài khoản dùng thử Cổng Giáo viên trong 2 giờ làm việc.');
+        setQuoteStatus({
+          text: 'Đã gửi yêu cầu báo giá! WordNest sẽ liên hệ kèm bảng giá & tài khoản dùng thử Cổng Giáo viên trong 2 giờ làm việc.',
+          tone: 'ok',
+        });
         setQuoteOrg('');
         setQuoteEmail('');
+        setQuoteZalo('');
       } else {
-        setQuoteDoneMsg('Không gửi được ngay lúc này — bạn vui lòng nhắn trực tiếp về support@wordnest.io.vn nhé!');
+        setQuoteStatus({
+          text: `Không gửi được ngay lúc này — bạn vui lòng nhắn trực tiếp về ${SUPPORT_EMAIL} nhé!`,
+          tone: 'err',
+        });
       }
+    } catch {
+      setQuoteStatus({
+        text: `Mất kết nối máy chủ khi gửi yêu cầu — bạn vui lòng thử lại hoặc nhắn về ${SUPPORT_EMAIL} nhé!`,
+        tone: 'err',
+      });
     } finally {
       setQuoteSending(false);
     }
@@ -210,7 +223,7 @@ export function PricingInteractive() {
                       type="button"
                       data-testid="pricing-b2b-quote-btn"
                       onClick={() => {
-                        setQuoteDoneMsg(null);
+                        setQuoteStatus(null);
                         setQuoteModalOpen(true);
                       }}
                       className="w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 transition-opacity hover:opacity-95 cursor-pointer"
@@ -319,7 +332,7 @@ export function PricingInteractive() {
                   type="button"
                   onClick={() => {
                     setQuoteTierId(tier.id);
-                    setQuoteDoneMsg(null);
+                    setQuoteStatus(null);
                     setQuoteModalOpen(true);
                   }}
                   className="w-full py-2 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-85"
@@ -342,8 +355,10 @@ export function PricingInteractive() {
               onClick={() => setQuoteModalOpen(false)}
             >
               <div
+                ref={quoteDialogRef}
                 role="dialog"
                 aria-modal="true"
+                aria-labelledby="b2b-quote-modal-title"
                 data-testid="b2b-quote-modal"
                 onClick={(e) => e.stopPropagation()}
                 className="w-full max-w-md rounded-3xl border p-5 sm:p-6 space-y-4 shadow-2xl"
@@ -351,7 +366,7 @@ export function PricingInteractive() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-serif-display text-lg font-bold">
+                    <h3 id="b2b-quote-modal-title" className="font-serif-display text-lg font-bold">
                       Đăng ký tư vấn &amp; Báo giá Lớp / CLB
                     </h3>
                     <p className="text-xs mt-0.5" style={{ color: 'var(--text2)' }}>
@@ -393,9 +408,17 @@ export function PricingInteractive() {
                   <input
                     type="email"
                     required
-                    placeholder="Email hoặc Zalo liên hệ của bạn"
+                    placeholder="Email liên hệ của bạn"
                     value={quoteEmail}
                     onChange={(e) => setQuoteEmail(e.target.value)}
+                    className="w-full min-h-[40px] px-3 py-2.5 rounded-xl border text-sm sm:text-xs"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  />
+                  <input
+                    type="tel"
+                    placeholder="Số Zalo / Điện thoại (tùy chọn)"
+                    value={quoteZalo}
+                    onChange={(e) => setQuoteZalo(e.target.value)}
                     className="w-full min-h-[40px] px-3 py-2.5 rounded-xl border text-sm sm:text-xs"
                     style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
                   />
@@ -407,16 +430,20 @@ export function PricingInteractive() {
                     />
                     <span>Cần xuất Biên lai Đoàn–Hội / Hóa đơn VAT cho đơn vị</span>
                   </label>
-                  {quoteDoneMsg && (
+                  {quoteStatus && (
                     <p
+                      role={quoteStatus.tone === 'err' ? 'alert' : 'status'}
                       className="text-xs font-semibold border rounded-xl p-2.5"
                       style={{
-                        backgroundColor: 'var(--green-soft)',
-                        borderColor: 'var(--green-border)',
-                        color: 'var(--green-text)',
+                        backgroundColor:
+                          quoteStatus.tone === 'err' ? 'var(--red-soft)' : 'var(--green-soft)',
+                        borderColor:
+                          quoteStatus.tone === 'err' ? 'var(--red-border)' : 'var(--green-border)',
+                        color:
+                          quoteStatus.tone === 'err' ? 'var(--red-text)' : 'var(--green-text)',
                       }}
                     >
-                      {quoteDoneMsg}
+                      {quoteStatus.text}
                     </p>
                   )}
                   <button

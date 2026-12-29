@@ -8,15 +8,15 @@ import {
 import {
   cloudGatewayGetMeDetailed,
   computePasswordVersion,
+  dbCheckDeviceStatus,
   dbFindUserById,
-  dbIsDeviceActive,
   dbListUsers,
   dbRecordAuditEvent,
   DEVICE_COOKIE_NAME,
   ensureLocalSessionSecretLoaded,
   getStorageMode,
   isCloudGatewayMode,
-  PublicAuthUser,
+  type PublicAuthUser,
   SESSION_COOKIE_NAME,
   setRequestBearerToken,
   toPublicUser,
@@ -108,14 +108,20 @@ export function verifySameOriginRequest(req: NextRequest): NextResponse | null {
     );
   }
 
+  const trustProxyHost = Boolean(process.env.VERCEL || process.env.TRUSTED_PROXY_HEADER);
+  const reqHost = (
+    (trustProxyHost ? req.headers.get('x-forwarded-host') : null) ||
+    req.headers.get('host') ||
+    req.nextUrl.host
+  )
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+
   const origin = (req.headers.get('origin') || '').trim();
   if (origin) {
     try {
       const originUrl = new URL(origin);
-      const reqHost = (req.headers.get('x-forwarded-host') || req.headers.get('host') || req.nextUrl.host)
-        .split(',')[0]
-        .trim()
-        .toLowerCase();
       if (originUrl.host.toLowerCase() !== reqHost) {
         return NextResponse.json(
           { error: 'Nguồn yêu cầu (Origin) không khớp với máy chủ ứng dụng.' },
@@ -124,6 +130,21 @@ export function verifySameOriginRequest(req: NextRequest): NextResponse | null {
       }
     } catch {
       return NextResponse.json({ error: 'Header Origin không hợp lệ.' }, { status: 403 });
+    }
+  } else {
+    const referer = (req.headers.get('referer') || '').trim();
+    if (referer) {
+      try {
+        const refererUrl = new URL(referer);
+        if (refererUrl.host.toLowerCase() !== reqHost) {
+          return NextResponse.json(
+            { error: 'Nguồn yêu cầu (Referer) không khớp với máy chủ ứng dụng.' },
+            { status: 403 }
+          );
+        }
+      } catch {
+        return NextResponse.json({ error: 'Header Referer không hợp lệ.' }, { status: 403 });
+      }
     }
   }
   return null;
@@ -154,6 +175,7 @@ export async function resolveAuthenticatedSession(
   offlineMode?: boolean;
   clockAnomalyDetected?: boolean;
   offlinePaidGraceDisabled?: boolean;
+  transientError?: boolean;
 }> {
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   const expectedDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim() || undefined;
@@ -199,12 +221,17 @@ export async function resolveAuthenticatedSession(
   if (!payload.pv || payload.pv !== expectedPv) {
     return { user: null, deviceEvicted: false };
   }
-  // Enforce max 2 concurrent devices for learners: if device #1 was evicted by device #3
-  // or remotely logged out via AccountProfileModal, reject its session token immediately!
-  if (record.role !== 'admin' && payload.did) {
-    const active = await dbIsDeviceActive(record.id, payload.did);
-    if (!active) {
+  // Enforce active device check for ALL roles including Admins whenever `did` is present (SEC-01):
+  // - If confirmed revoked/evicted: reject immediately with `deviceEvicted: true`.
+  // - If transient D1/network error: fail-closed (`user: null`) WITHOUT marking `deviceEvicted: true`
+  //   so we never wipe the user's valid session cookie during a brief D1 hiccup.
+  if (payload.did) {
+    const status = await dbCheckDeviceStatus(record.id, payload.did);
+    if (status === 'revoked') {
       return { user: null, deviceEvicted: true };
+    }
+    if (status === 'error') {
+      return { user: null, deviceEvicted: false, transientError: true };
     }
   }
   return { user: toPublicUser(record), deviceEvicted: false, deviceId: payload.did };
@@ -338,7 +365,7 @@ export async function requireTeacherOrAdminUser(
   | { user: PublicAuthUser; sessionToken?: string; deviceId?: string; errorResponse?: never }
   | { user?: never; sessionToken?: never; deviceId?: never; errorResponse: NextResponse }
 > {
-  const auth = await requireAuthenticatedUser(req);
+  const auth = await requireAuthenticatedUser(req, { bypassCache: true });
   if (auth.errorResponse) return auth;
   if (
     auth.user.role !== 'admin' &&

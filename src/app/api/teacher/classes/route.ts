@@ -18,8 +18,16 @@ export async function GET(req: NextRequest) {
   const auth = await requireTeacherOrAdminUser(req);
   if (auth.errorResponse) return auth.errorResponse;
 
-  const classes = await listTeacherClasses(auth.user.id, auth.user.role === 'admin');
-  return NextResponse.json({ ok: true, classes }, { headers: PRIVATE_NO_STORE_HEADERS });
+  try {
+    const classes = await listTeacherClasses(auth.user.id, auth.user.role === 'admin');
+    return NextResponse.json({ ok: true, classes }, { headers: PRIVATE_NO_STORE_HEADERS });
+  } catch (err) {
+    console.error('[GET /api/teacher/classes]', err instanceof Error ? err.name : 'UnknownError');
+    return NextResponse.json(
+      { ok: false, error: 'Không thể tải danh sách lớp học lúc này. Vui lòng thử lại sau.' },
+      { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
 }
 
 export async function POST(req: NextRequest) {

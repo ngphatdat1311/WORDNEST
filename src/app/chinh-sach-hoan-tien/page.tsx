@@ -25,6 +25,21 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/chinh-sach-hoan-tien',
   },
+  openGraph: {
+    title: 'Chính sách thanh toán & hoàn tiền — WordNest',
+    description:
+      'Thanh toán VietQR qua PayOS kích hoạt sau 5 giây, không tự động trừ tiền ngầm và cam kết hoàn tiền 100% trong 7 ngày đầu.',
+    url: '/chinh-sach-hoan-tien',
+    type: 'article',
+    locale: 'vi_VN',
+    siteName: 'WordNest',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Chính sách thanh toán & hoàn tiền — WordNest',
+    description:
+      'Thanh toán VietQR kích hoạt tức thì và cam kết hoàn tiền 100% trong 7 ngày đầu tại WordNest.',
+  },
 };
 
 const SECTIONS = [
@@ -180,7 +195,7 @@ export default function RefundPolicyPage() {
               <CheckCircle2 className="w-4 h-4" />
               <span>Quay lại Bảng giá</span>
             </Link>
-            <Link href="/" className="font-semibold underline shrink-0" style={{ color: 'var(--text)' }}>
+            <Link href="/?app=1" className="font-semibold underline shrink-0" style={{ color: 'var(--text)' }}>
               Vào học miễn phí →
             </Link>
           </div>

@@ -3,6 +3,7 @@ import {
   buildGeminiThinkingConfig,
   extractGeminiCandidateText,
   GEMINI_FAST_MODELS,
+  GEMINI_LITE_MODELS,
 } from '@/lib/ai-models';
 import {
   getClientIp,
@@ -12,6 +13,7 @@ import {
 } from '@/lib/server-cache';
 import {
   checkAndConsumeGeneralAiQuota,
+  refundQuotaIfConsumed,
   resolveByokHeaderForUser,
 } from '@/lib/ai-quota-guard.server';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
@@ -200,7 +202,12 @@ async function translateBatchWithGemini(
   prevContext: string[] = [],
   reqSignal?: AbortSignal,
   deadlineMs = Date.now() + 17_000,
-  opts?: { keyId?: string; actor?: { id: string; username: string } }
+  opts?: {
+    keyId?: string;
+    viaCloudProxy?: boolean;
+    bearerToken?: string;
+    actor?: { id: string; username: string };
+  }
 ): Promise<Record<string, CachedTranslation> | null> {
   if (!apiKey || !segments.length || reqSignal?.aborted) return null;
   const startedAt = Date.now();
@@ -225,7 +232,8 @@ Rules:
     segments: segments.map((s) => ({ id: s.id, en: s.text })),
   };
 
-  for (const model of GEMINI_TRANSLATE_MODELS) {
+  const candidateModels = opts?.viaCloudProxy ? GEMINI_LITE_MODELS : GEMINI_TRANSLATE_MODELS;
+  for (const model of candidateModels) {
     if (reqSignal?.aborted) return null;
     const remainingMs = deadlineMs - Date.now();
     if (remainingMs < 2500) return null;
@@ -234,6 +242,7 @@ Rules:
       const res = await fetchGeminiApi({
         model,
         apiKey,
+        bearerToken: opts?.bearerToken,
         quotaScope: 'util',
         body: {
           systemInstruction: { parts: [{ text: systemInstruction }] },
@@ -519,10 +528,12 @@ export async function POST(request: NextRequest) {
         deadlineMs,
         {
           keyId: keyInfo.keyId,
+          viaCloudProxy: keyInfo.viaCloudProxy,
+          bearerToken: keyInfo.cloudBearerToken,
           actor: { id: auth.user.id, username: auth.user.username },
         }
       );
-      if (aiMap) {
+      if (aiMap && Object.keys(aiMap).length > 0) {
         for (const seg of remaining) {
           const res = aiMap[seg.id];
           if (res?.vi) {
@@ -536,6 +547,8 @@ export async function POST(request: NextRequest) {
           }
         }
         remaining = remaining.filter((seg) => !translations[seg.id]);
+      } else {
+        await refundQuotaIfConsumed(aiQuota.consumptionReceipt);
       }
     }
   }

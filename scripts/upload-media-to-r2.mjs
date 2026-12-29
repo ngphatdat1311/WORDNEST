@@ -4,7 +4,7 @@
  *
  * Supports 3 upload targets via `--target <public|private|all>` (default: `public`):
  *
- * 1. `--target public` -> `R2_BUCKET` (default `wordnest-media`, bound to `media.wordnest.vn`):
+ * 1. `--target public` -> `R2_BUCKET` (default `wordnest-media`, bound to `media.wordnest.io.vn`):
  *    Uploads ONLY WordNest's public commercial media (12 book covers + 1 free TOEIC 450 T1 LC MP3
  *    + 6 free Part 1 photos = 19 files, ~13.58 MB) with:
  *    - Safe Cache-Control (`max-age=86400, stale-while-revalidate=604800` for unhashed keys;
@@ -21,7 +21,7 @@
  * 3. `--target all` -> Runs BOTH public (`wordnest-media`) and private (`wordnest-exam-assets-private`) syncs.
  *
  * Prerequisites:
- *   1. Create public R2 bucket `wordnest-media` (bind `media.wordnest.vn`) & private bucket `wordnest-exam-assets-private`.
+ *   1. Create public R2 bucket `wordnest-media` (bind `media.wordnest.io.vn`) & private bucket `wordnest-exam-assets-private`.
  *   2. Enable `[[r2_buckets]]` binding `EXAM_ASSETS` in `cloudflare/d1-worker/wrangler.toml`.
  *   3. Sign in once with `npx wrangler login`.
  *
@@ -56,6 +56,7 @@ export const R2_PRIVATE_ASSET_DIRS = [
 export const R2_ALLOWED_CORS_ORIGINS = [
   'https://wordnest.io.vn',
   'https://www.wordnest.io.vn',
+  'https://staging.wordnest.io.vn',
   'https://wordnest.vn',
   'https://app.wordnest.vn',
   'http://localhost:3000',
@@ -336,11 +337,11 @@ async function runCli() {
     );
   } else if (target === 'all') {
     console.log(
-      `Done! Synced public bucket "${publicBucket}" (NEXT_PUBLIC_MEDIA_BASE_URL=https://media.wordnest.vn) & private bucket "${privateBucket}" (EXAM_ASSETS).`
+      `Done! Synced public bucket "${publicBucket}" (NEXT_PUBLIC_MEDIA_BASE_URL=https://media.wordnest.io.vn) & private bucket "${privateBucket}" (EXAM_ASSETS).`
     );
   } else {
     console.log(
-      `Done! Set NEXT_PUBLIC_MEDIA_BASE_URL=https://media.wordnest.vn in your production environment.`
+      `Done! Set NEXT_PUBLIC_MEDIA_BASE_URL=https://media.wordnest.io.vn in your production environment.`
     );
   }
 }

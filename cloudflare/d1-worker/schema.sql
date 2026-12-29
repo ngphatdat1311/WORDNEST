@@ -13,6 +13,9 @@
 --   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0009_admin_scopes.sql
 --   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0010_admin_idempotency.sql
 --   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0011_operational_indexes.sql
+--   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0012_hardening_parity.sql
+--   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0013_waitlist_note.sql
+--   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0014_parity_indexes.sql
 
 PRAGMA foreign_keys = ON;
 
@@ -263,6 +266,7 @@ CREATE TABLE IF NOT EXISTS waitlist (
   full_name TEXT NOT NULL DEFAULT '',
   target_track TEXT NOT NULL DEFAULT 'toeic_600',
   source TEXT NOT NULL DEFAULT 'landing',
+  note TEXT,
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_waitlist_created ON waitlist(created_at DESC);
@@ -315,6 +319,8 @@ CREATE TABLE IF NOT EXISTS teacher_class_members (
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'revoked')),
   seat_assigned_at TEXT NOT NULL,
   reallocated_from TEXT,
+  granted_club_entitlement INTEGER NOT NULL DEFAULT 0,
+  granted_by_class_id TEXT,
   predicted_toeic_score INTEGER NOT NULL DEFAULT 450,
   weekly_fsrs_cards INTEGER NOT NULL DEFAULT 0,
   weekly_assignments_done INTEGER NOT NULL DEFAULT 0,

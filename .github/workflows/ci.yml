@@ -26,6 +26,7 @@ concurrency:
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,17 +37,26 @@ jobs:
           node-version: 22
           cache: 'npm'
 
+      - name: Install ffprobe for strict TOEIC LC audio duration audit (QA-01)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - run: npm ci
 
       - run: npx tsc --noEmit
+
+      - run: npx tsc -p cloudflare/d1-worker/tsconfig.json --noEmit
 
       - run: npm run lint
 
       - run: npm test
 
+      - run: npm run preflight:prod
+
       - run: npm run verify:commercial
 
       - run: npm run verify:toeic
+
+      - run: npm run build:commercial
 
       - run: npm run build:electron
         env:

@@ -24,6 +24,7 @@
  *   node scripts/verify-toeic-validity.mjs --json     # Machine-readable JSON output
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -636,7 +637,7 @@ export function verifyEvidenceQuotes(repoRoot = REPO_ROOT) {
 function findFfprobe() {
   for (const bin of [
     process.env.FFPROBE_PATH,
-    '/home/nguyendat/.local/bin/ffprobe',
+    path.join(os.homedir(), '.local/bin/ffprobe'),
     '/usr/bin/ffprobe',
     '/usr/local/bin/ffprobe',
   ].filter(Boolean)) {
@@ -699,6 +700,14 @@ export function verifyListeningAudioDurations(repoRoot = REPO_ROOT) {
       maxDurationSec: MAX_LISTENING_AUDIO_DURATION_SEC,
       maxDriftSec: MAX_AUDIO_TRANSCRIPT_DRIFT_SEC,
     });
+
+    const strictMode = process.argv.includes('--strict');
+    if (mp3Exists && ffprobeDurationSec === null && strictMode) {
+      validation.ok = false;
+      validation.errors.unshift(
+        `[MR-18 / QA-01] ${examId}: ffprobe unavailable or failed to probe ${mp3Path} in --strict mode (refusing silent drift=0 fallback).`
+      );
+    }
 
     if (!mp3Exists) {
       validation.ok = false;

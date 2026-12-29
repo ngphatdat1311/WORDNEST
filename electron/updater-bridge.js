@@ -204,7 +204,7 @@ function createUpdaterBridge({
   }
 
   function supportsElectronAutoUpdater() {
-    return getInstallStrategy() === 'electron-updater-silent';
+    return Boolean(autoUpdater) && getInstallStrategy() === 'electron-updater-silent';
   }
 
   function supportsInAppSelfUpdate() {
@@ -587,7 +587,7 @@ function createUpdaterBridge({
       return openExternalUpdateDownload();
     });
 
-    if (!app.isPackaged || updaterInitialized) return;
+    if (!app.isPackaged || updaterInitialized || !autoUpdater) return;
     updaterInitialized = true;
 
     autoUpdater.autoDownload = false;

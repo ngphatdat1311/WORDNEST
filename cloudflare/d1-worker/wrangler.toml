@@ -9,30 +9,46 @@ enabled = true
 [observability.traces]
 enabled = true
 
+[vars]
+APP_ORIGIN = "https://www.wordnest.io.vn"
+WORDNEST_EMAIL_FROM = "WordNest <no-reply@wordnest.io.vn>"
+STRICT_PROGRESS_CAS = "1"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "wordnest-db"
-# Replace locally with your real Cloudflare D1 database_id before running `wrangler deploy`
-database_id = "<YOUR_CLOUDFLARE_D1_DATABASE_ID>"
+database_id = "20dd9b84-efe0-415e-a7c5-df4c22466609"
 
 # Every 5 minutes: reconcile pending PayOS VietQR orders whose webhook was delayed/dropped
 [triggers]
 crons = ["*/5 * * * *"]
 
-# Private R2 bucket template for paid WordNest exam assets (D3 — enable ONLY under GATE-W2B)
-# [[r2_buckets]]
-# binding = "EXAM_ASSETS"
-# bucket_name = "wordnest-exam-assets-private"
+# Private R2 bucket for paid WordNest exam assets (160 paid assets verified populated)
+[[r2_buckets]]
+binding = "EXAM_ASSETS"
+bucket_name = "wordnest-exam-assets-private"
 
-# Staging environment template for safe pre-production migration & PayOS 2k testing
+# Staging environment for isolated pre-production verification & PayOS sandbox testing
 # Deploy staging with: `npx wrangler deploy --env staging`
 [env.staging]
 name = "wordnest-d1-api-staging"
 
+[env.staging.vars]
+APP_ORIGIN = "https://staging.wordnest.io.vn"
+PAYOS_RETURN_BASE_URL = "https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev"
+APP_RECONCILE_URL = "https://staging.wordnest.io.vn/api/billing/reconcile"
+WORDNEST_EMAIL_FROM = "WordNest Staging <no-reply@wordnest.io.vn>"
+WORDNEST_ENABLE_2K_TEST_SKU = "1"
+STRICT_PROGRESS_CAS = "1"
+
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "wordnest-db-staging"
-database_id = "<YOUR_STAGING_D1_DATABASE_ID>"
+database_id = "db1873b6-8fab-49bc-9717-81c20d449872"
 
 [env.staging.triggers]
 crons = ["*/15 * * * *"]
+
+[[env.staging.r2_buckets]]
+binding = "EXAM_ASSETS"
+bucket_name = "wordnest-exam-assets-staging"

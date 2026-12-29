@@ -226,7 +226,6 @@ export async function syncAuthProgressConflictFree(params: {
       if (remotePayload) {
         payloadToPush = mergeWordNestBackups(freshLocal, remotePayload);
         mergedRemote = true;
-        params.applyMergedLocal(payloadToPush);
       }
 
       const putRes = await fetchFn('/api/auth/progress', {
@@ -251,6 +250,7 @@ export async function syncAuthProgressConflictFree(params: {
             code === 'FREE_TIER_QUOTA_EXCEEDED' ||
             Boolean(forbiddenBody?.upgradeUrl);
           if (isPlanLimit) {
+            // BE-08: Do NOT apply over-limit merged state into local store on 403 PLAN_LIMIT_* (avoids infinite 403 sync loop)
             return {
               ok: false,
               error:
@@ -265,6 +265,10 @@ export async function syncAuthProgressConflictFree(params: {
           unauthorized: true,
           error: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để đồng bộ.',
         };
+      }
+
+      if (mergedRemote && putRes.ok) {
+        params.applyMergedLocal(payloadToPush);
       }
 
       if (putRes.status === 409) {

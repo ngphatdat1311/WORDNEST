@@ -3,6 +3,7 @@ import { normalizePlanTier } from '../../../src/lib/shared-auth-core.ts';
 import {
   checkRateLimitPersistent,
   consumeQuotaAtomicD1,
+  consumeQuotaWithTurnDedupD1,
   jsonResponse,
   mapDeviceRow,
   recordRateFailurePersistent,
@@ -11,7 +12,10 @@ import {
   upsertUserDeviceD1,
 } from './helpers.ts';
 import { ensureCommercialTables } from './schema.ts';
-import { fulfillPaidOrderAtomicD1 } from './payos-routes.ts';
+import {
+  fulfillPaidOrderAtomicD1,
+  reconcilePendingPayosOrdersWorker,
+} from './payos-routes.ts';
 import { MAX_OTP_VERIFY_PER_WINDOW, type AdminAuthResult, type Env } from './types.ts';
 
 export async function handleCommercialRoutes(
@@ -235,7 +239,7 @@ export async function handleCommercialRoutes(
       const body = (await request.json()) as Record<string, unknown>;
       const deviceId = String(body.id || '').trim().slice(0, 64);
       if (!deviceId) return jsonResponse({ error: 'Missing deviceId' }, 400);
-      const maxDevices = Math.max(1, Math.min(5, Number(body.maxDevices) || 2));
+      const maxDevices = Math.max(1, Math.min(10, Number(body.maxDevices) || 2));
       const result = await upsertUserDeviceD1(env.DB, {
         userId,
         deviceId,
@@ -333,6 +337,70 @@ export async function handleCommercialRoutes(
       ]);
       return jsonResponse({ ok: true }, 201);
     }
+  }
+
+  // POST /api/commercial/subscriptions/cancel-club — Cancel active `club` subscription rows when revoking a club seat (BE-02)
+  if (request.method === 'POST' && url.pathname === '/api/commercial/subscriptions/cancel-club') {
+    const body = (await request.json().catch(() => ({}))) as {
+      userId?: string;
+      clubName?: string | null;
+    };
+    const userId = String(body.userId || '').trim();
+    if (!userId) return jsonResponse({ ok: false, error: 'Missing userId' }, 400);
+    const cleanClub =
+      typeof body.clubName === 'string' && body.clubName.trim()
+        ? body.clubName.trim().toLowerCase()
+        : null;
+    const now = new Date().toISOString();
+    const res = cleanClub
+      ? await env.DB.prepare(
+          `UPDATE subscriptions
+              SET status = 'cancelled', updated_at = ?
+            WHERE user_id = ?
+              AND plan_tier = 'club'
+              AND status = 'active'
+              AND (club_name IS NULL OR LOWER(TRIM(club_name)) = ?)`
+        )
+          .bind(now, userId, cleanClub)
+          .run()
+      : await env.DB.prepare(
+          `UPDATE subscriptions
+              SET status = 'cancelled', updated_at = ?
+            WHERE user_id = ?
+              AND plan_tier = 'club'
+              AND status = 'active'`
+        )
+          .bind(now, userId)
+          .run();
+    return jsonResponse({ ok: true, cancelledCount: Number(res.meta?.changes ?? 0) });
+  }
+
+  // POST /api/commercial/orders/reconcile — Run Worker PayOS reconciliation on demand (BE-03)
+  if (request.method === 'POST' && url.pathname === '/api/commercial/orders/reconcile') {
+    const body = (await request.json().catch(() => ({}))) as {
+      maxOrdersPerRun?: number;
+      orphanNotFoundGraceMs?: number;
+    };
+    const summary = await reconcilePendingPayosOrdersWorker(env, {
+      ...(typeof body.maxOrdersPerRun === 'number' && Number.isFinite(body.maxOrdersPerRun)
+        ? { maxOrdersPerRun: body.maxOrdersPerRun }
+        : {}),
+      ...(typeof body.orphanNotFoundGraceMs === 'number' &&
+      Number.isFinite(body.orphanNotFoundGraceMs)
+        ? { orphanNotFoundGraceMs: body.orphanNotFoundGraceMs }
+        : {}),
+    });
+    return jsonResponse({
+      ok: true,
+      checked: summary.checked,
+      fulfilled: summary.fulfilled,
+      rescued: summary.rescued,
+      cancelled: summary.cancelled,
+      expired: summary.expired,
+      pendingKept: summary.pendingKept,
+      errors: summary.errors,
+      results: summary.results,
+    });
   }
 
   // GET /api/commercial/orders/stats — Unbounded SQL aggregates for Admin revenue KPIs (fixes T8-09 >300 orders truncation)
@@ -496,6 +564,7 @@ export async function handleCommercialRoutes(
           ? body.providerTxId.trim().slice(0, 120)
           : `manual_admin_${Date.now()}`,
       skipAmountCheck: true,
+      allowRescueFromExpired: true,
       actor:
         adminAuth && adminAuth.mode === 'admin_bearer'
           ? adminAuth.user.username
@@ -642,6 +711,12 @@ export async function handleCommercialRoutes(
   const redeemMatch = url.pathname.match(/^\/api\/commercial\/coupons\/([^/]+)\/redeem$/);
   if (redeemMatch && request.method === 'POST') {
     const code = decodeURIComponent(redeemMatch[1]).trim().toUpperCase();
+    const body = (await request.json().catch(() => ({}))) as {
+      userId?: string;
+      orderId?: string | null;
+    };
+    const userId = typeof body?.userId === 'string' && body.userId.trim() ? body.userId.trim() : null;
+    const orderId = typeof body?.orderId === 'string' && body.orderId.trim() ? body.orderId.trim() : null;
     const nowIso = new Date().toISOString();
     const row = await env.DB.prepare('SELECT * FROM coupons WHERE code = ?').bind(code).first();
     if (!row) return jsonResponse({ ok: false, error: 'Mã ưu đãi không tồn tại.' }, 404);
@@ -649,8 +724,74 @@ export async function handleCommercialRoutes(
     if (row.expires_at && String(row.expires_at) < nowIso) {
       return jsonResponse({ ok: false, error: 'Mã ưu đãi đã hết hạn.' }, 400);
     }
+    if (userId) {
+      const prior = await env.DB.prepare(
+        'SELECT code FROM coupon_redemptions WHERE code = ? AND user_id = ? LIMIT 1'
+      )
+        .bind(code, userId)
+        .first();
+      if (prior) {
+        return jsonResponse(
+          {
+            ok: false,
+            code: 'COUPON_ALREADY_REDEEMED',
+            error: `Bạn đã sử dụng mã ưu đãi "${code}" trước đó rồi.`,
+          },
+          409
+        );
+      }
+    }
     if (Number(row.used_count) >= Number(row.max_uses)) {
       return jsonResponse({ ok: false, error: 'Mã ưu đãi đã hết lượt sử dụng.' }, 409);
+    }
+    if (userId) {
+      const batchRes = await env.DB.batch<{ meta?: { changes?: number } }>([
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO coupon_redemptions (code, user_id, order_id, redeemed_at)
+           SELECT ?, ?, ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM coupons
+               WHERE code = ?
+                 AND active = 1
+                 AND used_count < max_uses
+                 AND (expires_at IS NULL OR expires_at >= ?)
+            )`
+        ).bind(code, userId, orderId, nowIso, code, nowIso),
+        env.DB.prepare(
+          `UPDATE coupons
+              SET used_count = used_count + 1
+            WHERE code = ?
+              AND active = 1
+              AND used_count < max_uses
+              AND (expires_at IS NULL OR expires_at >= ?)
+              AND EXISTS (
+                SELECT 1 FROM coupon_redemptions
+                 WHERE code = ? AND user_id = ? AND redeemed_at = ?
+              )`
+        ).bind(code, nowIso, code, userId, nowIso),
+      ]);
+      const inserted = Number(batchRes[0]?.meta?.changes ?? 0);
+      const updatedCount = Number(batchRes[1]?.meta?.changes ?? 0);
+      if (inserted !== 1 || updatedCount !== 1) {
+        const dup = await env.DB.prepare(
+          'SELECT code FROM coupon_redemptions WHERE code = ? AND user_id = ? LIMIT 1'
+        )
+          .bind(code, userId)
+          .first();
+        if (dup && updatedCount === 0) {
+          return jsonResponse(
+            {
+              ok: false,
+              code: 'COUPON_ALREADY_REDEEMED',
+              error: `Bạn đã sử dụng mã ưu đãi "${code}" trước đó rồi.`,
+            },
+            409
+          );
+        }
+        return jsonResponse({ ok: false, error: 'Mã đã hết lượt hoặc không còn hiệu lực.' }, 409);
+      }
+      const updated = await env.DB.prepare('SELECT * FROM coupons WHERE code = ?').bind(code).first();
+      return jsonResponse({ ok: true, coupon: updated });
     }
     const updateResult = await env.DB.prepare(
       `UPDATE coupons
@@ -694,13 +835,44 @@ export async function handleCommercialRoutes(
         metric?: string;
         delta?: number;
         maxLimit?: number;
+        turnId?: string;
+        maxClausesPerTurn?: number;
       };
       const userId = String(q.userId || '').trim();
       const periodKey = String(q.periodKey || '').trim();
       const metric = String(q.metric || 'tutor_turns').trim();
       const delta = Math.max(1, Number(q.delta) || 1);
+      const turnId = typeof q.turnId === 'string' ? q.turnId.trim().slice(0, 128) : '';
       if (!userId || !periodKey) {
         return jsonResponse({ error: 'Missing userId or periodKey' }, 400);
+      }
+      // BE-05: Per-turn atomic clause deduplication hook via `quota_turn_dedup`
+      if (turnId) {
+        const hasFiniteLimit = typeof q.maxLimit === 'number' && Number.isFinite(q.maxLimit);
+        const maxLimit = hasFiniteLimit ? Math.max(0, Math.floor(q.maxLimit!)) : 1_000_000_000;
+        const maxClausesPerTurn =
+          typeof q.maxClausesPerTurn === 'number' && Number.isFinite(q.maxClausesPerTurn)
+            ? Math.max(1, Math.min(32, Math.floor(q.maxClausesPerTurn)))
+            : 8;
+        const dedup = await consumeQuotaWithTurnDedupD1(env.DB, {
+          userId,
+          periodKey,
+          metric,
+          turnId,
+          maxLimit,
+          maxClausesPerTurn,
+        });
+        const remaining = hasFiniteLimit ? Math.max(0, maxLimit - dedup.usedCount) : Number.MAX_SAFE_INTEGER;
+        return jsonResponse({
+          ok: true,
+          allowed: dedup.consumed,
+          consumed: dedup.consumed,
+          used: dedup.usedCount,
+          usedCount: dedup.usedCount,
+          limit: maxLimit,
+          remaining,
+          deduplicated: dedup.deduplicated,
+        });
       }
       if (typeof q.maxLimit === 'number' && Number.isFinite(q.maxLimit)) {
         const atomic = await consumeQuotaAtomicD1(env.DB, {
@@ -737,6 +909,72 @@ export async function handleCommercialRoutes(
         usedCount: Number(row?.used_count || delta),
       });
     }
+  }
+
+  // POST /api/commercial/quota/refund — Idempotent server-to-server quota refund for Direct-D1 mode
+  // Prevents duplicate refunds under concurrent retries via `quota_turn_dedup` (`refund:<refundId>`).
+  if (url.pathname === '/api/commercial/quota/refund' && request.method === 'POST') {
+    const q = (await request.json().catch(() => ({}))) as {
+      userId?: string;
+      periodKey?: string;
+      metric?: string;
+      delta?: number;
+      refundId?: string;
+    };
+    const userId = String(q.userId || '').trim();
+    const periodKey = String(q.periodKey || '').trim();
+    const metric = String(q.metric || 'tutor_turns').trim();
+    const delta = Math.max(1, Math.min(10, Math.round(Number(q.delta) || 1)));
+    const rawRefundId = String(q.refundId || '').trim().slice(0, 96);
+    if (!userId || !periodKey || !rawRefundId) {
+      return jsonResponse({ ok: false, error: 'Missing userId, periodKey, or refundId' }, 400);
+    }
+    if (!['tutor_turns', 'aoede_turns', 'sw_grades'].includes(metric)) {
+      return jsonResponse({ ok: false, error: 'Invalid quota metric' }, 400);
+    }
+
+    const dedupTurnId = `refund:${rawRefundId}`;
+    const reqId = `rf_${crypto.randomUUID()}`;
+    const now = new Date().toISOString();
+
+    const batchRes = await env.DB.batch<{ meta?: { changes?: number } }>([
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO quota_turn_dedup (user_id, period_key, metric, turn_id, clause_count, first_req_id, created_at)
+         VALUES (?, ?, ?, ?, 1, ?, ?)`
+      ).bind(userId, periodKey, metric, dedupTurnId, reqId, now),
+      env.DB.prepare(
+        `UPDATE quota_counters
+            SET used_count = MAX(0, used_count - ?),
+                updated_at = ?
+          WHERE user_id = ?
+            AND period_key = ?
+            AND metric = ?
+            AND used_count > 0
+            AND EXISTS (
+              SELECT 1 FROM quota_turn_dedup
+               WHERE user_id = ?
+                 AND period_key = ?
+                 AND metric = ?
+                 AND turn_id = ?
+                 AND first_req_id = ?
+            )`
+      ).bind(delta, now, userId, periodKey, metric, userId, periodKey, metric, dedupTurnId, reqId),
+    ]);
+
+    const insertedDedup = Number(batchRes[0]?.meta?.changes ?? 0) === 1;
+    const decremented = Number(batchRes[1]?.meta?.changes ?? 0) === 1;
+    const row = await env.DB.prepare(
+      'SELECT used_count FROM quota_counters WHERE user_id = ? AND period_key = ? AND metric = ?'
+    )
+      .bind(userId, periodKey, metric)
+      .first<{ used_count?: number }>();
+
+    return jsonResponse({
+      ok: true,
+      refunded: insertedDedup && decremented,
+      duplicate: !insertedDedup,
+      usedCount: Number(row?.used_count || 0),
+    });
   }
 
   // GET / POST / PATCH /api/commercial/question-feedback
@@ -809,23 +1047,43 @@ export async function handleCommercialRoutes(
       const alreadyRegistered = Boolean(existing?.id);
       const id = existing?.id || (typeof w.id === 'string' && w.id.trim() ? w.id.trim() : `wl_${crypto.randomBytes(6).toString('hex')}`);
       const now = new Date().toISOString();
+      const fullName = String(w.fullName || '').replace(/[\u0000-\u001F\u007F]+/g, ' ').trim().slice(0, 80);
+      const targetTrack = String(w.targetTrack || 'toeic_600').replace(/[\u0000-\u001F\u007F]+/g, ' ').trim().slice(0, 40) || 'toeic_600';
+      const source = String(w.source || 'landing').replace(/[\u0000-\u001F\u007F]+/g, ' ').trim().slice(0, 40) || 'landing';
+      const rawNote = typeof w.note === 'string' ? w.note.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]+/g, ' ').trim().slice(0, 600) : '';
+      const note = rawNote || null;
       await env.DB.prepare(
-        `INSERT INTO waitlist (id, email, full_name, target_track, source, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)
+        `INSERT INTO waitlist (id, email, full_name, target_track, source, note, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(email) DO UPDATE SET
            full_name = CASE WHEN excluded.full_name != '' THEN excluded.full_name ELSE waitlist.full_name END,
-           target_track = excluded.target_track`
+           target_track = CASE WHEN excluded.target_track != '' THEN excluded.target_track ELSE waitlist.target_track END,
+           note = CASE WHEN excluded.note IS NOT NULL AND excluded.note != '' THEN excluded.note ELSE waitlist.note END`
       )
         .bind(
           id,
           email,
-          String(w.fullName || '').trim(),
-          String(w.targetTrack || 'toeic_600').trim(),
-          String(w.source || 'landing').trim(),
+          fullName,
+          targetTrack,
+          source,
+          note,
           w.createdAt || now
         )
         .run();
-      return jsonResponse({ ok: true, id, alreadyRegistered }, alreadyRegistered ? 200 : 201);
+      const saved = await env.DB.prepare('SELECT full_name, target_track, note FROM waitlist WHERE email = ?')
+        .bind(email)
+        .first<{ full_name?: string; target_track?: string; note?: string | null }>();
+      return jsonResponse(
+        {
+          ok: true,
+          id,
+          alreadyRegistered,
+          fullName: String(saved?.full_name ?? fullName),
+          targetTrack: String(saved?.target_track ?? targetTrack),
+          note: typeof saved?.note === 'string' && saved.note.trim() ? saved.note : null,
+        },
+        alreadyRegistered ? 200 : 201
+      );
     }
   }
 

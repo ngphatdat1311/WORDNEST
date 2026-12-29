@@ -122,6 +122,7 @@ export interface WaitlistRecord {
   fullName: string;
   targetTrack: string;
   source: string;
+  note?: string;
   createdAt: string;
 }
 
@@ -131,6 +132,7 @@ interface LocalCommercialStore {
   subscriptions: SubscriptionRecord[];
   orders: OrderRecord[];
   coupons: CouponRecord[];
+  couponRedemptions?: Record<string, string>; // key: `${couponCode}::${userId}` -> ISO timestamp (BE-09)
   quotaCounters: Record<string, QuotaCounterRecord>;
   questionFeedback: QuestionFeedbackRecord[];
   waitlist: WaitlistRecord[];
@@ -178,6 +180,10 @@ async function readLocalCommercialDb(): Promise<LocalCommercialStore> {
         subscriptions: Array.isArray(parsed.subscriptions) ? parsed.subscriptions : [],
         orders: Array.isArray(parsed.orders) ? parsed.orders : [],
         coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [],
+        couponRedemptions:
+          parsed.couponRedemptions && typeof parsed.couponRedemptions === 'object'
+            ? parsed.couponRedemptions
+            : {},
         quotaCounters:
           parsed.quotaCounters && typeof parsed.quotaCounters === 'object' ? parsed.quotaCounters : {},
         questionFeedback: Array.isArray(parsed.questionFeedback) ? parsed.questionFeedback : [],
@@ -207,9 +213,14 @@ async function writeLocalCommercialDb(store: LocalCommercialStore): Promise<void
 export function hashOtpCode(email: string, purpose: OtpPurpose, code: string): string {
   const cleanEmail = normalizeEmail(email);
   const cleanCode = String(code || '').trim();
+  // SEC-10: Keyed HMAC-SHA256 prevents offline brute-force over the 6-digit OTP space if D1 leaks
+  const hmacKey =
+    (process.env.WORDNEST_SESSION_SECRET || '').trim() ||
+    (process.env.WORDNEST_D1_API_SECRET || '').trim() ||
+    'wn-local-otp-hmac-dev-key';
   return crypto
-    .createHash('sha256')
-    .update(`wn-otp-v1::${cleanEmail}::${purpose}::${cleanCode}`)
+    .createHmac('sha256', hmacKey)
+    .update(`wn-otp-v2::${cleanEmail}::${purpose}::${cleanCode}`)
     .digest('hex');
 }
 
@@ -935,14 +946,21 @@ export async function commercialCreateCoupon(params: {
   return withCommercialLock(async () => {
     const db = await readLocalCommercialDb();
     const idx = db.coupons.findIndex((c) => c.code === code);
-    if (idx >= 0) db.coupons[idx] = record;
-    else db.coupons.unshift(record);
+    if (idx >= 0) {
+      record.usedCount = db.coupons[idx].usedCount;
+      db.coupons[idx] = record;
+    } else {
+      db.coupons.unshift(record);
+    }
     await writeLocalCommercialDb(db);
     return record;
   });
 }
 
-export async function commercialRedeemCoupon(code: string): Promise<{
+export async function commercialRedeemCoupon(
+  code: string,
+  userId?: string
+): Promise<{
   ok: boolean;
   coupon?: CouponRecord;
   error?: string;
@@ -952,11 +970,15 @@ export async function commercialRedeemCoupon(code: string): Promise<{
 
   if (getStorageMode() === 'cloudflare_d1') {
     try {
+      const cleanUserId = typeof userId === 'string' ? userId.trim() : '';
       const res = await callD1WorkerJson<{
         ok: boolean;
         coupon?: Record<string, unknown>;
         error?: string;
-      }>(`/api/commercial/coupons/${encodeURIComponent(cleanCode)}/redeem`, { method: 'POST' });
+      }>(`/api/commercial/coupons/${encodeURIComponent(cleanCode)}/redeem`, {
+        method: 'POST',
+        body: JSON.stringify(cleanUserId ? { userId: cleanUserId } : {}),
+      });
       if (!res.ok || !res.coupon) {
         return { ok: false, error: res.error || 'Không thể áp dụng mã ưu đãi.' };
       }
@@ -994,9 +1016,73 @@ export async function commercialRedeemCoupon(code: string): Promise<{
     if (coupon.usedCount >= coupon.maxUses) {
       return { ok: false, error: 'Mã ưu đãi đã hết lượt sử dụng.' };
     }
+    const cleanUserId = typeof userId === 'string' ? userId.trim() : '';
+    if (cleanUserId) {
+      if (!db.couponRedemptions) db.couponRedemptions = {};
+      const redemptionKey = `${cleanCode}::${cleanUserId}`;
+      if (db.couponRedemptions[redemptionKey]) {
+        return { ok: false, error: 'Tài khoản của bạn đã sử dụng mã ưu đãi này trước đó.' };
+      }
+      db.couponRedemptions[redemptionKey] = new Date().toISOString();
+    }
     coupon.usedCount += 1;
     await writeLocalCommercialDb(db);
     return { ok: true, coupon: { ...coupon } };
+  });
+}
+
+export async function commercialReconcilePendingOrdersWorker(): Promise<{
+  checked: number;
+  rescued: number;
+  expired: number;
+}> {
+  const res = await callD1WorkerJson<{
+    ok?: boolean;
+    checked?: number;
+    rescued?: number;
+    fulfilled?: number;
+    expired?: number;
+    cancelled?: number;
+  }>('/api/commercial/orders/reconcile', { method: 'POST', body: JSON.stringify({}) });
+  return {
+    checked: Number(res.checked ?? 0),
+    rescued: Number(res.rescued ?? res.fulfilled ?? 0),
+    expired: Number(res.expired || 0) + Number(res.cancelled || 0),
+  };
+}
+
+export async function commercialCancelActiveClubSubscriptions(params: {
+  userId: string;
+  clubName?: string | null;
+}): Promise<void> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    await callD1WorkerJson('/api/commercial/subscriptions/cancel-club', {
+      method: 'POST',
+      body: JSON.stringify({
+        userId: params.userId,
+        clubName: params.clubName ?? null,
+      }),
+    });
+    return;
+  }
+  await withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
+    let changed = false;
+    const normClub = (params.clubName || '').trim().toLowerCase();
+    for (const sub of db.subscriptions) {
+      if (
+        sub.userId === params.userId &&
+        sub.planTier === 'club' &&
+        sub.status === 'active' &&
+        (!normClub || (sub.clubName || '').trim().toLowerCase() === normClub)
+      ) {
+        sub.status = 'cancelled';
+        changed = true;
+      }
+    }
+    if (changed) {
+      await writeLocalCommercialDb(db);
+    }
   });
 }
 
@@ -1049,6 +1135,8 @@ export interface CloudGatewayCheckoutResult {
   user?: PublicAuthUser;
   code?: string;
   requiresAcknowledgement?: boolean;
+  requiresConfirmation?: boolean;
+  isDowngrade?: boolean;
   currentPlanTier?: string;
   targetPlanTier?: string;
   remainingDays?: number;
@@ -1062,6 +1150,7 @@ export async function commercialCheckoutCloudGateway(params: {
   skuId: string;
   couponCode?: string;
   acknowledgePlanSwitch?: boolean;
+  confirmPlanSwitch?: boolean;
   bearerToken?: string;
 }): Promise<CloudGatewayCheckoutResult> {
   const cloudUrl = getD1EndpointUrl();
@@ -1094,6 +1183,7 @@ export async function commercialCheckoutCloudGateway(params: {
         skuId: String(params.skuId || '').trim(),
         ...(params.couponCode ? { couponCode: String(params.couponCode).trim() } : {}),
         ...(params.acknowledgePlanSwitch === true ? { acknowledgePlanSwitch: true } : {}),
+        ...(params.confirmPlanSwitch === true ? { confirmPlanSwitch: true } : {}),
       }),
       signal: AbortSignal.timeout(15_000),
       cache: 'no-store',
@@ -1127,12 +1217,23 @@ export async function commercialCheckoutCloudGateway(params: {
     };
   }
 
-  if (res.status === 409 && body.code === 'PLAN_SWITCH_ACK_REQUIRED') {
+  if (
+    res.status === 409 &&
+    (body.code === 'PLAN_SWITCH_ACK_REQUIRED' ||
+      body.code === 'PLAN_SWITCH_CONFIRMATION_REQUIRED' ||
+      body.requiresConfirmation === true ||
+      body.requiresAcknowledgement === true)
+  ) {
     return {
       ok: false,
       httpStatus: 409,
-      code: 'PLAN_SWITCH_ACK_REQUIRED',
+      code:
+        typeof body.code === 'string' && body.code
+          ? body.code
+          : 'PLAN_SWITCH_CONFIRMATION_REQUIRED',
       requiresAcknowledgement: true,
+      requiresConfirmation: true,
+      isDowngrade: body.isDowngrade === true,
       currentPlanTier:
         typeof body.currentPlanTier === 'string' ? body.currentPlanTier : 'self_study',
       targetPlanTier: typeof body.targetPlanTier === 'string' ? body.targetPlanTier : 'pro',
@@ -1143,7 +1244,7 @@ export async function commercialCheckoutCloudGateway(params: {
       error:
         typeof body.error === 'string'
           ? body.error
-          : 'Vui lòng xác nhận trước khi nâng cấp từ gói Tự Học sang Gia Sư Pro.',
+          : 'Vui lòng xác nhận trước khi chuyển đổi gói học.',
     };
   }
 
@@ -1345,7 +1446,8 @@ export async function commercialPollOrderCloudGateway(params: {
 
 export async function commercialRedeemClubCodeCloudGateway(
   code: string,
-  bearerToken?: string
+  bearerToken?: string,
+  options?: { confirmPlanSwitch?: boolean }
 ): Promise<{
   ok: boolean;
   httpStatus?: number;
@@ -1353,6 +1455,13 @@ export async function commercialRedeemClubCodeCloudGateway(
   clubName?: string | null;
   expiresAt?: string;
   user?: PublicAuthUser;
+  code?: string;
+  requiresAcknowledgement?: boolean;
+  requiresConfirmation?: boolean;
+  isDowngrade?: boolean;
+  currentPlanTier?: string;
+  targetPlanTier?: string;
+  remainingDays?: number;
   retryable?: boolean;
   retryAfterSec?: number;
   error?: string;
@@ -1387,7 +1496,12 @@ export async function commercialRedeemClubCodeCloudGateway(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ code: cleanCode }),
+      body: JSON.stringify({
+        code: cleanCode,
+        ...(options?.confirmPlanSwitch === true
+          ? { confirmPlanSwitch: true, acknowledgePlanSwitch: true }
+          : {}),
+      }),
       signal: AbortSignal.timeout(12_000),
       cache: 'no-store',
     });
@@ -1407,6 +1521,13 @@ export async function commercialRedeemClubCodeCloudGateway(
     clubName?: string | null;
     expiresAt?: string;
     user?: PublicAuthUser;
+    code?: string;
+    requiresAcknowledgement?: boolean;
+    requiresConfirmation?: boolean;
+    isDowngrade?: boolean;
+    currentPlanTier?: string;
+    targetPlanTier?: string;
+    remainingDays?: number;
     error?: string;
   };
   const retryAfterHeader = Number(res.headers.get('Retry-After') || 0);
@@ -1419,6 +1540,30 @@ export async function commercialRedeemClubCodeCloudGateway(
       ok: false,
       httpStatus: 401,
       error: body.error || 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.',
+    };
+  }
+
+  if (
+    res.status === 409 &&
+    (body.code === 'PLAN_SWITCH_ACK_REQUIRED' ||
+      body.code === 'PLAN_SWITCH_CONFIRMATION_REQUIRED' ||
+      body.requiresConfirmation === true ||
+      body.requiresAcknowledgement === true)
+  ) {
+    return {
+      ok: false,
+      httpStatus: 409,
+      code: body.code || 'PLAN_SWITCH_CONFIRMATION_REQUIRED',
+      requiresAcknowledgement: true,
+      requiresConfirmation: true,
+      isDowngrade: body.isDowngrade === true,
+      currentPlanTier: body.currentPlanTier,
+      targetPlanTier: body.targetPlanTier,
+      remainingDays:
+        typeof body.remainingDays === 'number' && Number.isFinite(body.remainingDays)
+          ? body.remainingDays
+          : 0,
+      error: body.error || 'Vui lòng xác nhận trước khi chuyển đổi gói học.',
     };
   }
 
@@ -1514,7 +1659,9 @@ export async function commercialConsumeQuotaIfBelowLimit(params: {
   metric: QuotaMetric;
   maxLimit: number;
   delta?: number;
-}): Promise<{ consumed: boolean; usedCount: number }> {
+  turnId?: string | null;
+  maxClausesPerTurn?: number;
+}): Promise<{ consumed: boolean; usedCount: number; deduplicated?: boolean }> {
   const delta = Math.max(1, Math.round(params.delta ?? 1));
   const maxLimit = Math.max(0, Math.floor(params.maxLimit));
 
@@ -1526,6 +1673,8 @@ export async function commercialConsumeQuotaIfBelowLimit(params: {
           metric: params.metric,
           delta,
           maxLimit,
+          ...(params.turnId ? { turnId: params.turnId } : {}),
+          ...(params.maxClausesPerTurn ? { maxClausesPerTurn: params.maxClausesPerTurn } : {}),
         }
       : {
           userId: params.userId,
@@ -1533,14 +1682,23 @@ export async function commercialConsumeQuotaIfBelowLimit(params: {
           metric: params.metric,
           delta,
           maxLimit,
+          ...(params.turnId ? { turnId: params.turnId } : {}),
+          ...(params.maxClausesPerTurn ? { maxClausesPerTurn: params.maxClausesPerTurn } : {}),
         };
-    const res = await callD1WorkerJson<{ consumed?: boolean; usedCount?: number }>(endpoint, {
+    const res = await callD1WorkerJson<{
+      consumed?: boolean;
+      allowed?: boolean;
+      usedCount?: number;
+      used?: number;
+      deduplicated?: boolean;
+    }>(endpoint, {
       method: 'POST',
       body: JSON.stringify(body),
     });
     return {
-      consumed: Boolean(res.consumed),
-      usedCount: Number(res.usedCount ?? 0),
+      consumed: Boolean(res.consumed ?? res.allowed),
+      usedCount: Number(res.usedCount ?? res.used ?? 0),
+      ...(res.deduplicated ? { deduplicated: true } : {}),
     };
   }
 
@@ -1562,6 +1720,39 @@ export async function commercialConsumeQuotaIfBelowLimit(params: {
     await writeLocalCommercialDb(db);
     return { consumed: true, usedCount: next };
   });
+}
+
+export async function commercialRefundQuota(params: {
+  userId: string;
+  periodKey: string;
+  metric: QuotaMetric;
+  delta?: number;
+  refundId: string;
+}): Promise<{ refunded: boolean; duplicate?: boolean; usedCount: number }> {
+  const delta = Math.max(1, Math.round(params.delta ?? 1));
+  if (getStorageMode() === 'cloudflare_d1' && !isCloudGatewayMode()) {
+    const res = await callD1WorkerJson<{
+      ok?: boolean;
+      refunded?: boolean;
+      duplicate?: boolean;
+      usedCount?: number;
+    }>('/api/commercial/quota/refund', {
+      method: 'POST',
+      body: JSON.stringify({
+        userId: params.userId,
+        periodKey: params.periodKey,
+        metric: params.metric,
+        delta,
+        refundId: params.refundId,
+      }),
+    });
+    return {
+      refunded: Boolean(res.refunded),
+      ...(res.duplicate ? { duplicate: true } : {}),
+      usedCount: Number(res.usedCount ?? 0),
+    };
+  }
+  return { refunded: false, usedCount: 0 };
 }
 
 // ─── 6. QUESTION FEEDBACK ────────────────────────────────────────────────────
@@ -1669,18 +1860,21 @@ export async function commercialAddWaitlistEntry(params: {
   fullName?: string;
   targetTrack?: string;
   source?: string;
+  note?: string;
 }): Promise<{ entry: WaitlistRecord; alreadyRegistered: boolean }> {
   const email = normalizeEmail(params.email);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error('Địa chỉ email chưa đúng định dạng.');
   }
   const now = new Date().toISOString();
+  const cleanNote = String(params.note || '').trim().slice(0, 600);
   const entry: WaitlistRecord = {
     id: `wl_${crypto.randomBytes(6).toString('hex')}`,
     email,
     fullName: String(params.fullName || '').trim().slice(0, 80),
     targetTrack: String(params.targetTrack || 'toeic_600').trim().slice(0, 40),
     source: String(params.source || 'landing').trim().slice(0, 40),
+    ...(cleanNote ? { note: cleanNote } : {}),
     createdAt: now,
   };
 
@@ -1731,6 +1925,7 @@ export async function commercialAddWaitlistEntry(params: {
     if (existing) {
       if (entry.fullName) existing.fullName = entry.fullName;
       existing.targetTrack = entry.targetTrack;
+      if (entry.note) existing.note = entry.note;
       await writeLocalCommercialDb(db);
       return { entry: { ...existing }, alreadyRegistered: true };
     }
@@ -1749,6 +1944,7 @@ export async function commercialListWaitlist(): Promise<WaitlistRecord[]> {
       fullName: String(r.full_name || ''),
       targetTrack: String(r.target_track || 'toeic_600'),
       source: String(r.source || 'landing'),
+      ...(r.note ? { note: String(r.note) } : {}),
       createdAt: String(r.created_at),
     }));
   }

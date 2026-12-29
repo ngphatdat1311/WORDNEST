@@ -2,13 +2,21 @@
 # Guarantees ZERO third-party copyrighted publisher assets, local runtime DBs, or build artifacts
 # are ever uploaded to Vercel public static hosting.
 
-# Local runtime & build directories (root-anchored so nested route dirs like src/app/api/.../data/ are NEVER ignored)
+# Local secrets, runtime, build & private server-data directories (QA-02)
+.env*
+!.env.example
 /.wordnest-data/
 /data/
 /dist/
 /dist-exam-pack/
 /drafts/
 /exports/
+/.next/
+/out/
+/node_modules/
+/.wrangler/
+/src/server-data/exam-assets/
+public/exams-manifest.json
 
 # Third-party copyrighted publisher assets under public/ (255 files — never deployed commercially)
 public/exams-latex/toeic-ets-*

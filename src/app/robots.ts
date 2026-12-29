@@ -1,9 +1,24 @@
 import type { MetadataRoute } from 'next';
-import { MARKETING_ORIGIN } from '../lib/app-config.ts';
+import { getPublicSiteOrigin } from '../lib/app-config.ts';
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || MARKETING_ORIGIN).replace(/\/$/, '');
+function isNonIndexableEnvironment(): boolean {
+  const vercelEnv = (process.env.VERCEL_ENV || '').trim().toLowerCase();
+  const siteUrl = getPublicSiteOrigin().toLowerCase();
+  return vercelEnv === 'preview' || siteUrl.includes('staging.');
+}
 
 export default function robots(): MetadataRoute.Robots {
+  if (isNonIndexableEnvironment()) {
+    return {
+      rules: [
+        {
+          userAgent: '*',
+          disallow: '/',
+        },
+      ],
+    };
+  }
+  const siteUrl = getPublicSiteOrigin();
   return {
     rules: [
       {
@@ -17,9 +32,9 @@ export default function robots(): MetadataRoute.Robots {
           '/dieu-khoan',
           '/chinh-sach-hoan-tien',
         ],
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/', '/admin/', '/giao-vien'],
       },
     ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: `${siteUrl}/sitemap.xml`,
   };
 }

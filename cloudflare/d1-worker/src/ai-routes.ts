@@ -216,6 +216,79 @@ export async function handlePublicAiRoutes(
       }
     }
 
+    // Cost-protection P1 guard (AI-05): cap maxOutputTokens & thinkingConfig for tutor_turns & sw_grades,
+    // and enforce AUDIO-only modality + 1500-char text cap on aoede_turns for non-admin callers.
+    if (
+      (resolvedScope === 'tutor_turns' || resolvedScope === 'sw_grades') &&
+      auth.user.role !== 'admin'
+    ) {
+      const payloadObj = payload as Record<string, unknown>;
+      const maxTokensCap = resolvedScope === 'sw_grades' ? 2048 : 4096;
+      const genCfg =
+        payloadObj.generationConfig &&
+        typeof payloadObj.generationConfig === 'object' &&
+        !Array.isArray(payloadObj.generationConfig)
+          ? { ...(payloadObj.generationConfig as Record<string, unknown>) }
+          : {};
+      const requestedMax = Number(genCfg.maxOutputTokens);
+      if (!Number.isFinite(requestedMax) || requestedMax <= 0 || requestedMax > maxTokensCap) {
+        genCfg.maxOutputTokens = maxTokensCap;
+      }
+      if (
+        genCfg.thinkingConfig &&
+        typeof genCfg.thinkingConfig === 'object' &&
+        !Array.isArray(genCfg.thinkingConfig)
+      ) {
+        const tc = { ...(genCfg.thinkingConfig as Record<string, unknown>) };
+        const reqBudget = Number(tc.thinkingBudget);
+        if (Number.isFinite(reqBudget) && reqBudget > 1024) {
+          tc.thinkingBudget = 1024;
+        }
+        if (typeof tc.thinkingLevel === 'string') {
+          const lvl = tc.thinkingLevel.trim().toLowerCase();
+          if (lvl !== 'minimal' && lvl !== 'low' && lvl !== 'none') {
+            tc.thinkingLevel = 'low';
+          }
+        }
+        genCfg.thinkingConfig = tc;
+      }
+      payloadObj.generationConfig = genCfg;
+    }
+
+    if (resolvedScope === 'aoede_turns' && auth.user.role !== 'admin') {
+      const payloadObj = payload as Record<string, unknown>;
+      const contents = Array.isArray(payloadObj.contents) ? payloadObj.contents : [];
+      let totalChars = 0;
+      for (const item of contents) {
+        const parts =
+          item && typeof item === 'object' && Array.isArray((item as { parts?: unknown[] }).parts)
+            ? (item as { parts: unknown[] }).parts
+            : [];
+        for (const p of parts) {
+          if (p && typeof p === 'object' && typeof (p as { text?: unknown }).text === 'string') {
+            totalChars += ((p as { text: string }).text).length;
+          }
+        }
+      }
+      if (totalChars === 0 || totalChars > 1500) {
+        return jsonResponse(
+          {
+            error: 'Nội dung đọc giọng Aoede phải từ 1 đến 1.500 ký tự.',
+            code: 'AOEDE_TEXT_LENGTH_INVALID',
+          },
+          400
+        );
+      }
+      const genCfg =
+        payloadObj.generationConfig &&
+        typeof payloadObj.generationConfig === 'object' &&
+        !Array.isArray(payloadObj.generationConfig)
+          ? { ...(payloadObj.generationConfig as Record<string, unknown>) }
+          : {};
+      genCfg.responseModalities = ['AUDIO'];
+      payloadObj.generationConfig = genCfg;
+    }
+
     const rawTurnId =
       typeof body?.turnId === 'string' && body.turnId.trim()
         ? body.turnId.trim().slice(0, 80)
@@ -452,6 +525,29 @@ export async function handlePublicAiRoutes(
     }
 
     return lastRes || jsonResponse({ error: 'Gemini proxy upstream error' }, 502);
+  }
+
+  // GET /public/ai/aoede-turn-active — Read-only check for active multi-clause Aoede turn deduplication
+  // Allows Next.js Cloud Gateway instances to verify an already-charged `turnId` when quota is at maxLimit.
+  if (request.method === 'GET' && url.pathname === '/public/ai/aoede-turn-active') {
+    const auth = await authenticateBearerUser(request, env);
+    if (!auth.ok) return authErrorResponse(auth);
+
+    const periodKey = String(url.searchParams.get('periodKey') || '').trim().slice(0, 40);
+    const turnId = String(url.searchParams.get('turnId') || '').trim().slice(0, 80);
+    if (!periodKey || !turnId) {
+      return jsonResponse({ ok: false, active: false, error: 'Missing periodKey or turnId' }, 400);
+    }
+
+    await ensureCommercialTables(env.DB);
+    const active = await hasActiveTurnDedupD1(env.DB, {
+      userId: auth.user.id,
+      periodKey,
+      metric: 'aoede_turns',
+      turnId,
+      maxClausesPerTurn: MAX_AOEDE_CLAUSES_PER_TURN,
+    });
+    return jsonResponse({ ok: true, active });
   }
 
   // POST /public/ai/usage — Authenticated token telemetry bound to caller's userId

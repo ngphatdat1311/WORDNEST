@@ -1489,6 +1489,8 @@ export interface CustomExamBuilderConfig {
   seed?: number;
   /** Recently practiced bank IDs pushed behind unseen questions so consecutive runs don't repeat. */
   excludeIds?: string[];
+  /** Hard-excluded bank IDs strictly removed before bucketing/priority (e.g. paid mini_listening for Free tier). */
+  hardExcludeIds?: string[];
   /** Previously missed bank IDs prioritized first for reinforcement. */
   priorityIds?: string[];
 }
@@ -1589,13 +1591,21 @@ export function previewCustomExam(config: CustomExamBuilderConfig): CustomExamPr
       : 15;
   const count = Math.max(0, Math.min(rawCount, CUSTOM_QUESTION_BANK.length));
   const excludeSet = new Set(config.excludeIds || []);
-  const prioritySet = new Set(config.priorityIds || []);
+  const hardExcludeSet = new Set(config.hardExcludeIds || []);
+  const prioritySet = new Set(
+    (config.priorityIds || []).filter((id) => !hardExcludeSet.has(id))
+  );
   const fmtFilter = config.formatFilter || 'all';
+
+  const allowedBank =
+    hardExcludeSet.size > 0
+      ? CUSTOM_QUESTION_BANK.filter((q) => !hardExcludeSet.has(q.id))
+      : CUSTOM_QUESTION_BANK;
 
   const formatPool =
     fmtFilter === 'all'
-      ? CUSTOM_QUESTION_BANK
-      : CUSTOM_QUESTION_BANK.filter((q) => (q.format || 'part5') === fmtFilter);
+      ? allowedBank
+      : allowedBank.filter((q) => (q.format || 'part5') === fmtFilter);
 
   const isPart6Only = fmtFilter === 'part6_cloze';
   const baseFormatPool =
@@ -1818,7 +1828,7 @@ const OPTION_LABELS_3 = ['A', 'B', 'C'] as const;
  * after deterministic option shuffling, while preserving quoted English grammar templates
  * such as `"Both A and B"` or `"Whether + S + V + A or B"`.
  */
-function remapOptionLettersInText(
+export function remapOptionLettersInText(
   text: string | undefined,
   oldToNew: ReadonlyMap<string, string>
 ): string | undefined {

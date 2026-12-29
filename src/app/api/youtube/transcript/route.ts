@@ -13,8 +13,10 @@ import {
 } from '@/lib/server-cache';
 import {
   checkAndConsumeYoutubeAiQuota,
+  refundQuotaIfConsumed,
   resolveByokHeaderForUser,
   type AiFeatureQuotaResult,
+  type QuotaConsumptionReceipt,
 } from '@/lib/ai-quota-guard.server';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
@@ -411,8 +413,8 @@ async function transcribeYoutubeWithGemini(
   knownDurationSec: number | undefined,
   reqSignal?: AbortSignal,
   deadlineMs = Date.now() + 52_000,
-  opts?: { keyId?: string; actor?: { id: string; username: string } }
-): Promise<{ segments: TranscriptSegment[]; truncatedTo15m: boolean; authError?: boolean }> {
+  opts?: { keyId?: string; bearerToken?: string; actor?: { id: string; username: string } }
+): Promise<{ segments: TranscriptSegment[]; truncatedTo15m: boolean; authError?: boolean; quotaExceeded?: boolean }> {
   if (!apiKey || reqSignal?.aborted) {
     return { segments: [], truncatedTo15m: false };
   }
@@ -463,6 +465,7 @@ Rules:
       const res = await fetchGeminiApi({
         model,
         apiKey,
+        bearerToken: opts?.bearerToken,
         quotaScope: 'youtube',
         body: {
           systemInstruction: { parts: [{ text: systemInstruction }] },
@@ -522,6 +525,10 @@ Rules:
         continue;
       }
       if (res.status === 429) {
+        const errJson = (await res.json().catch(() => null)) as { quotaExceeded?: boolean } | null;
+        if (errJson?.quotaExceeded) {
+          return { segments: [], truncatedTo15m, quotaExceeded: true };
+        }
         markGeminiKeyCooldown(opts?.keyId, 429);
         // Rate limited on this model — try next fallback alias
         continue;
@@ -572,6 +579,7 @@ async function resolveYoutubeTranscript({
   forceAi,
   geminiKey,
   geminiKeyId,
+  cloudBearerToken,
   usedPersonalKey = false,
   actor,
   reqSignal,
@@ -582,6 +590,7 @@ async function resolveYoutubeTranscript({
   forceAi: boolean;
   geminiKey: string;
   geminiKeyId?: string;
+  cloudBearerToken?: string;
   usedPersonalKey?: boolean;
   actor?: { id: string; username: string };
   reqSignal?: AbortSignal;
@@ -767,7 +776,7 @@ async function resolveYoutubeTranscript({
         knownDurationSec,
         reqSignal,
         deadlineMs,
-        { keyId: geminiKeyId, actor }
+        { keyId: geminiKeyId, bearerToken: cloudBearerToken, actor }
       );
       if (aiRes.segments.length > 0) {
         emit(96, 'Đang hoàn thiện câu thoại & mốc thời gian...');
@@ -917,6 +926,7 @@ export async function GET(request: NextRequest) {
 
   // Enforce strict daily YouTube AI transcription quota on `forceAi=1` (when not already cached)
   let quotaAlreadyConsumed = false;
+  let consumedYtReceipt: QuotaConsumptionReceipt | undefined;
   if (forceAi && !transcriptCache.get(`${videoId}:ai`)) {
     const ytQuota = await checkAndConsumeYoutubeAiQuota(auth.user, {
       hasValidPersonalKey: byok.hasValidPersonalKey,
@@ -937,14 +947,20 @@ export async function GET(request: NextRequest) {
       );
     }
     quotaAlreadyConsumed = true;
+    consumedYtReceipt = ytQuota.consumptionReceipt;
   }
 
   const consumeAiQuotaForLayer3 = quotaAlreadyConsumed
     ? undefined
-    : () =>
-        checkAndConsumeYoutubeAiQuota(auth.user, {
+    : async () => {
+        const res = await checkAndConsumeYoutubeAiQuota(auth.user, {
           hasValidPersonalKey: byok.hasValidPersonalKey,
         });
+        if (res.allowed && res.consumptionReceipt) {
+          consumedYtReceipt = res.consumptionReceipt;
+        }
+        return res;
+      };
 
   // Streaming NDJSON progress mode for live UI progress bar (with cancel() abort propagation)
   if (streamMode) {
@@ -967,6 +983,7 @@ export async function GET(request: NextRequest) {
             forceAi,
             geminiKey,
             geminiKeyId: keyInfo.keyId,
+            cloudBearerToken: keyInfo.cloudBearerToken,
             usedPersonalKey: keyInfo.fromClientHeader,
             actor: { id: auth.user.id, username: auth.user.username },
             reqSignal: linkedSignal,
@@ -975,8 +992,12 @@ export async function GET(request: NextRequest) {
               pushLine({ type: 'progress', percent, stage });
             },
           });
+          if (!payload.segments || payload.segments.length === 0) {
+            await refundQuotaIfConsumed(consumedYtReceipt);
+          }
           pushLine({ type: 'done', status: 200, data: payload });
         } catch {
+          await refundQuotaIfConsumed(consumedYtReceipt);
           pushLine({
             type: 'error',
             status: 500,
@@ -1007,18 +1028,33 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  const { payload, cacheStatus } = await resolveYoutubeTranscript({
-    videoId,
-    forceAi,
-    geminiKey,
-    geminiKeyId: keyInfo.keyId,
-    usedPersonalKey: keyInfo.fromClientHeader,
-    actor: { id: auth.user.id, username: auth.user.username },
-    reqSignal: request.signal,
-    consumeAiQuota: consumeAiQuotaForLayer3,
-  });
+  let resolved: Awaited<ReturnType<typeof resolveYoutubeTranscript>>;
+  try {
+    resolved = await resolveYoutubeTranscript({
+      videoId,
+      forceAi,
+      geminiKey,
+      geminiKeyId: keyInfo.keyId,
+      cloudBearerToken: keyInfo.cloudBearerToken,
+      usedPersonalKey: keyInfo.fromClientHeader,
+      actor: { id: auth.user.id, username: auth.user.username },
+      reqSignal: request.signal,
+      consumeAiQuota: consumeAiQuotaForLayer3,
+    });
+  } catch (err) {
+    await refundQuotaIfConsumed(consumedYtReceipt);
+    throw err;
+  }
+  const { payload, cacheStatus } = resolved;
+
+  if (payload.transcriptSource !== 'ai-audio') {
+    await refundQuotaIfConsumed(consumedYtReceipt);
+  }
 
   if (cacheStatus === 'NONE') {
+    if (!payload.segments || payload.segments.length === 0) {
+      await refundQuotaIfConsumed(consumedYtReceipt);
+    }
     return NextResponse.json(payload, { headers: { 'Cache-Control': 'no-store' } });
   }
 

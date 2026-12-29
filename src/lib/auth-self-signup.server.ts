@@ -96,6 +96,11 @@ export async function completePasswordResetByEmail(params: {
   if (!user) {
     throw new Error('Không tìm thấy tài khoản gắn với email này.');
   }
+  if (user.role === 'admin') {
+    throw new Error(
+      'Tài khoản Quản trị viên không được phép đặt lại mật khẩu qua Email OTP.'
+    );
+  }
   if (user.disabled) {
     throw new Error('Tài khoản này đang bị tạm khóa. Vui lòng liên hệ hỗ trợ WordNest.');
   }

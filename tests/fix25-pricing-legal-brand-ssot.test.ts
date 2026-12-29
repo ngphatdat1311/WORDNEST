@@ -91,7 +91,7 @@ test('T10-04: Pricing cards and comparison rows derive 100% from PLAN_ENTITLEMEN
 
   const tutorRow = rows.find((r) => r.feature.includes('Hỏi Gia sư Cô My'));
   const aoedeRow = rows.find((r) => r.feature.includes('Aoede'));
-  const byokRow = rows.find((r) => r.feature.includes('BYOK'));
+  const byokRow = rows.find((r) => r.feature.includes('khóa Gemini cá nhân'));
   const deviceRow = rows.find((r) => r.feature.includes('thiết bị'));
   const fsrsRow = rows.find((r) => r.feature.includes('FSRS'));
   const customLessonRow = rows.find((r) => r.feature.includes('Nghe chép'));

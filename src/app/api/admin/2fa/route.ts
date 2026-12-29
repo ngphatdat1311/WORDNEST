@@ -21,18 +21,77 @@ import {
   verifyAndConsumeRecoveryCode,
   verifyAndConsumeTotpCodeDistributed,
 } from '@/lib/admin-totp.server';
+import {
+  distributedRateLimitCheck,
+  distributedRateLimitRecord,
+  getD1Config,
+  getStorageMode,
+} from '@/lib/auth/auth-storage.server';
 import { getClientIp, PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
 import { readRequestTextWithByteLimit, SlidingWindowRateLimiter } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
 const MAX_ADMIN_2FA_BODY_BYTES = 16 * 1024;
-const admin2faSensitiveLimiter = new SlidingWindowRateLimiter(8, 10 * 60 * 1000);
-const admin2faUserLimiter = new SlidingWindowRateLimiter(12, 10 * 60 * 1000);
+const ADMIN_2FA_WINDOW_SEC = 10 * 60;
+const admin2faSensitiveLimiter = new SlidingWindowRateLimiter(8, ADMIN_2FA_WINDOW_SEC * 1000);
+const admin2faUserLimiter = new SlidingWindowRateLimiter(12, ADMIN_2FA_WINDOW_SEC * 1000);
 
-function checkAdmin2faSensitiveRateLimit(req: NextRequest, userId: string): NextResponse | null {
+async function checkAdmin2faSensitiveRateLimit(
+  req: NextRequest,
+  userId: string
+): Promise<NextResponse | null> {
   const ip = getClientIp(req);
-  const byIpAndUser = admin2faSensitiveLimiter.allow(`${userId}::${ip}`);
-  const byUser = admin2faUserLimiter.allow(`user::${userId}`);
+  const ipUserKey = `${userId}::${ip}`;
+  const userKey = `user::${userId}`;
+
+  // Distributed D1 rate limit check in Direct D1 / multi-instance Vercel mode (SEC-02)
+  const useDistributed = getStorageMode() === 'cloudflare_d1' && Boolean(getD1Config());
+  if (useDistributed) {
+    const [distIpUser, distUser] = await Promise.all([
+      distributedRateLimitCheck({
+        scope: 'admin_2fa_ip_user',
+        key: ipUserKey,
+        limit: 8,
+        windowSec: ADMIN_2FA_WINDOW_SEC,
+      }),
+      distributedRateLimitCheck({
+        scope: 'admin_2fa_user',
+        key: userKey,
+        limit: 12,
+        windowSec: ADMIN_2FA_WINDOW_SEC,
+      }),
+    ]);
+    if (!distIpUser.allowed || !distUser.allowed) {
+      const retryAfterSec = Math.max(distIpUser.retryAfterSec || 0, distUser.retryAfterSec || 0, 1);
+      return NextResponse.json(
+        { error: `Bạn thao tác xác thực 2FA quá nhiều lần. Vui lòng thử lại sau ${retryAfterSec} giây.` },
+        {
+          status: 429,
+          headers: {
+            ...PRIVATE_NO_STORE_HEADERS,
+            'Retry-After': String(retryAfterSec),
+          },
+        }
+      );
+    }
+    await Promise.all([
+      distributedRateLimitRecord({
+        scope: 'admin_2fa_ip_user',
+        key: ipUserKey,
+        limit: 8,
+        windowSec: ADMIN_2FA_WINDOW_SEC,
+      }),
+      distributedRateLimitRecord({
+        scope: 'admin_2fa_user',
+        key: userKey,
+        limit: 12,
+        windowSec: ADMIN_2FA_WINDOW_SEC,
+      }),
+    ]);
+  }
+
+  const byIpAndUser = admin2faSensitiveLimiter.allow(ipUserKey);
+  const byUser = admin2faUserLimiter.allow(userKey);
   if (!byIpAndUser.allowed || !byUser.allowed) {
     const retryAfterSec = Math.max(byIpAndUser.retryAfterSec, byUser.retryAfterSec, 1);
     return NextResponse.json(
@@ -194,7 +253,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'regenerate_codes') {
-      const rateLimitErr = checkAdmin2faSensitiveRateLimit(req, record.id);
+      const rateLimitErr = await checkAdmin2faSensitiveRateLimit(req, record.id);
       if (rateLimitErr) return rateLimitErr;
 
       if (!record.totpEnabled || !record.totpSecret) {
@@ -247,7 +306,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'disable') {
-      const rateLimitErr = checkAdmin2faSensitiveRateLimit(req, record.id);
+      const rateLimitErr = await checkAdmin2faSensitiveRateLimit(req, record.id);
       if (rateLimitErr) return rateLimitErr;
 
       if (!record.totpEnabled || !record.totpSecret) {

@@ -3,7 +3,7 @@
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import { formatTime } from '@/lib/dictation-engine';
-import { useDialogA11y } from '@/lib/use-focus-trap';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import type { TranscriptSegment } from '@/types/wordnest';
 
 const ROW_HEIGHT = 58;
@@ -41,6 +41,7 @@ export const TranscriptOutlineDrawer = React.memo(function TranscriptOutlineDraw
   const [viewportHeight, setViewportHeight] = useState(480);
 
   useDialogA11y(open, drawerRef);
+  useModalEscape(open, onClose);
 
   // Auto-close mobile drawer when viewport widens to desktop (>=1024px) so body scroll-lock never traps user
   useEffect(() => {

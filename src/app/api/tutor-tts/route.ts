@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  canAttemptAoedePreviewWithoutQuotaError,
   evaluateAndConsumeAoedePolicy,
+  refundQuotaIfConsumed,
   resolveByokHeaderForUser,
 } from '@/lib/ai-quota-guard.server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
@@ -138,6 +140,21 @@ async function synthesizeGeminiHumanVoice(params: {
       });
 
       if (!res.ok) {
+        // AI-03: Parse Worker 401/403/429 JSON error bodies so per-user auth/plan/quota rejections
+        // NEVER poison the global Aoede server circuit breaker or shared key pool cooldown.
+        if (res.status === 401 || res.status === 403 || res.status === 429) {
+          const errJson = (await res.json().catch(() => null)) as {
+            quotaExceeded?: boolean;
+            requiredPlanUpgrade?: boolean;
+          } | null;
+          const isPerUserPolicyRejection =
+            errJson?.quotaExceeded === true ||
+            errJson?.requiredPlanUpgrade === true ||
+            (keyRes.viaCloudProxy && (res.status === 401 || res.status === 403));
+          if (isPerUserPolicyRejection) {
+            return null;
+          }
+        }
         if (keyRes.keyId) markGeminiKeyCooldown(keyRes.keyId, res.status);
         if (res.status === 429 && !isClientByok && !keyRes.viaCloudProxy && attempt === 0) {
           continue;
@@ -393,7 +410,9 @@ export async function POST(request: NextRequest) {
       voicePolicyHeader = 'circuit_open_edge';
     } else {
       const voicePolicy = isOfficialVoicePreview
-        ? { allowAoede: true, voicePolicyHeader: 'preview_audition_free' }
+        ? await canAttemptAoedePreviewWithoutQuotaError(auth.user, {
+            hasValidPersonalKey: byok.hasValidPersonalKey,
+          })
         : await evaluateAndConsumeAoedePolicy(auth.user, {
             hasValidPersonalKey: byok.hasValidPersonalKey,
             turnId,
@@ -431,6 +450,10 @@ export async function POST(request: NextRequest) {
               ...baseVoiceHeaders,
             },
           });
+        }
+        // Refund pre-consumed Direct-D1 Aoede quota when Gemini TTS fails/times out and falls back to 0đ Edge Neural.
+        if ('consumptionReceipt' in voicePolicy && voicePolicy.consumptionReceipt) {
+          await refundQuotaIfConsumed(voicePolicy.consumptionReceipt);
         }
       }
     }
