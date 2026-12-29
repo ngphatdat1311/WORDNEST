@@ -6,6 +6,7 @@ import {
 import {
   ALL_ADMIN_SCOPES,
   formatAdminAuditDetail,
+  hasAdminScope,
   isAdminOwner,
   validateAdminReason,
 } from '@/lib/admin-rbac';
@@ -41,7 +42,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       ok: true,
       config,
       history,
-      canEditConfig: auth.user.role === 'admin',
+      canEditConfig: hasAdminScope(auth.user, 'sys_ops'),
       canToggleMaintenance: isAdminOwner(auth.user),
     },
     { headers: PRIVATE_NO_STORE_HEADERS }
