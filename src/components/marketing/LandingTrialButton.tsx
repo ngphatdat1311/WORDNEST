@@ -37,7 +37,7 @@ export function LandingTrialButton() {
           onClose={() => setOpen(false)}
           onProceedToSignup={() => {
             setOpen(false);
-            router.push('/');
+            router.push('/?app=1');
           }}
         />
       )}

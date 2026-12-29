@@ -45,7 +45,7 @@ const TWO_PATHS = [
       'Người đã có nền tảng có thể xuất phát thẳng từ chặng cao hơn mà không phải học lại từ đầu',
     ],
     ctaLabel: 'Bắt đầu theo Hành trình',
-    href: '/',
+    href: '/?app=1',
     icon: Flag,
     accentBg: 'var(--accent-soft)',
     accentText: 'var(--accent-text)',
@@ -204,7 +204,7 @@ export default function LandingPage() {
                 <div className="space-y-3 pt-1">
                   <div className="flex flex-wrap items-center gap-3">
                     <Link
-                      href="/"
+                      href="/?app=1"
                       className="group px-6 py-3.5 rounded-xl text-sm font-semibold text-white inline-flex items-center gap-2 transition-all hover:opacity-95 shadow-sm"
                       style={{ backgroundColor: 'var(--accent)' }}
                     >
@@ -555,7 +555,7 @@ export default function LandingPage() {
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                   <Link
-                    href="/"
+                    href="/?app=1"
                     className="group px-6 min-h-[44px] py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-transform hover:-translate-y-0.5"
                     style={{ backgroundColor: '#FFFFFF', color: '#2C241C' }}
                   >

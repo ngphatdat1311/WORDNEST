@@ -98,7 +98,7 @@ export function MarketingHeader() {
 
         <nav className="hidden md:flex items-center gap-1" aria-label="Điều hướng chính">
           {NAV_LINKS.map((item) => {
-            const active = pathname === item.href;
+            const active = pathname === item.href || (pathname === '/' && item.href === '/gioi-thieu');
             return (
               <Link
                 key={item.href}
@@ -135,7 +135,7 @@ export function MarketingHeader() {
             {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
           </button>
           <Link
-            href="/"
+            href="/?app=1"
             data-testid="public-header-cta"
             className="group px-3.5 sm:px-4 min-h-[40px] py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center justify-center gap-1.5 transition-all hover:opacity-95 shadow-xs whitespace-nowrap"
             style={{ backgroundColor: 'var(--accent)' }}
@@ -152,7 +152,7 @@ export function MarketingHeader() {
         style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
       >
         {NAV_LINKS.map((item) => {
-          const active = pathname === item.href;
+          const active = pathname === item.href || (pathname === '/' && item.href === '/gioi-thieu');
           return (
             <Link
               key={item.href}
@@ -227,7 +227,7 @@ export function MarketingFooter() {
               </Link>
             </li>
             <li>
-              <Link href="/" className="hover:text-white hover:underline">
+              <Link href="/?app=1" className="hover:text-white hover:underline">
                 Vào phòng học Web
               </Link>
             </li>

@@ -379,8 +379,10 @@ async function run() {
       'PASS [2/11] Commercial public pages, canonical/JSON-LD & Portal modal (0px gap, Escape) pass Desktop & Mobile'
     );
 
-    // 3. Splash Intro + v3.0.0 Self-Signup LoginGate + Admin Portal + Create Test Learner
+    // 3. Root landing for unauthenticated visitors + Direct App Entry (`/?app=1`) -> Splash Intro + LoginGate
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
+    await page.locator('[data-testid="public-header-cta"]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.goto(`${baseUrl}/?app=1`, { waitUntil: 'networkidle' });
     const splash = page.locator('[data-testid="splash-intro"]');
     if (await splash.isVisible().catch(() => false)) {
       assert.equal(
