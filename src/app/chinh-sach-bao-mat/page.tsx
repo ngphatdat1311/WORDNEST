@@ -98,8 +98,8 @@ export default function PrivacyPolicyPage() {
           {/* 3-line Quick Summary Box (UX-602) */}
           <div
             data-testid="legal-quick-summary"
-            className="rounded-2xl border p-4 space-y-1.5 text-xs sm:text-sm"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            className="rounded-2xl border p-5 space-y-2 text-sm sm:text-[15px] leading-relaxed"
+            style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--zone-border)' }}
           >
             <div className="font-bold" style={{ color: 'var(--accent-text)' }}>
               Tóm tắt nhanh 3 điểm quan trọng nhất:
@@ -110,40 +110,46 @@ export default function PrivacyPolicyPage() {
           </div>
         </div>
 
-        <div className="space-y-5">
+        <article
+          className="rounded-3xl border p-6 sm:p-10 divide-y shadow-xs"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
           {SECTIONS.map((sec) => (
             <section
               key={sec.title}
-              className="rounded-2xl border p-5 sm:p-6 space-y-3"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              className="py-6 first:pt-0 last:pb-0 space-y-3"
+              style={{ borderColor: 'var(--border)' }}
             >
               <h2 className="font-serif-display text-lg sm:text-xl font-semibold">{sec.title}</h2>
-              <ul className="space-y-2 text-xs sm:text-sm leading-relaxed list-disc pl-5" style={{ color: 'var(--text2)' }}>
+              <ul
+                className="space-y-2.5 text-sm sm:text-[15px] leading-relaxed list-disc pl-5"
+                style={{ color: 'var(--text2)' }}
+              >
                 {sec.items.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
             </section>
           ))}
-        </div>
 
-        <section
-          className="rounded-2xl border p-5 sm:p-6 space-y-2.5 text-xs sm:text-sm"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          aria-label="Đơn vị chịu trách nhiệm xử lý dữ liệu cá nhân"
-        >
-          <div className="flex items-center gap-2 font-semibold" style={{ color: 'var(--text)' }}>
-            <Building2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-            <span>Đơn vị kiểm soát &amp; xử lý dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP)</span>
-          </div>
-          <ul className="space-y-1.5 leading-relaxed" style={{ color: 'var(--text2)' }}>
-            <li><strong>Chủ thể vận hành:</strong> {OPERATOR_LEGAL_NAME}</li>
-            <li><strong>Địa chỉ liên hệ:</strong> {OPERATOR_ADDRESS}</li>
-            <li><strong>Đầu mối tiếp nhận yêu cầu bảo vệ dữ liệu:</strong> {SUPPORT_EMAIL}</li>
-            <li><strong>Kênh hỗ trợ &amp; khiếu nại:</strong> {OPERATOR_HOTLINE}</li>
-            <li><strong>Ngày hiệu lực:</strong> {POLICY_EFFECTIVE_DATE}</li>
-          </ul>
-        </section>
+          <section
+            className="pt-6 space-y-2.5 text-sm sm:text-[15px]"
+            style={{ borderColor: 'var(--border)' }}
+            aria-label="Đơn vị chịu trách nhiệm xử lý dữ liệu cá nhân"
+          >
+            <div className="flex items-center gap-2 font-semibold" style={{ color: 'var(--text)' }}>
+              <Building2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+              <span>Đơn vị kiểm soát &amp; xử lý dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP)</span>
+            </div>
+            <ul className="space-y-1.5 leading-relaxed" style={{ color: 'var(--text2)' }}>
+              <li><strong>Chủ thể vận hành:</strong> {OPERATOR_LEGAL_NAME}</li>
+              <li><strong>Địa chỉ liên hệ:</strong> {OPERATOR_ADDRESS}</li>
+              <li><strong>Đầu mối tiếp nhận yêu cầu bảo vệ dữ liệu:</strong> {SUPPORT_EMAIL}</li>
+              <li><strong>Kênh hỗ trợ &amp; khiếu nại:</strong> {OPERATOR_HOTLINE}</li>
+              <li><strong>Ngày hiệu lực:</strong> {POLICY_EFFECTIVE_DATE}</li>
+            </ul>
+          </section>
+        </article>
 
         <div
           className="rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm"

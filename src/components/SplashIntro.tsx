@@ -41,8 +41,8 @@ export function SplashIntro({ open, onFinish }: SplashIntroProps) {
 
   useEffect(() => {
     if (!open) return;
-    const totalMs = prefersReduced ? 600 : 2100;
-    const fadeLeadMs = prefersReduced ? 80 : 420;
+    const totalMs = prefersReduced ? 350 : 750;
+    const fadeLeadMs = prefersReduced ? 80 : 180;
     const tFade = window.setTimeout(() => setExiting(true), Math.max(0, totalMs - fadeLeadMs));
     const tDone = window.setTimeout(() => onFinish(), totalMs);
     return () => {
@@ -62,9 +62,23 @@ export function SplashIntro({ open, onFinish }: SplashIntroProps) {
       style={{
         minHeight: '100dvh',
         background:
-          'radial-gradient(circle at 50% 42%, #2B2118 0%, #17120E 58%, #0E0B08 100%)',
+          'radial-gradient(circle at 50% 42%, #1B342B 0%, #142821 58%, #0E1B16 100%)',
       }}
     >
+      {/* Instant Skip Button */}
+      <button
+        type="button"
+        data-testid="splash-skip-btn"
+        onClick={onFinish}
+        className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 min-h-[40px] px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-opacity hover:opacity-90"
+        style={{
+          backgroundColor: 'rgba(255,255,255,0.08)',
+          borderColor: 'rgba(124,224,181,0.28)',
+          color: '#F5F1E8',
+        }}
+      >
+        Bỏ qua
+      </button>
       {/* Ambient cinematic aurora glow (adapts gracefully to portrait & landscape) */}
       <div
         aria-hidden="true"
@@ -212,10 +226,10 @@ export function SplashIntro({ open, onFinish }: SplashIntroProps) {
 
         {/* Subtitle */}
         <p
-          className="wn-splash-sub text-xs sm:text-sm font-medium tracking-[0.18em] uppercase"
-          style={{ color: '#E8D9C5' }}
+          className="wn-splash-sub text-xs sm:text-sm font-medium tracking-[0.16em] uppercase"
+          style={{ color: '#C6D4CC' }}
         >
-          AI English Studio · IELTS &amp; TOEIC
+          Tự học tiếng Anh thực chiến
         </p>
 
         {/* Sleek Cinematic Progress Bar */}
@@ -227,8 +241,8 @@ export function SplashIntro({ open, onFinish }: SplashIntroProps) {
             className="wn-splash-bar-fill h-full w-full rounded-full"
             style={
               {
-                background: 'linear-gradient(90deg, #C49A6C, #D4A853, #8FAE7A)',
-                '--splash-bar-duration': prefersReduced ? '450ms' : '1900ms',
+                background: 'linear-gradient(90deg, #7CE0B5, #D4A853, #7CE0B5)',
+                '--splash-bar-duration': prefersReduced ? '250ms' : '650ms',
               } as React.CSSProperties
             }
           />

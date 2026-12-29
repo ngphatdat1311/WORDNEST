@@ -30,13 +30,42 @@ export default function GlobalError({
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Sự cố hệ thống · {APP_NAME}</title>
+        <style>{`
+          :root {
+            color-scheme: light dark;
+            --ge-bg: #F5F0E6;
+            --ge-card: #FFFFFF;
+            --ge-border: #DED5C6;
+            --ge-border2: #C7BBA7;
+            --ge-text: #1F1A15;
+            --ge-muted: #52483E;
+            --ge-accent: #1E5440;
+            --ge-accent-soft: #E9F3EE;
+            --ge-accent-text: #174433;
+            --ge-shadow: 0 10px 30px rgba(20, 26, 23, 0.08);
+          }
+          @media (prefers-color-scheme: dark) {
+            :root {
+              --ge-bg: #141311;
+              --ge-card: #1F1C18;
+              --ge-border: #35302A;
+              --ge-border2: #494239;
+              --ge-text: #F2ECE2;
+              --ge-muted: #BCB0A0;
+              --ge-accent: #27785B;
+              --ge-accent-soft: #152B23;
+              --ge-accent-text: #6BE0B2;
+              --ge-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+            }
+          }
+        `}</style>
       </head>
       <body
         style={{
           margin: 0,
           minHeight: '100dvh',
-          backgroundColor: '#F5F0E6',
-          color: '#231D18',
+          backgroundColor: 'var(--ge-bg)',
+          color: 'var(--ge-text)',
           fontFamily:
             'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
           display: 'flex',
@@ -51,11 +80,11 @@ export default function GlobalError({
           style={{
             width: '100%',
             maxWidth: '480px',
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #DDD4C5',
+            backgroundColor: 'var(--ge-card)',
+            border: '1px solid var(--ge-border)',
             borderRadius: '24px',
             padding: '32px 28px',
-            boxShadow: '0 10px 30px rgba(44, 36, 28, 0.08)',
+            boxShadow: 'var(--ge-shadow)',
             textAlign: 'center',
             boxSizing: 'border-box',
           }}
@@ -67,8 +96,8 @@ export default function GlobalError({
               height: '52px',
               margin: '0 auto 16px',
               borderRadius: '14px',
-              background: 'linear-gradient(135deg, #9C7F57 0%, #6E5538 100%)',
-              color: '#FDFAF5',
+              backgroundColor: 'var(--ge-accent)',
+              color: '#F5F1E8',
               fontSize: '26px',
               fontWeight: 700,
               display: 'flex',
@@ -84,8 +113,8 @@ export default function GlobalError({
               display: 'inline-block',
               padding: '4px 12px',
               borderRadius: '999px',
-              backgroundColor: '#F3EBDD',
-              color: '#7A4F2B',
+              backgroundColor: 'var(--ge-accent-soft)',
+              color: 'var(--ge-accent-text)',
               fontSize: '12px',
               fontWeight: 600,
               letterSpacing: '0.04em',
@@ -101,7 +130,7 @@ export default function GlobalError({
               fontSize: '24px',
               lineHeight: 1.3,
               fontWeight: 700,
-              color: '#231D18',
+              color: 'var(--ge-text)',
             }}
           >
             Đã xảy ra sự cố ngoài ý muốn
@@ -112,7 +141,7 @@ export default function GlobalError({
               margin: '0 0 20px',
               fontSize: '14px',
               lineHeight: 1.6,
-              color: '#574D42',
+              color: 'var(--ge-muted)',
             }}
           >
             Bàn học {APP_NAME} vừa gặp trục trặc khi tải giao diện. Toàn bộ từ vựng FSRS,
@@ -125,10 +154,10 @@ export default function GlobalError({
                 margin: '0 0 20px',
                 padding: '10px 14px',
                 borderRadius: '12px',
-                backgroundColor: '#F5F0E6',
-                border: '1px solid #DDD4C5',
+                backgroundColor: 'var(--ge-bg)',
+                border: '1px solid var(--ge-border)',
                 fontSize: '12px',
-                color: '#574D42',
+                color: 'var(--ge-muted)',
                 fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
                 wordBreak: 'break-all',
               }}
@@ -153,7 +182,7 @@ export default function GlobalError({
                 padding: '10px 20px',
                 borderRadius: '12px',
                 border: 'none',
-                backgroundColor: '#735936',
+                backgroundColor: 'var(--ge-accent)',
                 color: '#FFFFFF',
                 fontSize: '14px',
                 fontWeight: 600,
@@ -173,9 +202,9 @@ export default function GlobalError({
                 minHeight: '44px',
                 padding: '10px 20px',
                 borderRadius: '12px',
-                border: '1px solid #C7BBA7',
-                backgroundColor: '#F5F0E6',
-                color: '#231D18',
+                border: '1px solid var(--ge-border2)',
+                backgroundColor: 'var(--ge-bg)',
+                color: 'var(--ge-text)',
                 fontSize: '14px',
                 fontWeight: 600,
                 textDecoration: 'none',
@@ -194,13 +223,13 @@ export default function GlobalError({
               margin: '20px 0 0',
               fontSize: '12px',
               lineHeight: 1.5,
-              color: '#574D42',
+              color: 'var(--ge-muted)',
             }}
           >
             Nếu lỗi vẫn tiếp diễn, vui lòng gửi mã tham chiếu tới{' '}
             <a
               href={`mailto:${SUPPORT_EMAIL}`}
-              style={{ color: '#735936', fontWeight: 600, textDecoration: 'underline' }}
+              style={{ color: 'var(--ge-accent-text)', fontWeight: 600, textDecoration: 'underline' }}
             >
               {SUPPORT_EMAIL}
             </a>

@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Loader2, Mail, Send, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Mail, Send, Sparkles } from 'lucide-react';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 import { trackProductEvent } from '@/lib/observability.client';
 import { REMEMBER_USER_KEY } from './LoginPasswordForm';
 
 interface RegisterOtpFormProps {
   showPassword: boolean;
+  onToggleShowPassword?: () => void;
   submitting: boolean;
   setSubmitting: (v: boolean) => void;
   setError: (msg: string | null) => void;
@@ -37,6 +38,7 @@ function readRegisterOtpDraft(): RegisterOtpDraft {
 
 export function RegisterOtpForm({
   showPassword,
+  onToggleShowPassword,
   submitting,
   setSubmitting,
   setError,
@@ -44,6 +46,12 @@ export function RegisterOtpForm({
   onLoginSuccess,
 }: RegisterOtpFormProps) {
   const initialDraft = readRegisterOtpDraft();
+  const [localShowPassword, setLocalShowPassword] = useState(showPassword);
+  const isPasswordVisible = onToggleShowPassword ? showPassword : localShowPassword;
+  const togglePasswordVisibility = () => {
+    if (onToggleShowPassword) onToggleShowPassword();
+    else setLocalShowPassword((v) => !v);
+  };
   const [regEmail, setRegEmail] = useState(initialDraft.email || '');
   const [regDisplayName, setRegDisplayName] = useState(initialDraft.displayName || '');
   const [regPassword, setRegPassword] = useState('');
@@ -317,22 +325,35 @@ export function RegisterOtpForm({
             >
               Tạo mật khẩu (tối thiểu 6 ký tự)
             </label>
-            <input
-              id="wn-reg-password"
-              data-testid="register-password-input"
-              type={showPassword ? 'text' : 'password'}
-              required
-              minLength={6}
-              value={regPassword}
-              onChange={(e) => setRegPassword(e.target.value)}
-              placeholder="Nhập mật khẩu mới"
-              className="w-full h-11 px-3.5 rounded-xl border text-sm outline-none"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--text)',
-              }}
-            />
+            <div className="relative">
+              <input
+                id="wn-reg-password"
+                data-testid="register-password-input"
+                type={isPasswordVisible ? 'text' : 'password'}
+                required
+                minLength={6}
+                value={regPassword}
+                onChange={(e) => setRegPassword(e.target.value)}
+                placeholder="Nhập mật khẩu mới"
+                className="w-full h-11 pl-3.5 pr-11 rounded-xl border text-sm outline-none"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text)',
+                }}
+              />
+              <button
+                type="button"
+                data-testid="register-toggle-password-btn"
+                onClick={togglePasswordVisibility}
+                aria-label={isPasswordVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                aria-pressed={isPasswordVisible}
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--bg2)]"
+                style={{ color: 'var(--text3)' }}
+              >
+                {isPasswordVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
         </>
       )}

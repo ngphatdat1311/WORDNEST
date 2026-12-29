@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Loader2, Mail, Send, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Mail, Send, Sparkles } from 'lucide-react';
 
 interface ForgotPasswordOtpFormProps {
   showPassword: boolean;
+  onToggleShowPassword?: () => void;
   submitting: boolean;
   setSubmitting: (v: boolean) => void;
   setError: (msg: string | null) => void;
@@ -14,12 +15,19 @@ interface ForgotPasswordOtpFormProps {
 
 export function ForgotPasswordOtpForm({
   showPassword,
+  onToggleShowPassword,
   submitting,
   setSubmitting,
   setError,
   setSuccessMessage,
   onResetComplete,
 }: ForgotPasswordOtpFormProps) {
+  const [localShowPassword, setLocalShowPassword] = useState(showPassword);
+  const isPasswordVisible = onToggleShowPassword ? showPassword : localShowPassword;
+  const togglePasswordVisibility = () => {
+    if (onToggleShowPassword) onToggleShowPassword();
+    else setLocalShowPassword((v) => !v);
+  };
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotOtpCode, setForgotOtpCode] = useState('');
   const [forgotNewPassword, setForgotNewPassword] = useState('');
@@ -246,22 +254,35 @@ export function ForgotPasswordOtpForm({
             >
               Mật khẩu mới (tối thiểu 6 ký tự)
             </label>
-            <input
-              id="wn-forgot-new-password"
-              data-testid="forgot-new-password-input"
-              type={showPassword ? 'text' : 'password'}
-              required
-              minLength={6}
-              value={forgotNewPassword}
-              onChange={(e) => setForgotNewPassword(e.target.value)}
-              placeholder="Nhập mật khẩu mới"
-              className="w-full h-11 px-3.5 rounded-xl border text-sm outline-none"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--text)',
-              }}
-            />
+            <div className="relative">
+              <input
+                id="wn-forgot-new-password"
+                data-testid="forgot-new-password-input"
+                type={isPasswordVisible ? 'text' : 'password'}
+                required
+                minLength={6}
+                value={forgotNewPassword}
+                onChange={(e) => setForgotNewPassword(e.target.value)}
+                placeholder="Nhập mật khẩu mới"
+                className="w-full h-11 pl-3.5 pr-11 rounded-xl border text-sm outline-none"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text)',
+                }}
+              />
+              <button
+                type="button"
+                data-testid="forgot-toggle-password-btn"
+                onClick={togglePasswordVisibility}
+                aria-label={isPasswordVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                aria-pressed={isPasswordVisible}
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--bg2)]"
+                style={{ color: 'var(--text3)' }}
+              >
+                {isPasswordVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
         </>
       )}

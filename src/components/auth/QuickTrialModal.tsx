@@ -118,7 +118,7 @@ export function QuickTrialModal({
       aria-modal="true"
       aria-label="Thử nhanh 5 câu TOEIC miễn phí"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 backdrop-blur-xs"
-      style={{ backgroundColor: 'rgba(20, 17, 13, 0.58)' }}
+      style={{ backgroundColor: 'var(--backdrop)' }}
     >
       <div
         className="w-full max-w-lg rounded-3xl border shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
@@ -216,7 +216,7 @@ export function QuickTrialModal({
                           ? isCorrect
                             ? 'var(--green-soft)'
                             : chosen
-                              ? 'rgba(220,38,38,0.08)'
+                              ? 'var(--red-soft)'
                               : 'var(--card)'
                           : 'var(--card)',
                         borderColor: answered

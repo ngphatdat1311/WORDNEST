@@ -151,8 +151,8 @@ export function PricingInteractive() {
               {/* Top contrast bar for Featured Plan */}
               {plan.featured && (
                 <div
-                  className="px-6 py-2 text-[11px] font-semibold text-white tracking-wide flex items-center justify-between"
-                  style={{ backgroundColor: 'var(--forest-dark)' }}
+                  className="px-6 py-2 text-[11px] font-semibold tracking-wide flex items-center justify-between"
+                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
                 >
                   <span>ĐƯỢC SINH VIÊN CHỌN NHIỀU NHẤT</span>
                 </div>
@@ -226,8 +226,12 @@ export function PricingInteractive() {
                         setQuoteStatus(null);
                         setQuoteModalOpen(true);
                       }}
-                      className="w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 transition-opacity hover:opacity-95 cursor-pointer"
-                      style={{ backgroundColor: 'var(--accent)' }}
+                      className="w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 transition-all hover:opacity-90 cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--bg)',
+                        borderColor: 'var(--accent)',
+                        color: 'var(--accent-text)',
+                      }}
                     >
                       <MessageSquareText className="w-3.5 h-3.5 shrink-0" />
                       <span>Đăng ký báo giá lớp (30s)</span>
@@ -236,11 +240,11 @@ export function PricingInteractive() {
                       type="button"
                       data-testid="pricing-cta-b2b"
                       onClick={() => openCheckout(plan.checkoutSku ?? 'pro_quarter', 'club')}
-                      className="w-full min-h-[40px] py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-90 cursor-pointer"
+                      className="w-full min-h-[40px] py-2 px-3 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-90 cursor-pointer"
                       style={{
-                        backgroundColor: 'var(--bg)',
-                        borderColor: 'var(--border2)',
-                        color: 'var(--text)',
+                        backgroundColor: 'transparent',
+                        borderColor: 'var(--border)',
+                        color: 'var(--text2)',
                       }}
                     >
                       <Ticket className="w-3.5 h-3.5 shrink-0" />
@@ -383,47 +387,91 @@ export function PricingInteractive() {
                     <X className="w-4 h-4" />
                   </button>
                 </div>
-                <form onSubmit={handleSubmitB2bQuote} className="space-y-3">
-                  <select
-                    aria-label="Chọn gói nhóm hoặc lớp học"
-                    value={quoteTierId}
-                    onChange={(e) => setQuoteTierId(e.target.value)}
-                    className="w-full min-h-[40px] px-3 py-2.5 rounded-xl border text-sm sm:text-xs"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                  >
-                    {B2B_GROUP_PRICING_TIERS.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} ({t.sizeLabel}) — {t.priceText} {t.unitLabel}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    placeholder="Tên Nhóm / Lớp / CLB / Trung tâm"
-                    value={quoteOrg}
-                    onChange={(e) => setQuoteOrg(e.target.value)}
-                    className="w-full min-h-[40px] px-3 py-2.5 rounded-xl border text-sm sm:text-xs"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                  />
-                  <input
-                    type="email"
-                    required
-                    placeholder="Email liên hệ của bạn"
-                    value={quoteEmail}
-                    onChange={(e) => setQuoteEmail(e.target.value)}
-                    className="w-full min-h-[40px] px-3 py-2.5 rounded-xl border text-sm sm:text-xs"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                  />
-                  <input
-                    type="tel"
-                    placeholder="Số Zalo / Điện thoại (tùy chọn)"
-                    value={quoteZalo}
-                    onChange={(e) => setQuoteZalo(e.target.value)}
-                    className="w-full min-h-[40px] px-3 py-2.5 rounded-xl border text-sm sm:text-xs"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                  />
-                  <label className="flex items-center gap-2 text-xs cursor-pointer">
+                <form onSubmit={handleSubmitB2bQuote} className="space-y-3.5">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="b2b-quote-tier"
+                      className="block text-xs font-semibold"
+                      style={{ color: 'var(--text2)' }}
+                    >
+                      Gói nhóm / lớp học quan tâm
+                    </label>
+                    <select
+                      id="b2b-quote-tier"
+                      value={quoteTierId}
+                      onChange={(e) => setQuoteTierId(e.target.value)}
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border text-sm sm:text-xs"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                    >
+                      {B2B_GROUP_PRICING_TIERS.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name} ({t.sizeLabel}) — {t.priceText} {t.unitLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="b2b-quote-org"
+                      className="block text-xs font-semibold"
+                      style={{ color: 'var(--text2)' }}
+                    >
+                      Tên Nhóm / Lớp / CLB / Trung tâm
+                    </label>
                     <input
+                      id="b2b-quote-org"
+                      type="text"
+                      placeholder="VD: CLB Tiếng Anh ĐH Bách Khoa"
+                      value={quoteOrg}
+                      onChange={(e) => setQuoteOrg(e.target.value)}
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border text-sm sm:text-xs"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="b2b-quote-email"
+                      className="block text-xs font-semibold"
+                      style={{ color: 'var(--text2)' }}
+                    >
+                      Email liên hệ <span style={{ color: 'var(--red-text)' }} aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      id="b2b-quote-email"
+                      type="email"
+                      required
+                      placeholder="email@truonghoc.edu.vn"
+                      value={quoteEmail}
+                      onChange={(e) => setQuoteEmail(e.target.value)}
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border text-sm sm:text-xs"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="b2b-quote-zalo"
+                      className="block text-xs font-semibold"
+                      style={{ color: 'var(--text2)' }}
+                    >
+                      Số Zalo / Điện thoại (tùy chọn)
+                    </label>
+                    <input
+                      id="b2b-quote-zalo"
+                      type="tel"
+                      placeholder="09xx xxx xxx"
+                      value={quoteZalo}
+                      onChange={(e) => setQuoteZalo(e.target.value)}
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border text-sm sm:text-xs"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                    />
+                  </div>
+
+                  <label htmlFor="b2b-quote-vat" className="flex items-center gap-2 text-xs cursor-pointer pt-0.5">
+                    <input
+                      id="b2b-quote-vat"
                       type="checkbox"
                       checked={quoteNeedVat}
                       onChange={(e) => setQuoteNeedVat(e.target.checked)}
@@ -449,7 +497,7 @@ export function PricingInteractive() {
                   <button
                     type="submit"
                     disabled={quoteSending}
-                    className="w-full py-2.5 rounded-xl text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="w-full min-h-[44px] py-2.5 rounded-xl text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                     style={{ backgroundColor: 'var(--accent)' }}
                   >
                     <Send className="w-3.5 h-3.5" />

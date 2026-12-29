@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { ShieldCheck } from 'lucide-react';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
 import { PricingInteractive } from '@/components/marketing/PricingInteractive';
+import { Accordion } from '@/components/ui';
 import { SUPPORT_EMAIL } from '@/lib/app-config';
 import {
   BILLING_SKUS,
@@ -82,11 +83,14 @@ export default function PricingPage() {
       />
       <MarketingHeader />
 
-      <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 space-y-10">
+      <main
+        data-zone="billing"
+        className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 space-y-12"
+      >
         <div className="max-w-2xl mx-auto text-center space-y-3">
           <p
-            className="text-xs font-semibold uppercase tracking-wider"
-            style={{ color: 'var(--accent-text)' }}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider"
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
           >
             Minh bạch · Chi phí sinh viên · Hoàn tiền 7 ngày
           </p>
@@ -97,52 +101,6 @@ export default function PricingPage() {
             Bắt đầu miễn phí để dùng thử trọn vẹn cách học, chỉ nâng cấp khi bạn thấy thực sự hợp với mình. Thanh toán chuyển khoản VietQR tự động kích hoạt sau 5 giây.
           </p>
         </div>
-
-        {/* 5-second Quick Tier Guide (reads 100% from SSOT, helps new learners pick in seconds) */}
-        <section
-          aria-label="Gợi ý nhanh chọn gói"
-          data-testid="pricing-quick-fit-strip"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
-        >
-          {[
-            {
-              who: 'Mới làm quen',
-              pick: `${PLAN_ENTITLEMENTS.free.shortLabel} (${PLAN_ENTITLEMENTS.free.priceText})`,
-              why: 'Học thử Hành trình, 1 bộ đề mẫu & Sổ từ trước khi quyết định.',
-            },
-            {
-              who: 'Tự ôn chắc đề & từ vựng',
-              pick: `${PLAN_ENTITLEMENTS.self_study.shortLabel} (${formatVnd(BILLING_SKUS.self_study_year.amountVnd)}/năm)`,
-              why: 'Mở trọn 12 bộ đề (2.400 câu), lời giải 200/200 câu & không giới hạn sổ từ.',
-            },
-            {
-              who: 'Cần Cô My kèm 1-1',
-              pick: `${PLAN_ENTITLEMENTS.pro.shortLabel} (${formatVnd(BILLING_SKUS.pro_month.amountVnd)}/th)`,
-              why: 'Bật sẵn Cô My giọng nói tự nhiên, phân tích 7 Part & chấm Nói/Viết.',
-            },
-            {
-              who: 'Học theo nhóm / CLB',
-              pick: `Nhóm & CLB (từ ${formatVnd(CLUB_PRICE_PER_MEMBER_VND)}/HV)`,
-              why: 'Ưu đãi từ 3 người trở lên, có Cổng Giáo viên giao bài & theo dõi lớp.',
-            },
-          ].map((item) => (
-            <div
-              key={item.who}
-              className="rounded-2xl border p-3.5 space-y-1"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
-                {item.who}
-              </div>
-              <div className="text-xs sm:text-sm font-bold" style={{ color: 'var(--accent-text)' }}>
-                → {item.pick}
-              </div>
-              <p className="text-[11.5px] leading-relaxed" style={{ color: 'var(--text2)' }}>
-                {item.why}
-              </p>
-            </div>
-          ))}
-        </section>
 
         <PricingInteractive />
 
@@ -169,7 +127,7 @@ export default function PricingPage() {
           <div className="space-y-1">
             <p
               className="text-xs font-semibold uppercase tracking-wider"
-              style={{ color: 'var(--wood)' }}
+              style={{ color: 'var(--accent-text)' }}
             >
               Giải đáp về gói học &amp; thanh toán
             </p>
@@ -181,32 +139,14 @@ export default function PricingPage() {
             </h2>
           </div>
 
-          <div className="space-y-3">
-            {PRICING_FAQS.map((item) => (
-              <details
-                key={item.question}
-                className="group rounded-2xl border p-4 sm:p-5"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-              >
-                <summary className="cursor-pointer list-none min-h-[44px] flex items-center justify-between gap-3 text-sm sm:text-base font-semibold">
-                  <span>{item.question}</span>
-                  <span
-                    className="text-lg leading-none shrink-0 transition-transform group-open:rotate-45"
-                    style={{ color: 'var(--accent-text)' }}
-                    aria-hidden="true"
-                  >
-                    +
-                  </span>
-                </summary>
-                <p
-                  className="mt-2.5 text-xs sm:text-sm leading-relaxed"
-                  style={{ color: 'var(--text2)' }}
-                >
-                  {item.answer}
-                </p>
-              </details>
-            ))}
-          </div>
+          <Accordion
+            items={PRICING_FAQS.map((item) => ({
+              id: item.question,
+              question: item.question,
+              answer: item.answer,
+            }))}
+            defaultOpenIndex={0}
+          />
         </section>
 
         <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">

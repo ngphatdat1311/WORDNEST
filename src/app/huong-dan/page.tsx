@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ByokVisualSteps } from '@/components/ByokVisualSteps';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
+import { Accordion } from '@/components/ui';
 import { SUPPORT_EMAIL } from '@/lib/app-config';
 import {
   MarketingMotionProvider,
@@ -142,7 +143,7 @@ export default function HuongDanPage() {
 
         <main className="flex-1">
           {/* ═══ HEADER ═══ */}
-          <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-10 text-center">
+          <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-10 text-center">
             <Reveal>
               <div
                 className="inline-block px-3.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-[0.14em] mb-3"
@@ -387,32 +388,14 @@ export default function HuongDanPage() {
               </div>
             </Reveal>
 
-            <div className="space-y-3">
-              {GUIDE_FAQS.map((item) => (
-                <details
-                  key={item.question}
-                  className="group rounded-2xl border p-4 sm:p-5"
-                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-                >
-                  <summary className="cursor-pointer list-none min-h-[44px] flex items-center justify-between gap-3 text-sm sm:text-base font-semibold">
-                    <span>{item.question}</span>
-                    <span
-                      className="text-lg leading-none shrink-0 transition-transform group-open:rotate-45"
-                      style={{ color: 'var(--accent-text)' }}
-                      aria-hidden="true"
-                    >
-                      +
-                    </span>
-                  </summary>
-                  <p
-                    className="mt-2.5 text-xs sm:text-sm leading-relaxed"
-                    style={{ color: 'var(--text2)' }}
-                  >
-                    {item.answer}
-                  </p>
-                </details>
-              ))}
-            </div>
+            <Accordion
+              items={GUIDE_FAQS.map((item) => ({
+                id: item.question,
+                question: item.question,
+                answer: item.answer,
+              }))}
+              defaultOpenIndex={0}
+            />
           </section>
 
           {/* ═══ 4. CLUB & CLASS SUPPORT (Balanced Eucalyptus Banner) ═══ */}
