@@ -175,6 +175,11 @@ export function checkAndRecordOtpSendRate(key: string): { allowed: boolean; retr
       for (const [k, v] of otpRateBuckets) {
         if (v.resetAt <= now) otpRateBuckets.delete(k);
       }
+      while (otpRateBuckets.size > 3000) {
+        const oldestKey = otpRateBuckets.keys().next().value;
+        if (oldestKey === undefined) break;
+        otpRateBuckets.delete(oldestKey);
+      }
     }
     return { allowed: true };
   }
@@ -276,7 +281,7 @@ export function buildWordNestReceiptEmailHtml(params: {
           <tr><td style="padding:5px 0;color:#7B6B5A;">Hiệu lực đến ngày</td><td style="padding:5px 0;text-align:right;font-weight:700;">${safeFormattedExpiry}</td></tr>
         </table>
         <div style="margin-top:22px;text-align:center;">
-          <a href="${APP_ORIGIN}" style="display:inline-block;padding:12px 24px;background:#8B6F47;color:#FFFDF9;text-decoration:none;border-radius:12px;font-weight:700;font-size:13px;">Vào bàn học WordNest ngay →</a>
+          <a href="${escapeHtml((process.env.NEXT_PUBLIC_APP_URL || APP_ORIGIN).trim().replace(/\/+$/, ''))}" style="display:inline-block;padding:12px 24px;background:#8B6F47;color:#FFFDF9;text-decoration:none;border-radius:12px;font-weight:700;font-size:13px;">Vào bàn học WordNest ngay →</a>
         </div>
       </td>
     </tr>

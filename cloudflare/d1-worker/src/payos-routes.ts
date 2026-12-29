@@ -558,6 +558,8 @@ export async function fulfillPaidOrderAtomicD1(
     requireCouponAvailable?: boolean;
     actor?: string;
     nowMs?: number;
+    /** Allow rescuing late-settled orders marked expired/cancelled (ONLY for HMAC-verified webhooks & Admin manual-fulfill) */
+    allowRescueFromExpired?: boolean;
     /** Internal test hook ONLY: invoked immediately before `db.batch()` to test race conditions */
     _beforeBatchHook?: () => Promise<void>;
   }
@@ -576,7 +578,11 @@ export async function fulfillPaidOrderAtomicD1(
   if (existing.status === 'paid') {
     return { ok: true, alreadyPaid: true, order: existing };
   }
-  if (existing.status !== 'pending') {
+  const canRescueStatus =
+    existing.status === 'pending' ||
+    (params.allowRescueFromExpired === true &&
+      (existing.status === 'expired' || existing.status === 'cancelled'));
+  if (!canRescueStatus) {
     return {
       ok: false,
       reason: 'invalid_status',
@@ -672,6 +678,9 @@ export async function fulfillPaidOrderAtomicD1(
     // When `requireCouponAvailable` is true (e.g. `coupon_100`), `EXISTS` verifies an active,
     // unexpired coupon with remaining quota AND no prior redemption by this user inside the SAME
     // serialized D1 batch transaction (MR-22 / MR-23).
+    const statusPredicate = params.allowRescueFromExpired === true
+      ? "status IN ('pending', 'expired', 'cancelled')"
+      : "status = 'pending'";
     orderIdx = statements.length;
     statements.push(
       db
@@ -683,7 +692,7 @@ export async function fulfillPaidOrderAtomicD1(
                   updated_at = ?
             WHERE id = ?
               AND order_code = ?
-              AND status = 'pending'
+              AND ${statusPredicate}
               AND (? = 1 OR final_amount_vnd <= ?)
               AND (
                 ? = 0

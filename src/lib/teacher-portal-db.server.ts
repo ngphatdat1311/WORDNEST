@@ -31,6 +31,8 @@ export interface TeacherClassMember {
   weeklyFsrsCards: number;
   weeklyAssignmentsDone: number;
   streakDays: number;
+  grantedClubEntitlement?: boolean;
+  grantedByClassId?: string;
 }
 
 export interface TeacherAssignment {
@@ -572,6 +574,9 @@ export async function importMembersFromCsv(params: {
         weeklyFsrsCards: 0,
         weeklyAssignmentsDone: 0,
         streakDays: 0,
+        ...(provisionedUserId && Boolean(params.canGrantClubTier ?? params.isAdmin)
+          ? { grantedClubEntitlement: true, grantedByClassId: cls.id }
+          : {}),
       });
       existingMemberEmails.add(row.email);
       importedCount += 1;
@@ -750,7 +755,10 @@ export async function reallocateClassSeat(params: {
       streakDays: 0,
     });
     cls.updatedAt = now;
-    return { classroom: cls, revokedUserId: oldMember.userId };
+    return {
+      classroom: cls,
+      revokedUserId: oldMember.grantedClubEntitlement === false ? undefined : oldMember.userId,
+    };
   };
 
   if (isD1TeacherMode()) {

@@ -9,6 +9,7 @@ import {
   computePasswordVersion,
   createSessionToken,
   dbFindUserById,
+  dbIsDeviceActive,
   dbMarkUserLogin,
   dbTouchUserDevice,
   dbUpdateAdminRecoveryHashes,
@@ -242,7 +243,11 @@ export async function POST(req: NextRequest) {
     );
 
     const existingDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim();
-    const deviceId = existingDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
+    const canReuseDeviceId =
+      Boolean(existingDeviceId) && (await dbIsDeviceActive(user.id, existingDeviceId!));
+    const deviceId = canReuseDeviceId
+      ? existingDeviceId!
+      : `dev_${crypto.randomBytes(8).toString('hex')}`;
     await dbTouchUserDevice({
       userId: user.id,
       deviceId,

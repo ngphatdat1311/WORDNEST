@@ -13,8 +13,8 @@ NEXT_PUBLIC_SHOW_EXTERNAL_EXAMS=false
 # 2. TÊN MIỀN CHÍNH (`wordnest.io.vn`) & KHO MEDIA CLOUDFLARE R2 (0đ BĂNG THÔNG)
 NEXT_PUBLIC_SITE_URL=https://wordnest.io.vn
 NEXT_PUBLIC_APP_URL=https://wordnest.io.vn
-# Chạy `npm run upload:r2:all` để đẩy 19 tệp công khai (13.58 MB) lên `wordnest-media`
-# và 160 tệp trả phí riêng tư (186 MB) lên `wordnest-exam-assets-private`, rồi điền dòng này:
+# Chạy `npm run upload:r2:all` để đẩy 19 tệp công khai (13.44 MB) lên `wordnest-media`
+# và 160 tệp trả phí riêng tư (153.86 MB) lên `wordnest-exam-assets-private`, rồi điền dòng này:
 NEXT_PUBLIC_MEDIA_BASE_URL=https://media.wordnest.io.vn
 # (Nếu sau này nâng cấp thêm tên miền dự phòng .vn: NEXT_PUBLIC_MEDIA_BASE_URL=https://media.wordnest.vn)
 

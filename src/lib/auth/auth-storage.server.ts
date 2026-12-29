@@ -2200,6 +2200,7 @@ export async function distributedRateLimitCheck(params: {
       }>('/api/security/rate-limit', {
         method: 'POST',
         body: JSON.stringify({ action: 'check', scope, key, limit, windowSec }),
+        signal: AbortSignal.timeout(2_500),
       });
       if (typeof res.allowed === 'boolean') {
         return {
@@ -2237,6 +2238,7 @@ export async function distributedRateLimitRecord(params: {
       await callD1Worker('/api/security/rate-limit', {
         method: 'POST',
         body: JSON.stringify({ action: 'record', scope, key, limit, windowSec }),
+        signal: AbortSignal.timeout(2_500),
       });
     } catch {
       // Non-fatal fallback to local counter already recorded above

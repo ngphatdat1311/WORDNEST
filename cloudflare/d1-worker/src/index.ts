@@ -41,11 +41,25 @@ const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
-    // ═══ 0. PUBLIC HEALTH CHECK ═══
+    // ═══ 0. PUBLIC HEALTH CHECK (with lightweight D1 probe — zero secrets leaked) ═══
     if (request.method === 'GET' && url.pathname === '/health') {
+      try {
+        await env.DB.prepare('SELECT 1 AS ok').first();
+      } catch {
+        return jsonResponse(
+          {
+            ok: false,
+            engine: 'cloudflare-d1',
+            db: 'unreachable',
+          },
+          503
+        );
+      }
       return jsonResponse({
         ok: true,
         engine: 'cloudflare-d1',
+        db: 'ok',
+        r2Bound: Boolean(env.EXAM_ASSETS),
         cloudGateway: true,
         maxActiveDevices: MAX_ACTIVE_DEVICES_PER_USER,
       });

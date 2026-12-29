@@ -15,17 +15,23 @@ import { MAX_ACTIVE_DEVICES_PER_USER, type UserDeviceRecord } from './auth-types
 
 export { parseUserAgentDeviceInfo };
 
-export async function dbIsDeviceActive(userId: string, deviceId: string): Promise<boolean> {
+export async function dbCheckDeviceStatus(
+  userId: string,
+  deviceId: string
+): Promise<'active' | 'revoked' | 'error'> {
   const cleanId = String(deviceId || '').trim();
-  if (!cleanId) return false;
+  if (!cleanId) return 'revoked';
   try {
     const devices = await dbListUserDevices(userId);
-    // Fail-closed: if token carries a deviceId, it MUST exist in the user's active devices list
-    return devices.some((d) => d.id === cleanId);
+    return devices.some((d) => d.id === cleanId) ? 'active' : 'revoked';
   } catch (err) {
-    console.error('[WordNest Auth] dbIsDeviceActive failed (fail-closed):', err);
-    return false;
+    console.error('[WordNest Auth] dbCheckDeviceStatus transient failure:', err);
+    return 'error';
   }
+}
+
+export async function dbIsDeviceActive(userId: string, deviceId: string): Promise<boolean> {
+  return (await dbCheckDeviceStatus(userId, deviceId)) === 'active';
 }
 
 export async function dbListUserDevices(

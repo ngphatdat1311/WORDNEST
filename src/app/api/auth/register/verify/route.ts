@@ -5,6 +5,7 @@ import {
   dbTouchUserDevice,
   DEVICE_COOKIE_NAME,
   getStorageMode,
+  isValidPassword,
   normalizeEmail,
   SESSION_COOKIE_NAME,
   SESSION_REMEMBER_TTL_SEC,
@@ -84,6 +85,22 @@ export async function POST(req: NextRequest) {
     if (!/^\d{6}$/.test(code)) {
       return NextResponse.json(
         { error: 'Mã xác thực phải gồm đúng 6 chữ số.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    // Validate displayName & password BEFORE consuming the 6-digit OTP so typos don't burn the code
+    const rawDisplayName = String(body?.displayName || '').trim();
+    const rawPassword = String(body?.password || '');
+    if (rawDisplayName.length < 2) {
+      return NextResponse.json(
+        { error: 'Tên hiển thị cần ít nhất 2 ký tự.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    if (!isValidPassword(rawPassword)) {
+      return NextResponse.json(
+        { error: 'Mật khẩu cần ít nhất 6 ký tự (tối đa 128 ký tự).' },
         { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }

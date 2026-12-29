@@ -133,7 +133,8 @@ export async function PATCH(
       );
     }
 
-    const currentDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim() || undefined;
+    const currentDeviceId =
+      auth.deviceId || req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim() || undefined;
     const updated = await dbUpdateUser({
       userId: id,
       actor: auth.user.username,

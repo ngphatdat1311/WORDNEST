@@ -34,8 +34,10 @@ export async function POST(req: NextRequest) {
     }
 
     const ip = getClientIp(req);
-    const ipRate = await checkAndRecordOtpSendRateDistributed(`reg:ip:${ip}`);
-    const emailRate = await checkAndRecordOtpSendRateDistributed(`reg:email:${email}`);
+    const [ipRate, emailRate] = await Promise.all([
+      checkAndRecordOtpSendRateDistributed(`reg:ip:${ip}`),
+      checkAndRecordOtpSendRateDistributed(`reg:email:${email}`),
+    ]);
     if (!ipRate.allowed || !emailRate.allowed) {
       const wait = Math.max(ipRate.retryAfterSec || 0, emailRate.retryAfterSec || 0);
       return NextResponse.json(

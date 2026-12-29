@@ -239,7 +239,7 @@ export async function handleCommercialRoutes(
       const body = (await request.json()) as Record<string, unknown>;
       const deviceId = String(body.id || '').trim().slice(0, 64);
       if (!deviceId) return jsonResponse({ error: 'Missing deviceId' }, 400);
-      const maxDevices = Math.max(1, Math.min(5, Number(body.maxDevices) || 2));
+      const maxDevices = Math.max(1, Math.min(10, Number(body.maxDevices) || 2));
       const result = await upsertUserDeviceD1(env.DB, {
         userId,
         deviceId,
@@ -564,6 +564,7 @@ export async function handleCommercialRoutes(
           ? body.providerTxId.trim().slice(0, 120)
           : `manual_admin_${Date.now()}`,
       skipAmountCheck: true,
+      allowRescueFromExpired: true,
       actor:
         adminAuth && adminAuth.mode === 'admin_bearer'
           ? adminAuth.user.username

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getStorageMode, SESSION_COOKIE_NAME } from '@/lib/auth-db.server';
+import { DEVICE_COOKIE_NAME, getStorageMode, SESSION_COOKIE_NAME } from '@/lib/auth-db.server';
 import {
   isLocalDevAutoLoginEnabled,
   PRIVATE_NO_STORE_HEADERS,
@@ -11,7 +11,19 @@ export const runtime = 'nodejs';
 
 export async function GET(req: NextRequest) {
   try {
-    const { user, deviceEvicted } = await resolveAuthenticatedSession(req);
+    const { user, deviceEvicted, transientError } = await resolveAuthenticatedSession(req);
+    if (transientError) {
+      return NextResponse.json(
+        {
+          authenticated: false,
+          user: null,
+          transientError: true,
+          storageMode: getStorageMode(),
+          error: 'Máy chủ xác thực đang tạm bận. Vui lòng thử lại sau giây lát.',
+        },
+        { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
     const effectivePlanTier = user ? resolveEffectivePlanTier(user) : 'free';
     const res = NextResponse.json(
       {
@@ -27,6 +39,7 @@ export async function GET(req: NextRequest) {
     );
     if (deviceEvicted) {
       res.cookies.delete(SESSION_COOKIE_NAME);
+      res.cookies.delete(DEVICE_COOKIE_NAME);
     }
     return res;
   } catch (err) {

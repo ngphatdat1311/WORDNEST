@@ -6,6 +6,21 @@
 
 ---
 
+## Bàn giao 29/12/2026 (Hoàn tất Prompt 3 — Sẵn Sàng Staging & Gia Cố Tích Hợp Thực Chiến · Vá 12 Nhóm Lỗi Thực Tế · 784/784 XANH · 0 Bỏ Qua · Quyết Định: `READY FOR STAGING`)
+- **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`41845d5`), triển khai trên nhánh `feature/staging-readiness`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và đẩy lên `origin`. **`main` giữ nguyên tuyệt đối tại `795005f`**, `package-lock.json` giữ nguyên 100%.
+- **12 nhóm lỗi thực chiến phát hiện bởi 4 đặc vụ độc lập (A/B/C/D) & đã vá + bổ sung test hồi quy (`tests/p3-staging-hardening.test.ts`):**
+  1. **Bảo mật & Phiên đăng nhập (`P3-SEC-01`..`04`, `P3-REL-01`):** Chặn hồi sinh `wn_device_id` đã bị thu hồi khi đăng nhập lại (`login`, `verify-2fa`, `me` xóa cả `wn_device_id`); tách biệt lỗi D1 tạm thời (`dbCheckDeviceStatus` → `'error'` → HTTP `503`) để không xóa nhầm cookie phiên người dùng khi D1 chập chờn; hạ timeout bộ giới hạn tốc độ phân tán `/api/security/rate-limit` xuống `2.5s` + `Promise.all` chống treo 48s; chặn `remoteExamAssetCache` trả bộ đệm trả phí cho `planTier='free'`; nâng trần `maxDevices` Direct D1 lên `10` & thêm fallback `auth.deviceId` ở `PATCH /api/admin/users/[id]`.
+  2. **Thanh toán, Lớp học & Hạn mức (`P3-PAY-01`..`03`):** Cho phép nút Admin `manual-fulfill` cứu đơn `expired`/`cancelled` đã chuyển khoản trễ trong khi giữ nguyên chốt an toàn `MEDIUM-5` (webhook tự động trả `422`); bổ sung `grantedClubEntitlement`/`grantedByClassId` vào `teacher-portal-db.server.ts` bảo vệ học viên tự nạp mã CLB; bắt lỗi `JSON.parse` → HTTP `400` + `parsePayosWebhookAmount` ở webhook Next.js; sửa ẩn đơn `cancelled` khi đối soát; giữ nguyên `usedCount` khi sửa mã giảm giá local; tách rạch ròi `confirmPlanSwitch` vs `acknowledgePlanSwitch` khi hạ gói; xóa `clubName` cũ khi Admin đổi gói khỏi CLB; trả HTTP `502` khi PayOS checkout lỗi 5xx.
+  3. **Độ tin cậy Hạ tầng, R2, Electron & UX (`P3-REL-02`..`04`, `P3-UX-01`):** Sửa `exam-pack-asset` trả `503`/`429` kèm hủy stream thay vì biến lỗi R2 5xx thành `404`; vá crash khởi động Electron khi thiếu `electron-updater` (`Boolean(autoUpdater)`); thêm truy vấn nhẹ `SELECT 1` & báo `r2Bound` ở Worker `GET /health` (`503` khi D1 sập); chặn phình RAM `otpRateBuckets` bằng trần cứng LRU `3.000`; link biên lai Email dùng `NEXT_PUBLIC_APP_URL` tách biệt Staging/Production; kiểm tra `displayName`/`password` TRƯỚC khi tiêu hủy mã OTP 6 số ở `register/verify`; hiện banner nâng cấp khi stream Cô My trả `quotaExceeded`; bọc `try/catch` trả JSON `503` cho `GET /api/teacher/classes`; đồng bộ `media.wordnest.io.vn` & dung lượng R2 (`13.44 / 153.86 MB`).
+- **Kết quả kiểm định toàn bộ cổng chất lượng (100% XANH):**
+  - `npx tsc --noEmit` (`exit 0`) | Worker `tsc` (`exit 0`) | `npm run lint` (`exit 0`)
+  - `npm test` → **`784/784 PASS (0 fail, 0 skipped)`**
+  - `verify:commercial` PASS | `verify:toeic` 24/24 PASS | `preflight:prod` 5/5 PASS | `build:commercial` PASS | `build:electron` PASS | `test:e2e` **11/11 PASS**
+- **Tài liệu mới/cập nhật:** `STAGING_READINESS_REPORT.md`, `STAGING_TEST_EVIDENCE.md`, `PRODUCTION_BLOCKERS.md`, `PROJECT_STATUS.md`, `AGENT_TASK_BOARD.md`.
+- **Quyết định cuối:** **`READY FOR STAGING`** (chờ Chủ dự án tạo D1/R2/Worker Staging & test PayOS `2.000đ` thật trước khi lên Production).
+
+---
+
 ## Bàn giao 29/12/2026 (Hoàn tất Prompt 2 — Kiểm Chứng Độc Lập, Vá 11 Lỗi Thực Tế, Đóng Bài Test Bị Bỏ Qua `MR-15 Repro` & Kiểm Thử Tải 100 Người Dùng Đồng Thời · 780/780 XANH · 0 Bỏ Qua)
 - **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`58cbf95`), triển khai trên nhánh `feature/release-validation`, sau đó gộp `--no-ff` vào `integration/wordnest-production-readiness` và đẩy lên `origin`. **`main` giữ nguyên tuyệt đối tại `795005f`**, `package-lock.json` giữ nguyên 100%.
 - **Đóng bài test bị bỏ qua `MR-15 Repro` (`tests/d1-payload-limits-repro.test.ts`):**

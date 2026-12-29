@@ -12,6 +12,7 @@ import {
   createTwoFactorChallengeToken,
   dbFindUserByEmail,
   dbFindUserByUsername,
+  dbIsDeviceActive,
   dbMarkUserLogin,
   dbTouchUserDevice,
   DEVICE_COOKIE_NAME,
@@ -225,7 +226,11 @@ export async function POST(req: NextRequest) {
     await dbMarkUserLogin(user.id, user.username);
 
     const existingDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim();
-    const deviceId = existingDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
+    const canReuseDeviceId =
+      Boolean(existingDeviceId) && (await dbIsDeviceActive(user.id, existingDeviceId!));
+    const deviceId = canReuseDeviceId
+      ? existingDeviceId!
+      : `dev_${crypto.randomBytes(8).toString('hex')}`;
     const maxDevices =
       user.role === 'admin'
         ? ADMIN_MAX_ACTIVE_DEVICES

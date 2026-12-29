@@ -450,6 +450,22 @@ async function handleExamPackAssetRequest(
         );
       }
 
+      if (upstream.status === 429 || upstream.status >= 500) {
+        await upstream.body?.cancel().catch(() => {});
+        return toHeadCompatibleError(
+          NextResponse.json(
+            {
+              error:
+                upstream.status === 429
+                  ? 'Bạn tải tài nguyên đề thi quá nhanh. Vui lòng thử lại sau vài giây.'
+                  : 'Kho tài nguyên đề thi đang tạm gián đoạn. Vui lòng thử lại sau giây lát.',
+            },
+            { status: upstream.status === 429 ? 429 : 503, headers: PRIVATE_ASSET_HEADERS }
+          ),
+          method
+        );
+      }
+
       if (upstream.ok || upstream.status === 206) {
         const respHeaders = new Headers(PRIVATE_ASSET_HEADERS);
         respHeaders.set('Content-Type', upstream.headers.get('content-type') || getMimeType(safeRel));
@@ -476,6 +492,8 @@ async function handleExamPackAssetRequest(
           headers: respHeaders,
         });
       }
+
+      await upstream.body?.cancel().catch(() => {});
     } catch {
       return toHeadCompatibleError(
         NextResponse.json(

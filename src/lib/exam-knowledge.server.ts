@@ -323,9 +323,13 @@ export async function readExamAssetBuffer(
   const hasAuthContext = Boolean((direct?.url && direct?.secret) || (cloudUrl && bearerToken));
   if (!hasAuthContext) return null;
 
-  const cachedRemote = remoteExamAssetCache.get(safeRel);
-  if (cachedRemote) {
-    return { buffer: cachedRemote, cacheKey: `r2:${safeRel}`, relPath: safeRel };
+  const normalizedPlan = (opts?.planTier || 'free').trim().toLowerCase();
+  const allowRemoteCache = normalizedPlan !== 'free';
+  if (allowRemoteCache) {
+    const cachedRemote = remoteExamAssetCache.get(safeRel);
+    if (cachedRemote) {
+      return { buffer: cachedRemote, cacheKey: `r2:${safeRel}`, relPath: safeRel };
+    }
   }
 
   const encodedRel = safeRel
