@@ -66,7 +66,7 @@ export function BrandLogo({
           </span>
           {subtitle && (
             <span
-              className="text-[11px] font-medium mt-0.5"
+              className="hidden sm:block text-[11px] font-medium mt-0.5 truncate"
               style={{ color: inverse ? 'var(--inverse-muted)' : 'var(--text3)' }}
             >
               {subtitle}

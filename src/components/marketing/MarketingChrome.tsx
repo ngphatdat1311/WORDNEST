@@ -50,10 +50,10 @@ export function MarketingHeader() {
         borderColor: 'var(--border)',
       }}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
         <Link
           href="/gioi-thieu"
-          className="inline-flex items-center min-h-[40px] shrink-0"
+          className="inline-flex items-center min-h-[40px] shrink-0 min-w-0"
           onClick={() => setMobileMenuOpen(false)}
         >
           <BrandLogo size="sm" subtitle="Hệ sinh thái học tiếng Anh" />
@@ -81,7 +81,7 @@ export function MarketingHeader() {
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             data-testid="public-theme-toggle"
@@ -101,7 +101,7 @@ export function MarketingHeader() {
           <Link
             href="/?app=1"
             data-testid="public-header-cta"
-            className="group px-3.5 sm:px-4 min-h-[40px] py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-all hover:opacity-95 shadow-xs whitespace-nowrap"
+            className="group px-3 sm:px-4 min-h-[40px] py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-all hover:opacity-95 shadow-xs whitespace-nowrap"
             style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
           >
             <span>Vào học ngay</span>
