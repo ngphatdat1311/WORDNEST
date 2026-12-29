@@ -17,6 +17,7 @@ import {
 } from '@/lib/server-cache';
 import {
   checkAndConsumeGeneralAiQuota,
+  refundQuotaIfConsumed,
   resolveByokHeaderForUser,
 } from '@/lib/ai-quota-guard.server';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
@@ -392,6 +393,7 @@ export async function POST(request: NextRequest) {
 
   const keyInfo = await resolveSharedGeminiApiKey(byok.effectiveHeaders);
   if (keyInfo.invalidHeaderKey) {
+    await refundQuotaIfConsumed(quota.consumptionReceipt);
     return NextResponse.json(
       { error: 'Gemini API key không đúng định dạng.' },
       { status: 400 }
@@ -413,5 +415,6 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  await refundQuotaIfConsumed(quota.consumptionReceipt);
   return NextResponse.json(buildLocalFallback(cleanReq), { headers: PRIVATE_NO_STORE_HEADERS });
 }

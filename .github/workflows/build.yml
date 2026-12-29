@@ -40,6 +40,7 @@ jobs:
       - run: npm test
       - run: npm run verify:commercial
       - run: npm run verify:toeic
+      - run: npm run preflight:prod
       - run: npm run build:commercial
         env:
           COMMERCIAL_BUILD: 'true'

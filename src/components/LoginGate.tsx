@@ -121,7 +121,7 @@ export function LoginGate({
           if (typeof data.emailOtpEnabled === 'boolean') {
             setEmailOtpEnabled(data.emailOtpEnabled);
           }
-          if (typeof data.webAuthUrl === 'string' && data.webAuthUrl.startsWith('https://')) {
+          if (typeof data.webAuthUrl === 'string' && /^https?:\/\//i.test(data.webAuthUrl)) {
             setWebAuthUrl(data.webAuthUrl);
           }
         }
@@ -338,8 +338,12 @@ export function LoginGate({
                   : authTab === 'login'
                     ? 'Đăng nhập bằng Email, tên đăng nhập hoặc Google để đồng bộ tiến độ học.'
                     : authTab === 'register'
-                      ? 'Trải nghiệm miễn phí ngay — chỉ cần xác thực email bằng mã 6 số.'
-                      : 'Nhập email đã đăng ký để nhận mã xác thực 6 số đặt lại mật khẩu mới.'}
+                      ? emailOtpEnabled
+                        ? 'Trải nghiệm miễn phí ngay — chỉ cần xác thực email bằng mã 6 số.'
+                        : 'Tạo tài khoản mới an toàn trên cổng web chính thức rồi quay lại đăng nhập trên Desktop.'
+                      : emailOtpEnabled
+                        ? 'Nhập email đã đăng ký để nhận mã xác thực 6 số đặt lại mật khẩu mới.'
+                        : 'Đặt lại mật khẩu an toàn trên cổng web chính thức rồi quay lại đăng nhập trên Desktop.'}
               </p>
             </div>
 

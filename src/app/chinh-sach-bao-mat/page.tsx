@@ -46,10 +46,11 @@ const SECTIONS = [
     ],
   },
   {
-    title: '2. Khóa Gemini cá nhân của bạn an toàn ra sao?',
+    title: '2. Cookie thiết yếu, lưu trữ trình duyệt & xử lý AI bên thứ ba',
     items: [
-      'Nếu bạn dùng gói Tự Học hoặc Gia Sư Pro và tự gắn khóa Google Gemini cá nhân, khóa đó được lưu cục bộ trên trình duyệt thiết bị của bạn và chỉ truyền qua kết nối HTTPS bảo mật khi gửi câu hỏi tới Cô My.',
-      'WordNest không lưu khóa cá nhân của bạn vào bảng công khai, không chia sẻ với bất kỳ tài khoản nào khác và bạn có thể xóa khóa chỉ bằng 1 bấm nút trong mục Hồ sơ & Cài đặt.',
+      'Cookie thiết yếu & lưu trữ cục bộ: WordNest sử dụng cookie xác thực thiết yếu (HttpOnly, SameSite) để giữ phiên đăng nhập an toàn và bộ nhớ cục bộ (localStorage / IndexedDB) để lưu bản nháp bài làm, giao diện sáng/tối và bộ đệm học ngoại tuyến. WordNest KHÔNG dùng cookie theo dõi quảng cáo của bên thứ ba.',
+      'Đối tác hạ tầng & AI: Tiến độ học tập được đồng bộ qua hạ tầng bảo mật Cloudflare (Workers / D1 / R2). Khi bạn chủ động hỏi Gia sư Cô My hoặc chấm Speaking/Writing, nội dung câu hỏi/bài làm được truyền mã hóa HTTPS tới Google Gemini API để suy luận phản hồi.',
+      'Khóa Gemini cá nhân: Nếu bạn dùng gói Tự Học, Gia Sư Pro hoặc Lớp Học / CLB và tự gắn khóa Google Gemini cá nhân, khóa đó được lưu cục bộ trên trình duyệt thiết bị của bạn, không lưu vào bảng công khai, không chia sẻ với tài khoản khác và có thể xóa chỉ bằng 1 bấm nút trong mục Hồ sơ & Cài đặt.',
     ],
   },
   {

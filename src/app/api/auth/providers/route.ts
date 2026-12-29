@@ -14,7 +14,8 @@ export async function GET(request: Request) {
     );
   const resendConfigured = Boolean((process.env.RESEND_API_KEY || '').trim());
   const isProd = process.env.NODE_ENV === 'production';
-  const webOrigin = (process.env.NEXT_PUBLIC_APP_URL || APP_ORIGIN).trim().replace(/\/+$/, '');
+  const rawAppUrl = (process.env.NEXT_PUBLIC_APP_URL || '').trim();
+  const webOrigin = (rawAppUrl || APP_ORIGIN).replace(/\/+$/, '');
 
   return createCachedJsonResponse(
     request,

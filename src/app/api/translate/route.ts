@@ -13,6 +13,7 @@ import {
 } from '@/lib/server-cache';
 import {
   checkAndConsumeGeneralAiQuota,
+  refundQuotaIfConsumed,
   resolveByokHeaderForUser,
 } from '@/lib/ai-quota-guard.server';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
@@ -532,7 +533,7 @@ export async function POST(request: NextRequest) {
           actor: { id: auth.user.id, username: auth.user.username },
         }
       );
-      if (aiMap) {
+      if (aiMap && Object.keys(aiMap).length > 0) {
         for (const seg of remaining) {
           const res = aiMap[seg.id];
           if (res?.vi) {
@@ -546,6 +547,8 @@ export async function POST(request: NextRequest) {
           }
         }
         remaining = remaining.filter((seg) => !translations[seg.id]);
+      } else {
+        await refundQuotaIfConsumed(aiQuota.consumptionReceipt);
       }
     }
   }
