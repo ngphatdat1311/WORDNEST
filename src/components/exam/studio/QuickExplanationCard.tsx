@@ -159,12 +159,12 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
       data-expl-rev={staticExplRevision}
       className="rounded-2xl border p-3.5 space-y-2.5 text-xs"
       style={{
-        backgroundColor: 'var(--bg)',
+        backgroundColor: 'var(--zone-tint)',
         borderColor: canRevealAnswerBadge
           ? isCorrectChoice
-            ? 'rgba(22,163,74,0.35)'
-            : 'rgba(220,38,38,0.3)'
-          : 'var(--border)',
+            ? 'var(--green-border)'
+            : 'var(--red-border)'
+          : 'var(--zone-border)',
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -273,8 +273,8 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
               data-testid="tier1-evidence-quote"
               className="px-2.5 py-1.5 rounded-lg border text-[11px] flex items-start justify-between gap-2"
               style={{
-                backgroundColor: 'rgba(234,179,8,0.08)',
-                borderColor: 'rgba(234,179,8,0.35)',
+                backgroundColor: 'var(--amber-soft)',
+                borderColor: 'var(--amber-border)',
                 color: 'var(--text2)',
               }}
             >
@@ -360,7 +360,7 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
               className="px-2.5 py-1.5 rounded-lg border text-[11px] flex flex-wrap items-center gap-x-2 gap-y-0.5"
               style={{
                 backgroundColor: 'var(--accent-soft)',
-                borderColor: 'var(--border)',
+                borderColor: 'var(--zone-border)',
                 color: 'var(--accent-text)',
               }}
             >
@@ -368,7 +368,14 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
                 <span className="font-bold">Công thức: {staticExpl.theoryTitle}</span>
               )}
               {staticExpl.theoryFormula && (
-                <code className="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-black/5">
+                <code
+                  className="font-mono text-[10.5px] px-1.5 py-0.5 rounded border"
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: 'var(--zone-border)',
+                    color: 'var(--accent-text)',
+                  }}
+                >
                   {staticExpl.theoryFormula}
                 </code>
               )}
@@ -540,12 +547,15 @@ export const TutorTheoryCard = React.memo(function TutorTheoryCard({
     <div
       className="rounded-2xl border p-3 space-y-1"
       style={{
-        borderColor: 'rgba(59,130,246,0.35)',
-        backgroundColor: 'rgba(59,130,246,0.06)',
+        borderColor: 'var(--blue-border)',
+        backgroundColor: 'var(--blue-soft)',
       }}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-bold flex items-center gap-1.5" style={{ color: '#2563EB' }}>
+        <span
+          className="text-[11px] font-bold flex items-center gap-1.5"
+          style={{ color: 'var(--blue-text)' }}
+        >
           <Lightbulb className="w-3.5 h-3.5" />
           {theoryCard.title}
         </span>
@@ -553,14 +563,17 @@ export const TutorTheoryCard = React.memo(function TutorTheoryCard({
           type="button"
           onClick={onDismiss}
           className="p-0.5 rounded hover:opacity-75 cursor-pointer"
+          style={{ color: 'var(--blue-text)' }}
           aria-label="Đóng thẻ lý thuyết"
         >
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
-      <p className="text-xs font-mono font-semibold whitespace-pre-line">{theoryCard.formula}</p>
+      <p className="text-xs font-mono font-semibold whitespace-pre-line" style={{ color: 'var(--text)' }}>
+        {theoryCard.formula}
+      </p>
       {theoryCard.example && (
-        <p className="text-[11px] italic" style={{ color: 'var(--text3)' }}>
+        <p className="text-[11px] italic" style={{ color: 'var(--text2)' }}>
           VD: {theoryCard.example}
         </p>
       )}

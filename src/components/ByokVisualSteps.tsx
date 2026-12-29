@@ -44,30 +44,30 @@ export function ByokVisualSteps({ compact = false }: { compact?: boolean }) {
           role="img"
           aria-label="Minh họa Bước 1: Mở Google AI Studio và bấm Sign in with Google"
           className="w-full h-auto rounded-lg border"
-          style={{ borderColor: 'var(--border)', backgroundColor: '#FFFFFF' }}
+          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
         >
-          <rect x="0" y="0" width="240" height="18" fill="#F3F4F6" />
+          <rect x="0" y="0" width="240" height="18" fill="var(--bg2)" />
           <circle cx="10" cy="9" r="3" fill="#EF4444" />
           <circle cx="20" cy="9" r="3" fill="#F59E0B" />
           <circle cx="30" cy="9" r="3" fill="#22C55E" />
-          <rect x="44" y="4" width="150" height="10" rx="4" fill="#FFFFFF" stroke="#E5E7EB" />
-          <text x="50" y="11.5" fontSize="6.5" fill="#4B5563" fontFamily="monospace">
+          <rect x="44" y="4" width="150" height="10" rx="4" fill="var(--card)" stroke="var(--border)" />
+          <text x="50" y="11.5" fontSize="6.5" fill="var(--text2)" fontFamily="monospace">
             aistudio.google.com/apikey
           </text>
-          <text x="16" y="38" fontSize="9.5" fontWeight="700" fill="#1F2937" fontFamily="sans-serif">
+          <text x="16" y="38" fontSize="9.5" fontWeight="700" fill="var(--text)" fontFamily="sans-serif">
             Google AI Studio
           </text>
-          <rect x="16" y="48" width="128" height="24" rx="6" fill="#2563EB" />
+          <rect x="16" y="48" width="128" height="24" rx="6" fill="var(--blue)" />
           <text x="27" y="63" fontSize="8.5" fontWeight="700" fill="#FFFFFF" fontFamily="sans-serif">
             Sign in with Google
           </text>
           {/* Red arrow pointing directly at Sign in button */}
           <path d="M188 60 L150 60" stroke="#DC2626" strokeWidth="2.6" strokeLinecap="round" />
           <path d="M156 54 L148 60 L156 66" fill="none" stroke="#DC2626" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-          <text x="162" y="49" fontSize="7.5" fontWeight="700" fill="#DC2626" fontFamily="sans-serif">
+          <text x="162" y="49" fontSize="7.5" fontWeight="700" fill="var(--red-text)" fontFamily="sans-serif">
             Dùng Gmail
           </text>
-          <text x="16" y="86" fontSize="7" fill="#6B7280" fontFamily="sans-serif">
+          <text x="16" y="86" fontSize="7" fill="var(--text3)" fontFamily="sans-serif">
             Miễn phí 100% · Không cần thẻ ngân hàng
           </text>
         </svg>
@@ -98,28 +98,28 @@ export function ByokVisualSteps({ compact = false }: { compact?: boolean }) {
           role="img"
           aria-label="Minh họa Bước 2: Bấm Create API key và bỏ qua nút Set up billing"
           className="w-full h-auto rounded-lg border"
-          style={{ borderColor: 'var(--border)', backgroundColor: '#FFFFFF' }}
+          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
         >
-          <rect x="0" y="0" width="240" height="18" fill="#F3F4F6" />
-          <text x="12" y="12" fontSize="7.5" fontWeight="700" fill="#374151" fontFamily="sans-serif">
+          <rect x="0" y="0" width="240" height="18" fill="var(--bg2)" />
+          <text x="12" y="12" fontSize="7.5" fontWeight="700" fill="var(--text2)" fontFamily="sans-serif">
             API keys
           </text>
-          <rect x="132" y="24" width="96" height="22" rx="6" fill="#2563EB" />
+          <rect x="132" y="24" width="96" height="22" rx="6" fill="var(--blue)" />
           <text x="142" y="38" fontSize="8" fontWeight="700" fill="#FFFFFF" fontFamily="sans-serif">
             + Create API key
           </text>
           {/* Red arrow pointing to Create API key */}
           <path d="M90 35 L127 35" stroke="#DC2626" strokeWidth="2.6" strokeLinecap="round" />
           <path d="M121 29 L129 35 L121 41" fill="none" stroke="#DC2626" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-          <text x="16" y="38" fontSize="8" fontWeight="700" fill="#DC2626" fontFamily="sans-serif">
+          <text x="16" y="38" fontSize="8" fontWeight="700" fill="var(--red-text)" fontFamily="sans-serif">
             Bấm nút xanh này
           </text>
           {/* Crossed-out Set up billing warning */}
-          <rect x="14" y="56" width="212" height="30" rx="6" fill="#FEF2F2" stroke="#FECACA" />
-          <text x="22" y="69" fontSize="7.5" fontWeight="700" fill="#991B1B" fontFamily="sans-serif">
+          <rect x="14" y="56" width="212" height="30" rx="6" fill="var(--red-soft)" stroke="var(--red-border)" />
+          <text x="22" y="69" fontSize="7.5" fontWeight="700" fill="var(--red-text)" fontFamily="sans-serif">
             KHÔNG cần bấm &quot;Set up billing&quot; (nạp tiền)
           </text>
-          <text x="22" y="80" fontSize="6.8" fill="#7F1D1D" fontFamily="sans-serif">
+          <text x="22" y="80" fontSize="6.8" fill="var(--text2)" fontFamily="sans-serif">
             Bản Free của Google đủ dùng mượt hàng trăm câu hỏi mỗi ngày.
           </text>
         </svg>
@@ -150,13 +150,13 @@ export function ByokVisualSteps({ compact = false }: { compact?: boolean }) {
           role="img"
           aria-label="Minh họa Bước 3: Dán mã AIza và bấm Kiểm tra khóa ngay"
           className="w-full h-auto rounded-lg border"
-          style={{ borderColor: 'var(--border)', backgroundColor: '#FFFFFF' }}
+          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
         >
-          <rect x="12" y="14" width="132" height="24" rx="6" fill="#F9FAFB" stroke="#D1D5DB" />
-          <text x="19" y="29" fontSize="8" fill="#111827" fontFamily="monospace">
+          <rect x="12" y="14" width="132" height="24" rx="6" fill="var(--bg2)" stroke="var(--border2)" />
+          <text x="19" y="29" fontSize="8" fill="var(--text)" fontFamily="monospace">
             AIzaSyD9...k3xQ
           </text>
-          <rect x="150" y="14" width="78" height="24" rx="6" fill="#8C6B43" />
+          <rect x="150" y="14" width="78" height="24" rx="6" fill="var(--accent)" />
           <text x="159" y="29" fontSize="7.5" fontWeight="700" fill="#FFFFFF" fontFamily="sans-serif">
             Kiểm tra khóa
           </text>
@@ -164,9 +164,9 @@ export function ByokVisualSteps({ compact = false }: { compact?: boolean }) {
           <path d="M189 58 L189 42" stroke="#DC2626" strokeWidth="2.6" strokeLinecap="round" />
           <path d="M183 48 L189 40 L195 48" fill="none" stroke="#DC2626" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
           {/* Green verified status banner */}
-          <rect x="12" y="62" width="216" height="24" rx="6" fill="#ECFDF5" stroke="#86EFAC" />
-          <circle cx="24" cy="74" r="4.5" fill="#16A34A" />
-          <text x="34" y="77" fontSize="7.5" fontWeight="700" fill="#15803D" fontFamily="sans-serif">
+          <rect x="12" y="62" width="216" height="24" rx="6" fill="var(--green-soft)" stroke="var(--green-border)" />
+          <circle cx="24" cy="74" r="4.5" fill="var(--green)" />
+          <text x="34" y="77" fontSize="7.5" fontWeight="700" fill="var(--green-text)" fontFamily="sans-serif">
             Đèn xanh sáng — Đã lưu an toàn trên máy bạn!
           </text>
         </svg>

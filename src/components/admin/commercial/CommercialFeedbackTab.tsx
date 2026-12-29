@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Flag, XCircle } from 'lucide-react';
 import type { AdminCommercialDashboard } from '@/lib/admin-commercial.server';
 import { formatShortTime, REASON_LABELS_VI } from './commercial-shared';
@@ -22,6 +22,23 @@ export function CommercialFeedbackTab({
   onNotify,
   onReloadDashboard,
 }: CommercialFeedbackTabProps) {
+  const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'resolved' | 'dismissed'>('all');
+
+  const counts = useMemo(
+    () => ({
+      all: feedback.length,
+      open: feedback.filter((f) => f.status === 'open').length,
+      resolved: feedback.filter((f) => f.status === 'resolved').length,
+      dismissed: feedback.filter((f) => f.status === 'dismissed').length,
+    }),
+    [feedback]
+  );
+
+  const filteredFeedback = useMemo(() => {
+    if (statusFilter === 'all') return feedback;
+    return feedback.filter((f) => f.status === statusFilter);
+  }, [feedback, statusFilter]);
+
   const handleUpdateFeedbackStatus = async (id: string, status: 'resolved' | 'dismissed') => {
     setBusyAction(`fb:${id}`);
     try {
@@ -51,7 +68,7 @@ export function CommercialFeedbackTab({
       className="rounded-2xl border p-4 sm:p-5 space-y-4"
       style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <h3 className="text-sm font-bold flex items-center gap-2">
             <Flag className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
@@ -60,6 +77,36 @@ export function CommercialFeedbackTab({
           <p className="text-[11.5px]" style={{ color: 'var(--text3)' }}>
             Các câu bị nhiều học viên báo lỗi sẽ tự xếp lên đầu để bạn ưu tiên kiểm tra.
           </p>
+        </div>
+        <div
+          data-testid="admin-feedback-status-filter"
+          className="inline-flex flex-wrap items-center gap-1.5"
+        >
+          {(
+            [
+              { id: 'all', label: `Tất cả (${counts.all})` },
+              { id: 'open', label: `Chờ xử lý (${counts.open})` },
+              { id: 'resolved', label: `Đã sửa (${counts.resolved})` },
+              { id: 'dismissed', label: `Đã bỏ qua (${counts.dismissed})` },
+            ] as const
+          ).map((pill) => {
+            const active = statusFilter === pill.id;
+            return (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setStatusFilter(pill.id)}
+                className="h-8 px-2.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                  borderColor: active ? 'var(--accent)' : 'var(--border)',
+                  color: active ? 'var(--accent-text)' : 'var(--text2)',
+                }}
+              >
+                {pill.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -81,13 +128,15 @@ export function CommercialFeedbackTab({
         </div>
       )}
 
-      {feedback.length === 0 ? (
+      {filteredFeedback.length === 0 ? (
         <p className="py-8 text-center text-xs" style={{ color: 'var(--text3)' }}>
-          Tuyệt vời! Chưa có báo lỗi câu hỏi nào.
+          {feedback.length === 0
+            ? 'Tuyệt vời! Chưa có báo lỗi câu hỏi nào.'
+            : 'Không có báo lỗi nào ở trạng thái này.'}
         </p>
       ) : (
         <div className="space-y-2.5">
-          {feedback.map((fb) => (
+          {filteredFeedback.map((fb) => (
             <div
               key={fb.id}
               className="rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -111,8 +160,17 @@ export function CommercialFeedbackTab({
                     className="px-2 py-0.5 rounded-full text-[10.5px] font-bold"
                     style={{
                       backgroundColor:
-                        fb.status === 'open' ? 'rgba(245,158,11,0.14)' : 'var(--green-soft)',
-                      color: fb.status === 'open' ? '#B45309' : 'var(--green-text)',
+                        fb.status === 'open'
+                          ? 'var(--amber-soft)'
+                          : fb.status === 'resolved'
+                            ? 'var(--green-soft)'
+                            : 'var(--bg2)',
+                      color:
+                        fb.status === 'open'
+                          ? 'var(--amber-text)'
+                          : fb.status === 'resolved'
+                            ? 'var(--green-text)'
+                            : 'var(--text3)',
                     }}
                   >
                     {fb.status === 'open'

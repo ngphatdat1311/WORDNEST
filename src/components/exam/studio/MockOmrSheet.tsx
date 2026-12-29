@@ -53,6 +53,72 @@ export const MockOmrSheet = React.memo(function MockOmrSheet({
     return out;
   }, [questions, answers, flagged, filterMode]);
 
+  const groupedVisible = useMemo(() => {
+    const groups: Array<{ label: string; indices: number[]; answeredInGroup: number }> = [];
+    const groupMap = new Map<string, { label: string; indices: number[]; answeredInGroup: number }>();
+    for (const idx of visibleIndices) {
+      const q = questions[idx];
+      const label = (q.partLabel || '').trim() || 'Câu hỏi';
+      let bucket = groupMap.get(label);
+      if (!bucket) {
+        bucket = { label, indices: [], answeredInGroup: 0 };
+        groupMap.set(label, bucket);
+        groups.push(bucket);
+      }
+      bucket.indices.push(idx);
+      if ((answers[q.id] || '').trim()) {
+        bucket.answeredInGroup++;
+      }
+    }
+    return groups;
+  }, [visibleIndices, questions, answers]);
+
+  const showPartDividers = groupedVisible.length > 1;
+
+  const renderCell = (idx: number) => {
+    const q = questions[idx];
+    const ans = (answers[q.id] || '').trim();
+    const isFlagged = Boolean(flagged[q.id]);
+    const isActive = idx === activeQIndex;
+    return (
+      <button
+        key={q.id}
+        type="button"
+        data-testid={`omr-cell-${q.number}`}
+        onClick={() => onSelectQuestion(idx)}
+        title={`Câu ${q.number}${ans ? ` · Đã chọn ${ans}` : ' · Chưa làm'}${isFlagged ? ' · Đã cắm cờ' : ''}`}
+        className="relative h-9 rounded-lg border text-[11px] font-semibold tabular-nums flex flex-col items-center justify-center leading-tight cursor-pointer transition-all hover:opacity-90"
+        style={{
+          backgroundColor: ans
+            ? 'var(--accent)'
+            : isFlagged
+              ? 'var(--amber-soft)'
+              : isActive
+                ? 'var(--accent-soft)'
+                : 'var(--bg)',
+          borderColor: isActive
+            ? 'var(--text)'
+            : isFlagged
+              ? 'var(--amber-border)'
+              : ans
+                ? 'var(--accent)'
+                : 'var(--border)',
+          color: ans ? 'var(--accent-fg)' : isFlagged ? 'var(--amber-text)' : 'var(--text)',
+          boxShadow: isActive ? '0 0 0 1.5px var(--accent)' : 'none',
+        }}
+      >
+        <span>{q.number}</span>
+        {ans && <span className="text-[9px] font-bold opacity-90">{ans}</span>}
+        {isFlagged && (
+          <Flag
+            className="w-2.5 h-2.5 absolute top-0.5 right-0.5"
+            style={{ color: ans ? 'var(--amber-soft)' : 'var(--amber)' }}
+          />
+        )}
+      </button>
+    );
+  };
+
   return (
     <div
       data-testid="mock-omr-sheet"
@@ -97,7 +163,7 @@ export const MockOmrSheet = React.memo(function MockOmrSheet({
                 style={{
                   backgroundColor: active ? 'var(--accent)' : 'var(--card)',
                   borderColor: active ? 'var(--accent)' : 'var(--border)',
-                  color: active ? '#fff' : 'var(--text2)',
+                  color: active ? 'var(--accent-fg)' : 'var(--text2)',
                 }}
               >
                 {f.label}
@@ -115,49 +181,32 @@ export const MockOmrSheet = React.memo(function MockOmrSheet({
                 ? 'Tuyệt vời! Bạn đã điền đủ tất cả các câu.'
                 : 'Chưa có câu nào được cắm cờ xem lại.'}
             </p>
-          ) : (
-            <div className="grid grid-cols-5 gap-1.5">
-              {visibleIndices.map((idx) => {
-                const q = questions[idx];
-                const ans = (answers[q.id] || '').trim();
-                const isFlagged = Boolean(flagged[q.id]);
-                const isActive = idx === activeQIndex;
-                return (
-                  <button
-                    key={q.id}
-                    type="button"
-                    data-testid={`omr-cell-${q.number}`}
-                    onClick={() => onSelectQuestion(idx)}
-                    title={`Câu ${q.number}${ans ? ` · Đã chọn ${ans}` : ' · Chưa làm'}${isFlagged ? ' · Đã cắm cờ' : ''}`}
-                    className="relative h-9 rounded-lg border text-[11px] font-semibold tabular-nums flex flex-col items-center justify-center leading-tight cursor-pointer transition-all hover:opacity-90"
+          ) : showPartDividers ? (
+            <div className="space-y-3.5">
+              {groupedVisible.map((group) => (
+                <div key={group.label} className="space-y-1.5">
+                  <div
+                    className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg border text-[10.5px] font-bold"
                     style={{
-                      backgroundColor: ans
-                        ? 'var(--accent)'
-                        : isActive
-                          ? 'var(--accent-soft)'
-                          : 'var(--bg)',
-                      borderColor: isActive
-                        ? 'var(--text)'
-                        : isFlagged
-                          ? '#D97706'
-                          : ans
-                            ? 'var(--accent)'
-                            : 'var(--border)',
-                      color: ans ? '#fff' : 'var(--text)',
-                      boxShadow: isActive ? '0 0 0 1.5px var(--accent)' : 'none',
+                      backgroundColor: 'var(--zone-tint)',
+                      borderColor: 'var(--zone-border)',
+                      color: 'var(--accent-text)',
                     }}
                   >
-                    <span>{q.number}</span>
-                    {ans && <span className="text-[9px] font-bold opacity-90">{ans}</span>}
-                    {isFlagged && (
-                      <Flag
-                        className="w-2.5 h-2.5 absolute top-0.5 right-0.5"
-                        style={{ color: ans ? '#FEF08A' : '#D97706' }}
-                      />
-                    )}
-                  </button>
-                );
-              })}
+                    <span className="truncate">{group.label}</span>
+                    <span className="tabular-nums shrink-0 opacity-85">
+                      {group.answeredInGroup}/{group.indices.length}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {group.indices.map(renderCell)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-5 gap-1.5">
+              {visibleIndices.map(renderCell)}
             </div>
           )}
         </div>

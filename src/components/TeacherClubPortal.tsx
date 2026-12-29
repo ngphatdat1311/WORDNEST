@@ -1,19 +1,22 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowLeftRight,
+  Award,
   CalendarClock,
   Check,
+  CheckCircle2,
   Copy,
   Download,
   FileSpreadsheet,
   GraduationCap,
   MessageCircle,
   Plus,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -22,6 +25,7 @@ import { AI_GENERATED_EXAM_SPECS } from '@/lib/ai-generated-exams-meta';
 import { PENDING_CHAT_CLASS_ID_STORAGE_KEY } from '@/lib/chat-types';
 import type { PublicAuthUser } from '@/lib/auth/auth-types';
 import type { TeacherClassroom } from '@/lib/teacher-portal-db.server';
+import { Modal } from '@/components/ui/Modal';
 
 const DEFAULT_ASSIGNABLE_EXAMS = AI_GENERATED_EXAM_SPECS.map((spec) => ({
   id: spec.id,
@@ -61,6 +65,10 @@ export function TeacherClubPortal() {
     () => new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10)
   );
   const [asgAntiTab, setAsgAntiTab] = useState(true);
+
+  // Roster search & filter state
+  const [rosterQuery, setRosterQuery] = useState('');
+  const [rosterFilter, setRosterFilter] = useState<'all' | 'at_risk'>('all');
 
   // Seat reallocation modal state
   const [reallocFromId, setReallocFromId] = useState<string | null>(null);
@@ -138,8 +146,47 @@ export function TeacherClubPortal() {
   }, [loadClasses]);
 
   const activeClass = classes.find((c) => c.id === selectedClassId) || classes[0] || null;
-  const activeMembers = (activeClass?.members || []).filter((m) => m.status === 'active');
-  const atRiskCount = activeMembers.filter((m) => m.streakDays === 0).length;
+  const activeMembers = useMemo(
+    () => (activeClass?.members || []).filter((m) => m.status === 'active'),
+    [activeClass]
+  );
+  const atRiskCount = useMemo(
+    () => activeMembers.filter((m) => m.streakDays === 0).length,
+    [activeMembers]
+  );
+  const avgPredictedToeic = useMemo(() => {
+    if (activeMembers.length === 0) return null;
+    const sum = activeMembers.reduce((acc, m) => acc + (m.predictedToeicScore || 0), 0);
+    return Math.round(sum / activeMembers.length);
+  }, [activeMembers]);
+  const weeklyCompletionPct = useMemo(() => {
+    const totalAssignments = activeClass?.assignments.length || 0;
+    if (activeMembers.length === 0 || totalAssignments === 0) return null;
+    const totalPossible = activeMembers.length * totalAssignments;
+    const totalDone = activeMembers.reduce(
+      (acc, m) => acc + Math.min(m.weeklyAssignmentsDone || 0, totalAssignments),
+      0
+    );
+    return Math.round((totalDone / totalPossible) * 100);
+  }, [activeMembers, activeClass?.assignments.length]);
+
+  const filteredMembers = useMemo(() => {
+    const q = rosterQuery.trim().toLowerCase();
+    return activeMembers.filter((m) => {
+      if (rosterFilter === 'at_risk' && m.streakDays !== 0) return false;
+      if (!q) return true;
+      return (
+        m.displayName.toLowerCase().includes(q) ||
+        m.studentCode.toLowerCase().includes(q) ||
+        m.email.toLowerCase().includes(q)
+      );
+    });
+  }, [activeMembers, rosterQuery, rosterFilter]);
+
+  const reallocFromMember = useMemo(
+    () => activeMembers.find((m) => m.id === reallocFromId) || null,
+    [activeMembers, reallocFromId]
+  );
 
   const handleCreateClass = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -349,6 +396,7 @@ export function TeacherClubPortal() {
 
   return (
     <div
+      data-zone="analytics"
       data-testid="teacher-club-portal"
       className="min-h-dvh px-4 sm:px-6 py-6 sm:py-8 max-w-6xl mx-auto space-y-6"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
@@ -469,7 +517,7 @@ export function TeacherClubPortal() {
           >
             <h2 className="text-base font-bold">Dành cho Giảng viên &amp; Ban Chủ Nhiệm CLB</h2>
             <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
-              Tài khoản mang quyền <strong>Giáo viên (teacher)</strong> hoặc <strong>Chủ nhiệm CLB (club_leader)</strong> sẽ mở khóa trọn bộ công cụ: tạo mã lớp 6 ký tự, nhập CSV hàng loạt không tốn OTP, giao bài tập tuần chống rời tab, bảng theo dõi 4 cột + cảnh báo rớt streak, và thu hồi/chuyển ghế linh hoạt.
+              Tài khoản mang quyền <strong>Giáo viên</strong> hoặc <strong>Chủ nhiệm CLB</strong> sẽ mở khóa trọn bộ công cụ: tạo mã lớp 6 ký tự, nhập CSV hàng loạt không tốn OTP, giao bài tập tuần chống rời tab, bảng theo dõi 4 cột + cảnh báo rớt streak, và thu hồi/chuyển ghế linh hoạt.
             </p>
             <Link
               href="/bang-gia"
@@ -622,7 +670,7 @@ export function TeacherClubPortal() {
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <Link
-                      href="/"
+                      href="/?app=1"
                       data-testid="btn-teacher-open-class-chat"
                       onClick={() => {
                         if (typeof window !== 'undefined') {
@@ -673,6 +721,100 @@ export function TeacherClubPortal() {
                   </div>
                 </div>
 
+                {/* 4-Metric Class KPI Summary Strip */}
+                <div
+                  data-testid="teacher-kpi-strip"
+                  className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+                >
+                  <div
+                    className="rounded-2xl border p-3.5 space-y-1"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="flex items-center justify-between text-[11px] font-medium" style={{ color: 'var(--text3)' }}>
+                      <span>Ghế đã dùng</span>
+                      <Users className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                    </div>
+                    <div className="text-lg font-bold tabular-nums">
+                      {activeMembers.length}
+                      <span className="text-xs font-medium" style={{ color: 'var(--text3)' }}>
+                        /{activeClass.seatLimit}
+                      </span>
+                    </div>
+                    <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                      {activeClass.seatLimit > 0
+                        ? `${Math.min(100, Math.round((activeMembers.length / activeClass.seatLimit) * 100))}% công suất`
+                        : 'Đang mở lớp'}
+                    </div>
+                  </div>
+
+                  <div
+                    className="rounded-2xl border p-3.5 space-y-1"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="flex items-center justify-between text-[11px] font-medium" style={{ color: 'var(--text3)' }}>
+                      <span>TOEIC dự báo TB</span>
+                      <Award className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                    </div>
+                    <div className="text-lg font-bold tabular-nums" style={{ color: 'var(--accent-text)' }}>
+                      {avgPredictedToeic !== null ? `${avgPredictedToeic}` : '—'}
+                      {avgPredictedToeic !== null && (
+                        <span className="text-xs font-medium" style={{ color: 'var(--text3)' }}>
+                          /990
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                      {activeMembers.length > 0 ? `Trung bình ${activeMembers.length} HV` : 'Chưa có dữ liệu'}
+                    </div>
+                  </div>
+
+                  <div
+                    className="rounded-2xl border p-3.5 space-y-1"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  >
+                    <div className="flex items-center justify-between text-[11px] font-medium" style={{ color: 'var(--text3)' }}>
+                      <span>Hoàn thành tuần</span>
+                      <CheckCircle2 className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
+                    </div>
+                    <div className="text-lg font-bold tabular-nums" style={{ color: 'var(--green-text)' }}>
+                      {weeklyCompletionPct !== null ? `${weeklyCompletionPct}%` : '—'}
+                    </div>
+                    <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                      {activeClass.assignments.length > 0
+                        ? `${activeClass.assignments.length} bài tập đang giao`
+                        : 'Chưa giao bài tuần'}
+                    </div>
+                  </div>
+
+                  <div
+                    className="rounded-2xl border p-3.5 space-y-1"
+                    style={{
+                      backgroundColor: atRiskCount > 0 ? 'var(--red-soft)' : 'var(--green-soft)',
+                      borderColor: atRiskCount > 0 ? 'var(--red-border)' : 'var(--green-border)',
+                    }}
+                  >
+                    <div
+                      className="flex items-center justify-between text-[11px] font-medium"
+                      style={{ color: atRiskCount > 0 ? 'var(--red-text)' : 'var(--green-text)' }}
+                    >
+                      <span>Nguy cơ rớt streak</span>
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                    </div>
+                    <div
+                      className="text-lg font-bold tabular-nums"
+                      style={{ color: atRiskCount > 0 ? 'var(--red-text)' : 'var(--green-text)' }}
+                    >
+                      {atRiskCount} HV
+                    </div>
+                    <div
+                      className="text-[11px]"
+                      style={{ color: atRiskCount > 0 ? 'var(--red-text)' : 'var(--green-text)' }}
+                    >
+                      {atRiskCount > 0 ? 'Cần nhắc ôn bài hôm nay' : 'Cả lớp giữ nhịp tốt'}
+                    </div>
+                  </div>
+                </div>
+
                 {/* Tab switcher */}
                 <div className="flex flex-wrap gap-2">
                   {[
@@ -702,14 +844,181 @@ export function TeacherClubPortal() {
                   })}
                 </div>
 
-                {/* TAB 1: 4-Column Monitoring Table + Seat Reallocation */}
+                {/* TAB 1: 4-Column Monitoring Table + Search/Filter + Mobile Cards */}
                 {tab === 'roster' && (
                   <div
                     data-testid="teacher-roster-table"
                     className="rounded-2xl border overflow-hidden"
                     style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
                   >
-                    <div className="overflow-x-auto">
+                    {/* Roster Search & Quick Filter Bar */}
+                    <div
+                      className="p-3.5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      style={{ backgroundColor: 'var(--surface-subtle)', borderColor: 'var(--border)' }}
+                    >
+                      <div className="relative flex-1 min-w-0">
+                        <Search
+                          className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                          style={{ color: 'var(--text3)' }}
+                        />
+                        <input
+                          type="search"
+                          data-testid="teacher-roster-search"
+                          value={rosterQuery}
+                          onChange={(e) => setRosterQuery(e.target.value)}
+                          placeholder="Tìm theo họ tên, MSSV hoặc email..."
+                          aria-label="Tìm học viên trong lớp"
+                          className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-xl border text-xs outline-none"
+                          style={{
+                            backgroundColor: 'var(--card)',
+                            borderColor: 'var(--border)',
+                            color: 'var(--text)',
+                          }}
+                        />
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          data-testid="teacher-filter-all"
+                          onClick={() => setRosterFilter('all')}
+                          className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors"
+                          style={{
+                            backgroundColor: rosterFilter === 'all' ? 'var(--accent)' : 'var(--card)',
+                            borderColor: rosterFilter === 'all' ? 'var(--accent)' : 'var(--border)',
+                            color: rosterFilter === 'all' ? '#fff' : 'var(--text2)',
+                          }}
+                        >
+                          Tất cả ({activeMembers.length})
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="teacher-filter-at-risk"
+                          onClick={() => setRosterFilter('at_risk')}
+                          className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                          style={{
+                            backgroundColor:
+                              rosterFilter === 'at_risk' ? 'var(--red)' : 'var(--card)',
+                            borderColor:
+                              rosterFilter === 'at_risk' ? 'var(--red)' : 'var(--border)',
+                            color:
+                              rosterFilter === 'at_risk'
+                                ? '#fff'
+                                : atRiskCount > 0
+                                  ? 'var(--red-text)'
+                                  : 'var(--text2)',
+                          }}
+                        >
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                          Nguy cơ rớt streak ({atRiskCount})
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Mobile / Tablet Card View (< md) */}
+                    <div className="md:hidden divide-y" style={{ borderColor: 'var(--border)' }}>
+                      {filteredMembers.length === 0 ? (
+                        <div className="py-8 px-4 text-center text-xs" style={{ color: 'var(--text3)' }}>
+                          {activeMembers.length === 0 ? (
+                            <>
+                              Chưa có học viên nào. Chuyển sang tab <strong>Nhập CSV lớp</strong> hoặc gửi mã{' '}
+                              <strong>{activeClass.joinCode}</strong> cho lớp!
+                            </>
+                          ) : (
+                            'Không tìm thấy học viên phù hợp với bộ lọc hiện tại.'
+                          )}
+                        </div>
+                      ) : (
+                        filteredMembers.map((m) => {
+                          const isRisk = m.streakDays === 0;
+                          return (
+                            <div key={m.id} className="p-4 space-y-2.5">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="text-sm font-bold truncate">{m.displayName}</div>
+                                  <div className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
+                                    {m.studentCode} · {m.email}
+                                  </div>
+                                  {m.reallocatedFrom && (
+                                    <div
+                                      className="text-[10.5px] font-semibold mt-0.5"
+                                      style={{ color: 'var(--green-text)' }}
+                                    >
+                                      Chuyển ghế từ: {m.reallocatedFrom}
+                                    </div>
+                                  )}
+                                </div>
+                                {isRisk ? (
+                                  <span
+                                    className="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"
+                                    style={{
+                                      backgroundColor: 'var(--red-soft)',
+                                      color: 'var(--red-text)',
+                                    }}
+                                  >
+                                    Rớt streak
+                                  </span>
+                                ) : (
+                                  <span
+                                    className="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"
+                                    style={{
+                                      backgroundColor: 'var(--green-soft)',
+                                      color: 'var(--green-text)',
+                                    }}
+                                  >
+                                    🔥 {m.streakDays} ngày
+                                  </span>
+                                )}
+                              </div>
+                              <div className="grid grid-cols-3 gap-2 text-xs">
+                                <div
+                                  className="rounded-xl border px-2.5 py-1.5"
+                                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                                >
+                                  <div className="text-[10px]" style={{ color: 'var(--text3)' }}>
+                                    TOEIC dự báo
+                                  </div>
+                                  <div className="font-mono font-bold">{m.predictedToeicScore}/990</div>
+                                </div>
+                                <div
+                                  className="rounded-xl border px-2.5 py-1.5"
+                                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                                >
+                                  <div className="text-[10px]" style={{ color: 'var(--text3)' }}>
+                                    FSRS tuần
+                                  </div>
+                                  <div className="font-mono font-semibold">{m.weeklyFsrsCards} thẻ</div>
+                                </div>
+                                <div
+                                  className="rounded-xl border px-2.5 py-1.5"
+                                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                                >
+                                  <div className="text-[10px]" style={{ color: 'var(--text3)' }}>
+                                    Bài tập
+                                  </div>
+                                  <div className="font-semibold">
+                                    {m.weeklyAssignmentsDone}/{activeClass.assignments.length} bài
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="flex justify-end">
+                                <button
+                                  type="button"
+                                  onClick={() => setReallocFromId(m.id)}
+                                  className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-80"
+                                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                                >
+                                  <ArrowLeftRight className="w-3.5 h-3.5" />
+                                  Chuyển ghế
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {/* Desktop Table View (>= md) */}
+                    <div className="hidden md:block overflow-x-auto">
                       <table className="w-full text-left text-xs border-collapse">
                         <thead>
                           <tr
@@ -724,14 +1033,21 @@ export function TeacherClubPortal() {
                           </tr>
                         </thead>
                         <tbody>
-                          {activeMembers.length === 0 ? (
+                          {filteredMembers.length === 0 ? (
                             <tr>
                               <td colSpan={5} className="py-8 px-4 text-center" style={{ color: 'var(--text3)' }}>
-                                Chưa có học viên nào. Chuyển sang tab <strong>Nhập CSV lớp</strong> hoặc gửi mã <strong>{activeClass.joinCode}</strong> cho lớp!
+                                {activeMembers.length === 0 ? (
+                                  <>
+                                    Chưa có học viên nào. Chuyển sang tab <strong>Nhập CSV lớp</strong> hoặc gửi mã{' '}
+                                    <strong>{activeClass.joinCode}</strong> cho lớp!
+                                  </>
+                                ) : (
+                                  'Không tìm thấy học viên phù hợp với bộ lọc hiện tại.'
+                                )}
                               </td>
                             </tr>
                           ) : (
-                            activeMembers.map((m) => {
+                            filteredMembers.map((m) => {
                               const isRisk = m.streakDays === 0;
                               return (
                                 <tr
@@ -791,7 +1107,7 @@ export function TeacherClubPortal() {
                                       type="button"
                                       data-testid={`btn-reallocate-seat-${m.studentCode}`}
                                       onClick={() => setReallocFromId(m.id)}
-                                      className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-80"
+                                      className="min-h-[36px] px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-80"
                                       style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
                                     >
                                       <ArrowLeftRight className="w-3 h-3" />
@@ -805,65 +1121,6 @@ export function TeacherClubPortal() {
                         </tbody>
                       </table>
                     </div>
-
-                    {reallocFromId && (
-                      <form
-                        onSubmit={handleReallocateSeat}
-                        data-testid="seat-reallocation-form"
-                        className="p-4 border-t space-y-3"
-                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                      >
-                        <div className="flex items-center justify-between text-xs font-bold">
-                          <span>Thu hồi ghế thành viên cũ &amp; Cấp sang học viên mới (Seat Reallocation)</span>
-                          <button
-                            type="button"
-                            onClick={() => setReallocFromId(null)}
-                            className="underline cursor-pointer"
-                            style={{ color: 'var(--text3)' }}
-                          >
-                            Hủy
-                          </button>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                          <input
-                            type="text"
-                            required
-                            placeholder="Họ tên HV mới"
-                            value={reallocName}
-                            onChange={(e) => setReallocName(e.target.value)}
-                            className="px-3 py-2 rounded-xl border text-xs"
-                            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-                          />
-                          <input
-                            type="email"
-                            required
-                            placeholder="Email HV mới"
-                            value={reallocEmail}
-                            onChange={(e) => setReallocEmail(e.target.value)}
-                            className="px-3 py-2 rounded-xl border text-xs"
-                            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-                          />
-                          <input
-                            type="text"
-                            required
-                            placeholder="MSSV mới"
-                            value={reallocMssv}
-                            onChange={(e) => setReallocMssv(e.target.value)}
-                            className="px-3 py-2 rounded-xl border text-xs"
-                            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-                          />
-                        </div>
-                        <button
-                          type="submit"
-                          data-testid="btn-confirm-reallocate"
-                          disabled={busy}
-                          className="px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer"
-                          style={{ backgroundColor: 'var(--accent)' }}
-                        >
-                          Xác nhận thu hồi &amp; chuyển ghế
-                        </button>
-                      </form>
-                    )}
                   </div>
                 )}
 
@@ -1030,6 +1287,113 @@ export function TeacherClubPortal() {
           </main>
         </div>
       )}
+
+      {/* Portal Modal for Seat Reallocation — never hidden off-screen below long roster tables */}
+      <Modal
+        open={Boolean(reallocFromId && reallocFromMember)}
+        onClose={() => setReallocFromId(null)}
+        title="Thu hồi & Chuyển ghế học viên"
+        subtitle="Ghế CLB sẽ được thu hồi khỏi thành viên cũ và cấp ngay cho học viên mới."
+        size="md"
+        zone="analytics"
+      >
+        {reallocFromMember && (
+          <form
+            onSubmit={handleReallocateSeat}
+            data-testid="seat-reallocation-form"
+            className="space-y-4"
+          >
+            <div
+              data-testid="seat-reallocation-source-card"
+              className="rounded-xl border p-3.5 text-xs space-y-1"
+              style={{
+                backgroundColor: 'var(--amber-soft)',
+                borderColor: 'var(--amber-border)',
+                color: 'var(--text)',
+              }}
+            >
+              <div className="font-bold" style={{ color: 'var(--amber-text)' }}>
+                Đang thu hồi ghế của học viên:
+              </div>
+              <div className="font-semibold text-sm">
+                {reallocFromMember.displayName} ({reallocFromMember.studentCode})
+              </div>
+              <div className="text-[11px]" style={{ color: 'var(--text2)' }}>
+                {reallocFromMember.email}
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold" style={{ color: 'var(--text2)' }}>
+                  Họ tên học viên mới
+                </span>
+                <input
+                  type="text"
+                  required
+                  placeholder="VD: Lê Minh Khôi"
+                  value={reallocName}
+                  onChange={(e) => setReallocName(e.target.value)}
+                  className="w-full min-h-[40px] px-3 py-2 rounded-xl border text-xs outline-none"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold" style={{ color: 'var(--text2)' }}>
+                  Email học viên mới
+                </span>
+                <input
+                  type="email"
+                  required
+                  placeholder="VD: leminhkhoi@sv.edu.vn"
+                  value={reallocEmail}
+                  onChange={(e) => setReallocEmail(e.target.value)}
+                  className="w-full min-h-[40px] px-3 py-2 rounded-xl border text-xs outline-none"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold" style={{ color: 'var(--text2)' }}>
+                  Mã số sinh viên / Mã học viên mới
+                </span>
+                <input
+                  type="text"
+                  required
+                  placeholder="VD: 2024099"
+                  value={reallocMssv}
+                  onChange={(e) => setReallocMssv(e.target.value)}
+                  className="w-full min-h-[40px] px-3 py-2 rounded-xl border text-xs outline-none"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                />
+              </label>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setReallocFromId(null)}
+                className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-80"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text2)',
+                }}
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                data-testid="btn-confirm-reallocate"
+                disabled={busy}
+                className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer hover:opacity-90 disabled:opacity-55"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                {busy ? 'Đang xử lý...' : 'Xác nhận thu hồi & chuyển ghế'}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

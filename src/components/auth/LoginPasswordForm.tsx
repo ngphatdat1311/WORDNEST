@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Eye, EyeOff, Loader2, Lock, User } from 'lucide-react';
+import { Eye, EyeOff, Lock, User } from 'lucide-react';
+import { Button, getButtonClassName, getButtonStyle } from '@/components/ui';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 import { trackProductEvent } from '@/lib/observability.client';
 
@@ -68,12 +69,13 @@ export function GoogleOAuthSection({
       <a
         href="/api/auth/google/start"
         data-testid="google-oauth-btn"
-        className="w-full h-11 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2.5 cursor-pointer transition-colors hover:opacity-90"
-        style={{
-          backgroundColor: 'var(--bg)',
-          borderColor: 'var(--border2)',
-          color: 'var(--text)',
-        }}
+        className={getButtonClassName({
+          variant: 'secondary',
+          size: 'lg',
+          fullWidth: true,
+          className: 'gap-2.5 text-xs sm:text-sm',
+        })}
+        style={getButtonStyle('secondary', { backgroundColor: 'var(--bg)' })}
       >
         <GoogleIcon />
         {label}
@@ -283,32 +285,29 @@ export function LoginPasswordForm({
           />
           <span>Ghi nhớ (90 ngày)</span>
         </label>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={onForgotPassword}
-          className="text-xs font-semibold hover:underline cursor-pointer"
+          className="px-2 text-xs font-semibold hover:underline"
           style={{ color: 'var(--accent-text)' }}
         >
           Quên mật khẩu?
-        </button>
+        </Button>
       </div>
 
-      <button
+      <Button
         type="submit"
+        variant="primary"
+        size="lg"
+        fullWidth
+        loading={submitting}
         data-testid="login-submit-btn"
-        disabled={submitting}
-        className="w-full h-11 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-92 disabled:opacity-60 cursor-pointer shadow-sm mt-1"
-        style={{ backgroundColor: 'var(--accent)' }}
+        className="mt-1 shadow-sm"
       >
-        {submitting ? (
-          <>
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Đang xác thực...
-          </>
-        ) : (
-          'Đăng nhập'
-        )}
-      </button>
+        {submitting ? 'Đang xác thực...' : 'Đăng nhập'}
+      </Button>
     </form>
   );
 }

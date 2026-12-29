@@ -1,67 +1,106 @@
 @import "tailwindcss";
 
 /* ═══════════════════════════════════════════════════════════════
-   WordNest 2.5 — Warm Academia Evolved Design System
-   Preserves the beloved ivory-paper & espresso-wood DNA of v1
-   while upgrading typography, contrast, depth, and mobile UX.
+   WordNest 3.5 — Multi-Zone Warm Editorial Design System
+   Preserves the recognizable Ivory Paper & Espresso Ink brand DNA
+   while introducing intentional, WCAG AA-verified domain palettes
+   for Dashboard, Journey, Vocab, Listening, Exam, Cô My, Billing & Admin.
    ═══════════════════════════════════════════════════════════════ */
 
 :root,
 [data-theme="light"] {
   color-scheme: light;
+  /* Core Ivory Paper & Espresso Ink Surfaces (synced with PWA manifest) */
   --bg: #F5F0E6;
   --bg2: #ECE5D8;
   --bg3: #E2D9C8;
   --card: #FFFFFF;
   --card-hover: #FCF9F4;
-  --border: #DDD4C5;
+  --border: #DED5C6;
   --border2: #C7BBA7;
-  --text: #231D18;
-  --text2: #574D42;
-  --text3: #63584C;
-  --accent: #8B6F47;
-  --accent-text: #735936;
-  --accent-hover: #735A37;
-  --accent-soft: #F3EBDD;
+  --text: #1F1A15;
+  --text2: #52483E;
+  --text3: #685D51;
+
+  /* Primary Brand Accent — Deep Oxford Forest (8.8:1 contrast w/ white) */
+  --accent: #1E5440;
+  --accent-text: #174433;
+  --accent-hover: #164031;
+  --accent-soft: #E9F3EE;
   --accent-fg: #FFFFFF;
-  --forest-dark: #2C241C;
-  --forest-dark-border: #43372B;
+
+  /* Inverse / Editorial Dark Band Tokens */
+  --forest-dark: #142821;
+  --forest-dark-border: #274438;
+  --inverse-bg: #142821;
+  --inverse-surface: #1B342B;
+  --inverse-border: #2B4B3E;
+  --inverse-text: #F5F1E8;
+  --inverse-muted: #C6D4CC;
+  --inverse-accent: #7CE0B5;
+
+  /* Secondary Academic Warmth */
   --wood: #7A4F2B;
-  --wood-soft: #F3EBDD;
-  --gold: #8C6214;
+  --wood-soft: #F4ECE0;
+  --gold: #8E6212;
   --gold-soft: #FDF5E4;
-  --amber: #9A5708;
-  --amber-soft: #FEF4DB;
-  --amber-text: #8C4A0E;
-  --amber-border: #E5C787;
-  --green: #336E47;
-  --green-text: #265938;
-  --green-soft: #ECF6EF;
-  --green-border: #B8DCC4;
-  --red: #B84A46;
-  --red-text: #9E3733;
-  --red-soft: #FCEEEE;
-  --red-border: #EBC1BF;
-  --blue: #3C6091;
-  --blue-text: #2E5282;
-  --blue-soft: #EDF3FA;
-  --blue-border: #BDD0E8;
-  --teal-text: #735936;
+
+  /* Semantic Status & Domain Palette */
+  --amber: #B45309;
+  --amber-soft: #FEF3C7;
+  --amber-text: #92400E;
+  --amber-border: #F2C97D;
+  --green: #1E6B43;
+  --green-text: #165635;
+  --green-soft: #EAF6EF;
+  --green-border: #B3DEC4;
+  --red: #B83E3A;
+  --red-text: #992F2B;
+  --red-soft: #FDEEEC;
+  --red-border: #EEBEBC;
+  --blue: #2558A8;
+  --blue-text: #1E478A;
+  --blue-soft: #ECF2FC;
+  --blue-border: #BFD4F4;
+  --teal: #0F766E;
+  --teal-text: #0D635C;
+  --teal-soft: #E8F6F4;
+  --teal-border: #B2DDD7;
+  --indigo: #3730A3;
+  --indigo-text: #312E81;
+  --indigo-soft: #EEF2FF;
+  --indigo-border: #C7D2FE;
+  --rose: #9D174D;
+  --rose-text: #831843;
+  --rose-soft: #FDF2F6;
+  --rose-border: #F5C2D7;
+  --sky: #0369A1;
+  --sky-text: #075985;
+  --sky-soft: #EDF7FD;
+  --sky-border: #BAE0F7;
+
+  /* Zone Ambient Tokens (overridden per [data-zone]) */
+  --zone-tint: #E9F3EE;
+  --zone-border: #C5DED2;
+
   /* Semantic surface, locked, overlay & focus tokens */
-  --surface-subtle: #FAF7F0;
+  --surface-subtle: #FAF7F1;
   --surface-elevated: #FFFFFF;
   --locked-bg: #EFEAE0;
   --locked-border: #D6CCBC;
   --locked-text: #63584C;
-  --backdrop: rgba(20, 17, 13, 0.48);
-  --focus-ring: #8B6F47;
+  --backdrop: rgba(16, 20, 18, 0.52);
+  --focus-ring: #1E5440;
   --disabled-opacity: 0.48;
-  /* Shape, layout, elevation & motion tokens */
+
+  /* Shape, layout, shell, elevation & motion tokens */
   --radius-control: 0.75rem;
   --radius-card: 1rem;
   --radius-modal: 1.5rem;
   --radius-pill: 9999px;
   --sidebar-w: 16rem;
+  --shell-sidebar-w: 16rem;
+  --shell-header-h: 3.5rem;
   --content-narrow: 56rem;
   --content-standard: 64rem;
   --content-wide: 72rem;
@@ -73,64 +112,233 @@
   --z-toast: 50;
   --z-modal: 60;
   --z-alert: 80;
-  --shadow-sm: 0 1px 2px rgba(44, 36, 28, 0.05), 0 1px 3px rgba(44, 36, 28, 0.04);
-  --shadow: 0 6px 20px rgba(44, 36, 28, 0.065), 0 1px 3px rgba(44, 36, 28, 0.04);
-  --shadow-lg: 0 14px 36px rgba(44, 36, 28, 0.11);
+  --shadow-sm: 0 1px 2px rgba(24, 28, 25, 0.045), 0 1px 3px rgba(24, 28, 25, 0.035);
+  --shadow: 0 6px 20px rgba(24, 28, 25, 0.065), 0 1px 3px rgba(24, 28, 25, 0.04);
+  --shadow-lg: 0 16px 38px rgba(20, 26, 23, 0.12);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #161310;
-  --bg2: #1F1B16;
-  --bg3: #2A241E;
-  --card: #211C17;
-  --card-hover: #28221C;
-  --border: #38312A;
-  --border2: #4B4239;
-  --text: #F0EAE0;
-  --text2: #B9AA98;
-  --text3: #A29485;
+  --bg: #141311;
+  --bg2: #1C1A17;
+  --bg3: #26231F;
+  --card: #1F1C18;
+  --card-hover: #27231E;
+  --border: #35302A;
+  --border2: #494239;
+  --text: #F2ECE2;
+  --text2: #BCB0A0;
+  --text3: #9D9182;
+
   /* Tuned dark-mode accents maintain >=4.5:1 contrast with white button text */
-  --accent: #966F33;
-  --accent-text: #D4A968;
-  --accent-hover: #AC803D;
-  --accent-soft: #2C2419;
+  --accent: #27785B;
+  --accent-text: #6BE0B2;
+  --accent-hover: #2F8E6C;
+  --accent-soft: #152B23;
   --accent-fg: #FFFFFF;
-  --forest-dark: #1E1914;
-  --forest-dark-border: #383027;
+
+  --forest-dark: #0F1D18;
+  --forest-dark-border: #233D33;
+  --inverse-bg: #0E1B16;
+  --inverse-surface: #152922;
+  --inverse-border: #254337;
+  --inverse-text: #F2ECE2;
+  --inverse-muted: #A9C2B6;
+  --inverse-accent: #6BE0B2;
+
   --wood: #D4A968;
   --wood-soft: #2C2419;
   --gold: #DEB054;
   --gold-soft: #2B2416;
-  --amber: #9E5E0A;
-  --amber-soft: #2E2212;
+  --amber: #B4690E;
+  --amber-soft: #2E2111;
   --amber-text: #FBBF24;
-  --amber-border: #5E4620;
-  --green: #2E7D4B;
-  --green-text: #5EC282;
-  --green-soft: #18291E;
-  --green-border: #2E543B;
-  --red: #C84E49;
-  --red-text: #F07F7A;
-  --red-soft: #2C1A19;
-  --red-border: #5A312F;
-  --blue: #3B669E;
-  --blue-text: #7AB2F5;
-  --blue-soft: #192330;
-  --blue-border: #2F4A6E;
-  --teal-text: #D4A968;
+  --amber-border: #5E451E;
+  --green: #26784A;
+  --green-text: #63CF8E;
+  --green-soft: #15281D;
+  --green-border: #2A523A;
+  --red: #C44641;
+  --red-text: #F2847F;
+  --red-soft: #2C1918;
+  --red-border: #5A302E;
+  --blue: #2F64B5;
+  --blue-text: #7EB5F8;
+  --blue-soft: #162233;
+  --blue-border: #2C4870;
+  --teal: #0F766E;
+  --teal-text: #5EEAD4;
+  --teal-soft: #122827;
+  --teal-border: #23504D;
+  --indigo: #4F46E5;
+  --indigo-text: #A5B4FC;
+  --indigo-soft: #1B1C36;
+  --indigo-border: #373A70;
+  --rose: #BE185D;
+  --rose-text: #F9A8D4;
+  --rose-soft: #2E1522;
+  --rose-border: #5E2843;
+  --sky: #0284C7;
+  --sky-text: #7DD3FC;
+  --sky-soft: #122430;
+  --sky-border: #244A64;
+
+  --zone-tint: #152B23;
+  --zone-border: #25483A;
+
   /* Semantic surface, locked, overlay & focus tokens (Dark) */
-  --surface-subtle: #1B1713;
-  --surface-elevated: #26201A;
-  --locked-bg: #241F1A;
-  --locked-border: #3D352C;
-  --locked-text: #A29485;
-  --backdrop: rgba(8, 6, 4, 0.68);
-  --focus-ring: #D4A968;
+  --surface-subtle: #191714;
+  --surface-elevated: #25211C;
+  --locked-bg: #231F1B;
+  --locked-border: #3D362E;
+  --locked-text: #9D9182;
+  --backdrop: rgba(6, 8, 7, 0.72);
+  --focus-ring: #6BE0B2;
   --disabled-opacity: 0.45;
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 12px 36px rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.32);
+  --shadow: 0 4px 18px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 14px 38px rgba(0, 0, 0, 0.52);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Unified Oxford Forest Color Harmony — Subtle Functional Zones
+   Primary brand & primary action ALWAYS remain Oxford Forest (#1E5440 / #27785B).
+   Zones adjust ONLY subtle ambient tint/border (or neutral slate surface for Admin)
+   plus restrained functional accents (media blue for Audio, muted rose for Cô My).
+   ═══════════════════════════════════════════════════════════════ */
+
+/* 1. Home Dashboard — Warm Parchment Desk */
+[data-zone="dashboard"] {
+  --zone-tint: #FAF5EC;
+  --zone-border: #E2D5C1;
+}
+[data-theme="dark"] [data-zone="dashboard"] {
+  --zone-tint: #201C16;
+  --zone-border: #3B3328;
+}
+
+/* 2. Learning Journey — Calm Forest Mist */
+[data-zone="journey"] {
+  --zone-tint: #EEF6F2;
+  --zone-border: #C4DDD2;
+}
+[data-theme="dark"] [data-zone="journey"] {
+  --zone-tint: #14261F;
+  --zone-border: #254639;
+}
+
+/* 3. Vocabulary & Practice — Botanical Paper */
+[data-zone="vocab"] {
+  --zone-tint: #EFF7F2;
+  --zone-border: #C5DFCF;
+}
+[data-theme="dark"] [data-zone="vocab"] {
+  --zone-tint: #14251C;
+  --zone-border: #264836;
+}
+
+/* 4. Listening & Dictation — Subtle Cool Mist (Audio uses restrained --blue as secondary media accent) */
+[data-zone="listening"] {
+  --zone-tint: #F1F6FA;
+  --zone-border: #C9DAEA;
+  --media-accent: #2B5D8C;
+}
+[data-theme="dark"] [data-zone="listening"] {
+  --zone-tint: #141E28;
+  --zone-border: #263B50;
+  --media-accent: #68A4DF;
+}
+
+/* 5. TOEIC Exam Studio — Focused Academic Paper (Primary Submit = Oxford Forest, NO purple!) */
+[data-zone="exam"] {
+  --zone-tint: #F4F2EC;
+  --zone-border: #D6CEBF;
+}
+[data-theme="dark"] [data-zone="exam"] {
+  --zone-tint: #1B1916;
+  --zone-border: #36322B;
+}
+
+/* 6. AI Cô My Companion — Clean WordNest Surfaces + Subtle Muted Rose Identity (no large pink surfaces) */
+[data-zone="tutor"] {
+  --tutor-accent: #8F4A62;
+  --tutor-soft: #F7EFF2;
+  --tutor-border: #E4D0D7;
+  --zone-tint: #FAF8F4;
+  --zone-border: #E2DBD2;
+}
+[data-theme="dark"] [data-zone="tutor"] {
+  --tutor-accent: #DF9EB5;
+  --tutor-soft: #26191E;
+  --tutor-border: #483038;
+  --zone-tint: #1B1815;
+  --zone-border: #36302B;
+}
+
+/* 7. Progress & Analytics — Crisp Data Paper */
+[data-zone="analytics"] {
+  --zone-tint: #F1F5F3;
+  --zone-border: #CDDCD5;
+}
+[data-theme="dark"] [data-zone="analytics"] {
+  --zone-tint: #15211D;
+  --zone-border: #283F36;
+}
+
+/* 8. Subscription, PayOS & Trust — Verified Oxford Forest */
+[data-zone="billing"] {
+  --zone-tint: #EEF6F2;
+  --zone-border: #C4DDD2;
+}
+[data-theme="dark"] [data-zone="billing"] {
+  --zone-tint: #14251E;
+  --zone-border: #254639;
+}
+
+/* 9. Admin Super Control Center — Operational Neutral Slate Surface + Unified Oxford Forest Brand Action */
+[data-zone="admin"] {
+  --bg: #F4F6F8;
+  --bg2: #E9EEF2;
+  --bg3: #DCE3EA;
+  --card: #FFFFFF;
+  --card-hover: #F8FAFB;
+  --surface-subtle: #F7F9FB;
+  --surface-elevated: #FFFFFF;
+  --border: #D9E1E8;
+  --border2: #BFCAD4;
+  --text: #111922;
+  --text2: #4A5766;
+  --text3: #647485;
+  --accent: #1E5440;
+  --accent-text: #174433;
+  --accent-hover: #164031;
+  --accent-soft: #EAF3EE;
+  --focus-ring: #1E5440;
+  --zone-tint: #EEF5F1;
+  --zone-border: #C5DDD2;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.045);
+  --shadow: 0 4px 14px rgba(15, 23, 42, 0.065);
+}
+[data-theme="dark"] [data-zone="admin"] {
+  --bg: #0E1318;
+  --bg2: #161D25;
+  --bg3: #1F2933;
+  --card: #141B22;
+  --card-hover: #1B242E;
+  --surface-subtle: #11171D;
+  --surface-elevated: #19222C;
+  --border: #27323F;
+  --border2: #384758;
+  --text: #F1F5F8;
+  --text2: #A6B4C3;
+  --text3: #7E8FA1;
+  --accent: #27785B;
+  --accent-text: #6BE0B2;
+  --accent-hover: #2F8E6C;
+  --accent-soft: #142B22;
+  --focus-ring: #6BE0B2;
+  --zone-tint: #13261F;
+  --zone-border: #24473A;
 }
 
 @layer base {
@@ -152,6 +360,11 @@
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--accent);
   }
 
   /* Clean unified chevron for native <select> controls across Light & Dark themes */
@@ -245,6 +458,15 @@
     border: 1px solid var(--border);
   }
 
+  .wn-heading-display {
+    font-family: var(--font-lora), Georgia, serif;
+    font-size: clamp(1.875rem, 3.5vw, 2.85rem);
+    line-height: 1.14;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
   .wn-heading-page {
     font-family: var(--font-lora), Georgia, serif;
     font-size: 1.5rem;
@@ -260,12 +482,69 @@
     }
   }
 
+  [data-zone="admin"] .wn-heading-page,
+  [data-zone="admin"] .wn-heading-section {
+    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
   .wn-heading-section {
     font-family: var(--font-lora), Georgia, serif;
-    font-size: 1rem;
+    font-size: 1.05rem;
     line-height: 1.3;
     font-weight: 600;
     color: var(--text);
+  }
+
+  .wn-label {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text2);
+  }
+
+  .wn-metric {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .wn-interactive-card {
+    transition: transform var(--duration-fast) ease, box-shadow var(--duration-fast) ease, border-color var(--duration-fast) ease;
+  }
+
+  .wn-interactive-card:hover {
+    border-color: var(--border2);
+    box-shadow: var(--shadow);
+  }
+
+  .wn-btn-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .wn-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .wn-modal-footer {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .wn-modal-footer {
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.625rem;
+    }
   }
 
   .no-scrollbar::-webkit-scrollbar {

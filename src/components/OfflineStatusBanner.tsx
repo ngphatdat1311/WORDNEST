@@ -138,9 +138,9 @@ export function OfflineStatusBanner({
             type="button"
             onClick={onDismissNotice}
             aria-label="Đóng thông báo đồng bộ"
-            className="p-1 rounded-lg opacity-75 hover:opacity-100 cursor-pointer"
+            className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg opacity-75 hover:opacity-100 cursor-pointer shrink-0"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         )}
       </div>

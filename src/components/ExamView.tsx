@@ -937,10 +937,10 @@ export function ExamView() {
               type="button"
               data-testid="btn-open-toeic-sw-studio"
               onClick={() => setActiveSwSkill('speaking')}
-              className="hidden sm:inline-flex h-9 px-3 rounded-xl border text-xs font-semibold items-center gap-1.5 cursor-pointer transition-colors hover:opacity-90 whitespace-nowrap"
+              className="inline-flex min-h-[40px] sm:min-h-[36px] h-10 sm:h-9 px-2.5 sm:px-3 rounded-xl border text-xs font-semibold items-center gap-1.5 cursor-pointer transition-colors hover:opacity-90 whitespace-nowrap"
               style={{
                 backgroundColor: 'var(--accent-soft)',
-                borderColor: 'var(--border2)',
+                borderColor: 'var(--zone-border)',
                 color: 'var(--accent-text)',
               }}
               title="Phòng luyện TOEIC Speaking & Writing chuẩn thực chiến (thang 0–200)"
@@ -968,7 +968,7 @@ export function ExamView() {
               onClick={() => setShowSettingsModal(true)}
               title="Cài đặt Cô My"
               aria-label="Cài đặt Cô My"
-              className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl border inline-flex items-center justify-center cursor-pointer transition-colors hover:bg-black/[0.02] shrink-0"
+              className="w-10 h-10 sm:w-9 sm:h-9 min-w-[40px] min-h-[40px] sm:min-w-[36px] sm:min-h-[36px] rounded-xl border inline-flex items-center justify-center cursor-pointer transition-colors hover:bg-black/[0.02] shrink-0"
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: 'var(--border)',

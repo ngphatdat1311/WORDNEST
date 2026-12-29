@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { AlertCircle, CheckCircle2, Info, WifiOff, X } from 'lucide-react';
+import { Button } from './Button';
 
 export interface EmptyStateProps {
   icon?: React.ReactNode;
@@ -180,18 +181,17 @@ export function InlineErrorState({
       className={className}
       action={
         onRetry ? (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={onRetry}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer hover:opacity-90"
             style={{
-              backgroundColor: 'var(--card)',
               borderColor: 'var(--red-border)',
               color: 'var(--red-text)',
             }}
           >
             {retryLabel}
-          </button>
+          </Button>
         ) : undefined
       }
     />

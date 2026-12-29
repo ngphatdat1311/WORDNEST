@@ -174,7 +174,7 @@ export function FilterChip({
       <span>{children}</span>
       {typeof count === 'number' && count > 0 && (
         <span
-          className="text-[10px] font-bold px-1.5 py-0.2 rounded-full tabular-nums"
+          className="text-[11px] font-bold px-1.5 py-0.5 rounded-full tabular-nums"
           style={{
             backgroundColor: selected ? 'rgba(255,255,255,0.22)' : 'var(--accent)',
             color: '#FFFFFF',

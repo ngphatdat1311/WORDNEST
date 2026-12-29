@@ -795,6 +795,30 @@ export function FlashcardView() {
           </div>
         )
       ) : (
+        <div className="relative pb-2">
+          {/* Subtle stacked-card deck depth behind the active card */}
+          {deck.length > 1 && (
+            <>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-6 bottom-0 h-6 rounded-b-3xl border"
+                style={{
+                  backgroundColor: 'var(--bg2)',
+                  borderColor: 'var(--border)',
+                  opacity: 0.65,
+                }}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-3 bottom-1 h-6 rounded-b-3xl border"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  opacity: 0.88,
+                }}
+              />
+            </>
+          )}
         <motion.div
           key={`${current.id}-${safeIndex}`}
           role="button"
@@ -962,6 +986,18 @@ export function FlashcardView() {
                   </div>
                 </>
               )}
+
+              {/* Gentle front-face flip affordance pill */}
+              <span
+                className="mt-6 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-medium"
+                style={{
+                  backgroundColor: 'var(--zone-tint)',
+                  borderColor: 'var(--zone-border)',
+                  color: 'var(--accent-text)',
+                }}
+              >
+                Chạm để lật
+              </span>
             </div>
 
             {/* BACK FACE */}
@@ -1095,24 +1131,25 @@ export function FlashcardView() {
             </div>
           </motion.div>
         </motion.div>
+        </div>
       )}
 
-      {/* 4-Level Anki SM-2 Rating Row (appears when flipped) */}
+      {/* 4-Level Anki SM-2 / FSRS Rating Row (appears when flipped) */}
       {current && flipped && previews ? (
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {(
             [
               { rating: 'again', label: 'Quên', hint: previews.again, bg: 'var(--red-soft)', bdr: 'var(--red-border)', color: 'var(--red-text)' },
-              { rating: 'hard', label: 'Khó', hint: previews.hard, bg: 'var(--gold-soft)', bdr: 'var(--border2)', color: 'var(--gold)' },
+              { rating: 'hard', label: 'Khó', hint: previews.hard, bg: 'var(--amber-soft)', bdr: 'var(--amber-border)', color: 'var(--amber-text)' },
               { rating: 'good', label: 'Tốt', hint: previews.good, bg: 'var(--green-soft)', bdr: 'var(--green-border)', color: 'var(--green-text)' },
-              { rating: 'easy', label: 'Dễ', hint: previews.easy, bg: 'var(--blue-soft)', bdr: 'var(--border2)', color: 'var(--blue-text)' },
+              { rating: 'easy', label: 'Dễ', hint: previews.easy, bg: 'var(--blue-soft)', bdr: 'var(--blue-border)', color: 'var(--blue-text)' },
             ] as const
           ).map((btn) => (
             <button
               key={btn.rating}
               type="button"
               onClick={() => handleRate(btn.rating)}
-              className="py-2.5 px-2 rounded-2xl border flex flex-col items-center justify-center transition-transform active:scale-95 cursor-pointer"
+              className="min-h-[52px] py-2.5 px-2.5 rounded-2xl border flex flex-col items-center justify-center transition-transform active:scale-95 cursor-pointer"
               style={{
                 backgroundColor: btn.bg,
                 borderColor: btn.bdr,
@@ -1120,7 +1157,7 @@ export function FlashcardView() {
               }}
             >
               <span className="text-xs sm:text-sm font-semibold">{btn.label}</span>
-              <span className="text-[11px] opacity-80 mt-0.5">{btn.hint}</span>
+              <span className="text-[11px] opacity-85 mt-0.5 tabular-nums">{btn.hint}</span>
             </button>
           ))}
         </div>

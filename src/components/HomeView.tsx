@@ -89,6 +89,7 @@ export function HomeView() {
   const studyGoalTrack = useWordNestStore((s) => s.studyGoalTrack);
   const learningPreferences = useWordNestStore((s) => s.learningPreferences);
   const placementProfile = useWordNestStore((s) => s.placementProfile);
+  const starterChecklistDismissed = useWordNestStore((s) => s.starterChecklistDismissed);
   const roadmapProgress = useWordNestStore((s) => s.roadmapProgress);
   const toggleDailyMission = useWordNestStore((s) => s.toggleDailyMission);
   const customLessons = useWordNestStore((s) => s.customLessons);
@@ -440,6 +441,7 @@ export function HomeView() {
       (dailyPlan.completedCount === 0 && examHistory.length === 0));
   const shouldShowStarterChecklist =
     !placementProfile || words.length === 0 || examHistory.length === 0;
+  const isStarterChecklistVisible = shouldShowStarterChecklist && !starterChecklistDismissed;
 
   // Build Hero copy & primary/secondary actions for Cases B, C, D
   const heroModel = (() => {
@@ -743,55 +745,110 @@ export function HomeView() {
             </section>
           )}
 
-          {/* ═══ TIER 1: SINGLE CLEAR PERSONALIZED HERO CARD (1 Primary Goal + 1 Primary CTA) ═══ */}
+          {/* ═══ TIER 1: WARM MORNING-DESK EDITORIAL HERO (1 Primary Goal + Visual Daily Ring + 1 Primary CTA) ═══ */}
           <Card
             data-testid="home-personalized-hero"
             data-hero-kind={heroKind}
             padding="lg"
             accentTop={heroModel.badgeGreen ? 'success' : 'accent'}
+            style={{
+              background:
+                'linear-gradient(135deg, var(--zone-tint) 0%, var(--card) 68%, var(--card) 100%)',
+              borderColor: 'var(--zone-border)',
+            }}
           >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <Badge tone={heroModel.badgeGreen ? 'success' : 'accent'} size="md">
-                  {heroModel.badge}
-                </Badge>
-                <span className="text-xs font-medium" style={{ color: 'var(--text3)' }}>
-                  {heroModel.meta}
-                </span>
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div className="space-y-3.5 min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge tone={heroModel.badgeGreen ? 'success' : 'accent'} size="md">
+                    {heroModel.badge}
+                  </Badge>
+                  <span className="text-xs font-medium" style={{ color: 'var(--text3)' }}>
+                    {heroModel.meta}
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <h2
+                    className="font-serif-display text-xl sm:text-[26px] font-semibold leading-snug tracking-tight"
+                    style={{ color: 'var(--text)' }}
+                  >
+                    {heroModel.title}
+                  </h2>
+                  <p className="text-xs sm:text-sm leading-relaxed max-w-xl" style={{ color: 'var(--text2)' }}>
+                    {heroModel.subtitle}
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1">
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    data-testid="home-hero-primary-cta"
+                    onClick={heroModel.onPrimary}
+                    rightIcon={<ArrowRight className="w-4 h-4" />}
+                  >
+                    {heroModel.primaryLabel}
+                  </Button>
+
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={heroModel.onSecondary}
+                    className="min-h-[44px] sm:min-h-[40px]"
+                    style={{ backgroundColor: 'var(--card)' }}
+                  >
+                    {heroModel.secondaryLabel}
+                  </Button>
+                </div>
               </div>
 
-              <div className="space-y-1.5">
-                <h2
-                  className="font-serif-display text-xl sm:text-2xl font-semibold leading-snug"
-                  style={{ color: 'var(--text)' }}
-                >
-                  {heroModel.title}
-                </h2>
-                <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-                  {heroModel.subtitle}
-                </p>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  data-testid="home-hero-primary-cta"
-                  onClick={heroModel.onPrimary}
-                  rightIcon={<ArrowRight className="w-4 h-4" />}
-                >
-                  {heroModel.primaryLabel}
-                </Button>
-
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={heroModel.onSecondary}
-                  className="min-h-[44px] sm:min-h-[40px]"
-                  style={{ backgroundColor: 'var(--bg)' }}
-                >
-                  {heroModel.secondaryLabel}
-                </Button>
+              {/* Compact Visual Daily-Goal Ring (Morning Desk Focal Anchor) */}
+              <div
+                className="flex sm:flex-col items-center justify-between sm:justify-center gap-2.5 sm:gap-1.5 rounded-2xl border px-3.5 py-2.5 sm:p-3.5 shrink-0"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--card) 86%, var(--zone-tint))',
+                  borderColor: 'var(--zone-border)',
+                }}
+              >
+                <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 64 64" className="w-full h-full -rotate-90" aria-hidden="true">
+                    <circle
+                      cx="32"
+                      cy="32"
+                      r="26"
+                      fill="none"
+                      stroke="var(--bg3)"
+                      strokeWidth="5.5"
+                    />
+                    <circle
+                      cx="32"
+                      cy="32"
+                      r="26"
+                      fill="none"
+                      stroke={goalPct >= 100 ? 'var(--green)' : 'var(--accent)'}
+                      strokeWidth="5.5"
+                      strokeLinecap="round"
+                      strokeDasharray={2 * Math.PI * 26}
+                      strokeDashoffset={2 * Math.PI * 26 * (1 - goalPct / 100)}
+                      style={{ transition: 'stroke-dashoffset 450ms ease' }}
+                    />
+                  </svg>
+                  <span
+                    className="absolute text-xs sm:text-sm font-bold tabular-nums"
+                    style={{ color: goalPct >= 100 ? 'var(--green-text)' : 'var(--accent-text)' }}
+                  >
+                    {goalPct}%
+                  </span>
+                </div>
+                <div className="sm:text-center min-w-0">
+                  <div className="text-[11px] font-semibold" style={{ color: 'var(--text)' }}>
+                    Mục tiêu hôm nay
+                  </div>
+                  <div className="text-[11px] tabular-nums" style={{ color: 'var(--text3)' }}>
+                    {todayDone}/{dailyGoal} lượt học
+                  </div>
+                </div>
               </div>
             </div>
           </Card>
@@ -1156,7 +1213,7 @@ export function HomeView() {
 
           {/* ═══ TIER 3: QUIET COLLAPSIBLE EXTRAS ═══ */}
           <div className="space-y-2.5">
-            {!placementProfile && (
+            {!placementProfile && !isStarterChecklistVisible && (
               <section
                 data-testid="home-placement-banner"
                 className="rounded-2xl border px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
@@ -1250,8 +1307,57 @@ export function HomeView() {
           </div>
         </div>
 
-        {/* ═══ RIGHT RAIL (Desktop 4 cols; neatly collapsible summary on Mobile < lg) ═══ */}
+        {/* ═══ RIGHT RAIL (Desktop 4 cols; visible 7-day strip + collapsible summary on Mobile < lg) ═══ */}
         <aside className="lg:col-span-4 space-y-3">
+          {/* Mobile Compact 1-Row 7-Day Activity Dot Strip (always visible on < lg) */}
+          <div
+            data-testid="home-mobile-7day-strip"
+            className="lg:hidden rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="min-w-0 shrink-0">
+              <div className="text-[11px] font-semibold" style={{ color: 'var(--text)' }}>
+                7 ngày qua
+              </div>
+              <div className="text-[10px] tabular-nums" style={{ color: 'var(--text3)' }}>
+                {last7Days.filter((d) => d.count > 0).length}/7 ngày học
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {last7Days.map((day) => {
+                const active = day.count > 0;
+                return (
+                  <div
+                    key={day.key}
+                    className="flex flex-col items-center gap-1"
+                    title={`${day.key}: ${day.count} lượt học`}
+                  >
+                    <span
+                      className="w-6 h-6 rounded-full border flex items-center justify-center text-[10px] font-bold tabular-nums"
+                      style={{
+                        backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
+                        borderColor: day.isToday
+                          ? 'var(--accent)'
+                          : active
+                            ? 'var(--accent)'
+                            : 'var(--border)',
+                        color: active ? '#fff' : 'var(--text3)',
+                      }}
+                    >
+                      {active ? day.count : '·'}
+                    </span>
+                    <span
+                      className="text-[9.5px] font-medium leading-none"
+                      style={{ color: day.isToday ? 'var(--accent-text)' : 'var(--text3)' }}
+                    >
+                      {day.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Mobile Collapsible Toggle Header */}
           <button
             type="button"

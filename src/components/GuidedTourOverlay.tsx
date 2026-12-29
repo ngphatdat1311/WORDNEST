@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Sparkles, X } from 'lucide-react';
 import { GUIDED_TOURS, type GuidedTourId } from '@/lib/guided-tour';
+import { useDialogA11y } from '@/lib/use-focus-trap';
 
 interface GuidedTourOverlayProps {
   tourId: GuidedTourId | null;
@@ -38,10 +39,13 @@ export function GuidedTourOverlay({
   const [stepIdx, setStepIdx] = useState(0);
   const [spotRect, setSpotRect] = useState<SpotlightRect | null>(null);
   const [viewport, setViewport] = useState<{ w: number; h: number }>({ w: 1280, h: 800 });
+  const tourCardRef = useRef<HTMLDivElement | null>(null);
 
   const config = tourId ? GUIDED_TOURS[tourId] : null;
   const safeIdx = config ? Math.min(stepIdx, config.steps.length - 1) : 0;
   const step = config ? config.steps[safeIdx] : null;
+
+  useDialogA11y(Boolean(tourId && config && step), tourCardRef);
 
   const measureTarget = useCallback(() => {
     if (!step || typeof window === 'undefined') {
@@ -177,6 +181,7 @@ export function GuidedTourOverlay({
 
       {/* Floating Explanatory Card */}
       <div
+        ref={tourCardRef}
         data-testid="guided-tour-card"
         className="fixed rounded-2xl border shadow-2xl p-4 sm:p-5 space-y-3.5 wn-pop-in"
         style={{

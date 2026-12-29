@@ -320,34 +320,44 @@ export function JourneyBossModal({
           boxShadow: 'var(--shadow-lg)',
         }}
       >
-        {/* Top Boss Arena Header */}
+        {/* Top Boss Arena Header — Dramatic Obsidian/Indigo Arena */}
         <div
-          className="px-4 py-3 sm:px-5 sm:py-3.5 border-b flex items-start justify-between gap-3"
-          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+          className="px-4 py-3.5 sm:px-5 sm:py-4 border-b flex items-start justify-between gap-3"
+          style={{
+            background: 'linear-gradient(135deg, var(--inverse-bg) 0%, #1D1B38 100%)',
+            borderColor: 'var(--inverse-border)',
+            color: 'var(--inverse-text)',
+          }}
         >
-          <div className="min-w-0 space-y-1">
+          <div className="min-w-0 space-y-1.5">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.14)',
+                  color: 'var(--inverse-accent)',
+                }}
               >
                 <Swords className="w-3 h-3" />
                 Ải luyện game · {stage.boss.questionCount} câu
               </span>
               <span
                 data-testid="boss-not-standard-exam-badge"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold border"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold border"
                 style={{
-                  backgroundColor: 'var(--card)',
-                  borderColor: 'var(--border2)',
-                  color: 'var(--text2)',
+                  backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                  borderColor: 'var(--inverse-border)',
+                  color: 'var(--inverse-muted)',
                 }}
               >
                 <Shield className="w-3 h-3" />
                 Không phải Đề TOEIC chuẩn
               </span>
             </div>
-            <h2 className="font-serif-display text-base sm:text-lg font-bold leading-snug">
+            <h2
+              className="font-serif-display text-base sm:text-lg font-bold leading-snug"
+              style={{ color: 'var(--inverse-text)' }}
+            >
               {stage.boss.bossNameVi}
             </h2>
           </div>
@@ -357,15 +367,19 @@ export function JourneyBossModal({
             data-testid="btn-close-boss-modal"
             onClick={onClose}
             aria-label="Đóng Ải Boss"
-            className="w-9 h-9 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer hover:opacity-80"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+            className="w-10 h-10 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer hover:opacity-85 transition-opacity"
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.08)',
+              borderColor: 'var(--inverse-border)',
+              color: 'var(--inverse-text)',
+            }}
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 pb-safe space-y-4">
           {loading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-3 text-center">
               <Loader2 className="w-7 h-7 animate-spin" style={{ color: 'var(--accent)' }} />
@@ -416,8 +430,8 @@ export function JourneyBossModal({
                       key={n}
                       className="w-5 h-5"
                       style={{
-                        color: n <= result.stars ? '#D97706' : 'var(--border2)',
-                        fill: n <= result.stars ? '#F59E0B' : 'transparent',
+                        color: n <= result.stars ? 'var(--amber)' : 'var(--border2)',
+                        fill: n <= result.stars ? 'var(--gold)' : 'transparent',
                       }}
                     />
                   ))}
@@ -565,30 +579,41 @@ export function JourneyBossModal({
                     Câu {qIndex + 1}/{questions.length} · Đúng {correctCount} (Cần ≥{' '}
                     {Math.ceil((questions.length * stage.boss.passPercent) / 100)})
                   </span>
-                  <span className="inline-flex items-center gap-1 font-semibold" style={{ color: '#DC2626' }}>
+                  <span className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--red)' }}>
                     {Array.from({ length: maxAllowedWrong + 1 }).map((_, idx) => (
                       <Heart
                         key={idx}
-                        className="w-3.5 h-3.5"
+                        className="w-3.5 h-3.5 transition-transform duration-200"
                         style={{
-                          fill: idx < heartsLeft ? '#DC2626' : 'transparent',
-                          color: idx < heartsLeft ? '#DC2626' : 'var(--border2)',
+                          fill: idx < heartsLeft ? 'var(--red)' : 'transparent',
+                          color: idx < heartsLeft ? 'var(--red)' : 'var(--border2)',
                         }}
                       />
                     ))}
                   </span>
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text3)' }}>
-                    <span>Máu Boss còn lại</span>
-                    <span className="font-semibold tabular-nums">{bossHpPct}%</span>
+                    <span className="font-medium">Máu Boss còn lại</span>
+                    <span
+                      className="font-bold tabular-nums"
+                      style={{ color: bossHpPct <= 30 ? 'var(--green-text)' : 'var(--amber-text)' }}
+                    >
+                      {bossHpPct}%
+                    </span>
                   </div>
-                  <div className="h-2 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg3)' }}>
+                  <div
+                    className="h-3 w-full rounded-full overflow-hidden border"
+                    style={{ backgroundColor: 'var(--bg3)', borderColor: 'var(--border)' }}
+                  >
                     <div
-                      className="h-full rounded-full transition-all duration-300"
+                      className="h-full rounded-full transition-all duration-500 ease-out"
                       style={{
                         width: `${bossHpPct}%`,
-                        backgroundColor: bossHpPct <= 30 ? 'var(--green)' : '#D97706',
+                        background:
+                          bossHpPct <= 30
+                            ? 'var(--green)'
+                            : 'linear-gradient(90deg, var(--red) 0%, var(--amber) 100%)',
                       }}
                     />
                   </div>
@@ -662,8 +687,8 @@ export function JourneyBossModal({
                       borderColor = 'var(--green)';
                       bgColor = 'var(--green-soft)';
                     } else if (isPicked) {
-                      borderColor = '#DC2626';
-                      bgColor = 'rgba(220,38,38,0.08)';
+                      borderColor = 'var(--red)';
+                      bgColor = 'var(--red-soft)';
                     }
                   }
                   return (

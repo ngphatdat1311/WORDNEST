@@ -238,15 +238,15 @@ export function renderRichChatText(text: string): React.ReactNode {
         return (
           <div
             key={sIdx}
-            className="rounded-xl border px-3 py-2 space-y-1.5"
+            className="rounded-xl border px-3 py-2.5 space-y-1.5"
             style={{
               backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
+              borderColor: 'var(--zone-border)',
             }}
           >
             <div
               className="text-[11px] font-bold uppercase tracking-wide pb-1 border-b"
-              style={{ color: 'var(--accent-text)', borderColor: 'var(--border)' }}
+              style={{ color: 'var(--accent-text)', borderColor: 'var(--zone-border)' }}
             >
               {renderInlineChatFormatting(sec.heading)}
             </div>
@@ -282,24 +282,91 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
   const showToast = useWordNestStore((s) => s.showToast);
   const [ratedByMsgId, setRatedByMsgId] = useState<Record<string, 'up' | 'down'>>({});
   const [savedTerms, setSavedTerms] = useState<Record<string, boolean>>({});
+  const [savingTerms, setSavingTerms] = useState<Record<string, boolean>>({});
 
-  const handleQuickSaveTerm = (term: string) => {
+  const handleQuickSaveTerm = async (term: string) => {
     const low = term.toLowerCase();
+    if (savingTerms[low]) return;
     const already = existingWords.some((w) => w.word.toLowerCase() === low);
     if (already) {
       setSavedTerms((p) => ({ ...p, [low]: true }));
       showToast(`"${term}" đã có sẵn trong Sổ từ của bạn.`, 'default');
       return;
     }
+
+    setSavingTerms((p) => ({ ...p, [low]: true }));
+    let phonetic = '';
+    let meaning = 'Từ rút ra cùng Cô My (bấm tra chi tiết trong Sổ từ)';
+    let example = '';
+    let wordType: 'noun' | 'verb' | 'adj' | 'adv' | 'phrase' | 'other' = 'other';
+    let level: 'easy' | 'medium' | 'hard' = 'medium';
+
+    const controller = new AbortController();
+    const timeoutId =
+      typeof window !== 'undefined' ? window.setTimeout(() => controller.abort(), 4500) : null;
+    try {
+      const res = await fetch(`/api/lookup?word=${encodeURIComponent(term)}`, {
+        signal: controller.signal,
+      });
+      if (res.ok) {
+        const lookup = (await res.json().catch(() => null)) as {
+          phonetic?: string;
+          meaning?: string;
+          examples?: string[];
+          type?: string;
+          level?: string;
+        } | null;
+        if (lookup && !('error' in lookup)) {
+          if (typeof lookup.phonetic === 'string' && lookup.phonetic.trim()) {
+            phonetic = lookup.phonetic.trim();
+          }
+          if (typeof lookup.meaning === 'string' && lookup.meaning.trim()) {
+            meaning = lookup.meaning.trim();
+          }
+          if (Array.isArray(lookup.examples) && typeof lookup.examples[0] === 'string') {
+            example = lookup.examples[0].trim();
+          }
+          if (
+            lookup.type === 'noun' ||
+            lookup.type === 'verb' ||
+            lookup.type === 'adj' ||
+            lookup.type === 'adv' ||
+            lookup.type === 'phrase'
+          ) {
+            wordType = lookup.type;
+          }
+          if (lookup.level === 'easy' || lookup.level === 'medium' || lookup.level === 'hard') {
+            level = lookup.level;
+          }
+        }
+      }
+    } catch {
+      // Graceful fallback to default meaning if lookup times out or fails offline
+    } finally {
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+      setSavingTerms((p) => {
+        const next = { ...p };
+        delete next[low];
+        return next;
+      });
+    }
+
     const res = addWord({
       word: term,
-      meaning: 'Từ rút ra cùng Cô My (bấm tra chi tiết trong Sổ từ)',
-      type: 'other',
-      level: 'medium',
+      phonetic,
+      meaning,
+      example,
+      type: wordType,
+      level,
     });
     if (res.ok) {
       setSavedTerms((p) => ({ ...p, [low]: true }));
-      showToast(`Đã lưu "${term}" vào Sổ từ ôn tập!`, 'success');
+      showToast(
+        phonetic
+          ? `Đã lưu "${term}" (${phonetic}) vào Sổ từ ôn tập!`
+          : `Đã lưu "${term}" vào Sổ từ ôn tập!`,
+        'success'
+      );
     } else if (res.error) {
       showToast(res.error, 'error');
     }
@@ -319,18 +386,38 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
               className={
                 isStructuredBoard
                   ? 'w-full text-sm leading-relaxed'
-                  : 'max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed'
+                  : msg.role === 'teacher'
+                    ? 'max-w-[94%] rounded-2xl rounded-tl-md px-3.5 py-2.5 text-sm leading-relaxed border-l-[3px]'
+                    : 'max-w-[88%] rounded-2xl rounded-tr-md px-3.5 py-2.5 text-sm leading-relaxed'
               }
               style={
                 isStructuredBoard
                   ? { color: 'var(--text)' }
                   : {
-                      backgroundColor: msg.role === 'student' ? 'var(--accent)' : 'var(--bg)',
+                      backgroundColor: msg.role === 'student' ? 'var(--accent)' : 'var(--card)',
                       color: msg.role === 'student' ? '#fff' : 'var(--text)',
                       border: msg.role === 'student' ? 'none' : '1px solid var(--border)',
+                      borderLeftColor: msg.role === 'teacher' ? 'var(--tutor-accent, var(--accent))' : undefined,
                     }
               }
             >
+              {msg.role === 'teacher' && !isStructuredBoard && (
+                <div className="flex items-center gap-1.5 mb-1">
+                  <span
+                    className="w-4 h-4 rounded-full text-[9px] font-bold inline-flex items-center justify-center shrink-0 text-white"
+                    style={{ backgroundColor: 'var(--tutor-accent, var(--accent))' }}
+                    aria-hidden="true"
+                  >
+                    M
+                  </span>
+                  <span
+                    className="text-[10.5px] font-bold tracking-wide"
+                    style={{ color: 'var(--tutor-accent, var(--accent-text))' }}
+                  >
+                    Cô My
+                  </span>
+                </div>
+              )}
               <div className="break-words">{renderRichChatText(msg.text)}</div>
               {msg.role === 'teacher' && msg.interrupted ? (
                 <div
@@ -380,25 +467,35 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
                         const isSaved =
                           Boolean(savedTerms[low]) ||
                           existingWords.some((w) => w.word.toLowerCase() === low);
+                        const isSaving = Boolean(savingTerms[low]);
                         return (
                           <button
                             key={low}
                             type="button"
                             data-testid="tutor-quick-save-vocab"
-                            onClick={() => handleQuickSaveTerm(term)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-semibold cursor-pointer hover:opacity-85 transition-opacity"
+                            disabled={isSaving}
+                            onClick={() => void handleQuickSaveTerm(term)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-semibold cursor-pointer hover:opacity-85 transition-opacity disabled:opacity-65"
                             style={{
                               backgroundColor: isSaved ? 'var(--green-soft)' : 'var(--card)',
-                              borderColor: isSaved ? 'var(--green-border)' : 'var(--border)',
+                              borderColor: isSaved ? 'var(--green-border)' : 'var(--zone-border)',
                               color: isSaved ? 'var(--green-text)' : 'var(--accent-text)',
                             }}
                           >
-                            {isSaved ? (
+                            {isSaving ? (
+                              <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                            ) : isSaved ? (
                               <Check className="w-2.5 h-2.5" />
                             ) : (
                               <BookmarkPlus className="w-2.5 h-2.5" />
                             )}
-                            <span>{isSaved ? `Đã lưu: ${term}` : `+ Lưu "${term}"`}</span>
+                            <span>
+                              {isSaving
+                                ? `Đang tra "${term}"...`
+                                : isSaved
+                                  ? `Đã lưu: ${term}`
+                                  : `+ Lưu "${term}"`}
+                            </span>
                           </button>
                         );
                       })}

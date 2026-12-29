@@ -1,15 +1,18 @@
 'use client';
 
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import {
   AlertTriangle,
   BarChart3,
   Bell,
+  Cloud,
   Coins,
   ExternalLink,
   FileJson,
   GraduationCap,
+  HardDrive,
   KeyRound,
   LayoutDashboard,
   Loader2,
@@ -21,6 +24,7 @@ import {
   RefreshCw,
   Search,
   Settings,
+  Shield,
   ShieldCheck,
   SlidersHorizontal,
   Sun,
@@ -41,6 +45,7 @@ import type { AdminTelemetrySummary } from '@/lib/telemetry.server';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { AdminGlobalSearchModal } from './admin/AdminGlobalSearchModal';
+import { BrandLogo } from './ui/BrandLogo';
 import {
   AdminCreateUserModal,
   AdminResetPasswordModal,
@@ -139,7 +144,6 @@ export function AdminPortalShell({
   onLogout,
   onEnterLearnerMode,
 }: AdminPortalShellProps) {
-  const gradId = `wnAdminLogo-${useId().replace(/:/g, '')}`;
   const showToast = useWordNestStore((s) => s.showToast);
   const toast = useWordNestStore((s) => s.toast);
 
@@ -447,8 +451,7 @@ export function AdminPortalShell({
     },
   ];
 
-  const renderSidebarContent = (variant: 'desktop' | 'mobile') => {
-    const logoGradId = `${gradId}-${variant}`;
+  const renderSidebarContent = () => {
     return (
       <div className="flex flex-col h-full">
         {/* Brand Block */}
@@ -461,41 +464,13 @@ export function AdminPortalShell({
             onClick={() => selectSection('overview')}
             className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
           >
-            <svg
-              width={34}
-              height={34}
-              viewBox="0 0 100 100"
-              xmlns="http://www.w3.org/2000/svg"
-              className="shrink-0 rounded-[9px] shadow-xs"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient
-                  id={logoGradId}
-                  x1="0"
-                  y1="0"
-                  x2="100"
-                  y2="100"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop offset="0" stopColor="#9C7F57" />
-                  <stop offset="1" stopColor="#6E5538" />
-                </linearGradient>
-              </defs>
-              <rect width="100" height="100" rx="24" fill={`url(#${logoGradId})`} />
-              <path
-                d="M22 36 C22 31 33 29 50 33 C67 29 78 31 78 36 L78 67 C78 62 67 60 50 64 C33 60 22 62 22 67 Z"
-                fill="#FDFAF5"
-              />
-              <path d="M50 33 L50 64" stroke="#D8D0C0" strokeWidth="1.6" />
-              <path d="M50 26 C45 21 46 14 53 11 C56 17 54 24 50 26 Z" fill="#8FAE7A" />
-            </svg>
+            <BrandLogo size="sm" showWordmark={false} />
             <div className="min-w-0">
-              <div className="font-serif-display font-bold text-base leading-none truncate">
+              <div className="font-sans font-bold tracking-tight text-base leading-none truncate">
                 WordNest
               </div>
               <div className="text-[11px] mt-1 truncate" style={{ color: 'var(--text3)' }}>
-                Cổng quản trị · {scopeSummaryLabel}
+                Admin Console
               </div>
             </div>
           </button>
@@ -595,7 +570,7 @@ export function AdminPortalShell({
             </button>
           )}
 
-          <a
+          <Link
             href="/giao-vien"
             data-testid="admin-open-teacher-portal"
             className="w-full px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 transition-colors hover:opacity-90"
@@ -610,7 +585,7 @@ export function AdminPortalShell({
               <span className="truncate">Cổng Giáo viên &amp; CLB</span>
             </span>
             <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-65" />
-          </a>
+          </Link>
 
           <div
             className="rounded-xl border p-2.5 flex items-center justify-between gap-2"
@@ -671,6 +646,7 @@ export function AdminPortalShell({
   return (
     <div
       data-testid="admin-portal"
+      data-zone="admin"
       className="min-h-dvh flex"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
     >
@@ -679,21 +655,22 @@ export function AdminPortalShell({
         className="hidden lg:block lg:w-64 lg:fixed lg:inset-y-0 border-r z-30"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
-        {renderSidebarContent('desktop')}
+        {renderSidebarContent()}
       </aside>
 
       {/* ═══ MOBILE DRAWER OVERLAY (< lg) ═══ */}
       {mobileMenuOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-black/45 backdrop-blur-xs"
+            className="fixed inset-0 backdrop-blur-xs"
+            style={{ backgroundColor: 'var(--backdrop)' }}
             onClick={() => setMobileMenuOpen(false)}
           />
           <aside
             className="relative w-72 max-w-[84vw] h-full border-r shadow-2xl z-10"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
-            {renderSidebarContent('mobile')}
+            {renderSidebarContent()}
           </aside>
         </div>
       )}
@@ -719,9 +696,32 @@ export function AdminPortalShell({
               <Menu className="w-4 h-4" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-serif-display font-bold text-base sm:text-lg leading-tight truncate">
-                {activeMeta.title}
-              </h1>
+              <div className="flex items-center gap-2 min-w-0">
+                <h1 className="font-sans font-bold tracking-tight text-base sm:text-lg leading-tight truncate">
+                  {activeMeta.title}
+                </h1>
+                <span
+                  data-testid="admin-env-pill"
+                  className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-semibold shrink-0"
+                  style={{
+                    backgroundColor: overview?.storageMode === 'cloudflare_d1' ? 'var(--green-soft)' : 'var(--bg2)',
+                    borderColor: overview?.storageMode === 'cloudflare_d1' ? 'var(--green-border)' : 'var(--border)',
+                    color: overview?.storageMode === 'cloudflare_d1' ? 'var(--green-text)' : 'var(--text2)',
+                  }}
+                >
+                  {overview?.storageMode === 'cloudflare_d1' ? <Cloud className="w-3 h-3" /> : <HardDrive className="w-3 h-3" />}
+                  {overview?.storageMode === 'cloudflare_d1' ? 'Cloudflare D1' : 'Local DB'}
+                </span>
+                <span
+                  data-testid="admin-scope-pill"
+                  className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-semibold shrink-0 max-w-[200px] truncate"
+                  style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--zone-border)', color: 'var(--accent-text)' }}
+                  title={`Phạm vi quyền: ${scopeSummaryLabel}`}
+                >
+                  <Shield className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{isOwner ? 'Owner' : scopeSummaryLabel}</span>
+                </span>
+              </div>
               <p className="hidden sm:block text-[11px] truncate" style={{ color: 'var(--text3)' }}>
                 {activeMeta.subtitle}
               </p>
@@ -736,7 +736,7 @@ export function AdminPortalShell({
                 className="hidden sm:inline-flex px-2.5 h-9 rounded-xl border text-[11px] font-bold items-center gap-1 cursor-pointer"
                 style={{
                   backgroundColor: 'var(--red-soft)',
-                  borderColor: 'rgba(220,38,38,0.35)',
+                  borderColor: 'var(--red-border)',
                   color: 'var(--red-text)',
                 }}
               >
@@ -761,7 +761,10 @@ export function AdminPortalShell({
             >
               <Search className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden md:inline">Tìm nhanh</span>
-              <kbd className="hidden lg:inline text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">
+              <kbd
+                className="hidden lg:inline text-[10px] px-1.5 py-0.5 rounded font-mono"
+                style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
+              >
                 Ctrl K
               </kbd>
             </button>
@@ -816,7 +819,7 @@ export function AdminPortalShell({
         </header>
 
         {/* ═══ MAIN CONTENT CANVAS ═══ */}
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
+        <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
           {/* Default Admin Password Reminder */}
           {adminRecord?.mustChangePassword && (
             <div

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   Calendar,
@@ -157,8 +157,27 @@ export function VocabArcadeView() {
   const [muted, setMuted] = useState<boolean>(() => isArcadeSfxMuted());
   const [bgmOn, setBgmOn] = useState<boolean>(() => isArcadeBgmEnabled());
   const [questsOpen, setQuestsOpen] = useState(false);
+  const questsPopoverRef = useRef<HTMLDivElement | null>(null);
   const [dailySeedMode, setDailySeedMode] = useState(false);
   const [projectorMode, setProjectorMode] = useState(false);
+
+  useEffect(() => {
+    if (!questsOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (questsPopoverRef.current && !questsPopoverRef.current.contains(e.target as Node)) {
+        setQuestsOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setQuestsOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [questsOpen]);
 
   const todaySeedKey = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
@@ -428,7 +447,7 @@ export function VocabArcadeView() {
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             title={`${rank.title} · ${rank.currentLevelXp}/${rank.nextLevelXp} XP để lên cấp ${rank.level + 1}`}
           >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: '#F59E0B' }} />
+            <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--amber)' }} />
             <span className="text-xs font-extrabold whitespace-nowrap" style={{ color: 'var(--text)' }}>
               Lv.{rank.level}
             </span>
@@ -438,10 +457,10 @@ export function VocabArcadeView() {
             <div className="w-14 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
               <div
                 className="h-full rounded-full transition-all duration-500"
-                style={{ width: `${Math.max(8, rank.progressPct)}%`, backgroundColor: '#F59E0B' }}
+                style={{ width: `${Math.max(8, rank.progressPct)}%`, backgroundColor: 'var(--amber)' }}
               />
             </div>
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold tabular-nums" style={{ color: '#F59E0B' }}>
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold tabular-nums" style={{ color: 'var(--amber-text)' }}>
               <Star className="w-3 h-3 fill-current" />
               {totalStarsEarned}/18
             </span>
@@ -532,34 +551,40 @@ export function VocabArcadeView() {
           </button>
 
           {/* Compact Daily Quests Button + Popover */}
-          <div className="relative">
+          <div ref={questsPopoverRef} className="relative">
             <button
               type="button"
+              aria-expanded={questsOpen}
               onClick={() => {
                 setQuestsOpen((o) => !o);
                 playArcadeSfx('pop');
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 min-h-[36px] text-xs font-bold cursor-pointer transition-colors"
               style={{
                 backgroundColor: questsDoneCount === 3 ? 'var(--green-soft)' : 'var(--card)',
-                borderColor: questsDoneCount === 3 ? '#16A34A' : 'var(--border)',
-                color: questsDoneCount === 3 ? '#15803D' : 'var(--text)',
+                borderColor: questsDoneCount === 3 ? 'var(--green-border)' : 'var(--border)',
+                color: questsDoneCount === 3 ? 'var(--green-text)' : 'var(--text)',
               }}
             >
-              <Target className="w-3.5 h-3.5" style={{ color: questsDoneCount === 3 ? '#16A34A' : '#F59E0B' }} />
+              <Target
+                className="w-3.5 h-3.5"
+                style={{ color: questsDoneCount === 3 ? 'var(--green)' : 'var(--amber)' }}
+              />
               Nhiệm vụ {questsDoneCount}/3
             </button>
 
             {questsOpen && (
               <div
-                className="absolute right-0 mt-2 w-72 rounded-2xl border p-3.5 shadow-xl z-30 space-y-2.5"
+                role="dialog"
+                aria-label="Nhiệm vụ hôm nay"
+                className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border p-3.5 shadow-xl z-30 space-y-2.5"
                 style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-extrabold" style={{ color: 'var(--text)' }}>
                     Nhiệm vụ hôm nay
                   </span>
-                  <span className="text-[11px] font-bold" style={{ color: '#F59E0B' }}>
+                  <span className="text-[11px] font-bold tabular-nums" style={{ color: 'var(--amber-text)' }}>
                     {profile.xp} XP
                   </span>
                 </div>
@@ -570,15 +595,15 @@ export function VocabArcadeView() {
                       className="rounded-xl border p-2.5 space-y-1.5"
                       style={{
                         backgroundColor: q.done ? 'var(--green-soft)' : 'var(--bg)',
-                        borderColor: q.done ? '#16A34A' : 'var(--border)',
+                        borderColor: q.done ? 'var(--green-border)' : 'var(--border)',
                       }}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs font-bold">
                         <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
-                          {q.done && <CheckCircle2 className="w-3.5 h-3.5 text-green-600 shrink-0" />}
+                          {q.done && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--green)' }} />}
                           {q.label}
                         </span>
-                        <span className="text-[11px] font-extrabold shrink-0" style={{ color: '#D97706' }}>
+                        <span className="text-[11px] font-extrabold shrink-0 tabular-nums" style={{ color: 'var(--amber-text)' }}>
                           +{q.rewardXp} XP
                         </span>
                       </div>
@@ -588,7 +613,7 @@ export function VocabArcadeView() {
                             className="h-full rounded-full transition-all"
                             style={{
                               width: `${Math.round((q.current / q.target) * 100)}%`,
-                              backgroundColor: q.done ? '#16A34A' : '#F59E0B',
+                              backgroundColor: q.done ? 'var(--green)' : 'var(--amber)',
                             }}
                           />
                         </div>
@@ -612,7 +637,7 @@ export function VocabArcadeView() {
             className="inline-flex items-center justify-center gap-1 rounded-xl border px-2.5 py-2 min-h-[36px] min-w-[36px] text-xs font-bold cursor-pointer transition-colors"
             style={{
               backgroundColor: bgmOn ? 'var(--amber-soft)' : 'var(--card)',
-              borderColor: bgmOn ? '#D97706' : 'var(--border)',
+              borderColor: bgmOn ? 'var(--amber-border)' : 'var(--border)',
               color: bgmOn ? 'var(--amber-text)' : 'var(--text3)',
             }}
           >
@@ -629,7 +654,7 @@ export function VocabArcadeView() {
             className="rounded-xl border p-2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center cursor-pointer transition-colors"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
           >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" style={{ color: '#22C55E' }} />}
+            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" style={{ color: 'var(--green)' }} />}
           </button>
         </div>
       </div>

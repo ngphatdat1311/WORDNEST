@@ -621,7 +621,7 @@ export function VocabBossBattleGame({
             playArcadeSfx('victory');
             onGameComplete(nextScore, bestComboRef.current);
             try {
-              confetti({ particleCount: 110, spread: 85, origin: { y: 0.6 } });
+              confetti({ particleCount: 110, spread: 85, origin: { y: 0.6 }, disableForReducedMotion: true });
             } catch {
               // ignore
             }

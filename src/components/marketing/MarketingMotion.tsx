@@ -202,12 +202,12 @@ export function InteractiveExamPreview() {
       {/* Oxford Forest Top Strip */}
       <div
         className="px-5 py-3.5 flex items-center justify-between gap-2 text-xs"
-        style={{ backgroundColor: 'var(--forest-dark)', color: '#F4EFE6' }}
+        style={{ backgroundColor: 'var(--inverse-bg)', color: 'var(--inverse-text)' }}
       >
         <div className="flex items-center gap-2 min-w-0">
           <span
             className="px-2.5 py-0.5 rounded-md font-semibold text-[10.5px] tracking-wide shrink-0"
-            style={{ backgroundColor: 'rgba(255,255,255,0.14)', color: '#FFFFFF' }}
+            style={{ backgroundColor: 'var(--inverse-surface)', color: 'var(--inverse-accent)' }}
           >
             {q.badge}
           </span>
@@ -220,10 +220,10 @@ export function InteractiveExamPreview() {
               key={item.id}
               type="button"
               onClick={() => switchQuestion(idx)}
-              className="px-2 py-0.5 rounded-md text-[11px] font-semibold cursor-pointer transition-colors"
+              className="px-2.5 min-h-[30px] py-0.5 rounded-md text-[11px] font-semibold cursor-pointer transition-colors"
               style={{
-                backgroundColor: idx === qIdx ? '#FFFFFF' : 'rgba(255,255,255,0.12)',
-                color: idx === qIdx ? '#2C241C' : '#EDE6DA',
+                backgroundColor: idx === qIdx ? 'var(--inverse-text)' : 'var(--inverse-surface)',
+                color: idx === qIdx ? 'var(--inverse-bg)' : 'var(--inverse-muted)',
               }}
             >
               Câu {idx + 1}
@@ -341,7 +341,7 @@ export function InteractiveExamPreview() {
                     className="rounded-xl px-3.5 py-2.5 text-xs leading-relaxed flex items-start gap-2 border"
                     style={{
                       backgroundColor: 'var(--amber-soft)',
-                      borderColor: '#F6D78B',
+                      borderColor: 'var(--amber-border)',
                       color: 'var(--amber-text)',
                     }}
                   >

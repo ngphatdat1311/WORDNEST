@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Loader2, Save, UserCog, X } from 'lucide-react';
 import type { PublicAuthUser, UserRole } from '@/lib/auth-db.server';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
@@ -77,15 +78,21 @@ export function AdminEditUserModal({
     }
   };
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
+      data-zone="admin"
       role="dialog"
       aria-modal="true"
       data-testid="admin-edit-user-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 backdrop-blur-xs"
+      style={{ backgroundColor: 'var(--backdrop)', color: 'var(--text)' }}
+      onClick={onClose}
     >
       <div
         ref={dialogRef}
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-md rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-4"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
@@ -98,7 +105,7 @@ export function AdminEditUserModal({
               <UserCog className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="font-serif-display text-lg font-bold leading-tight">
+              <h2 className="font-sans tracking-tight text-lg font-bold leading-tight">
                 Chỉnh sửa tài khoản @{user.username}
               </h2>
               <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
@@ -109,8 +116,8 @@ export function AdminEditUserModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg cursor-pointer hover:opacity-75"
-            style={{ color: 'var(--text3)' }}
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center cursor-pointer hover:opacity-75 shrink-0"
+            style={{ color: 'var(--text3)', backgroundColor: 'var(--bg)' }}
             aria-label="Đóng"
           >
             <X className="w-4 h-4" />
@@ -222,7 +229,7 @@ export function AdminEditUserModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
               style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
             >
               Hủy
@@ -231,7 +238,7 @@ export function AdminEditUserModal({
               type="submit"
               data-testid="edit-user-save-btn"
               disabled={saving}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               style={{ backgroundColor: 'var(--accent)' }}
             >
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
@@ -240,6 +247,7 @@ export function AdminEditUserModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

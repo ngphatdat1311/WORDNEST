@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle2, Moon, Sparkles, Sun } from 'lucide-react';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { COPYRIGHT_YEAR, SUPPORT_EMAIL } from '@/lib/app-config';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 import { CUSTOM_BANK_STATS } from '@/lib/custom-question-bank-meta';
@@ -78,7 +79,6 @@ export function LoginGate({
   noticeBanner,
   onLoginSuccess,
 }: LoginGateProps) {
-  const gradId = `wnLoginLogo-${useId().replace(/:/g, '')}`;
   const [authTab, setAuthTab] = useState<AuthTab>('login');
   const [googleEnabled, setGoogleEnabled] = useState<boolean>(false);
   const [emailOtpEnabled, setEmailOtpEnabled] = useState<boolean>(true);
@@ -154,54 +154,30 @@ export function LoginGate({
     >
       {/* Top Bar */}
       <div className="w-full max-w-5xl mx-auto flex items-center justify-between gap-3">
-        <Link href="/gioi-thieu" className="inline-flex items-center gap-2.5">
-          <svg
-            width={32}
-            height={32}
-            viewBox="0 0 100 100"
-            xmlns="http://www.w3.org/2000/svg"
-            className="rounded-[9px] shrink-0"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id={gradId} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stopColor="#9C7F57" />
-                <stop offset="1" stopColor="#6E5538" />
-              </linearGradient>
-            </defs>
-            <rect width="100" height="100" rx="24" fill={`url(#${gradId})`} />
-            <path
-              d="M22 36 C22 31 33 29 50 33 C67 29 78 31 78 36 L78 67 C78 62 67 60 50 64 C33 60 22 62 22 67 Z"
-              fill="#FDFAF5"
-            />
-            <path d="M50 33 L50 64" stroke="#D8D0C0" strokeWidth="1.6" />
-            <path
-              d="M30 41 L42 38.5 M30 48 L42 46 M30 55 L41 53.5 M70 41 L58 38.5 M70 48 L58 46 M70 55 L59 53.5"
-              stroke="#C8BFA8"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-            />
-            <path d="M50 26 C45 21 46 14 53 11 C56 17 54 24 50 26 Z" fill="#8FAE7A" />
-          </svg>
-          <span className="font-serif-display font-semibold text-lg tracking-tight">WordNest</span>
+        <Link href="/gioi-thieu" className="inline-flex items-center min-h-[40px]">
+          <BrandLogo size="sm" subtitle="Hệ sinh thái học tiếng Anh" />
         </Link>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <nav className="flex items-center gap-1 text-xs font-medium" style={{ color: 'var(--text2)' }} aria-label="Liên kết công khai">
-            <Link href="/gioi-thieu" className="px-2 sm:px-2.5 py-1.5 rounded-lg hover:bg-black/[0.03]">
+          <nav
+            className="hidden lg:flex items-center gap-1 text-xs font-medium"
+            style={{ color: 'var(--text2)' }}
+            aria-label="Liên kết công khai"
+          >
+            <Link href="/gioi-thieu" className="px-2.5 py-2 rounded-lg hover:bg-[var(--card-hover)]">
               Giới thiệu
             </Link>
-            <Link href="/bang-gia" className="px-2 sm:px-2.5 py-1.5 rounded-lg hover:bg-black/[0.03]">
+            <Link href="/bang-gia" className="px-2.5 py-2 rounded-lg hover:bg-[var(--card-hover)]">
               Bảng giá
             </Link>
-            <Link href="/huong-dan" className="hidden sm:inline-block px-2.5 py-1.5 rounded-lg hover:bg-black/[0.03]">
+            <Link href="/huong-dan" className="px-2.5 py-2 rounded-lg hover:bg-[var(--card-hover)]">
               Hướng dẫn
             </Link>
           </nav>
           <button
             type="button"
             onClick={onToggleTheme}
-            className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-opacity hover:opacity-85"
+            className="w-10 h-10 rounded-xl border flex items-center justify-center cursor-pointer transition-opacity hover:opacity-85"
             style={{
               backgroundColor: 'var(--card)',
               borderColor: 'var(--border)',
@@ -216,24 +192,31 @@ export function LoginGate({
 
       {/* Main 2-Column Editorial Layout */}
       <div className="wn-login-enter w-full max-w-5xl mx-auto my-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-        {/* Left Editorial Column */}
+        {/* Left Editorial Column — Deep Oxford Forest Split Panel */}
         <div
-          className="hidden lg:block lg:col-span-6 rounded-3xl border p-8 xl:p-10 space-y-6"
+          className="hidden lg:block lg:col-span-6 rounded-3xl border p-8 xl:p-10 space-y-6 shadow-md"
           style={{
-            backgroundColor: 'var(--accent-soft)',
-            borderColor: 'var(--border2)',
+            backgroundColor: 'var(--inverse-bg)',
+            borderColor: 'var(--inverse-border)',
+            color: 'var(--inverse-text)',
           }}
         >
           <div
             className="inline-block px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-[0.14em]"
-            style={{ backgroundColor: 'var(--card)', color: 'var(--accent-text)' }}
+            style={{
+              backgroundColor: 'var(--inverse-surface)',
+              color: 'var(--inverse-accent)',
+            }}
           >
             Tự học TOEIC &amp; Từ vựng thực chiến
           </div>
-          <h1 className="font-serif-display text-4xl font-bold leading-[1.15] tracking-tight">
+          <h1
+            className="font-serif-display text-4xl font-bold leading-[1.15] tracking-tight"
+            style={{ color: 'var(--inverse-text)' }}
+          >
             Bàn học tiếng Anh của riêng bạn.
           </h1>
-          <p className="text-base leading-relaxed" style={{ color: 'var(--text2)' }}>
+          <p className="text-base leading-relaxed" style={{ color: 'var(--inverse-muted)' }}>
             Tạo tài khoản miễn phí trong 30 giây để làm Test đầu vào 3 phút, học theo Hành trình 6 Chặng hoặc vào thẳng 12 Bộ Đề Thực Chiến TOEIC (2.400 câu) cùng Cô My 1-1.
           </p>
 
@@ -243,8 +226,15 @@ export function LoginGate({
               `Ngân hàng ${CUSTOM_BANK_STATS.total} câu Luyện theo chủ đề, Nghe chép video & 2.000+ từ vựng sẵn`,
               'Lời giải chi tiết tiếng Việt, Cô My kèm 1-1 & Tin nhắn lớp học đồng bộ mọi thiết bị',
             ].map((point) => (
-              <li key={point} className="flex items-start gap-2.5 text-sm" style={{ color: 'var(--text)' }}>
-                <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--accent)' }} />
+              <li
+                key={point}
+                className="flex items-start gap-2.5 text-sm"
+                style={{ color: 'var(--inverse-text)' }}
+              >
+                <CheckCircle2
+                  className="w-4 h-4 mt-0.5 shrink-0"
+                  style={{ color: 'var(--inverse-accent)' }}
+                />
                 <span>{point}</span>
               </li>
             ))}
@@ -252,13 +242,21 @@ export function LoginGate({
 
           <div
             className="pt-4 border-t flex items-center gap-4 text-xs font-medium"
-            style={{ borderColor: 'var(--border2)', color: 'var(--text2)' }}
+            style={{ borderColor: 'var(--inverse-border)', color: 'var(--inverse-muted)' }}
           >
             <span>Bắt đầu miễn phí ngay hôm nay</span>
-            <Link href="/bang-gia" className="font-semibold hover:underline" style={{ color: 'var(--accent-text)' }}>
+            <Link
+              href="/bang-gia"
+              className="font-semibold hover:underline"
+              style={{ color: 'var(--inverse-accent)' }}
+            >
               So sánh các gói →
             </Link>
-            <Link href="/huong-dan" className="hover:underline" style={{ color: 'var(--text2)' }}>
+            <Link
+              href="/huong-dan"
+              className="hover:underline"
+              style={{ color: 'var(--inverse-text)' }}
+            >
               Hướng dẫn 3 phút
             </Link>
           </div>
@@ -402,9 +400,9 @@ export function LoginGate({
                 data-testid="auth-error-banner"
                 className="mb-4 rounded-xl px-3.5 py-2.5 text-xs font-medium flex items-start gap-2 border"
                 style={{
-                  backgroundColor: 'rgba(220, 38, 38, 0.08)',
-                  borderColor: 'rgba(220, 38, 38, 0.25)',
-                  color: 'var(--red)',
+                  backgroundColor: 'var(--red-soft)',
+                  borderColor: 'var(--red-border)',
+                  color: 'var(--red-text)',
                 }}
               >
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -474,6 +472,7 @@ export function LoginGate({
             ) : authTab === 'register' ? (
               <RegisterOtpForm
                 showPassword={showPassword}
+                onToggleShowPassword={() => setShowPassword((v) => !v)}
                 submitting={submitting}
                 setSubmitting={setSubmitting}
                 setError={setError}
@@ -483,6 +482,7 @@ export function LoginGate({
             ) : (
               <ForgotPasswordOtpForm
                 showPassword={showPassword}
+                onToggleShowPassword={() => setShowPassword((v) => !v)}
                 submitting={submitting}
                 setSubmitting={setSubmitting}
                 setError={setError}
