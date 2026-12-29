@@ -4,6 +4,8 @@ import { AppShell } from '@/components/AppShell';
 import GioiThieuPage from '@/app/gioi-thieu/page';
 import { SESSION_COOKIE_NAME } from '@/lib/shared-auth-core';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   alternates: {
     canonical: '/',
@@ -33,7 +35,6 @@ const APP_ENTRY_QUERY_KEYS = [
 export default async function Page({ searchParams }: HomePageProps) {
   const isDirectAppRuntime =
     process.env.WORDNEST_ELECTRON_APP === '1' ||
-    process.env.WORDNEST_ELECTRON_BUILD === '1' ||
     process.env.WORDNEST_DEV_AUTO_LOGIN === '1';
 
   if (isDirectAppRuntime) {

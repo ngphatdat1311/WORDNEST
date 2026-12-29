@@ -28,7 +28,7 @@
     "upload:r2": "node --experimental-strip-types scripts/upload-media-to-r2.mjs",
     "upload:r2:private": "node --experimental-strip-types scripts/upload-media-to-r2.mjs --target private",
     "upload:r2:all": "node --experimental-strip-types scripts/upload-media-to-r2.mjs --target all",
-    "build:commercial": "node -e \"const{execFileSync}=require('node:child_process');const env={...process.env,COMMERCIAL_BUILD:'true',NEXT_PUBLIC_COMMERCIAL_BUILD:'true'};execFileSync(process.execPath,[require.resolve('next/dist/bin/next'),'build'],{stdio:'inherit',env});execFileSync(process.execPath,['--experimental-strip-types','scripts/verify-commercial-clean.mjs','--check-chunks','.next/static/chunks','--scrub-dir','.next/standalone/public'],{stdio:'inherit',env});execFileSync(process.execPath,['--experimental-strip-types','scripts/verify-client-bundle-clean.mjs','--chunks-dir','.next/static/chunks'],{stdio:'inherit',env});\""
+    "build:commercial": "node -e \"const{execFileSync}=require('node:child_process');const env={...process.env,COMMERCIAL_BUILD:'true',NEXT_PUBLIC_COMMERCIAL_BUILD:'true'};execFileSync(process.execPath,[require.resolve('next/dist/bin/next'),'build'],{stdio:'inherit',env});execFileSync(process.execPath,'--experimental-strip-types scripts/verify-commercial-clean.mjs --check-chunks .next/static/chunks --scrub-dir .next/standalone/public'.split(' '),{stdio:'inherit',env});execFileSync(process.execPath,'--experimental-strip-types scripts/verify-client-bundle-clean.mjs --chunks-dir .next/static/chunks'.split(' '),{stdio:'inherit',env});\""
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",
