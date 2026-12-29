@@ -358,8 +358,8 @@ describe('Comprehensive Ecosystem Audit Fixes (Security, Core Learning Loop & Op
       emailVerified: true,
       googleSub: null,
       hasGoogleLinked: false,
-      planTier: 'free' as const,
-      planExpiresAt: null,
+      planTier: 'pro' as const,
+      planExpiresAt: '2099-01-01T00:00:00.000Z',
       clubName: null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -710,11 +710,11 @@ describe('Comprehensive Ecosystem Audit Fixes (Security, Core Learning Loop & Op
     );
     const wave1Cards = getPricingPlanCards('monthly', false);
     const proCard = wave1Cards.find((c) => c.id === 'pro');
-    assert.ok(proCard?.features.some((f) => /15 lượt chấm TOEIC Nói & Viết/i.test(f)));
+    assert.ok(proCard?.features.some((f) => /10 lượt chấm TOEIC Nói & Viết/i.test(f)));
     const wave1Rows = getPricingComparisonRows(false);
     const swRow = wave1Rows.find((r) => r.feature === 'Chấm điểm TOEIC Nói & Viết');
     assert.ok(swRow);
-    assert.equal(swRow.pro, '15 lượt / tháng');
+    assert.equal(swRow.pro, '10 lượt / tháng');
     assert.equal(swRow.free, '—');
   });
 });

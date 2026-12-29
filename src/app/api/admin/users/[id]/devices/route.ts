@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { claimAdminIdempotency, extractIdempotencyKey } from '@/lib/admin-idempotency.server';
+import {
+  claimAdminIdempotencyDistributed,
+  extractIdempotencyKey,
+  type AdminIdempotencyClaim,
+} from '@/lib/admin-idempotency.server';
 import {
   formatAdminAuditDetail,
   isAdminOwner,
@@ -54,6 +58,15 @@ export async function GET(
     }
 
     if (target.role === 'admin' && target.id !== auth.user.id && !isAdminOwner(auth.user)) {
+      await dbRecordAuditEvent({
+        actor: auth.user.username,
+        action: 'admin_scope_denied',
+        target: target.username,
+        detail: formatAdminAuditDetail({
+          result: 'denied',
+          summary: `Từ chối xem danh sách thiết bị của tài khoản Admin @${target.username} (chỉ Chủ hệ thống được phép).`,
+        }),
+      });
       return NextResponse.json(
         {
           error: 'Chỉ Chủ hệ thống (Owner) mới có quyền xem thiết bị của tài khoản Admin khác.',
@@ -110,7 +123,7 @@ export async function DELETE(
   });
   if (auth.errorResponse) return auth.errorResponse;
 
-  let claim: ReturnType<typeof claimAdminIdempotency> | null = null;
+  let claim: AdminIdempotencyClaim | null = null;
   let auditAction = 'admin_device_revoke';
   let auditTarget = id;
   let auditReason = '';
@@ -203,7 +216,7 @@ export async function DELETE(
 
     auditAction = revokeAll ? 'admin_device_revoke_all' : 'admin_device_revoke';
     const idemKey = extractIdempotencyKey(req.headers, body?.idempotencyKey);
-    claim = claimAdminIdempotency({
+    claim = await claimAdminIdempotencyDistributed({
       actorId: auth.user.id,
       scope: `${auditAction}:${target.id}:${revokeAll ? 'all' : deviceId}`,
       key: idemKey,
@@ -249,7 +262,7 @@ export async function DELETE(
             ? `Đã đăng xuất toàn bộ ${res.revokedCount} thiết bị của @${target.username}.`
             : `Tài khoản @${target.username} hiện không có thiết bị nào đang hoạt động.`,
       };
-      claim.release({ ok: true, statusCode: 200, body: responseBody });
+      await claim.release({ ok: true, statusCode: 200, body: responseBody });
       return NextResponse.json(responseBody, { headers: PRIVATE_NO_STORE_HEADERS });
     }
 
@@ -282,10 +295,10 @@ export async function DELETE(
         ? `Đã đăng xuất thiết bị của @${target.username} thành công.`
         : 'Thiết bị này đã được đăng xuất trước đó.',
     };
-    claim.release({ ok: true, statusCode: 200, body: responseBody });
+    await claim.release({ ok: true, statusCode: 200, body: responseBody });
     return NextResponse.json(responseBody, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
-    if (claim?.kind === 'proceed') claim.release();
+    if (claim?.kind === 'proceed') await claim.release();
     const msg = err instanceof Error ? err.message : 'Không thể đăng xuất thiết bị lúc này.';
     await dbRecordAuditEvent({
       actor: auth.user.username,

@@ -45,8 +45,9 @@
      npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0008_chat_friends.sql
      npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0009_admin_scopes.sql
      npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0010_admin_idempotency.sql
+     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0011_operational_indexes.sql
      ```
-     *(Lưu ý: Chạy `0009` & `0010` **trước** bước `wrangler deploy`, không chạy lặp `0009` lần 2 và không chạy lại `0005` sau khi đã có `0009`. Xác nhận đã áp bằng lệnh chỉ-đọc: `npx wrangler d1 execute wordnest-db --remote --command "PRAGMA table_info(users);"` — thấy cột `admin_scopes` là đạt.)*
+     *(Lưu ý: Chạy `0005` → `0009` → `0010` → `0011` **trước** bước `wrangler deploy`, không chạy lặp `0009` lần 2 và tuyệt đối không chạy lại `0005` sau khi đã có `0009` hoặc đã deploy Worker. Riêng `0011` chỉ thêm 4 index vận hành. Xác nhận đã áp bằng lệnh chỉ-đọc: `npx wrangler d1 execute wordnest-db --remote --command "PRAGMA table_info(users);"` — thấy cột `admin_scopes` là đạt.)*
 4. **Đẩy toàn bộ 19 tệp công khai (13.58 MB) + 160 tệp trả phí riêng tư (186 MB) lên R2 chỉ bằng 1 lệnh:**
    ```bash
    R2_BUCKET=wordnest-media R2_PRIVATE_BUCKET=wordnest-exam-assets-private npm run upload:r2:all
@@ -164,4 +165,4 @@
    ```
 3. **Quay lui Web trên Vercel (30 giây):** Mở **Vercel Dashboard → Project WordNest → Deployments** → chọn bản xanh ngay trước đó → bấm **`…` → Promote to Production**.
 4. **Khôi phục dữ liệu D1 về đúng thời điểm trước lỗi:** Chạy `npx wrangler d1 time-travel info wordnest-db` lấy mã `bookmark`, rồi chạy `npx wrangler d1 time-travel restore wordnest-db --bookmark=<MÃ>`.
-5. **Kiểm tra nhanh trước khi lên sóng:** Chạy `npm run preflight:prod` (chỉ đọc cục bộ, tự kiểm tra chuỗi migration `0002`→`0010`, `.vercelignore`, và đủ tệp âm thanh).
+5. **Kiểm tra nhanh trước khi lên sóng:** Chạy `npm run preflight:prod` (chỉ đọc cục bộ, tự kiểm tra chuỗi migration `0002`→`0011`, `.vercelignore`, và đủ tệp âm thanh).

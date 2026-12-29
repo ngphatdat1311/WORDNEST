@@ -55,11 +55,30 @@ check('D1 schema.sql loads cleanly on empty SQLite DB', () => {
   ]) {
     assert.ok(tables.includes(required), `Missing table ${required} in schema.sql`);
   }
+  const indexes = db
+    .prepare("SELECT name FROM sqlite_master WHERE type='index'")
+    .all()
+    .map((r) => String(r.name));
+  for (const reqIdx of [
+    'idx_email_otps_created_at',
+    'idx_user_devices_revoked_at',
+    'idx_orders_status_provider_updated',
+    'idx_teacher_members_lower_email',
+  ]) {
+    assert.ok(indexes.includes(reqIdx), `Missing operational index ${reqIdx} in schema.sql`);
+  }
+  // Verify 0011 forward migration is idempotent on top of fresh schema.sql
+  db.exec(
+    fs.readFileSync(
+      path.join(ROOT, 'cloudflare/d1-worker/migrations/0011_operational_indexes.sql'),
+      'utf8'
+    )
+  );
   db.close();
 });
 
-// 2. Legacy upgrade chain 0002 -> 0010 with sample data preservation
-check('D1 migration chain 0002 -> 0010 upgrades legacy DB cleanly without losing user/order/progress rows', () => {
+// 2. Legacy upgrade chain 0002 -> 0011 with sample data preservation
+check('D1 migration chain 0002 -> 0011 upgrades legacy DB cleanly without losing user/order/progress rows', () => {
   const db = new DatabaseSync(':memory:');
   db.exec(`
     PRAGMA foreign_keys = ON;
@@ -108,6 +127,7 @@ check('D1 migration chain 0002 -> 0010 upgrades legacy DB cleanly without losing
     .sort();
   assert.ok(migFiles.includes('0009_admin_scopes.sql'), '0009_admin_scopes.sql missing');
   assert.ok(migFiles.includes('0010_admin_idempotency.sql'), '0010_admin_idempotency.sql missing');
+  assert.ok(migFiles.includes('0011_operational_indexes.sql'), '0011_operational_indexes.sql missing');
 
   // Seed legacy pre-0002 columns on users before 0002/0005 if needed
   const userColsBefore = new Set(db.prepare('PRAGMA table_info(users)').all().map((r) => String(r.name)));
@@ -157,8 +177,52 @@ check('D1 migration chain 0002 -> 0010 upgrades legacy DB cleanly without losing
   const finalUserCols = db.prepare('PRAGMA table_info(users)').all().map((r) => String(r.name));
   assert.ok(finalUserCols.includes('admin_scopes'), 'admin_scopes column missing after 0009');
 
-  // Verify 0010 is safe to re-run (idempotent)
+  // Verify 0010 and 0011 are safe to re-run (idempotent)
   db.exec(fs.readFileSync(path.join(migDir, '0010_admin_idempotency.sql'), 'utf8'));
+  db.exec(fs.readFileSync(path.join(migDir, '0011_operational_indexes.sql'), 'utf8'));
+  const finalIndexes = db
+    .prepare("SELECT name FROM sqlite_master WHERE type='index'")
+    .all()
+    .map((r) => String(r.name));
+  for (const reqIdx of [
+    'idx_email_otps_created_at',
+    'idx_user_devices_revoked_at',
+    'idx_orders_status_provider_updated',
+    'idx_teacher_members_lower_email',
+  ]) {
+    assert.ok(finalIndexes.includes(reqIdx), `Missing operational index ${reqIdx} after 0011`);
+  }
+  db.close();
+});
+
+// 2b. Verify BOTH out-of-order hazards on SQLite:
+// (a) 0009 fails with duplicate column if already applied (e.g. schema.sql or Worker cold-start)
+// (b) 0005 run AFTER admin_scopes exists STILL drops admin_scopes (known open hazard on legacy DBs)
+check('D1 out-of-order migration hazards verified (0009 duplicate + 0005-after-admin_scopes drop)', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec(fs.readFileSync(path.join(ROOT, 'cloudflare/d1-worker/schema.sql'), 'utf8'));
+  let duplicateFailed = false;
+  try {
+    db.exec(
+      fs.readFileSync(path.join(ROOT, 'cloudflare/d1-worker/migrations/0009_admin_scopes.sql'), 'utf8')
+    );
+  } catch (err) {
+    duplicateFailed = /duplicate column/i.test(String(err));
+  }
+  assert.ok(duplicateFailed, '0009_admin_scopes.sql is one-shot and must fail with duplicate column when already applied');
+
+  // Prove 0005 run after admin_scopes drops admin_scopes (reminding operators to NEVER run 0005 after 0009/Worker deploy)
+  const colsBefore = db.prepare('PRAGMA table_info(users)').all().map((r) => String(r.name));
+  assert.ok(colsBefore.includes('admin_scopes'), 'schema.sql must include admin_scopes');
+  db.exec(fs.readFileSync(path.join(ROOT, 'cloudflare/d1-worker/migrations/0005_expand_user_roles.sql'), 'utf8'));
+  const colsAfter = db.prepare('PRAGMA table_info(users)').all().map((r) => String(r.name));
+  assert.ok(
+    !colsAfter.includes('admin_scopes'),
+    'Expected 0005_expand_user_roles.sql to omit admin_scopes when run out of order'
+  );
+  warnings.push(
+    'MIGRATION HAZARD (DB cũ nâng cấp): Chưa có bảng theo dõi migration (d1_migrations). Phải chạy đúng thứ tự 0002 -> 0005 -> ... -> 0009 -> 0010 -> 0011 TRƯỚC khi deploy Worker, và TUYỆT ĐỐI không chạy lại 0005 sau khi cột admin_scopes đã tồn tại. (DB cài mới hoàn toàn chỉ chạy duy nhất schema.sql.)'
+  );
   db.close();
 });
 

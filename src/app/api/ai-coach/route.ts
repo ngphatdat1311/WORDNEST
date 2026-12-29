@@ -3,6 +3,7 @@ import {
   buildGeminiThinkingConfig,
   extractGeminiCandidateText,
   GEMINI_FAST_MODELS,
+  GEMINI_LITE_MODELS,
   isNonRetryableGeminiBadRequest,
   isNonRetryableGeminiStatus,
   isTransientGeminiStatus,
@@ -180,8 +181,9 @@ Return STRICT JSON with keys:
     learnerSentence: req.userSentence || '',
   })}`;
 
-  for (let modelIdx = 0; modelIdx < GEMINI_FAST_MODELS.length; modelIdx++) {
-    const model = GEMINI_FAST_MODELS[modelIdx];
+  const candidateModels = currentKey.viaCloudProxy ? GEMINI_LITE_MODELS : GEMINI_FAST_MODELS;
+  for (let modelIdx = 0; modelIdx < candidateModels.length; modelIdx++) {
+    const model = candidateModels[modelIdx];
     let keyRetriesForModel = 0;
 
     while (keyRetriesForModel <= 2) {

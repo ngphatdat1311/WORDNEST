@@ -22,9 +22,9 @@ export const GUIDED_TOURS: Record<GuidedTourId, GuidedTourConfig> = {
     steps: [
       {
         id: 'home-nav',
-        title: '5 mục học chính, gọn gàng không rối',
+        title: 'Mọi mục học sắp gọn trong một bàn học',
         description:
-          'Toàn bộ ứng dụng chỉ xoay quanh 5 mục: Hôm nay · Từ vựng · Luyện đề · Nghe video · Tiến độ. Bạn chỉ cần đi theo thứ tự từ trên xuống.',
+          'Bạn chỉ cần xoay quanh các mục chính: Hôm nay · Hành trình · Luyện đề · Từ vựng · Nghe chép · Kết quả học. Cứ đi từng bước nhẹ nhàng mỗi ngày.',
         selectors: ['[data-testid="desktop-primary-nav"]', '[data-testid="mobile-primary-nav"]'],
       },
       {
@@ -58,7 +58,7 @@ export const GUIDED_TOURS: Record<GuidedTourId, GuidedTourConfig> = {
         id: 'vocab-tabs',
         title: 'Bốn khu vực từ vựng trong cùng một chỗ',
         description:
-          'Chuyển nhanh giữa Ôn thẻ hôm nay (FSRS), Bộ từ có sẵn, Sổ từ của tôi và Luyện nhanh (Trắc nghiệm · Chính tả · Trò chơi).',
+          'Chuyển nhanh giữa Ôn hôm nay (nhắc ôn tự động), Bộ từ có sẵn, Sổ từ của tôi và Luyện nhanh (Trắc nghiệm · Chính tả · Trò chơi).',
         selectors: ['[data-testid="vocab-hub-tab-decks"]'],
       },
       {
@@ -92,7 +92,7 @@ export const GUIDED_TOURS: Record<GuidedTourId, GuidedTourConfig> = {
         id: 'exam-warmup',
         title: 'Ôn nhanh từ vựng & bẫy trước khi bấm thi',
         description:
-          'Trước mỗi bộ đề đều có bảng Ôn nhanh gồm từ khóa hay gặp và bẫy dễ sai — bấm 1 chạm để lưu từ chưa biết vào Sổ từ FSRS.',
+          'Trước mỗi bộ đề đều có bảng Ôn trước gồm từ khóa hay gặp và bẫy dễ sai — bấm 1 chạm để lưu từ chưa biết vào Sổ từ.',
         selectors: ['[data-testid="exam-view-root"]', '[data-testid="nav-exam"]'],
       },
       {
@@ -106,7 +106,7 @@ export const GUIDED_TOURS: Record<GuidedTourId, GuidedTourConfig> = {
   },
   dictation: {
     id: 'dictation',
-    label: 'Hướng dẫn Nghe Video',
+    label: 'Hướng dẫn Nghe chép',
     steps: [
       {
         id: 'dict-library',
@@ -119,7 +119,7 @@ export const GUIDED_TOURS: Record<GuidedTourId, GuidedTourConfig> = {
         id: 'dict-save',
         title: 'Bấm vào từ mới để lưu thẳng sang Sổ từ',
         description:
-          'Trong lúc nghe chép hoặc luyện nói nhại (Shadowing), chỉ cần bấm vào từ chưa biết để tra nghĩa và cất vào lịch ôn FSRS ngay lập tức.',
+          'Trong lúc nghe chép hoặc luyện nói nhại, chỉ cần bấm vào từ chưa biết để tra nghĩa và cất vào lịch nhắc ôn tự động ngay lập tức.',
         selectors: ['[data-testid="nav-vocab"]', '[data-testid="mobile-nav-vocab"]'],
       },
     ],
@@ -137,24 +137,24 @@ export const QUICK_HELP_ITEMS: readonly QuickHelpItem[] = [
     id: 'daily-routine',
     question: 'Mỗi ngày nên học WordNest theo thứ tự nào để tiến bộ nhanh nhất?',
     answer:
-      'Chỉ cần 20–30 phút theo 3 bước: (1) Vào Từ vựng ôn hết thẻ đến hạn (~5 phút) → (2) Vào Luyện đề làm 10–15 câu hoặc 1 phần đề và đọc kỹ lời giải tiếng Việt (~15 phút) → (3) Nghe chép 5–10 câu ngắn ở mục Nghe video (~5 phút).',
+      'Chỉ cần 15–30 phút theo 3 bước: (1) Vào Từ vựng ôn nhanh thẻ đến hạn (~5 phút) → (2) Vào Hành trình hoặc Luyện đề làm 10–15 câu và đọc kỹ lời giải tiếng Việt (~10–15 phút) → (3) Nghe chép 5–10 câu ngắn ở mục Nghe chép (~5 phút).',
   },
   {
     id: 'save-words-from-exam',
-    question: 'Làm sao lưu từ vựng gặp trong đề thi sang thẻ ôn FSRS?',
+    question: 'Làm sao lưu từ vựng gặp trong đề thi sang Sổ từ để ôn lại?',
     answer:
-      'Có 2 cách cực nhanh: bấm "Ôn nhanh từ vựng" trước khi mở đề rồi bấm lưu 1 chạm; hoặc ngay trong lúc đang làm đề, bôi đen bất kỳ từ/cụm từ nào và bấm "Tra từ / Lưu" trên thanh nổi.',
+      'Có 2 cách cực nhanh: bấm "Ôn trước" trên thẻ đề rồi lưu 1 chạm; hoặc ngay trong lúc đang làm đề, bôi đen bất kỳ từ/cụm từ nào và bấm "Tra từ / Lưu" trên thanh nổi — hệ thống sẽ tự xếp lịch nhắc ôn.',
   },
   {
     id: 'ask-co-my',
     question: 'Cách hỏi Cô My hiệu quả và tự nhiên nhất?',
     answer:
-      'Sau khi nộp bài, hãy đọc hộp giải thích tiếng Việt có sẵn trước. Nếu vẫn thấy cấn chỗ nào, hỏi thẳng đúng ý như trò chuyện thật, ví dụ: "Tại sao câu này không chọn đáp án B?" hoặc "Cho em thêm 1 ví dụ dùng từ này".',
+      'Hãy đọc lời giải tiếng Việt có sẵn trước. Nếu vẫn thấy cấn chỗ nào, hỏi thẳng đúng ý như trò chuyện thật, ví dụ: "Tại sao câu này không chọn đáp án B?" hoặc "Cho em thêm 1 ví dụ dùng từ này".',
   },
   {
     id: 'gemini-key',
-    question: 'Tôi có bắt buộc phải cài Khóa Gemini cá nhân không?',
+    question: 'Tôi có cần cài đặt gì trước khi bắt đầu học không?',
     answer:
-      'Không bắt buộc để dùng thử. Khi bạn muốn dùng gói Tự Học với khóa Google miễn phí riêng, chỉ cần vào mục Tiến độ → cuộn xuống ô "Khóa Gemini cá nhân" và dán khóa từ Google AI Studio là xong trong 60 giây.',
+      'Không cần cài đặt gì thêm — bạn chỉ cần chọn mục tiêu (hoặc bấm bỏ qua) là vào học và hỏi Cô My ngay. Các tùy chọn tài khoản nâng cao nằm gọn trong Hồ sơ & Cài đặt nếu sau này bạn cần.',
   },
 ] as const;

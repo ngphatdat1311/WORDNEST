@@ -168,17 +168,22 @@ export default function RefundPolicyPage() {
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
           <div className="flex items-center gap-2.5" style={{ color: 'var(--text2)' }}>
-            <ShieldCheck className="w-4 h-4 shrink-0" style={{ color: 'var(--green)' }} />
+            <ShieldCheck className="w-4 h-4 shrink-0" style={{ color: 'var(--green-text)' }} />
             <span>Hỗ trợ đơn hàng &amp; hoàn tiền: <strong>{SUPPORT_EMAIL}</strong></span>
           </div>
-          <Link
-            href="/bang-gia"
-            className="inline-flex items-center gap-1.5 font-semibold underline shrink-0"
-            style={{ color: 'var(--accent-text)' }}
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Quay lại Bảng giá</span>
-          </Link>
+          <div className="flex items-center gap-4 shrink-0 flex-wrap">
+            <Link
+              href="/bang-gia"
+              className="inline-flex items-center gap-1.5 font-semibold underline shrink-0"
+              style={{ color: 'var(--accent-text)' }}
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Quay lại Bảng giá</span>
+            </Link>
+            <Link href="/" className="font-semibold underline shrink-0" style={{ color: 'var(--text)' }}>
+              Vào học miễn phí →
+            </Link>
+          </div>
         </div>
       </main>
 

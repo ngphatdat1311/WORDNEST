@@ -592,7 +592,7 @@ export function AccountProfileModal({
                       </div>
                       {voiceQuota && (plan.tier === 'pro' || plan.tier === 'club') && (
                         <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                          Giọng Aoede cao cấp: đã dùng {Math.min(voiceQuota.aoedeUsed, voiceQuota.aoedeLimit)} / {voiceQuota.aoedeLimit} lượt (sau 200 lượt tự chuyển mượt sang giọng Hoài My không gián đoạn).
+                          Giọng Aoede cao cấp: đã dùng {Math.min(voiceQuota.aoedeUsed, voiceQuota.aoedeLimit)} / {voiceQuota.aoedeLimit} lượt (sau {voiceQuota.aoedeLimit} lượt tự chuyển mượt sang giọng Hoài My không gián đoạn).
                         </p>
                       )}
                     </>

@@ -1,14 +1,18 @@
 import {
   ALL_ADMIN_SCOPES,
   hasAdminScope,
+  isAdminOwner,
   sanitizeAdminScopes,
   sanitizeAuditText,
 } from '../../../src/lib/admin-rbac.ts';
 import {
+  isValidUserRole,
   normalizePlanTier,
   SESSION_REMEMBER_TTL_SEC,
 } from '../../../src/lib/shared-auth-core.ts';
 import {
+  clearTotpReplayD1,
+  consumeTotpStepD1,
   createSessionToken,
   jsonResponse,
   mapDeviceRow,
@@ -16,11 +20,14 @@ import {
   mapUserRow,
   requireWorkerAdminScope,
   toPublicUser,
+  writeAuditLogSafe,
 } from './helpers.ts';
 import {
   ensureAdminIdempotencyTable,
   ensureAppSettingsTable,
   ensureCommercialTables,
+  ensureSchema,
+  ensureSecurityStateTables,
   ensureUsers2faColumns,
 } from './schema.ts';
 import {
@@ -146,15 +153,38 @@ export async function handleAdminRoutes(
     return jsonResponse({ user: projectUserForCaller(row, adminAuth, wantsPublicFields) });
   }
 
-  // GET /api/users
+  // GET /api/users (supports optional backward-compatible ?limit=<1..500>&offset=<0..> pagination)
   if (request.method === 'GET' && url.pathname === '/api/users') {
     const scopeErr = requireWorkerAdminScope(adminAuth, ['support', 'class_ops', 'billing_ops']);
     if (scopeErr) return scopeErr;
     await ensureUsers2faColumns(env.DB);
+    const rawLimit = url.searchParams.get('limit');
+    const rawOffset = url.searchParams.get('offset');
+    const hasPagination = rawLimit !== null || rawOffset !== null;
+    if (hasPagination) {
+      const limit = Math.max(1, Math.min(500, Math.floor(Number(rawLimit) || 100)));
+      const offset = Math.max(0, Math.floor(Number(rawOffset) || 0));
+      const [countRow, pageRes] = await Promise.all([
+        env.DB.prepare('SELECT COUNT(*) AS total FROM users').first<{ total?: number }>(),
+        env.DB.prepare('SELECT * FROM users ORDER BY created_at ASC LIMIT ? OFFSET ?')
+          .bind(limit, offset)
+          .all(),
+      ]);
+      const total = Number(countRow?.total ?? 0);
+      const mapped = pageRes.results.map(mapUserRow);
+      return jsonResponse({
+        users: adminAuth.mode === 'admin_bearer' || wantsPublicFields ? mapped.map(toPublicUser) : mapped,
+        total,
+        limit,
+        offset,
+        hasMore: offset + mapped.length < total,
+      });
+    }
     const { results } = await env.DB.prepare('SELECT * FROM users ORDER BY created_at ASC').all();
     const mapped = results.map(mapUserRow);
     return jsonResponse({
       users: adminAuth.mode === 'admin_bearer' || wantsPublicFields ? mapped.map(toPublicUser) : mapped,
+      total: mapped.length,
     });
   }
 
@@ -308,38 +338,100 @@ export async function handleAdminRoutes(
       }
     }
 
+    if (patch.role !== undefined && !isValidUserRole(patch.role)) {
+      return jsonResponse({ error: 'Vai trò tài khoản không hợp lệ.' }, 400);
+    }
+
     const nextRole = patch.role ?? existing.role;
+    const isBeingPromotedToAdmin = existing.role !== 'admin' && nextRole === 'admin';
     const sanitizedPatchScopes =
       patch.adminScopes !== undefined ? sanitizeAdminScopes(patch.adminScopes) : undefined;
-    const nextAdminScopesJson =
-      nextRole !== 'admin'
-        ? null
-        : sanitizedPatchScopes !== undefined
-          ? sanitizedPatchScopes !== null
-            ? JSON.stringify(sanitizedPatchScopes)
-            : null
-          : existing.admin_scopes ?? null;
+    // Security parity: newly promoted admin without explicit scopes MUST default to least-privilege
+    // `['support']`, NEVER NULL (which resolves to legacy `owner`). Explicit `adminScopes: null`
+    // cannot escalate a scoped admin to `owner`.
+    let nextAdminScopesJson: string | null;
+    if (nextRole !== 'admin') {
+      nextAdminScopesJson = null;
+    } else if (sanitizedPatchScopes !== undefined) {
+      nextAdminScopesJson =
+        sanitizedPatchScopes !== null
+          ? JSON.stringify(sanitizedPatchScopes)
+          : isBeingPromotedToAdmin
+            ? JSON.stringify(['support'])
+            : (existing.admin_scopes ? String(existing.admin_scopes) : JSON.stringify(['support']));
+    } else if (isBeingPromotedToAdmin) {
+      nextAdminScopesJson = JSON.stringify(['support']);
+    } else {
+      nextAdminScopesJson = existing.admin_scopes !== undefined && existing.admin_scopes !== null
+        ? String(existing.admin_scopes)
+        : null;
+    }
+
+    const nextDisabled =
+      typeof patch.disabled === 'boolean' ? (patch.disabled ? 1 : 0) : Number(existing.disabled || 0);
+
+    // Self-lockout & last-owner safeguards (parity with Next.js dbUpdateUser)
+    if (adminAuth.mode === 'admin_bearer' && adminAuth.user.id === id) {
+      if (nextDisabled === 1) {
+        return jsonResponse({ error: 'Không thể tự khóa tài khoản đang đăng nhập.' }, 400);
+      }
+      if (nextRole !== 'admin') {
+        return jsonResponse({ error: 'Không thể tự hạ quyền Admin của chính mình.' }, 400);
+      }
+    }
+
+    const existingMapped = mapUserRow(existing);
+    const wasActiveOwner =
+      existingMapped.role === 'admin' && !existingMapped.disabled && isAdminOwner(existingMapped);
+    const nextAdminScopesParsed = sanitizeAdminScopes(nextAdminScopesJson);
+    const willBeActiveOwner =
+      nextRole === 'admin' &&
+      nextDisabled === 0 &&
+      isAdminOwner({ role: 'admin', adminScopes: nextAdminScopesParsed });
+
+    if (wasActiveOwner && !willBeActiveOwner) {
+      const { results: adminRows } = await env.DB.prepare(
+        "SELECT id, role, disabled, admin_scopes FROM users WHERE role = 'admin' AND disabled = 0"
+      ).all();
+      const remainingOwners = adminRows
+        .filter((r) => String(r.id) !== id)
+        .filter((r) => isAdminOwner(mapUserRow(r))).length;
+      if (remainingOwners < 1) {
+        return jsonResponse(
+          { error: 'Hệ thống phải luôn giữ ít nhất 1 Chủ hệ thống (Owner) đang hoạt động.' },
+          400
+        );
+      }
+    }
+
+    const isBeingDemotedFromAdmin = existing.role === 'admin' && nextRole !== 'admin';
 
     const next = {
       displayName: patch.displayName ?? existing.display_name,
       role: nextRole,
       passwordHash: patch.passwordHash ?? existing.password_hash,
-      disabled: typeof patch.disabled === 'boolean' ? (patch.disabled ? 1 : 0) : existing.disabled,
+      disabled: nextDisabled,
       mustChangePassword:
         typeof patch.mustChangePassword === 'boolean'
           ? patch.mustChangePassword
             ? 1
             : 0
           : existing.must_change_password,
-      totpEnabled:
-        typeof patch.totpEnabled === 'boolean'
+      totpEnabled: isBeingDemotedFromAdmin
+        ? 0
+        : typeof patch.totpEnabled === 'boolean'
           ? patch.totpEnabled
             ? 1
             : 0
           : Number(existing.totp_enabled || 0),
-      totpSecret: patch.totpSecret !== undefined ? patch.totpSecret : existing.totp_secret ?? null,
-      totpRecoveryHashes:
-        patch.totpRecoveryHashes !== undefined
+      totpSecret: isBeingDemotedFromAdmin
+        ? null
+        : patch.totpSecret !== undefined
+          ? patch.totpSecret
+          : existing.totp_secret ?? null,
+      totpRecoveryHashes: isBeingDemotedFromAdmin
+        ? null
+        : patch.totpRecoveryHashes !== undefined
           ? Array.isArray(patch.totpRecoveryHashes)
             ? JSON.stringify(patch.totpRecoveryHashes)
             : null
@@ -424,12 +516,101 @@ export async function handleAdminRoutes(
     });
   }
 
-  // DELETE /api/users/:id (atomic batch across user & tenant-scoped tables)
+  // DELETE /api/users/:id (non-destructive safety guard + atomic cleanup batch)
   if (userMatch && request.method === 'DELETE') {
     const scopeErr = requireWorkerAdminScope(adminAuth, 'owner');
     if (scopeErr) return scopeErr;
-    await ensureCommercialTables(env.DB);
+    await ensureSchema(env.DB);
+    await ensureSecurityStateTables(env.DB);
+    await ensureAdminIdempotencyTable(env.DB);
     const id = decodeURIComponent(userMatch[1]);
+    if (adminAuth.mode === 'admin_bearer' && adminAuth.user.id === id) {
+      return jsonResponse({ error: 'Không thể tự xóa tài khoản đang đăng nhập.' }, 400);
+    }
+    const targetRow = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
+    const targetUser = targetRow ? mapUserRow(targetRow) : null;
+    if (targetUser) {
+      if (targetUser.role === 'admin' && !targetUser.disabled && isAdminOwner(targetUser)) {
+        const { results: adminRows } = await env.DB.prepare(
+          "SELECT id, role, disabled, admin_scopes FROM users WHERE role = 'admin' AND disabled = 0"
+        ).all();
+        const remainingOwners = adminRows
+          .filter((r) => String(r.id) !== id)
+          .filter((r) => isAdminOwner(mapUserRow(r))).length;
+        if (remainingOwners < 1) {
+          return jsonResponse(
+            { error: 'Không thể xóa Chủ hệ thống (Owner) cuối cùng đang hoạt động.' },
+            400
+          );
+        }
+      }
+
+      // P0 Non-destructive fail-closed safety guard:
+      // Because `orders.user_id` and `chat_conversations.created_by` use ON DELETE CASCADE,
+      // hard-deleting a user with commercial orders, owned classes, active class seats,
+      // created class group chats, or abuse reports would destroy financial/classroom/evidence history.
+      // Block hard-delete (409) until a formal retention/anonymization policy is approved.
+      const [ordersRow, ownedClassesRow, activeSeatsRow, classGroupChatsRow, chatReportsRow] =
+        await Promise.all([
+          env.DB.prepare('SELECT COUNT(*) AS c FROM orders WHERE user_id = ?')
+            .bind(id)
+            .first<{ c?: number }>(),
+          env.DB.prepare('SELECT COUNT(*) AS c FROM teacher_classes WHERE owner_user_id = ?')
+            .bind(id)
+            .first<{ c?: number }>(),
+          env.DB.prepare(
+            "SELECT COUNT(*) AS c FROM teacher_class_members WHERE user_id = ? AND status = 'active'"
+          )
+            .bind(id)
+            .first<{ c?: number }>(),
+          env.DB.prepare(
+            "SELECT COUNT(*) AS c FROM chat_conversations WHERE created_by = ? AND kind = 'class_group'"
+          )
+            .bind(id)
+            .first<{ c?: number }>(),
+          env.DB.prepare(
+            'SELECT COUNT(*) AS c FROM chat_reports WHERE reporter_id = ? OR reported_user_id = ?'
+          )
+            .bind(id, id)
+            .first<{ c?: number }>(),
+        ]);
+
+      const protectedCounts = {
+        orders: Number(ordersRow?.c ?? 0),
+        ownedClasses: Number(ownedClassesRow?.c ?? 0),
+        activeClassSeats: Number(activeSeatsRow?.c ?? 0),
+        createdClassGroupChats: Number(classGroupChatsRow?.c ?? 0),
+        chatReports: Number(chatReportsRow?.c ?? 0),
+      };
+
+      const reasons: string[] = [];
+      if (protectedCounts.orders > 0) reasons.push(`${protectedCounts.orders} đơn hàng thanh toán`);
+      if (protectedCounts.ownedClasses > 0) reasons.push(`${protectedCounts.ownedClasses} lớp học đang quản lý`);
+      if (protectedCounts.activeClassSeats > 0) reasons.push(`${protectedCounts.activeClassSeats} ghế lớp học đang hoạt động`);
+      if (protectedCounts.createdClassGroupChats > 0) reasons.push(`${protectedCounts.createdClassGroupChats} phòng chat nhóm lớp`);
+      if (protectedCounts.chatReports > 0) reasons.push(`${protectedCounts.chatReports} hồ sơ báo cáo vi phạm Chat`);
+
+      if (reasons.length > 0) {
+        const actorName = adminAuth.mode === 'admin_bearer' ? adminAuth.user.username : 'admin';
+        await writeAuditLogSafe(
+          env.DB,
+          actorName,
+          'delete_user',
+          targetUser.username,
+          `[DENIED] Chặn xóa cứng tài khoản @${targetUser.username} để bảo toàn dữ liệu liên quan (${reasons.join(', ')}).`
+        );
+        return jsonResponse(
+          {
+            ok: false,
+            code: 'USER_DELETE_PROTECTED_DATA',
+            error: `Không thể xóa cứng tài khoản @${targetUser.username} vì còn gắn với ${reasons.join(', ')}. Hãy dùng chức năng "Tạm khóa tài khoản" để bảo toàn lịch sử đối soát và dữ liệu lớp học.`,
+            protectedCounts,
+          },
+          409
+        );
+      }
+    }
+
     const results = await env.DB.batch<{ meta?: { changes?: number } }>([
       env.DB.prepare('DELETE FROM user_progress WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM user_devices WHERE user_id = ?').bind(id),
@@ -437,6 +618,9 @@ export async function handleAdminRoutes(
       env.DB.prepare('DELETE FROM quota_counters WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM quota_turn_dedup WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM coupon_redemptions WHERE user_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM used_totp_codes WHERE user_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM teacher_class_members WHERE user_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM admin_idempotency_keys WHERE actor_id = ?').bind(id),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id),
     ]);
     const userDeleteRes = results[results.length - 1];
@@ -651,16 +835,18 @@ export async function handleAdminRoutes(
         : adminAuth.mode === 'admin_bearer' || wantsPublicFields
           ? mappedOverviewUsers.map(toPublicUser)
           : mappedOverviewUsers,
-      progress: progRes.results.map((r) => ({
-        userId: String(r.user_id),
-        payloadJson: '',
-        wordsCount: Number(r.words_count) || 0,
-        examsCount: Number(r.exams_count) || 0,
-        lessonsCount: Number(r.lessons_count) || 0,
-        streakCount: Number(r.streak_count) || 0,
-        payloadBytes: Number(r.payload_bytes) || 0,
-        updatedAt: String(r.updated_at),
-      })),
+      progress: !canSeeUsers
+        ? []
+        : progRes.results.map((r) => ({
+            userId: String(r.user_id),
+            payloadJson: '',
+            wordsCount: Number(r.words_count) || 0,
+            examsCount: Number(r.exams_count) || 0,
+            lessonsCount: Number(r.lessons_count) || 0,
+            streakCount: Number(r.streak_count) || 0,
+            payloadBytes: Number(r.payload_bytes) || 0,
+            updatedAt: String(r.updated_at),
+          })),
       auditLogs: !canSeeAudit
         ? []
         : auditRes.results.map((r) => ({
@@ -810,28 +996,40 @@ export async function handleAdminRoutes(
       ttlMs?: number;
     } | null;
     const compositeKey = String(body?.compositeKey || '').trim().slice(0, 240);
-    const actorId = String(body?.actorId || '').trim().slice(0, 80);
+    const requestedActorId = String(body?.actorId || '').trim().slice(0, 80);
+    const actorId =
+      adminAuth.mode === 'admin_bearer' ? adminAuth.user.id : requestedActorId;
     const scope = String(body?.scope || '').trim().slice(0, 120);
     const ttlMs = Math.max(10_000, Math.min(10 * 60_000, Number(body?.ttlMs) || 120_000));
     if (!compositeKey || !actorId || !scope) {
       return jsonResponse({ error: 'Invalid idempotency claim payload' }, 400);
+    }
+    if (
+      adminAuth.mode === 'admin_bearer' &&
+      !compositeKey.startsWith(`${adminAuth.user.id}::`)
+    ) {
+      return jsonResponse(
+        { error: 'Không được phép thao tác khóa idempotency của quản trị viên khác.', code: 'ADMIN_SCOPE_DENIED' },
+        403
+      );
     }
 
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
     const expiresAt = new Date(nowMs + ttlMs).toISOString();
 
-    await env.DB.prepare('DELETE FROM admin_idempotency_keys WHERE composite_key = ? AND expires_at <= ?')
-      .bind(compositeKey, nowIso)
-      .run();
-
-    const insertRes = await env.DB.prepare(
-      `INSERT OR IGNORE INTO admin_idempotency_keys
-         (composite_key, actor_id, scope, state, status_code, body_json, expires_at, created_at, updated_at)
-       VALUES (?, ?, ?, 'in_flight', NULL, NULL, ?, ?, ?)`
-    )
-      .bind(compositeKey, actorId, scope, expiresAt, nowIso, nowIso)
-      .run();
+    const batchRes = await env.DB.batch<{ meta?: { changes?: number } }>([
+      env.DB.prepare('DELETE FROM admin_idempotency_keys WHERE composite_key = ? AND expires_at <= ?').bind(
+        compositeKey,
+        nowIso
+      ),
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO admin_idempotency_keys
+           (composite_key, actor_id, scope, state, status_code, body_json, expires_at, created_at, updated_at)
+         VALUES (?, ?, ?, 'in_flight', NULL, NULL, ?, ?, ?)`
+      ).bind(compositeKey, actorId, scope, expiresAt, nowIso, nowIso),
+    ]);
+    const insertRes = batchRes[1];
 
     if (Number(insertRes.meta?.changes ?? 0) === 1) {
       return jsonResponse({ kind: 'proceed' });
@@ -877,6 +1075,15 @@ export async function handleAdminRoutes(
     if (!compositeKey) {
       return jsonResponse({ error: 'Missing compositeKey' }, 400);
     }
+    if (
+      adminAuth.mode === 'admin_bearer' &&
+      !compositeKey.startsWith(`${adminAuth.user.id}::`)
+    ) {
+      return jsonResponse(
+        { error: 'Không được phép giải phóng khóa idempotency của quản trị viên khác.', code: 'ADMIN_SCOPE_DENIED' },
+        403
+      );
+    }
     if (body?.ok) {
       const ttlMs = Math.max(10_000, Math.min(10 * 60_000, Number(body?.ttlMs) || 120_000));
       const nowMs = Date.now();
@@ -896,6 +1103,42 @@ export async function handleAdminRoutes(
         .run();
     }
     return jsonResponse({ ok: true });
+  }
+
+  // POST / DELETE /api/admin/totp/consume — Durable multi-instance TOTP replay guard using existing `used_totp_codes` table
+  if (url.pathname === '/api/admin/totp/consume' && (request.method === 'POST' || request.method === 'DELETE')) {
+    const scopeErr = requireWorkerAdminScope(adminAuth, ALL_ADMIN_SCOPES);
+    if (scopeErr) return scopeErr;
+    const body = (await request.json().catch(() => null)) as {
+      userId?: string;
+      step?: number;
+    } | null;
+    const userId = String(body?.userId || url.searchParams.get('userId') || '').trim().slice(0, 120);
+    if (!userId) {
+      return jsonResponse({ error: 'Missing userId' }, 400);
+    }
+    if (adminAuth.mode === 'admin_bearer' && adminAuth.user.id !== userId) {
+      return jsonResponse(
+        {
+          error: 'Không được phép thao tác trạng thái 2FA của quản trị viên khác.',
+          code: 'ADMIN_SCOPE_DENIED',
+        },
+        403
+      );
+    }
+    if (request.method === 'DELETE') {
+      await clearTotpReplayD1(env.DB, userId);
+      return jsonResponse({ ok: true });
+    }
+    const step = Number(body?.step);
+    if (!Number.isInteger(step) || step < 0) {
+      return jsonResponse({ error: 'Invalid TOTP step' }, 400);
+    }
+    const consumed = await consumeTotpStepD1(env.DB, userId, step);
+    return jsonResponse({
+      ok: consumed.ok,
+      replayed: Boolean(consumed.replayed),
+    });
   }
 
   return null;

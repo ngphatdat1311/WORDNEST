@@ -31,16 +31,16 @@ const VARIANT_STYLES: Record<
   }
 > = {
   danger: {
-    iconBg: 'rgba(220, 38, 38, 0.12)',
-    iconColor: 'var(--red)',
+    iconBg: 'var(--red-soft)',
+    iconColor: 'var(--red-text)',
     confirmBg: 'var(--red)',
-    borderAccent: 'rgba(220, 38, 38, 0.3)',
+    borderAccent: 'var(--red-border)',
   },
   warning: {
-    iconBg: 'var(--amber-soft, rgba(217, 119, 6, 0.14))',
-    iconColor: 'var(--amber-text, #B45309)',
-    confirmBg: '#B45309',
-    borderAccent: 'rgba(217, 119, 6, 0.32)',
+    iconBg: 'var(--amber-soft)',
+    iconColor: 'var(--amber-text)',
+    confirmBg: 'var(--amber)',
+    borderAccent: 'var(--amber-border)',
   },
   primary: {
     iconBg: 'var(--accent-soft)',

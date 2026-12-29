@@ -407,6 +407,18 @@ export async function syncOtaExamPackFromWorker(options: {
         error: 'Danh mục đề từ máy chủ không hợp lệ.',
       };
     }
+    // Validate optional SHA-256 assetChecksums map (64-char hex digests) so Worker OTA downloads
+    // verify integrity just like GitHub remote manifest syncs.
+    const rawChecksums = parsed.assetChecksums;
+    const validChecksums: Record<string, string> = {};
+    if (rawChecksums && typeof rawChecksums === 'object' && !Array.isArray(rawChecksums)) {
+      for (const [k, v] of Object.entries(rawChecksums as Record<string, unknown>)) {
+        const safeRelKey = sanitizeOtaRelPath(k);
+        if (safeRelKey && typeof v === 'string' && /^[a-f0-9]{64}$/i.test(v)) {
+          validChecksums[safeRelKey] = v.toLowerCase();
+        }
+      }
+    }
     // Strip answerKeys defensively even if upstream ever included them
     manifest = {
       catalogVersion: parsed.catalogVersion,
@@ -414,6 +426,7 @@ export async function syncOtaExamPackFromWorker(options: {
       highlights: Array.isArray(parsed.highlights) ? parsed.highlights.map(String).slice(0, 6) : [],
       exams: parsed.exams as AiGeneratedExamSpec[],
       assets: Array.isArray(parsed.assets) ? parsed.assets.map(String) : [],
+      ...(Object.keys(validChecksums).length > 0 ? { assetChecksums: validChecksums } : {}),
     };
   } catch {
     return {

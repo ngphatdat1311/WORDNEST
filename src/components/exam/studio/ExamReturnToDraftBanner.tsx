@@ -164,6 +164,7 @@ export function ExamMobilePaneToggle({
       <button
         type="button"
         onClick={() => onSelectPane('paper')}
+        aria-pressed={mobilePane === 'paper'}
         className="flex-1 min-h-[40px] py-1.5 px-2.5 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer"
         style={{
           borderColor: mobilePane === 'paper' ? 'var(--accent)' : 'var(--border)',
@@ -172,11 +173,13 @@ export function ExamMobilePaneToggle({
         }}
       >
         <BookOpen className="w-3.5 h-3.5 shrink-0" />
-        Đề thi ({paperMode === 'word' ? 'LaTeX' : 'PDF'})
+        <span>{paperMode === 'pdf' ? 'Đề thi (PDF)' : 'Đề thi'}</span>
       </button>
       <button
         type="button"
         onClick={() => onSelectPane('sheet')}
+        aria-pressed={mobilePane === 'sheet'}
+        aria-label={`Mở Cô My và Lời giải (đã làm ${answeredCount}/${totalQuestions} câu)`}
         className="flex-1 min-h-[40px] py-1.5 px-2.5 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer"
         style={{
           borderColor: mobilePane === 'sheet' ? 'var(--accent)' : 'var(--border)',
@@ -185,7 +188,7 @@ export function ExamMobilePaneToggle({
         }}
       >
         <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-        Cô My ({answeredCount}/{totalQuestions})
+        <span>Cô My &amp; Lời giải</span>
       </button>
     </div>
   );

@@ -20,6 +20,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
+import { Button, PageHeader } from '@/components/ui';
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import {
   GAME_JOURNEY_STAGES,
@@ -536,62 +537,51 @@ export function DictationView() {
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* ═══ UNIFIED EDITORIAL HEADER (Matches HomeView, ExamView, VocabHubView) ═══ */}
-      <header
-        className="pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3"
-        style={{ borderColor: 'var(--border)' }}
-      >
-        <div className="space-y-0.5">
-          <h1 className="font-serif-display text-2xl sm:text-[28px] font-semibold tracking-tight leading-tight">
-            Nghe chép video
-          </h1>
-          <p className="text-xs sm:text-[13px]" style={{ color: 'var(--text2)' }}>
-            {allLessons.length} bài nghe song ngữ có sẵn · Nghe chép, nói nhại &amp; lưu từ 1 chạm vào sổ ôn
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          <button
-            type="button"
-            data-testid="btn-toggle-youtube-import"
-            onClick={() => setShowYoutubeImport((v) => !v)}
-            aria-expanded={showYoutubeImport || loadingVideo}
-            className="min-h-[38px] sm:min-h-0 px-3 py-1.5 sm:py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:opacity-90"
-            style={{
-              backgroundColor: showYoutubeImport || loadingVideo ? 'var(--accent-soft)' : 'var(--card)',
-              borderColor: showYoutubeImport || loadingVideo ? 'var(--accent)' : 'var(--border2)',
-              color: showYoutubeImport || loadingVideo ? 'var(--accent-text)' : 'var(--text)',
-            }}
-          >
-            <Link2 className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-            <span>Thêm từ YouTube</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              const lessonGate = canAddCustomLesson(activePlanTier, customLessons.length);
-              if (!lessonGate.allowed) {
-                showToast(
-                  lessonGate.reasonVi ||
-                    'Gói Trải Nghiệm tạo tối đa 5 bài Nghe cá nhân. Nâng cấp gói Tự Học (149k/năm) để luyện nghe không giới hạn!',
-                  'error'
-                );
-                return;
+      <PageHeader
+        bottomBorder
+        title="Nghe chép"
+        subtitle={`${allLessons.length} bài nghe song ngữ có sẵn · Nghe chép, nói nhại & lưu từ 1 chạm vào sổ ôn`}
+        actions={
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Button
+              variant={showYoutubeImport || loadingVideo ? 'soft' : 'secondary'}
+              size="sm"
+              data-testid="btn-toggle-youtube-import"
+              onClick={() => setShowYoutubeImport((v) => !v)}
+              aria-expanded={showYoutubeImport || loadingVideo}
+              leftIcon={<Link2 className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />}
+              style={
+                showYoutubeImport || loadingVideo
+                  ? { borderColor: 'var(--accent)' }
+                  : { backgroundColor: 'var(--bg)' }
               }
-              setShowAudioModal(true);
-            }}
-            className="min-h-[38px] sm:min-h-0 px-3 py-1.5 sm:py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:opacity-90"
-            style={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
-              color: 'var(--text2)',
-            }}
-          >
-            <FileAudio className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-            <span>{SHOW_IELTS_TRACK ? 'Nạp MP3 + SRT' : 'Nạp MP3 + SRT'}</span>
-          </button>
-        </div>
-      </header>
+            >
+              Thêm từ YouTube
+            </Button>
+
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                const lessonGate = canAddCustomLesson(activePlanTier, customLessons.length);
+                if (!lessonGate.allowed) {
+                  showToast(
+                    lessonGate.reasonVi ||
+                      'Gói Trải Nghiệm tạo tối đa 5 bài Nghe cá nhân. Nâng cấp gói Tự Học (149k/năm) để luyện nghe không giới hạn!',
+                    'error'
+                  );
+                  return;
+                }
+                setShowAudioModal(true);
+              }}
+              leftIcon={<FileAudio className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />}
+              style={{ backgroundColor: 'var(--bg)' }}
+            >
+              {SHOW_IELTS_TRACK ? 'Nạp MP3 + SRT' : 'Nạp MP3 + SRT'}
+            </Button>
+          </div>
+        }
+      />
 
       {/* Collapsible Paste YouTube URL Drawer (only shown on demand or while importing) */}
       {(showYoutubeImport || loadingVideo) && (
@@ -1028,19 +1018,24 @@ export function DictationView() {
         </div>
       </div>
 
-      {/* Library Info Pill */}
-      <div className="flex items-center justify-between text-xs px-0.5" style={{ color: 'var(--text3)' }}>
+      {/* Library Info Pill (explains active filters or pagination clearly) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-0.5" style={{ color: 'var(--text3)' }}>
         <span>
-          Hiển thị <strong>{Math.min(visibleLessonsCount, filteredLessons.length)}</strong> / {filteredLessons.length} bài nghe
+          Đang hiện <strong>{Math.min(visibleLessonsCount, filteredLessons.length)}</strong> / {filteredLessons.length} bài nghe
+          {activeFiltersCount > 0 && filteredLessons.length < allLessons.length
+            ? ` (đang lọc từ ${allLessons.length} bài)`
+            : filteredLessons.length > visibleLessonsCount
+              ? ' · cuộn xuống để xem thêm'
+              : ''}
         </span>
         {activeFiltersCount > 0 && (
           <button
             type="button"
             onClick={resetFilters}
-            className="sm:hidden text-xs font-semibold hover:underline cursor-pointer"
+            className="text-xs font-semibold hover:underline cursor-pointer"
             style={{ color: 'var(--accent-text)' }}
           >
-            Đặt lại bộ lọc
+            Xem đủ {allLessons.length} bài
           </button>
         )}
       </div>

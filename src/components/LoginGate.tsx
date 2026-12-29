@@ -171,14 +171,14 @@ export function LoginGate({
         </Link>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <nav className="hidden sm:flex items-center gap-1 text-xs font-medium" style={{ color: 'var(--text2)' }}>
-            <Link href="/gioi-thieu" className="px-2.5 py-1.5 rounded-lg hover:bg-black/[0.03]">
+          <nav className="flex items-center gap-1 text-xs font-medium" style={{ color: 'var(--text2)' }} aria-label="Liên kết công khai">
+            <Link href="/gioi-thieu" className="px-2 sm:px-2.5 py-1.5 rounded-lg hover:bg-black/[0.03]">
               Giới thiệu
             </Link>
-            <Link href="/bang-gia" className="px-2.5 py-1.5 rounded-lg hover:bg-black/[0.03]">
+            <Link href="/bang-gia" className="px-2 sm:px-2.5 py-1.5 rounded-lg hover:bg-black/[0.03]">
               Bảng giá
             </Link>
-            <Link href="/huong-dan" className="px-2.5 py-1.5 rounded-lg hover:bg-black/[0.03]">
+            <Link href="/huong-dan" className="hidden sm:inline-block px-2.5 py-1.5 rounded-lg hover:bg-black/[0.03]">
               Hướng dẫn
             </Link>
           </nav>
@@ -218,14 +218,14 @@ export function LoginGate({
             Bàn học tiếng Anh của riêng bạn.
           </h1>
           <p className="text-base leading-relaxed" style={{ color: 'var(--text2)' }}>
-            Tạo tài khoản miễn phí trong 30 giây để đo trình độ 3 phút, nhận lộ trình TOEIC cá nhân hóa, luyện 12 Bộ Đề Thực Chiến (2.400 câu) và hỏi đáp 1-1 cùng Cô My.
+            Tạo tài khoản miễn phí trong 30 giây để làm Test đầu vào 3 phút, học theo Hành trình 6 Chặng hoặc vào thẳng 12 Bộ Đề Thực Chiến TOEIC (2.400 câu) cùng Cô My 1-1.
           </p>
 
           <ul className="space-y-3 pt-1">
             {[
-              '12 Bộ Đề Thực Chiến TOEIC (2.400 câu · 450 → 990) kèm lời giải tiếng Việt chi tiết',
-              `Ngân hàng ${CUSTOM_BANK_STATS.total} câu Đi chợ Tự lắp đề & 2.000+ từ vựng ôn thông minh có sẵn`,
-              'Cô My giải thích ngắn gọn đúng trọng tâm, tự đồng bộ trên mọi thiết bị',
+              'Hành trình 6 Chặng đi từng bước gọn nhẹ & 12 Bộ Đề Thực Chiến TOEIC (450 → 990)',
+              `Ngân hàng ${CUSTOM_BANK_STATS.total} câu Luyện theo chủ đề, Nghe chép video & 2.000+ từ vựng sẵn`,
+              'Lời giải chi tiết tiếng Việt, Cô My kèm 1-1 & Tin nhắn lớp học đồng bộ mọi thiết bị',
             ].map((point) => (
               <li key={point} className="flex items-start gap-2.5 text-sm" style={{ color: 'var(--text)' }}>
                 <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--accent)' }} />
@@ -336,8 +336,8 @@ export function LoginGate({
                   data-testid="legacy-data-notice"
                   className="mb-4 rounded-xl px-3.5 py-2.5 text-[11px] leading-relaxed border"
                   style={{
-                    backgroundColor: 'rgba(22, 163, 74, 0.08)',
-                    borderColor: 'rgba(22, 163, 74, 0.25)',
+                    backgroundColor: 'var(--green-soft)',
+                    borderColor: 'var(--green-border)',
                     color: '#15803D',
                   }}
                 >

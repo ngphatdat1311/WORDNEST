@@ -47,6 +47,33 @@ interface QuickExplanationCardProps {
   onPracticeSimilar?: (preset: BuilderPracticePreset) => void;
 }
 
+const WORKPLACE_CONTEXT_RE =
+  /\b(proposal|budget|report|contract|document|policy|application|schedule|committee|department|client|invoice|order|agreement|meeting|memo|employee|manager|project|quarterly|annual|audit|form|draft)\b/i;
+
+function pickContextualShortMeaning(
+  item: StaticExplanationVocabItem,
+  contextText: string
+): string {
+  const parts = item.meaning
+    .split(/[,;]+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length <= 1) return item.meaning.trim();
+  const isWorkplace = WORKPLACE_CONTEXT_RE.test(contextText);
+  if (isWorkplace) {
+    const workplaceSense = parts.find(
+      (p) =>
+        !/^(ôn tập|học bài|bài học|bài kiểm tra)$/i.test(p) &&
+        /(xem lại|xem xét|rà soát|duyệt|kiểm tra|đánh giá|báo cáo|hợp đồng|phòng|ban|bộ phận|đề xuất|ngân sách|lịch|khách|nhân sự|công ty)/i.test(
+          p
+        )
+    );
+    if (workplaceSense) return workplaceSense;
+    if (/^(ôn tập)$/i.test(parts[0]) && parts[1]) return parts[1];
+  }
+  return parts[0];
+}
+
 export const QuickExplanationCard = React.memo(function QuickExplanationCard({
   examId,
   targetLevel,
@@ -96,6 +123,8 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
   const isCorrectChoice = hasKey && isQuestionAnswerCorrect(question, trimmedChoice);
   const canRevealAnswerBadge = hasKey && (explGate.allowed || mode === 'review');
 
+  const contextForVocab = `${staticExpl?.translationVi || ''} ${evidenceQuote} ${question.prompt || ''}`;
+
   const handleSaveVocab = (item: StaticExplanationVocabItem) => {
     const key = item.word.trim().toLowerCase();
     if (!key || existingWordSet.has(key) || savedLocal[key]) return;
@@ -105,10 +134,15 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
       rawType === 'verb' || rawType === 'adj' || rawType === 'adv' || rawType === 'phrase'
         ? rawType
         : 'noun';
+    const contextualShort = pickContextualShortMeaning(item, contextForVocab);
+    const savedMeaning =
+      contextualShort && !item.meaning.toLowerCase().startsWith(contextualShort.toLowerCase())
+        ? `${contextualShort} (${item.meaning})`
+        : item.meaning;
     const res = addWord({
       word: item.word,
       phonetic: item.phonetic || '',
-      meaning: item.meaning,
+      meaning: savedMeaning,
       example: evidenceQuote || question.prompt || '',
       type: validType,
       level: 'medium',
@@ -123,7 +157,7 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
     <div
       data-testid="tier1-static-explanation-card"
       data-expl-rev={staticExplRevision}
-      className="rounded-2xl border p-3.5 space-y-2 text-xs"
+      className="rounded-2xl border p-3.5 space-y-2.5 text-xs"
       style={{
         backgroundColor: 'var(--bg)',
         borderColor: canRevealAnswerBadge
@@ -140,77 +174,21 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
             style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
           >
             <CheckCircle2 className="w-3 h-3" />
-            Giải nhanh 4 lớp · Câu {question.number}
+            Lời giải · Câu {question.number}
           </span>
           {canRevealAnswerBadge && (
             <span
               className="text-[11px] font-bold px-2 py-0.5 rounded-md"
               style={{
-                backgroundColor: isCorrectChoice
-                  ? 'rgba(22,163,74,0.12)'
-                  : 'rgba(220,38,38,0.1)',
-                color: isCorrectChoice ? '#15803D' : '#B91C1C',
+                backgroundColor: isCorrectChoice ? 'var(--green-soft)' : 'var(--red-soft)',
+                color: isCorrectChoice ? 'var(--green-text)' : 'var(--red-text)',
               }}
             >
+              {isCorrectChoice ? '✓ Đúng · ' : '✕ Sai · '}
               Đáp án: {question.correctAnswer}
               {trimmedChoice ? ` · Bạn chọn: ${trimmedChoice}` : ''}
             </span>
           )}
-        </div>
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {!isCustomExam && (
-            <button
-              type="button"
-              data-testid="btn-share-question-to-chat"
-              onClick={() => {
-                const spec = AI_GENERATED_EXAM_SPECS.find((e) => e.id === examId);
-                if (typeof window !== 'undefined') {
-                  try {
-                    window.sessionStorage.setItem(
-                      PENDING_CHAT_REF_STORAGE_KEY,
-                      JSON.stringify({
-                        type: 'exam_question',
-                        id: `${examId}#q${question.number}`,
-                        title: `${spec?.bookGroup || 'Đề TOEIC'} · Câu ${question.number}`,
-                        subtitle: spec?.badge || question.partLabel,
-                        examId,
-                        questionNumber: question.number,
-                      })
-                    );
-                  } catch {
-                    // ignore storage errors
-                  }
-                }
-                const st = useWordNestStore.getState();
-                st.showToast(
-                  `Đã đính kèm Câu ${question.number} vào Tin nhắn — chọn người nhận để gửi nhé!`,
-                  'success'
-                );
-                st.setActiveTab('messages');
-              }}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer hover:opacity-90"
-              style={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border2)',
-                color: 'var(--text)',
-              }}
-              title="Gửi câu này qua Tin nhắn cho bạn bè hoặc giáo viên"
-            >
-              <MessageCircle className="w-3 h-3" style={{ color: 'var(--accent-text)' }} />
-              Hỏi qua Tin nhắn
-            </button>
-          )}
-          <button
-            type="button"
-            data-testid="btn-tier2-ask-co-my"
-            disabled={thinking}
-            onClick={() => onAskCoMy(question, trimmedChoice)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            <Sparkles className="w-3 h-3" />
-            Hỏi sâu thêm Cô My
-          </button>
         </div>
       </div>
 
@@ -314,8 +292,8 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
                   className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border cursor-pointer hover:opacity-85"
                   style={{
                     backgroundColor: 'var(--card)',
-                    borderColor: 'rgba(202,138,4,0.45)',
-                    color: '#A16207',
+                    borderColor: 'var(--amber-border)',
+                    color: 'var(--amber-text)',
                   }}
                 >
                   <Highlighter className="w-3 h-3" />
@@ -325,30 +303,52 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
             </div>
           )}
 
-          {/* Layer 3: Explicit distractor elimination */}
-          {staticExpl.distractorAnalysisVi && (
-            <div
-              data-testid="tier1-distractors"
-              className="px-2.5 py-1.5 rounded-lg border text-[11px]"
-              style={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border)',
-                color: 'var(--text2)',
-              }}
-            >
-              {staticExpl.distractorAnalysisVi}
-            </div>
-          )}
+          {/* Layer 3: Explicit distractor elimination (collapsible if generic boilerplate to reduce noise) */}
+          {staticExpl.distractorAnalysisVi &&
+            (/sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh/i.test(
+              staticExpl.distractorAnalysisVi
+            ) ? (
+              <details
+                data-testid="tier1-distractors"
+                className="px-2.5 py-1.5 rounded-lg border text-[11px]"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text2)',
+                }}
+              >
+                <summary className="cursor-pointer font-semibold select-none" style={{ color: 'var(--text2)' }}>
+                  Xem ghi chú loại đáp án nhiễu
+                </summary>
+                <p className="mt-1">{staticExpl.distractorAnalysisVi}</p>
+              </details>
+            ) : (
+              <div
+                data-testid="tier1-distractors"
+                className="px-2.5 py-1.5 rounded-lg border text-[11px]"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text2)',
+                }}
+              >
+                {staticExpl.distractorAnalysisVi}
+              </div>
+            ))}
 
           {/* Trap warning */}
           {staticExpl.trapNoteVi && (
             <div
-              className="px-2.5 py-1.5 rounded-lg text-[11px] flex items-start gap-1.5"
-              style={{ backgroundColor: 'rgba(245,158,11,0.1)', color: 'var(--text)' }}
+              className="px-2.5 py-1.5 rounded-lg border text-[11px] flex items-start gap-1.5"
+              style={{
+                backgroundColor: 'var(--amber-soft)',
+                borderColor: 'var(--amber-border)',
+                color: 'var(--text)',
+              }}
             >
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--amber-text)' }} />
               <span>
-                <strong className="text-amber-700">Bẫy hay gặp:</strong> {staticExpl.trapNoteVi}
+                <strong style={{ color: 'var(--amber-text)' }}>Bẫy hay gặp:</strong> {staticExpl.trapNoteVi}
               </span>
             </div>
           )}
@@ -387,6 +387,7 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
               {staticExpl.vocabItems.slice(0, 3).map((v) => {
                 const key = v.word.trim().toLowerCase();
                 const isSaved = existingWordSet.has(key) || Boolean(savedLocal[key]);
+                const shortMeaning = pickContextualShortMeaning(v, contextForVocab);
                 return (
                   <button
                     key={key}
@@ -397,9 +398,9 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
                     title={`${v.word} ${v.phonetic || ''}: ${v.meaning}`}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10.5px] font-semibold transition-opacity cursor-pointer disabled:cursor-default hover:opacity-85"
                     style={{
-                      backgroundColor: isSaved ? 'rgba(22,163,74,0.12)' : 'var(--card)',
-                      borderColor: isSaved ? 'rgba(22,163,74,0.35)' : 'var(--border)',
-                      color: isSaved ? '#15803D' : 'var(--text)',
+                      backgroundColor: isSaved ? 'var(--green-soft)' : 'var(--card)',
+                      borderColor: isSaved ? 'var(--green-border)' : 'var(--border)',
+                      color: isSaved ? 'var(--green-text)' : 'var(--text)',
                     }}
                   >
                     {isSaved ? (
@@ -408,7 +409,7 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
                       <BookmarkPlus className="w-3 h-3 shrink-0" />
                     )}
                     <span>
-                      {isSaved ? `Đã lưu "${v.word}"` : `+ Lưu "${v.word}"`} ({v.meaning.split(',')[0]})
+                      {isSaved ? `Đã lưu "${v.word}"` : `+ Lưu "${v.word}"`} ({shortMeaning})
                     </span>
                   </button>
                 );
@@ -416,51 +417,113 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
             </div>
           )}
 
-          {/* Contextual Knowledge Link: Practice 10 similar questions directly from this explanation */}
-          {onPracticeSimilar && (
-            <div
-              data-testid="tier1-practice-similar-row"
-              className="pt-1.5 mt-1 border-t flex items-center justify-between gap-2"
-              style={{ borderColor: 'var(--border)' }}
+          {/* Unified Clean Action Footer: 1 Primary CTA + Quiet Secondary Links */}
+          <div
+            data-testid="tier1-practice-similar-row"
+            className="pt-2 mt-1 border-t flex flex-wrap items-center justify-between gap-2"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <button
+              type="button"
+              data-testid="btn-tier2-ask-co-my"
+              disabled={thinking}
+              onClick={() => onAskCoMy(question, trimmedChoice)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50 hover:opacity-92"
+              style={{ backgroundColor: 'var(--accent)' }}
             >
-              <span className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
-                Muốn nắm chắc dạng câu này?
-              </span>
-              <button
-                type="button"
-                data-testid="btn-practice-similar-from-expl"
-                onClick={() =>
-                  onPracticeSimilar(
-                    inferPracticePresetFromQuestion({
-                      questionNumber: question.number,
-                      partLabel: question.partLabel,
-                      theoryTitle: staticExpl.theoryTitle,
-                      explanationVi: staticExpl.explanationVi,
-                      skillTags: question.skillTags,
-                      targetLevel,
-                      sourceLabel: `Luyện thêm dạng câu Câu ${question.number}`,
-                    })
-                  )
-                }
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10.5px] font-semibold cursor-pointer hover:opacity-85 shrink-0"
-                style={{
-                  backgroundColor: 'var(--card)',
-                  borderColor: 'var(--border2)',
-                  color: 'var(--accent-text)',
-                }}
-              >
-                <span>Luyện thêm 10 câu cùng dạng</span>
-                <ArrowRight className="w-3 h-3" />
-              </button>
+              <Sparkles className="w-3 h-3" />
+              Hỏi sâu thêm Cô My
+            </button>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {onPracticeSimilar && (
+                <button
+                  type="button"
+                  data-testid="btn-practice-similar-from-expl"
+                  onClick={() =>
+                    onPracticeSimilar(
+                      inferPracticePresetFromQuestion({
+                        questionNumber: question.number,
+                        partLabel: question.partLabel,
+                        theoryTitle: staticExpl.theoryTitle,
+                        explanationVi: staticExpl.explanationVi,
+                        skillTags: question.skillTags,
+                        targetLevel,
+                        sourceLabel: `Luyện thêm dạng câu Câu ${question.number}`,
+                      })
+                    )
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[10.5px] font-semibold cursor-pointer hover:opacity-85 shrink-0"
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: 'var(--border2)',
+                    color: 'var(--accent-text)',
+                  }}
+                >
+                  <span>Luyện 10 câu cùng dạng</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              )}
+              {!isCustomExam && (
+                <button
+                  type="button"
+                  data-testid="btn-share-question-to-chat"
+                  onClick={() => {
+                    const spec = AI_GENERATED_EXAM_SPECS.find((e) => e.id === examId);
+                    if (typeof window !== 'undefined') {
+                      try {
+                        window.sessionStorage.setItem(
+                          PENDING_CHAT_REF_STORAGE_KEY,
+                          JSON.stringify({
+                            type: 'exam_question',
+                            id: `${examId}#q${question.number}`,
+                            title: `${spec?.bookGroup || 'Đề TOEIC'} · Câu ${question.number}`,
+                            subtitle: spec?.badge || question.partLabel,
+                            examId,
+                            questionNumber: question.number,
+                          })
+                        );
+                      } catch {
+                        // ignore storage errors
+                      }
+                    }
+                    const st = useWordNestStore.getState();
+                    st.showToast(
+                      `Đã đính kèm Câu ${question.number} vào Tin nhắn — chọn người nhận để gửi nhé!`,
+                      'success'
+                    );
+                    st.setActiveTab('messages');
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer hover:underline"
+                  style={{ color: 'var(--text2)' }}
+                  title="Gửi câu này qua Tin nhắn cho bạn bè hoặc giáo viên"
+                >
+                  <MessageCircle className="w-3 h-3" />
+                  <span>Gửi qua Tin nhắn</span>
+                </button>
+              )}
             </div>
-          )}
+          </div>
         </div>
       ) : (
-        <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
-          {hasKey
-            ? `Đáp án chuẩn của Câu ${question.number} là ${question.correctAnswer}. Nếu vẫn còn băn khoăn, bấm "Hỏi sâu thêm Cô My" ở góc trên để cô phân tích cặn kẽ.`
-            : `Bấm "Hỏi sâu thêm Cô My" để cô soi ngữ cảnh và chốt đáp án chi tiết cho Câu ${question.number}.`}
-        </p>
+        <div className="space-y-2">
+          <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+            {hasKey
+              ? `Đáp án chuẩn của Câu ${question.number} là ${question.correctAnswer}. Nếu vẫn còn băn khoăn, bấm bên dưới để Cô My phân tích cặn kẽ.`
+              : `Bấm bên dưới để Cô My soi ngữ cảnh và chốt đáp án chi tiết cho Câu ${question.number}.`}
+          </p>
+          <button
+            type="button"
+            data-testid="btn-tier2-ask-co-my"
+            disabled={thinking}
+            onClick={() => onAskCoMy(question, trimmedChoice)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50 hover:opacity-92"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <Sparkles className="w-3 h-3" />
+            Hỏi sâu thêm Cô My
+          </button>
+        </div>
       )}
     </div>
   );

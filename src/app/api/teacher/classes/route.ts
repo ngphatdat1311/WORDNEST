@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
         userId: auth.user.id,
         username: auth.user.username,
         displayName: auth.user.displayName,
-        email: auth.user.email,
+        email: auth.user.emailVerified ? auth.user.email : null,
         studentCode: body.studentCode,
       });
       return NextResponse.json(
@@ -80,6 +80,19 @@ export async function POST(req: NextRequest) {
 
     const auth = await requireTeacherOrAdminUser(req);
     if (auth.errorResponse) return auth.errorResponse;
+    const createRl = checkApiRateLimit(
+      { bucket: 'teacher_create_class', maxRequests: 20, windowMs: 10 * 60_000 },
+      auth.user.id
+    );
+    if (!createRl.allowed) {
+      return NextResponse.json(
+        { error: `Bạn thao tác tạo lớp quá nhanh. Vui lòng thử lại sau ${createRl.retryAfterSec} giây.` },
+        {
+          status: 429,
+          headers: { ...PRIVATE_NO_STORE_HEADERS, 'Retry-After': String(createRl.retryAfterSec) },
+        }
+      );
+    }
     if (!body.name || !body.name.trim()) {
       return NextResponse.json(
         { error: 'Vui lòng nhập tên lớp học hoặc Câu lạc bộ.' },

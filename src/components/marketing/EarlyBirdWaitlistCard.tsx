@@ -103,7 +103,7 @@ export function EarlyBirdWaitlistCard({ source = 'gioi_thieu' }: { source?: stri
             className="rounded-2xl border p-5 space-y-2.5"
             style={{
               backgroundColor: 'var(--green-soft)',
-              borderColor: 'rgba(22, 163, 74, 0.25)',
+              borderColor: 'var(--green-border)',
             }}
             data-testid="waitlist-success"
           >

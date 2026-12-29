@@ -3,11 +3,17 @@
 import React, { useId, useState } from 'react';
 import Link from 'next/link';
 import {
+  BarChart3,
+  BookOpen,
   ChevronDown,
   ChevronRight,
   Flag,
   Flame,
+  GraduationCap,
+  Headphones,
   HelpCircle,
+  Home,
+  LayoutGrid,
   LogOut,
   MessageCircle,
   Moon,
@@ -17,7 +23,19 @@ import {
   Sparkles,
   Sun,
   Users,
+  X,
 } from 'lucide-react';
+import {
+  getMobileMoreActiveLabel,
+  getMobileMoreNavEntriesByGroup,
+  getMobilePrimaryNavEntries,
+  getNavEntriesByGroup,
+  isMobileMoreTabActive,
+  isNavEntryActive,
+  NAV_GROUPS,
+  type LearnerNavEntry,
+  type NavGroupKey,
+} from '@/lib/app-navigation';
 import type { PublicAuthUser } from '@/lib/auth-db.server';
 import type { NavTab } from '@/types/wordnest';
 import type { CapturedWordItem } from './useDesktopExtensionInbox';
@@ -33,9 +51,20 @@ export interface PrimaryNavItem {
   badge?: string;
 }
 
-const SIDEBAR_GROUPS_STORAGE_KEY = 'wn_sidebar_groups_v1';
+const NAV_ICON_MAP: Record<
+  LearnerNavEntry['iconKey'],
+  React.ComponentType<{ className?: string; style?: React.CSSProperties }>
+> = {
+  home: Home,
+  journey: Flag,
+  exam: GraduationCap,
+  vocab: BookOpen,
+  dictation: Headphones,
+  messages: MessageCircle,
+  progress: BarChart3,
+};
 
-type NavGroupKey = 'study' | 'skills' | 'connect' | 'personal';
+const SIDEBAR_GROUPS_STORAGE_KEY = 'wn_sidebar_groups_v1';
 
 function readCollapsedGroups(): Record<NavGroupKey, boolean> {
   const defaults: Record<NavGroupKey, boolean> = {
@@ -158,12 +187,19 @@ export function DesktopSidebar({
     });
   };
 
-  const navById = new Map(primaryNavItems.map((item) => [item.testId, item]));
-  const homeItem = navById.get('nav-home');
-  const examItem = navById.get('nav-exam');
-  const vocabItem = navById.get('nav-vocab');
-  const dictationItem = navById.get('nav-dictation');
-  const progressItem = navById.get('nav-progress');
+  const badgeByTestId = new Map<string, { value: string; accent?: boolean }>();
+  for (const item of primaryNavItems) {
+    if (item.badge) badgeByTestId.set(item.testId, { value: item.badge });
+  }
+  if (journeyBadge) {
+    badgeByTestId.set('nav-journey', { value: journeyBadge });
+  }
+  if (chatUnreadCount > 0) {
+    badgeByTestId.set('nav-messages', {
+      value: chatUnreadCount > 99 ? '99+' : String(chatUnreadCount),
+      accent: true,
+    });
+  }
 
   const hasClassroomPortalAccess =
     currentUser.role === 'teacher' ||
@@ -327,128 +363,66 @@ export function DesktopSidebar({
         </button>
       </div>
 
-      {/* Grouped Navigation */}
+      {/* Grouped Navigation (Driven by LEARNER_NAV_REGISTRY SSOT) */}
       <nav
         className="flex-1 overflow-y-auto px-3 py-3 space-y-4"
         aria-label="Điều hướng chính"
         data-testid="desktop-primary-nav"
       >
-        {/* Nhóm 1: Học */}
-        {renderGroupSection(
-          'study',
-          'Học tập',
-          activeTab === 'home' || activeTab === 'journey' || activeTab === 'exam',
-          <>
-            {homeItem &&
-              renderTabButton({
-                id: homeItem.id,
-                testId: homeItem.testId,
-                label: homeItem.label,
-                icon: homeItem.icon,
-                active: homeItem.match,
-              })}
-            {renderTabButton({
-              id: 'journey',
-              testId: 'nav-journey',
-              label: 'Hành trình',
-              icon: Flag,
-              active: activeTab === 'journey',
-              badge: journeyBadge,
-            })}
-            {examItem &&
-              renderTabButton({
-                id: examItem.id,
-                testId: examItem.testId,
-                label: examItem.label,
-                icon: examItem.icon,
-                active: examItem.match,
-              })}
-          </>
-        )}
+        {NAV_GROUPS.map((group) => {
+          const entries = getNavEntriesByGroup(group.key);
+          const hasActiveChild = entries.some((entry) => isNavEntryActive(entry, activeTab));
+          return (
+            <React.Fragment key={group.key}>
+              {renderGroupSection(
+                group.key,
+                group.label,
+                hasActiveChild,
+                <>
+                  {entries.map((entry) => {
+                    const badgeMeta = badgeByTestId.get(entry.testId);
+                    return renderTabButton({
+                      id: entry.id,
+                      testId: entry.testId,
+                      label: entry.label,
+                      icon: NAV_ICON_MAP[entry.iconKey],
+                      active: isNavEntryActive(entry, activeTab),
+                      badge: badgeMeta?.value,
+                      badgeAccent: badgeMeta?.accent,
+                    });
+                  })}
 
-        {/* Nhóm 2: Luyện kỹ năng */}
-        {renderGroupSection(
-          'skills',
-          'Luyện kỹ năng',
-          Boolean(vocabItem?.match || dictationItem?.match),
-          <>
-            {vocabItem &&
-              renderTabButton({
-                id: vocabItem.id,
-                testId: vocabItem.testId,
-                label: vocabItem.label,
-                icon: vocabItem.icon,
-                active: vocabItem.match,
-                badge: vocabItem.badge,
-              })}
-            {dictationItem &&
-              renderTabButton({
-                id: dictationItem.id,
-                testId: dictationItem.testId,
-                label: dictationItem.label,
-                icon: dictationItem.icon,
-                active: dictationItem.match,
-              })}
-          </>
-        )}
+                  {group.key === 'connect' && hasClassroomPortalAccess && (
+                    <Link
+                      href="/giao-vien"
+                      data-testid="nav-classroom-portal"
+                      className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left font-medium transition-colors hover:bg-black/[0.03]"
+                      style={{ color: 'var(--text2)' }}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Users className="w-[17px] h-[17px] shrink-0" style={{ color: 'var(--text3)' }} />
+                        <span className="text-[13.5px] leading-tight truncate">Lớp học</span>
+                      </span>
+                    </Link>
+                  )}
 
-        {/* Nhóm 3: Kết nối */}
-        {renderGroupSection(
-          'connect',
-          'Kết nối',
-          activeTab === 'messages',
-          <>
-            {renderTabButton({
-              id: 'messages',
-              testId: 'nav-messages',
-              label: 'Tin nhắn',
-              icon: MessageCircle,
-              active: activeTab === 'messages',
-              badge: chatUnreadCount > 0 ? (chatUnreadCount > 99 ? '99+' : String(chatUnreadCount)) : undefined,
-              badgeAccent: chatUnreadCount > 0,
-            })}
-            {hasClassroomPortalAccess && (
-              <Link
-                href="/giao-vien"
-                data-testid="nav-classroom-portal"
-                className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left font-medium transition-colors hover:bg-black/[0.03]"
-                style={{ color: 'var(--text2)' }}
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <Users className="w-[17px] h-[17px] shrink-0" style={{ color: 'var(--text3)' }} />
-                  <span className="text-[13.5px] leading-tight truncate">Lớp học</span>
-                </span>
-              </Link>
-            )}
-          </>
-        )}
-
-        {/* Nhóm 4: Cá nhân */}
-        {renderGroupSection(
-          'personal',
-          'Cá nhân',
-          Boolean(progressItem?.match),
-          <>
-            {progressItem &&
-              renderTabButton({
-                id: progressItem.id,
-                testId: progressItem.testId,
-                label: progressItem.label,
-                icon: progressItem.icon,
-                active: progressItem.match,
-              })}
-            <button
-              type="button"
-              data-testid="nav-profile-settings"
-              onClick={onOpenAccountModal}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left font-medium transition-colors cursor-pointer hover:bg-black/[0.03]"
-              style={{ color: 'var(--text2)' }}
-            >
-              <Settings className="w-[17px] h-[17px] shrink-0" style={{ color: 'var(--text3)' }} />
-              <span className="text-[13.5px] leading-tight truncate">Hồ sơ &amp; Cài đặt</span>
-            </button>
-          </>
-        )}
+                  {group.key === 'personal' && (
+                    <button
+                      type="button"
+                      data-testid="nav-profile-settings"
+                      onClick={onOpenAccountModal}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left font-medium transition-colors cursor-pointer hover:bg-black/[0.03]"
+                      style={{ color: 'var(--text2)' }}
+                    >
+                      <Settings className="w-[17px] h-[17px] shrink-0" style={{ color: 'var(--text3)' }} />
+                      <span className="text-[13.5px] leading-tight truncate">Hồ sơ &amp; Cài đặt</span>
+                    </button>
+                  )}
+                </>
+              )}
+            </React.Fragment>
+          );
+        })}
       </nav>
 
       {/* Minimized Update Pill */}
@@ -674,23 +648,27 @@ export function MobileTopHeader({
         <button
           type="button"
           data-testid="mobile-nav-messages"
+          aria-current={activeTab === 'messages' ? 'page' : undefined}
           onPointerEnter={() => prefetchTabView('messages')}
           onClick={onOpenMessages}
-          className="relative w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
+          className="relative w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0 transition-colors"
           style={{
-            backgroundColor: activeTab === 'messages' ? 'var(--accent-soft)' : 'var(--bg2)',
-            borderColor: activeTab === 'messages' ? 'var(--border2)' : 'var(--border)',
-            color: activeTab === 'messages' ? 'var(--accent-text)' : 'var(--text2)',
+            backgroundColor: activeTab === 'messages' ? 'var(--accent)' : 'var(--bg2)',
+            borderColor: activeTab === 'messages' ? 'var(--accent)' : 'var(--border)',
+            color: activeTab === 'messages' ? '#fff' : 'var(--text2)',
           }}
-          aria-label="Mở Tin nhắn"
+          aria-label={activeTab === 'messages' ? 'Đang ở Tin nhắn' : 'Mở Tin nhắn'}
           title="Tin nhắn"
         >
           <MessageCircle className="w-4 h-4" />
           {chatUnreadCount > 0 && (
             <span
               data-testid="mobile-chat-unread-badge"
-              className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold text-white flex items-center justify-center tabular-nums"
-              style={{ backgroundColor: 'var(--accent)' }}
+              className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center tabular-nums"
+              style={{
+                backgroundColor: activeTab === 'messages' ? 'var(--card)' : 'var(--accent)',
+                color: activeTab === 'messages' ? 'var(--accent-text)' : '#fff',
+              }}
             >
               {chatUnreadCount > 99 ? '99+' : chatUnreadCount}
             </span>
@@ -780,56 +758,321 @@ export function MobileTopHeader({
 
 interface MobileBottomNavProps {
   primaryNavItems: PrimaryNavItem[];
+  activeTab: NavTab;
+  chatUnreadCount: number;
+  journeyBadge?: string;
   onSelectTab: (tab: NavTab) => void;
+  onOpenAccountModal: () => void;
 }
 
-export function MobileBottomNav({ primaryNavItems, onSelectTab }: MobileBottomNavProps) {
+export function MobileBottomNav({
+  primaryNavItems,
+  activeTab,
+  chatUnreadCount,
+  journeyBadge,
+  onSelectTab,
+  onOpenAccountModal,
+}: MobileBottomNavProps) {
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  React.useEffect(() => {
+    if (!moreOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [moreOpen]);
+
+  const badgeByTestId = new Map<string, string>();
+  for (const item of primaryNavItems) {
+    if (item.badge) badgeByTestId.set(item.testId, item.badge);
+  }
+  if (journeyBadge) {
+    badgeByTestId.set('nav-journey', journeyBadge);
+  }
+
+  const coreTabs = getMobilePrimaryNavEntries().map((entry) => ({
+    ...entry,
+    icon: NAV_ICON_MAP[entry.iconKey],
+    match: isNavEntryActive(entry, activeTab),
+    badge: badgeByTestId.get(entry.testId),
+  }));
+
+  const moreSkillEntries = getMobileMoreNavEntriesByGroup('skills');
+  const moreConnectEntries = getMobileMoreNavEntriesByGroup('connect');
+  const morePersonalEntries = getMobileMoreNavEntriesByGroup('personal');
+
+  const isMoreActive = isMobileMoreTabActive(activeTab);
+  const moreActiveLabel = getMobileMoreActiveLabel(activeTab);
+
+  const handlePickFromMore = (tab: NavTab) => {
+    setMoreOpen(false);
+    onSelectTab(tab);
+  };
+
   return (
-    <nav
-      aria-label="Điều hướng di động"
-      data-testid="mobile-primary-nav"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t pb-safe backdrop-blur-md"
-      style={{
-        backgroundColor: 'color-mix(in srgb, var(--card) 95%, transparent)',
-        borderColor: 'var(--border)',
-      }}
-    >
-      <div className="grid grid-cols-5 h-16 px-1">
-        {primaryNavItems.map((tab) => {
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.testId}
-              type="button"
-              data-testid={`mobile-${tab.testId}`}
-              aria-current={tab.match ? 'page' : undefined}
-              onPointerEnter={() => prefetchTabView(tab.id)}
-              onClick={() => onSelectTab(tab.id)}
-              className="relative flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors cursor-pointer"
-              style={{ color: tab.match ? 'var(--accent-text)' : 'var(--text3)' }}
-            >
-              <div
-                className="relative px-3 py-1 rounded-full transition-colors"
+    <>
+      {moreOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-40 flex items-end"
+          style={{ backgroundColor: 'var(--backdrop)' }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mục học và tiện ích khác"
+          onClick={() => setMoreOpen(false)}
+        >
+          <div
+            data-testid="mobile-more-nav-sheet"
+            className="w-full rounded-t-3xl border-t p-4 pb-safe space-y-4 shadow-2xl"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--border)' }}>
+              <div>
+                <h2 className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                  Thêm mục học &amp; Cá nhân
+                </h2>
+                <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                  Chọn nhanh kỹ năng luyện thêm, tin nhắn hoặc tiến độ học
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(false)}
+                aria-label="Đóng bảng mục thêm"
+                className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer"
                 style={{
-                  backgroundColor: tab.match ? 'var(--accent-soft)' : 'transparent',
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text2)',
                 }}
               >
-                <Icon className="w-4.5 h-4.5" />
-                {tab.badge && (
-                  <span
-                    className="absolute -top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold text-white flex items-center justify-center tabular-nums"
-                    style={{ backgroundColor: 'var(--accent)' }}
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {/* Nhóm 1: Luyện kỹ năng */}
+              {moreSkillEntries.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider px-1" style={{ color: 'var(--text3)' }}>
+                    Luyện kỹ năng
+                  </div>
+                  {moreSkillEntries.map((entry) => {
+                    const Icon = NAV_ICON_MAP[entry.iconKey];
+                    const active = isNavEntryActive(entry, activeTab);
+                    return (
+                      <button
+                        key={entry.testId}
+                        type="button"
+                        data-testid={`mobile-${entry.testId}`}
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => handlePickFromMore(entry.id)}
+                        className="w-full min-h-[48px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-3 text-left cursor-pointer"
+                        style={{
+                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                          borderColor: active ? 'var(--accent)' : 'var(--border)',
+                          color: active ? 'var(--accent-text)' : 'var(--text)',
+                        }}
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <Icon className="w-4.5 h-4.5 shrink-0" />
+                          <span className="min-w-0">
+                            <span className="block text-sm font-semibold leading-tight">{entry.label}</span>
+                            <span className="block text-[11px]" style={{ color: 'var(--text3)' }}>
+                              {entry.subtitle}
+                            </span>
+                          </span>
+                        </span>
+                        <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Nhóm 2: Kết nối */}
+              {moreConnectEntries.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider px-1" style={{ color: 'var(--text3)' }}>
+                    Kết nối
+                  </div>
+                  {moreConnectEntries.map((entry) => {
+                    const Icon = NAV_ICON_MAP[entry.iconKey];
+                    const active = isNavEntryActive(entry, activeTab);
+                    const isMessages = entry.id === 'messages';
+                    return (
+                      <button
+                        key={entry.testId}
+                        type="button"
+                        data-testid={isMessages ? 'mobile-more-nav-messages' : `mobile-${entry.testId}`}
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => handlePickFromMore(entry.id)}
+                        className="w-full min-h-[48px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-3 text-left cursor-pointer"
+                        style={{
+                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                          borderColor: active ? 'var(--accent)' : 'var(--border)',
+                          color: active ? 'var(--accent-text)' : 'var(--text)',
+                        }}
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <Icon className="w-4.5 h-4.5 shrink-0" />
+                          <span className="min-w-0">
+                            <span className="block text-sm font-semibold leading-tight">{entry.label}</span>
+                            <span className="block text-[11px]" style={{ color: 'var(--text3)' }}>
+                              {entry.subtitle}
+                            </span>
+                          </span>
+                        </span>
+                        {isMessages && chatUnreadCount > 0 ? (
+                          <span
+                            className="px-2 py-0.5 rounded-full text-[11px] font-bold text-white tabular-nums"
+                            style={{ backgroundColor: 'var(--accent)' }}
+                          >
+                            {chatUnreadCount > 99 ? '99+' : chatUnreadCount}
+                          </span>
+                        ) : (
+                          <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Nhóm 3: Cá nhân */}
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider px-1" style={{ color: 'var(--text3)' }}>
+                  Cá nhân
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {morePersonalEntries.map((entry) => {
+                    const Icon = NAV_ICON_MAP[entry.iconKey];
+                    const active = isNavEntryActive(entry, activeTab);
+                    return (
+                      <button
+                        key={entry.testId}
+                        type="button"
+                        data-testid={`mobile-${entry.testId}`}
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => handlePickFromMore(entry.id)}
+                        className="min-h-[52px] px-3 py-2.5 rounded-2xl border flex items-center gap-2.5 text-left cursor-pointer"
+                        style={{
+                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                          borderColor: active ? 'var(--accent)' : 'var(--border)',
+                          color: active ? 'var(--accent-text)' : 'var(--text)',
+                        }}
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span className="text-xs font-semibold leading-tight">{entry.label}</span>
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    data-testid="mobile-more-nav-settings"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      onOpenAccountModal();
+                    }}
+                    className="min-h-[52px] px-3 py-2.5 rounded-2xl border flex items-center gap-2.5 text-left cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--bg)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text)',
+                    }}
                   >
-                    {Number(tab.badge) > 99 ? '99+' : tab.badge}
-                  </span>
-                )}
+                    <Settings className="w-4 h-4 shrink-0" />
+                    <span className="text-xs font-semibold leading-tight">Hồ sơ &amp; Cài đặt</span>
+                  </button>
+                </div>
               </div>
-              <span className={tab.match ? 'font-semibold' : ''}>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
-    </nav>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <nav
+        aria-label="Điều hướng di động"
+        data-testid="mobile-primary-nav"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t pb-safe backdrop-blur-md"
+        style={{
+          backgroundColor: 'color-mix(in srgb, var(--card) 95%, transparent)',
+          borderColor: 'var(--border)',
+        }}
+      >
+        <div className="grid grid-cols-5 h-16 px-1">
+          {coreTabs.map((tab) => {
+            const Icon = tab.icon;
+            const numericBadge = tab.badge && /^\d+$/.test(tab.badge) ? Number(tab.badge) : null;
+            return (
+              <button
+                key={tab.testId}
+                type="button"
+                data-testid={`mobile-${tab.testId}`}
+                aria-current={tab.match ? 'page' : undefined}
+                onPointerEnter={() => prefetchTabView(tab.id)}
+                onClick={() => {
+                  setMoreOpen(false);
+                  onSelectTab(tab.id);
+                }}
+                className="relative flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors cursor-pointer"
+                style={{ color: tab.match ? 'var(--accent-text)' : 'var(--text3)' }}
+              >
+                <div
+                  className="relative px-3 py-1 rounded-full transition-colors"
+                  style={{
+                    backgroundColor: tab.match ? 'var(--accent-soft)' : 'transparent',
+                  }}
+                >
+                  <Icon className="w-4.5 h-4.5" />
+                  {numericBadge !== null && numericBadge > 0 && (
+                    <span
+                      className="absolute -top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold text-white flex items-center justify-center tabular-nums"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      {numericBadge > 99 ? '99+' : numericBadge}
+                    </span>
+                  )}
+                </div>
+                <span className={tab.match ? 'font-semibold' : ''}>{tab.shortLabel}</span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            data-testid="mobile-nav-more"
+            aria-expanded={moreOpen}
+            aria-current={isMoreActive ? 'page' : undefined}
+            onClick={() => setMoreOpen((v) => !v)}
+            className="relative flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors cursor-pointer"
+            style={{ color: isMoreActive || moreOpen ? 'var(--accent-text)' : 'var(--text3)' }}
+          >
+            <div
+              className="relative px-3 py-1 rounded-full transition-colors"
+              style={{
+                backgroundColor: isMoreActive || moreOpen ? 'var(--accent-soft)' : 'transparent',
+              }}
+            >
+              <LayoutGrid className="w-4.5 h-4.5" />
+              {chatUnreadCount > 0 && (
+                <span
+                  className="absolute -top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold text-white flex items-center justify-center tabular-nums"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  {chatUnreadCount > 99 ? '99+' : chatUnreadCount}
+                </span>
+              )}
+            </div>
+            <span className={isMoreActive || moreOpen ? 'font-semibold' : ''}>
+              {moreActiveLabel}
+            </span>
+          </button>
+        </div>
+      </nav>
+    </>
   );
 }
 

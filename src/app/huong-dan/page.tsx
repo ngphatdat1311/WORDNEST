@@ -38,24 +38,24 @@ const QUICK_STEPS = [
     icon: GraduationCap,
     bg: 'var(--accent-soft)',
     fg: 'var(--accent-text)',
-    title: 'Chọn đúng đề theo mục tiêu của bạn',
-    desc: 'Vào mục Luyện đề để chọn Đề Thực Chiến WordNest theo trình độ (450–550, 600–700, 750–850, 850–990) nếu bạn muốn thi trọn vẹn như phòng thi thật. Hoặc chuyển sang thẻ Tự lắp đề để tự chọn chủ đề từ vựng và dạng ngữ pháp mình đang yếu.',
+    title: 'Chọn đúng điểm bắt đầu trong 1 phút',
+    desc: 'Làm nhanh bài Test đầu vào 3 phút (hoặc tự chọn mục tiêu) để hệ thống gợi ý đúng hướng: đi từng bước theo Hành trình 6 Chặng nếu bạn muốn học có dẫn dắt, hoặc vào thẳng Kho Đề TOEIC chuẩn (450–550 → 850–990) nếu đã có nền.',
   },
   {
     step: 'Bước 02',
     icon: BookOpen,
     bg: 'var(--wood-soft)',
     fg: 'var(--wood)',
-    title: 'Ôn lướt từ vựng & bẫy trước khi bấm làm bài',
-    desc: 'Trước mỗi đề đều có bảng Ôn nhanh gồm các từ khóa hay xuất hiện và những bẫy ngữ pháp dễ mất điểm nhất. Gặp từ nào chưa biết, chỉ cần bấm 1 lần để cất ngay vào Sổ từ cá nhân.',
+    title: 'Học nhẹ 15 phút mỗi ngày theo đúng nhịp',
+    desc: 'Không cần làm ngay đề 200 câu. Bạn có thể ôn nhanh 8–15 thẻ từ vựng, nghe chép 1 đoạn ngắn hoặc mở Luyện theo chủ đề (10–15 câu). Trước mỗi bộ đề còn có bảng Ôn nhanh từ vựng & bẫy giúp bấm 1 chạm lưu vào Sổ từ.',
   },
   {
     step: 'Bước 03',
     icon: SlidersHorizontal,
     bg: 'var(--blue-soft)',
     fg: 'var(--blue-text)',
-    title: 'Chấm điểm tức thì & ôn lại tự động mỗi ngày',
-    desc: 'Sau khi nộp bài, mỗi câu đều có sẵn lời giải tiếng Việt và lưu ý bẫy. Những từ bạn đã lưu vào Sổ từ sẽ tự động quay lại nhắc bạn ôn trong 10–15 phút mỗi ngày để nhớ lâu đến ngày đi thi.',
+    title: 'Đọc lời giải tiếng Việt, hỏi Cô My & sửa lỗi sai',
+    desc: 'Sau khi làm bài, đọc ngay lời giải tiếng Việt chi tiết có trích dẫn trên đề và hỏi thêm Cô My 1-1 chỗ còn phân vân. Câu hay nhầm tự gom về Sổ lỗi và từ đã lưu tự nhắc ôn đúng lúc sắp quên.',
   },
 ];
 
@@ -97,9 +97,9 @@ const GEMINI_STEPS = [
 
 const GUIDE_FAQS: FaqJsonLdItem[] = [
   {
-    question: 'Làm thế nào để bắt đầu một buổi học TOEIC trên WordNest trong 3 phút?',
+    question: 'Làm thế nào để bắt đầu một buổi học trên WordNest trong 3 phút?',
     answer:
-      'Chỉ cần mở trình duyệt vào WordNest, chọn Đề Thực Chiến theo trình độ hoặc Tự lắp đề theo chủ đề đang yếu, xem lướt bảng Ôn nhanh từ vựng & bẫy trước khi làm bài, rồi nộp bài để xem lời giải tiếng Việt tức thì và lưu từ vào Sổ từ FSRS.',
+      'Chỉ cần mở trình duyệt vào WordNest, làm Test đầu vào 3 phút hoặc chọn mục tiêu để đi theo Hành trình 6 Chặng hay mở thẳng Kho Đề TOEIC chuẩn / Luyện theo chủ đề. Sau khi làm bài, đọc lời giải tiếng Việt tức thì và bấm 1 chạm lưu từ mới vào Sổ từ thông minh.',
   },
   {
     question: 'Gói Gia Sư Pro có cần tự gắn khóa Gemini cá nhân không?',
@@ -257,79 +257,99 @@ export default function HuongDanPage() {
             </div>
           </section>
 
-          {/* ═══ 3. 60-SECOND PERSONAL GEMINI KEY GUIDE ═══ */}
+          {/* ═══ 3. OPTIONAL 60-SECOND PERSONAL GEMINI KEY GUIDE (Collapsed by default so beginners are never overwhelmed) ═══ */}
           <section id="khoa-gemini" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
             <Reveal>
-              <div
-                className="rounded-3xl border p-6 sm:p-9"
+              <details
+                data-testid="guide-optional-gemini-details"
+                className="group rounded-3xl border p-6 sm:p-8"
                 style={{
                   backgroundColor: 'var(--card)',
                   borderColor: 'var(--border)',
                   boxShadow: 'var(--shadow-sm)',
                 }}
               >
-                <div
-                  className="flex flex-wrap items-start justify-between gap-4 pb-6 border-b"
-                  style={{ borderColor: 'var(--border)' }}
-                >
-                  <div className="max-w-2xl">
+                <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-4">
+                  <div className="max-w-2xl space-y-1.5">
                     <div
-                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] mb-2"
+                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
                       style={{ color: 'var(--wood)' }}
                     >
                       <KeyRound className="w-3.5 h-3.5" />
-                      Dành cho gói Tự Học (tùy chọn)
+                      Tùy chọn nâng cao (không bắt buộc khi bắt đầu)
                     </div>
-                    <h2 className="font-serif-display text-2xl sm:text-3xl font-bold tracking-tight">
-                      3. Gắn khóa Gemini cá nhân miễn phí trong 60 giây
+                    <h2 className="font-serif-display text-xl sm:text-2xl font-bold tracking-tight">
+                      3. Gắn khóa Gemini cá nhân miễn phí (dành riêng cho gói Tự Học)
                     </h2>
-                    <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-                      Nếu bạn dùng <strong>Gói Gia Sư Pro</strong>, Cô My đã sẵn sàng ngay không cần làm bước này. Còn nếu bạn dùng <strong>Gói Tự Học</strong> và muốn tự bật thêm Cô My miễn phí bằng tài khoản Google của mình, chỉ cần 3 bước ngắn sau:
+                    <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                      Bạn <strong>không cần bước này</strong> để bắt đầu học hay khi dùng <strong>Gói Gia Sư Pro</strong> (Cô My đã bật sẵn). Bấm mở nếu bạn dùng <strong>Gói Tự Học</strong> và muốn tự gắn thêm khóa Google miễn phí trong 60 giây.
                     </p>
                   </div>
-                  <a
-                    href="https://aistudio.google.com/apikey"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-2 transition-all hover:opacity-95 shrink-0 shadow-xs"
-                    style={{ backgroundColor: 'var(--accent)' }}
+                  <span
+                    className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+                    style={{
+                      backgroundColor: 'var(--bg)',
+                      borderColor: 'var(--border2)',
+                      color: 'var(--accent-text)',
+                    }}
                   >
-                    <span>Mở Google AI Studio</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
+                    <span className="group-open:hidden">Xem hướng dẫn 3 bước</span>
+                    <span className="hidden group-open:inline">Thu gọn hướng dẫn</span>
+                  </span>
+                </summary>
 
-                <div className="mt-6">
-                  <ByokVisualSteps />
-                </div>
-
-                <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {GEMINI_STEPS.map((s) => (
-                    <div
-                      key={s.num}
-                      className="rounded-2xl border p-5"
-                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                <div
+                  className="mt-6 pt-6 border-t space-y-5"
+                  style={{ borderColor: 'var(--border)' }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-xs sm:text-sm leading-relaxed max-w-2xl" style={{ color: 'var(--text2)' }}>
+                      Lấy khóa miễn phí từ tài khoản Google cá nhân của bạn trong 60 giây, sau đó dán vào mục <strong>Hồ sơ &amp; Cài đặt</strong> trong WordNest:
+                    </p>
+                    <a
+                      href="https://aistudio.google.com/apikey"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 min-h-[40px] py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-2 transition-all hover:opacity-95 shrink-0 shadow-xs"
+                      style={{ backgroundColor: 'var(--accent)' }}
                     >
-                      <div
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white mb-3"
-                        style={{ backgroundColor: 'var(--accent)' }}
-                      >
-                        {s.num}
-                      </div>
-                      <div className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
-                        {s.title}
-                      </div>
-                      <p className="mt-1.5 text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-                        {s.detail}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+                      <span>Mở Google AI Studio</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
 
-                <p className="mt-5 text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
-                  Khóa của bạn được lưu riêng trên trình duyệt cá nhân và bạn có thể xóa hoặc đổi khóa bất cứ lúc nào trong mục <strong>Hồ sơ &amp; Cài đặt</strong> (biểu tượng tài khoản ở góc trên).
-                </p>
-              </div>
+                  <div>
+                    <ByokVisualSteps />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {GEMINI_STEPS.map((s) => (
+                      <div
+                        key={s.num}
+                        className="rounded-2xl border p-5"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                      >
+                        <div
+                          className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white mb-3"
+                          style={{ backgroundColor: 'var(--accent)' }}
+                        >
+                          {s.num}
+                        </div>
+                        <div className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                          {s.title}
+                        </div>
+                        <p className="mt-1.5 text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                          {s.detail}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
+                    Khóa của bạn được lưu riêng trên trình duyệt cá nhân và bạn có thể xóa hoặc đổi khóa bất cứ lúc nào trong mục <strong>Hồ sơ &amp; Cài đặt</strong> (biểu tượng tài khoản ở góc trên).
+                  </p>
+                </div>
+              </details>
             </Reveal>
           </section>
 

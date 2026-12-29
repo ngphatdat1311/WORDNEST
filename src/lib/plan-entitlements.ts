@@ -85,7 +85,7 @@ export const PLAN_ENTITLEMENTS: Record<EffectivePlanTier, PlanEntitlementSpec> =
     label: 'Gia Sư Pro',
     shortLabel: 'Gia Sư Pro',
     badgeText: 'PRO',
-    priceText: '59k/tháng',
+    priceText: '69k/tháng',
     allExamsUnlocked: true,
     staticExplanationFreeLimit: Number.POSITIVE_INFINITY,
     tutorQuotaLimit: SHARED_TIER_LIMITS.pro.textLimit,

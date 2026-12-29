@@ -33,6 +33,7 @@ import {
   detectSelfStudyToProPlanSwitch,
   generatePayosOrderCodeWeb,
   getSharedBillingSku,
+  parsePayosStatusAmountPaid,
   PAYOS_API_BASE_URL,
   PAYOS_PLAN_LABELS_VI,
 } from './shared-payos-core.ts';
@@ -640,12 +641,12 @@ export async function queryPayosOrderLiveStatus(
       };
     };
     if (data.code !== '00' || !data.data?.status) return null;
-    const rawAmountPaid = data.data.amountPaid ?? data.data.amount ?? 0;
-    const parsedAmountPaid = Number(rawAmountPaid);
+    // Security fail-closed: only trust PayOS `amountPaid` (never fall back to requested `amount`)
+    const parsedAmountPaid = parsePayosStatusAmountPaid(data.data);
     return {
       status: String(data.data.status).toUpperCase(),
       providerTxId: data.data.id,
-      amountPaid: Number.isFinite(parsedAmountPaid) ? parsedAmountPaid : 0,
+      amountPaid: parsedAmountPaid ?? 0,
     };
   } catch {
     return null;

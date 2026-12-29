@@ -134,7 +134,7 @@ test('Phase 1 SSOT: SHARED_BILLING_SKUS matches billing-catalog.ts & payos.serve
     (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
     delete process.env.WORDNEST_ENABLE_2K_TEST_SKU;
     assert.equal(getBillingSku('pro_test_2k'), null);
-    assert.equal(getBillingSku('pro_month')?.amountVnd, 59_000);
+    assert.equal(getBillingSku('pro_month')?.amountVnd, 69_000);
 
     process.env.WORDNEST_ENABLE_2K_TEST_SKU = '1';
     assert.equal(getBillingSku('pro_test_2k')?.amountVnd, 2_000);

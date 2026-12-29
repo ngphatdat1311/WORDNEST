@@ -79,14 +79,14 @@ export const SHARED_BILLING_SKUS: Readonly<Record<SharedBillingSkuId, SharedBill
       name: 'Gói Gia Sư Pro (1 tháng)',
       planTier: 'pro' as const,
       durationDays: 30,
-      amountVnd: 59_000,
+      amountVnd: 69_000,
     }),
     pro_quarter: Object.freeze({
       id: 'pro_quarter' as const,
       name: 'Gói Gia Sư Pro (3 tháng)',
       planTier: 'pro' as const,
       durationDays: 90,
-      amountVnd: 149_000,
+      amountVnd: 179_000,
     }),
     pro_test_2k: Object.freeze({
       id: 'pro_test_2k' as const,

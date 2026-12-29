@@ -250,6 +250,12 @@ export async function commercialCreateOtp(params: {
 
   return withCommercialLock(async () => {
     const db = await readLocalCommercialDb();
+    // Invalidate prior unconsumed OTPs for the same (email, purpose) to prevent replay of earlier codes
+    for (const existing of db.emailOtps) {
+      if (existing.email === email && existing.purpose === params.purpose && !existing.consumedAt) {
+        existing.consumedAt = record.createdAt;
+      }
+    }
     db.emailOtps.unshift(record);
     if (db.emailOtps.length > 500) db.emailOtps = db.emailOtps.slice(0, 500);
     await writeLocalCommercialDb(db);
@@ -302,6 +308,11 @@ export async function commercialVerifyOtp(params: {
     }
 
     latest.consumedAt = nowIso;
+    for (const other of db.emailOtps) {
+      if (other.email === email && other.purpose === params.purpose && !other.consumedAt) {
+        other.consumedAt = nowIso;
+      }
+    }
     await writeLocalCommercialDb(db);
     return { ok: true };
   });

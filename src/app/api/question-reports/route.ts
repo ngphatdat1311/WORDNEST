@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { getStorageMode } from '@/lib/auth-db.server';
 import {
   getClientIp,
   PRIVATE_NO_STORE_HEADERS,
@@ -111,15 +112,17 @@ export async function POST(req: NextRequest) {
       note: String(body.note || '').trim().slice(0, 600),
     });
 
-    try {
-      const dataDir = process.env.WORDNEST_DATA_DIR?.trim()
-        ? path.resolve(process.env.WORDNEST_DATA_DIR.trim())
-        : path.join(process.cwd(), 'data');
-      await fs.mkdir(dataDir, { recursive: true });
-      const filePath = path.join(dataDir, 'question-reports.jsonl');
-      await fs.appendFile(filePath, JSON.stringify(saved) + '\n', 'utf8');
-    } catch {
-      // Read-only serverless runtime fallback: D1 / commercial DB already stored the record
+    if (getStorageMode() === 'local_file') {
+      try {
+        const dataDir = process.env.WORDNEST_DATA_DIR?.trim()
+          ? path.resolve(process.env.WORDNEST_DATA_DIR.trim())
+          : path.join(process.cwd(), 'data');
+        await fs.mkdir(dataDir, { recursive: true });
+        const filePath = path.join(dataDir, 'question-reports.jsonl');
+        await fs.appendFile(filePath, JSON.stringify(saved) + '\n', 'utf8');
+      } catch {
+        // Non-fatal fallback in read-only runtimes
+      }
     }
 
     return NextResponse.json({ ok: true, id: saved.id }, { headers: PRIVATE_NO_STORE_HEADERS });

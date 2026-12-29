@@ -184,7 +184,7 @@ export function canAccessAdminSection(
 
 const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F]+/g;
 const SECRET_PATTERN_RE =
-  /(?:AIza[0-9A-Za-z_-]{16,}|wn1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|pbkdf2_sha256\$[^\s]+|scrypt\$[^\s]+|Bearer\s+[A-Za-z0-9._-]{16,})/gi;
+  /(?:AIza[0-9A-Za-z_-]{16,}|AQ\.[0-9A-Za-z._-]{16,}|wn1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|enc:v1:[^\s]+|rec\$[^\s]+|pbkdf2_sha256\$[^\s]+|scrypt\$[^\s]+|Bearer\s+[A-Za-z0-9._-]{16,})/gi;
 
 export function sanitizeAuditText(raw: unknown, maxLen = 200): string {
   const cleaned = String(raw ?? '')

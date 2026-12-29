@@ -4,6 +4,7 @@ import {
   buildGeminiThinkingConfig,
   extractGeminiCandidateText,
   GEMINI_FAST_MODELS,
+  GEMINI_LITE_MODELS,
   isNonRetryableGeminiBadRequest,
   isNonRetryableGeminiStatus,
   isTransientGeminiStatus,
@@ -299,7 +300,7 @@ Return STRICT JSON only (no markdown):
 {"phonetic":"/US IPA/","pos":"noun|verb|adjective|adverb|phrase","meaning":"nghĩa tiếng Việt tự nhiên ngắn gọn","examples":["1 natural TOEIC/IELTS example sentence using the word."],"exampleVi":"Dịch tiếng Việt tự nhiên của câu ví dụ."}`;
   const userText = `UNTRUSTED_QUERY:\n${JSON.stringify({ query: safeWord })}`;
 
-  const models = GEMINI_FAST_MODELS.slice(0, 3);
+  const models = currentKey.viaCloudProxy ? GEMINI_LITE_MODELS : GEMINI_FAST_MODELS.slice(0, 3);
   for (let modelIdx = 0; modelIdx < models.length; modelIdx++) {
     const model = models[modelIdx];
     let keyRetriesForModel = 0;
@@ -451,7 +452,8 @@ export async function GET(request: NextRequest) {
       { ...cached, word: cleanWord },
       {
         headers: {
-          'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+          'Cache-Control': 'private, max-age=3600',
+          Vary: 'Cookie, Authorization',
           'X-WordNest-Cache': 'HIT',
         },
       }
@@ -575,8 +577,9 @@ export async function GET(request: NextRequest) {
         'Cache-Control': isPersonalByokRequest
           ? 'private, no-store'
           : hasMeaningfulData
-            ? 'public, max-age=3600, stale-while-revalidate=86400'
+            ? 'private, max-age=3600'
             : 'no-store',
+        Vary: 'Cookie, Authorization',
         'X-WordNest-Cache': isPersonalByokRequest ? 'BYPASS-BYOK' : wasCoalesced ? 'COALESCED' : 'MISS',
       },
     }

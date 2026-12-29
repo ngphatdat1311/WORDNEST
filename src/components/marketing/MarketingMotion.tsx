@@ -57,9 +57,10 @@ export function Reveal({
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, y }}
-      animate={visible ? { opacity: 1, y: 0 } : { opacity: 0, y }}
-      transition={{ duration: 0.45, delay, ease: EASE_EDITORIAL }}
+      initial={false}
+      animate={visible ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, delay: Math.min(delay, 0.15), ease: EASE_EDITORIAL }}
+      data-reveal-y={y}
       className={className}
     >
       {children}
@@ -70,20 +71,19 @@ export function Reveal({
 export function StaggerGrid({
   children,
   className = '',
-  stagger = 0.07,
+  stagger = 0.05,
 }: {
   children: React.ReactNode;
   className?: string;
   stagger?: number;
 }) {
-  const { ref, visible } = useVisibleOnce();
+  const { ref } = useVisibleOnce();
   return (
     <motion.div
       ref={ref}
-      initial="hidden"
-      animate={visible ? 'visible' : 'hidden'}
+      initial={false}
+      animate="visible"
       variants={{
-        hidden: {},
         visible: {
           transition: {
             staggerChildren: stagger,
@@ -106,12 +106,12 @@ export function StaggerCard({
 }) {
   return (
     <motion.div
+      initial={false}
       variants={{
-        hidden: { opacity: 0, y: 18 },
         visible: {
           opacity: 1,
           y: 0,
-          transition: { duration: 0.48, ease: EASE_EDITORIAL },
+          transition: { duration: 0.35, ease: EASE_EDITORIAL },
         },
       }}
       whileHover={{ y: -3, transition: { duration: 0.2, ease: 'easeOut' } }}

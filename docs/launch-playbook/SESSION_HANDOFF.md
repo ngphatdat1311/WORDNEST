@@ -6,6 +6,168 @@
 
 ---
 
+## Bàn giao 29/12/2026 (Chốt Phương án 1 Giá & Hạn mức AI · Hoàn thiện UI/Public Pages · Kiểm định Toàn Tập & Đẩy lên `origin main`)
+- **Quyết định Chủ dự án đã chốt & áp dụng đồng bộ từ SSOT (`shared-payos-core.ts` & `shared-entitlements-core.ts`):**
+  1. **Phương án 1 — Giá & Hạn mức AI bền vững (khóa trần rủi ro tăng giá giọng đọc 01/01/2027):**
+     - `Trải Nghiệm` (`free` · `0đ`): `3 lượt Cô My/ngày`, `1 lượt giọng Aoede/ngày` (sau đó tự chuyển Hoài My 0đ), `0 chấm Nói/Viết`, `15 tiện ích AI/ngày`, `1 YouTube AI/ngày`, `2 thiết bị`.
+     - `Tự Học` (`self_study` · `149.000đ/năm`): `3 lượt Cô My/ngày`, **`0 lượt Aoede quỹ hệ thống`** (dùng giọng Hoài My 0đ hoặc khóa Gemini cá nhân BYOK — bịt kín lỗ hổng 365 ngày), `0 chấm Nói/Viết`, `40 tiện ích AI/ngày`, `2 YouTube AI/ngày`, `3 thiết bị`.
+     - `Gia Sư Pro` (`pro` · **`69.000đ/tháng`** · **`179.000đ/3 tháng`** ~59,6k/th tiết kiệm 14%): `300 lượt Cô My/tháng`, `80 lượt giọng Aoede/tháng`, `10 lượt chấm TOEIC Nói & Viết/tháng`, `150 tiện ích AI/ngày`, `5 YouTube AI/ngày`, `3 thiết bị`.
+     - `Lớp Học / CLB` (`club` · `39.000đ/HV/tháng` · Học kỳ **`149.000đ/4 tháng`**): `150 lượt Cô My/tháng`, `30 lượt giọng Aoede/tháng`, `5 lượt chấm Nói & Viết/tháng`, `100 tiện ích AI/ngày`, `3 YouTube AI/ngày`, `3 thiết bị`.
+  2. **Tên miền & Email chính thức:** Giữ nguyên **`wordnest.io.vn`** và **`support@wordnest.io.vn`**.
+  3. **Đồng bộ xuyên suốt:** Cập nhật `shared-payos-core.ts`, `shared-entitlements-core.ts`, `plan-entitlements.ts`, `billing-catalog.ts`, `ai-quota-guard.server.ts`, `cloudflare/d1-worker/src/ai-routes.ts`, `AccountProfileModal.tsx`, `src/app/dieu-khoan/page.tsx`, `docs/launch-playbook/PRICING_STRATEGY_REVIEW.md` và toàn bộ 10 tệp unit test liên quan.
+- **Hoàn thiện 3 điểm đánh bóng giao diện cuối cùng:**
+  - `src/app/globals.css`: Thêm bộ reset token sáng `[data-theme="dark"] [data-paper-surface="light"|"sepia"]` giúp nút `Giải thích` và chữ trên trang giấy đề trắng luôn đạt chuẩn tương phản WCAG AA ngay cả khi bật app Dark Mode.
+  - `src/app/layout.tsx`: Thêm `data-scroll-behavior="smooth"` trên `<html>` (khử cảnh báo cuộn Next.js 16).
+  - `src/components/TeacherClubPortal.tsx`: Chuyển toàn bộ 7 huy hiệu/icon màu cứng (`emerald/red/amber`) sang token ngữ nghĩa (`--green-soft/text`, `--red-soft/text`, `--amber-soft/text`) tương thích hoàn hảo Sáng & Tối.
+- **Kết quả kiểm định phát hành đầy đủ (toàn bộ `exit 0`):**
+  - `npx tsc --noEmit` (Next.js) → **`exit 0`**
+  - `cd cloudflare/d1-worker && npx tsc --noEmit` (Cloudflare Worker) → **`exit 0`**
+  - `npm run lint` → **`exit 0`** (0 lỗi, 0 cảnh báo)
+  - `npm run verify:commercial` → **`exit 0`** (24 đề độc quyền, 22 tài sản sạch, 0 rò rỉ)
+  - `npm run preflight:prod` → **`exit 0`** (D1 schema + migration 0002→0011 + `.vercelignore` + audio đủ)
+  - `npm test` → **`exit 0`** (**741/742 đạt**, **0 thất bại**, **1 bỏ qua**: `MR-15 Repro` do chưa cài `wrangler`)
+  - `npm run build:commercial` → **`exit 0`**
+  - `npm run build:electron` → **`exit 0`** (73/73 trang tĩnh, 2.607 tệp standalone sạch 0 rò rỉ)
+  - `npm run test:e2e` → **`exit 0`** (**11/11 kịch bản Playwright E2E đạt**, 0 lỗi console, 0 lỗi trang)
+- **Trạng thái Git & Server Local:** Đã rà soát vệ sinh bảo mật (0 `.env*`, 0 `.wordnest-data/`, 0 secret), commit toàn bộ bản cập nhật Backend Security + UI Foundation + Public Pages + Phương án 1 Giá & Hạn mức AI và đẩy sạch lên **`origin main`**. Server local đang chạy sẵn ở **`http://localhost:3000`** để Chủ dự án xem nghiệm thu.
+- **Lưu ý triển khai production khi mở bán (nhắc lại từ `preflight:prod`):**
+  1. Nếu nâng cấp D1 cũ: chạy đúng thứ tự migration `0002 → ... → 0009 → 0010 → 0011` (DB mới chỉ chạy duy nhất `schema.sql`).
+  2. Điền `database_id` thật và bỏ comment `EXAM_ASSETS` (Private R2) trong `cloudflare/d1-worker/wrangler.toml` trên máy deploy trước khi chạy `wrangler deploy`.
+
+---
+
+## Bàn giao 29/12/2026 (Rà soát Trang Công Khai, Hành Trình Người Mới & Đánh Giá Mô Hình Giá · Chưa đổi giá / Chưa commit)
+- **Trạng thái nhánh `main`:** Xuất phát từ commit `dc8105d` (`main === origin/main`). Bảo toàn nguyên vẹn toàn bộ công việc Backend (62 tệp), nền giao diện UI Foundation và `.wordnest-data/`. **Tuyệt đối CHƯA thay đổi giá bán, hạn mức AI (quota), quyền lợi gói, chính sách hoàn tiền hay logic thanh toán** (chờ Chủ dự án chốt phương án giá). **Chưa commit, chưa push, chưa deploy.**
+- **Các lỗi nghiêm trọng trên trang công khai đã phát hiện & xử lý ngay:**
+  1. **Sửa lỗi trắng màn hình Hero & mất thẻ trên First Paint (`src/components/marketing/MarketingMotion.tsx`, `PricingInteractive.tsx`):** Trước khi sửa, `Reveal` / `StaggerCard` và 4 thẻ giá dùng `initial={{ opacity: 0 }}` + `IntersectionObserver`, khiến Hero `/gioi-thieu` (đặc biệt trên Mobile), thẻ Bước 2–3 ở `/huong-dan` và thẻ giá 3–4 ở `/bang-gia` bị ẩn trắng trên lần tải đầu tiên và phát sinh lỗi React hydration. Đã chuyển sang `initial={false}` giúp 100% nội dung hiển thị tức thì và sạch 0 lỗi hydration.
+  2. **Đồng bộ Design System & Chế độ Sáng/Tối cho toàn bộ trang công khai (`MarketingChrome.tsx`):** Thêm nút chuyển Sáng/Tối (`public-theme-toggle`) đồng bộ trực tiếp với store app, gắn `aria-current="page"` và thống nhất phần mô tả hệ sinh thái.
+  3. **Đồng bộ hành trình 2 hướng học & bỏ thuật ngữ gây rối (`src/app/gioi-thieu/page.tsx`, `src/app/huong-dan/page.tsx`, `src/components/LoginGate.tsx`, `EarlyBirdWaitlistCard.tsx`):**
+     - `/gioi-thieu`: Bổ sung khối **2 hướng học rõ ràng (`Hành trình 6 Chặng` vs `Luyện đề trực tiếp`)**, đưa Tin nhắn/Lớp học & Nghe chép vào tổng quan hệ sinh thái, bỏ chữ `FSRS v5` khỏi thẻ số liệu đầu trang.
+     - `/huong-dan`: Viết lại 3 bước khởi đầu đúng luồng thật (`Test đầu vào 3 phút` → `Hành trình 6 Chặng` hoặc `Kho đề chuẩn` → `15 phút/ngày` & `Cô My 1-1`), gập gọn mục gắn khóa Gemini 60 giây vào `<details>` ("Tùy chọn nâng cao — không bắt buộc khi bắt đầu").
+     - `LoginGate.tsx`: Hiển thị liên kết `Giới thiệu · Bảng giá` cả trên Mobile, nhắc đủ 2 hướng học và dùng token màu ngữ nghĩa.
+  4. **Tối ưu đọc nhanh `/bang-gia` & các trang pháp lý (`src/app/bang-gia/page.tsx`, `PricingInteractive.tsx`, `chinh-sach-*`):** Thêm dải gợi ý chọn gói 5 giây (đọc 100% từ SSOT `PLAN_ENTITLEMENTS` & `BILLING_SKUS`, không đổi giá), thêm `aria-pressed`, vá màu cứng modal báo giá sang token Dark-Mode, bổ sung nút quay về học ở cuối 3 trang pháp lý.
+- **Đánh giá Mô hình giá & Cảnh báo rủi ro chi phí AI (`docs/launch-playbook/PRICING_STRATEGY_REVIEW.md`):**
+  - Đã đối chiếu toàn bộ `shared-payos-core.ts`, `shared-entitlements-core.ts`, `billing-catalog.ts`, `plan-entitlements.ts`, `ai-models.ts`, `app-config.ts` và `MASTER_AI_BRIEF.md`.
+  - **Cảnh báo rủi ro lớn cần Chủ dự án chốt trước 30/01/2027:**
+    1. Model giọng đọc `gemini-3.8-flash-lite-tts` (Google) tăng giá gấp đôi Audio Output từ `$6 → $12 / 1M tokens` kể từ **01/01/2027** → 200 lượt Aoede/tháng có thể tốn `46k–100kđ/tháng` nếu người dùng Pro (`59k/th`, Quý `49,6k/th`, CLB `39k/th`, Học kỳ `32,2k/th`) dùng hết hạn mức.
+    2. Gói `Tự Học (149k/năm ≈ 12,4k/th)` trong code hiện đang cấp `3 lượt Aoede/ngày` + `10 YouTube AI/ngày` suốt 365 ngày (lệch với `MASTER_AI_BRIEF.md` và có nguy cơ lỗ ngay nếu học đều mỗi ngày).
+    3. Lệch tên miền mặc định: tài liệu ghi `wordnest.vn` nhưng `src/lib/app-config.ts` đang để `wordnest.io.vn`.
+  - Đã đề xuất **1 Phương án khuyến nghị chính (Phương án 1: Giữ giá sinh viên + khóa trần Aoede/YouTube AI an toàn)** cùng 2 phương án so sánh, chính sách bảo lưu khách cũ (grandfathering) và chu kỳ rà soát 90 ngày.
+- **Kết quả kiểm thử chính xác:**
+  - `npx tsc --noEmit` → `exit 0`
+  - `npm run lint` → `exit 0` (**0 lỗi, 0 cảnh báo**)
+  - `npm run verify:commercial` → `exit 0` (24 đề độc quyền, 22 tài sản sạch, 0 rò rỉ)
+  - `npm test` → `exit 0` (**741/742 đạt**, **0 thất bại**, **1 bỏ qua**: `MR-15 Repro` do chưa cài `wrangler`)
+  - Playwright `verify_public_pages.mjs` (Desktop `1440×900` Sáng/Tối + Mobile `390×844` trên `/gioi-thieu`, `/bang-gia`, `/huong-dan`, `/chinh-sach-hoan-tien`, `/dieu-khoan`, `/chinh-sach-bao-mat` + luồng về app `/`) → `exit 0`, **0 lỗi console, 0 lỗi trang, 0 lỗi HTTP, 0px tràn ngang**, xác minh chụp ảnh hiển thị đầy đủ ngay First Paint.
+- **Trạng thái Local Server:** Đang chạy sẵn ở **`http://localhost:3000`** (`HTTP 200`).
+- **Việc cần Chủ dự án chốt ở bước tiếp theo:**
+  1. Chọn **Phương án giá & hạn mức AI** (Phương án 1 khuyến nghị, Phương án 2 hay Phương án 3) trong `docs/launch-playbook/PRICING_STRATEGY_REVIEW.md`.
+  2. Chốt tên miền hiển thị chính thức (`wordnest.vn` hay `wordnest.io.vn`).
+
+---
+
+## Bàn giao 29/12/2026 (Chuẩn hóa Nền Giao Diện, Design System & Quy Tắc Mở Rộng · Chưa commit/push/deploy)
+- **Trạng thái nhánh `main`:** Xuất phát từ commit `dc8105d` (`main === origin/main`). Bảo toàn toàn bộ 62 tệp Backend/Database/Tài liệu/Test và `.wordnest-data/`. Phiên này chỉ bổ sung/chuẩn hóa nền giao diện Frontend, tài liệu quy chuẩn và 1 tệp unit test cho hệ thống UI; **chưa commit, chưa push, chưa deploy, chưa gọi dịch vụ/key thật.**
+- **Các hạng mục nền tảng giao diện đã xây dựng & triển khai:**
+  1. **Design Tokens hợp nhất Sáng/Tối (`src/app/globals.css`):** Bổ sung đầy đủ token còn thiếu trên chính bảng biến cũ (không tạo hệ màu song song): `--amber`, `--amber-border`, `--blue-border`, `--surface-subtle`, `--surface-elevated`, `--locked-bg/border/text`, `--backdrop`, `--focus-ring`, `--disabled-opacity`, bán kính (`--radius-control/card/modal/pill`), bố cục (`--sidebar-w`, `--content-narrow/standard/wide`, `--touch-min`), tầng z-index (`--z-nav/sheet/toast/modal/alert`), thời lượng chuyển động và class `.wn-heading-page`, `.wn-heading-section`, `.wn-surface-subtle`.
+  2. **Thư viện thành phần dùng chung (`src/components/ui/`):** Tạo 6 module gọn, có kiểu chặt và dễ dùng lại: `Button`, `Badge`, `Card` + `SectionHeading`, `PageHeader` + `PageTabs` + `FilterChip`, `EmptyState` + `StatusBanner` + `InlineErrorState`, `TextInput` + `SelectInput` + `FieldError` (export chung tại `src/components/ui/index.ts`). Đồng thời chuyển `ConfirmDialog.tsx` và `OfflineStatusBanner.tsx` sang dùng token ngữ nghĩa chuẩn.
+  3. **Navigation Registry SSOT (`src/lib/app-navigation.ts`) & AppShell (`AppShell.tsx`, `AppShellNavigation.tsx`):** Gom toàn bộ khai báo điều hướng học viên, 4 nhóm Desktop cố định (`Học tập`, `Luyện kỹ năng`, `Kết nối`, `Cá nhân`), khóa cứng thanh đáy Mobile tối đa 5 mục (`Hôm nay · Hành trình · Luyện đề · Từ vựng · Thêm` + bảng `Thêm` theo nhóm), nhãn tab 5 tự hiển thị mục đang mở (`Tin nhắn`, `Nghe chép`, `Kết quả`), và hàm `resolveCanvasContainerClass` chuẩn hóa độ rộng mọi trang.
+  4. **Chuyển đổi các trang ưu tiên sang quy chuẩn mới & vá tương phản Dark Mode:**
+     - Đã chuyển: `JourneyView.tsx`, `VocabHubView.tsx`, `ProgressView.tsx`, `ExamView.tsx` (tab gạch chân + badge `Đề chuẩn` / `★ Phù hợp mục tiêu` giữ nguyên thứ tự `450→850`), `ChatView.tsx` (`StatusBanner` offline + `FilterChip`), `DictationView.tsx`, `HomeView.tsx` (Hero `Card`/`Badge`/`Button`).
+     - Khử màu cứng không thích ứng Dark Mode tại: `QuickExplanationCard.tsx`, `ExamWarmupModal.tsx`, `InlineAnswerDock.tsx`, `JourneyMapCard.tsx`, `EducatorPortraitCard.tsx`.
+  5. **Tài liệu quy chuẩn & Kiểm thử tự động:**
+     - Tạo **`docs/UI_DESIGN_SYSTEM.md`**: hướng dẫn dùng token, component nền tảng, khung AppShell và **Quy tắc mở rộng tính năng (Feature Extension Rulebook)** cho các phiên AI / lập trình viên sau.
+     - Tạo **`tests/ui-foundation-system.test.ts`**: tự động khóa các bất biến của Navigation Registry (4 nhóm, 5 slot Mobile, độ rộng canvas) và đầy đủ token Sáng/Tối + `:focus-visible` + `prefers-reduced-motion` trong `globals.css`.
+- **Kết quả kiểm thử chính xác (sau lần sửa cuối):**
+  - `npx tsc --noEmit` → `exit 0`
+  - `npm run lint` → `exit 0` (**0 lỗi, 0 cảnh báo**)
+  - `npm test` → `exit 0` (**741/742 đạt**, **0 thất bại**, **1 bỏ qua**: `MR-15 Repro` trong `tests/d1-payload-limits-repro.test.ts` do máy local chưa cài binary `wrangler`)
+  - **Playwright Chromium (`verify_design_system.mjs`)** trên Desktop `1440×900` (Sáng & Tối) và Mobile `390×844` → `exit 0`, **0 lỗi console, 0 lỗi trang, 0 lỗi HTTP, 0px tràn ngang**:
+    - Sáng Desktop (`Home`, `Journey`, `Exam`, `Vocab`, `Progress`, `Messages`): `0` lỗi tương phản WCAG AA; riêng `Dictation` có 13 nhãn chữ trắng nằm trên ảnh thumbnail tối bị script đọc nền xuyên thấu thành trắng (false positive).
+    - Tối Desktop (`Home`, `Journey`, `Exam`, `Vocab`, `Progress`, `Messages`): `0` lỗi tương phản; `ExamRoom` Tối đạt `0` lỗi trong vùng hiển thị chính (còn 1 nút `Giải thích` bên dưới giấy đề nền trắng mặc định khi bật theme Tối).
+    - Mobile (`Home`, `Journey`, `Exam`, `Vocab`, `More Sheet`, `Progress`, `Chat Offline`): `0` lỗi tương phản, `0px` tràn ngang, đúng 5 nút đáy, `1` banner offline duy nhất.
+    - Tiếp cận: `Tab` focus hiện viền `solid 2px`; `prefers-reduced-motion: reduce` chuyển `scroll-behavior: auto`.
+  - *Chưa chạy:* `npm run build:commercial`, `npm run build:electron`, `npm run test:e2e` (để không làm gián đoạn server dev local đang chạy nghiệm thu).
+- **Trạng thái Local Server:** Đang chạy sẵn ở **`http://localhost:3000`** (`HTTP 200`, `local_file`, `WORDNEST_DEV_AUTO_LOGIN=1`, tắt toàn bộ key/dịch vụ ngoài).
+- **Việc còn lại cho phiên sau:**
+  - Chuyển dần các màn phụ chưa chuyển hết (`AdminPortalShell`, `TeacherClubPortal`, `AccountProfileModal`, `OnboardingWizard`, `FlashcardView`, `WordlistView`, `CustomExamBuilderPanel`) sang dùng `src/components/ui/` khi có đợt chỉnh tính năng tương ứng.
+  - Khắc phục 1 nút `Giải thích` khi nền giấy đề `Giấy in` (trắng) đi kèm app theme Tối.
+  - Khi Chủ dự án chốt gộp cả Backend + UI Foundation, chạy trọn bộ `build:commercial`, `build:electron`, `test:e2e` trước khi tách commit sạch.
+
+---
+
+## Bàn giao 29/12/2026 (Nghiệm thu & Hoàn tất Phiên UX/UI Frontend · Chưa commit/push/deploy)
+- **Trạng thái nhánh `main`:** Xuất phát từ commit `dc8105d` (`main === origin/main`). Toàn bộ **85 tệp chưa commit** trong workspace (gồm 62 tệp Backend/Database/Tài liệu/Test của phiên Backend + **22 tệp Frontend UX/UI** + `SESSION_HANDOFF.md`) đều được bảo toàn nguyên vẹn; phiên này **chỉ** sửa các tệp giao diện Frontend nằm trong phạm vi rà soát và `SESSION_HANDOFF.md`. **Chưa commit, chưa push, chưa deploy, chưa gọi dịch vụ/key thật, không đụng `.wordnest-data/`.**
+- **Các quyết định sản phẩm đã áp dụng và xác minh trực tiếp:**
+  1. **Kho đề (`src/components/ExamView.tsx`):** Giữ cố định thứ tự tăng dần theo trình độ `450–550 → 600–700 → 750–850 → 850–990` (12 bộ đề, `Bộ 1 → Bộ 4`) để danh sách ổn định; bổ sung huy hiệu `★ Phù hợp mục tiêu` (`data-goal-recommended="true"`, viền nhấn `var(--accent)`) cho các bộ đề khớp `studyGoalTrack` của học viên mà không đảo thứ tự danh sách; giữ dòng phân biệt `Học kèm: xem giải ngay · Thi thử: bấm giờ chuẩn`.
+  2. **Điều hướng Mobile (`src/components/shell/AppShellNavigation.tsx`, `src/components/AppShell.tsx`):** Giữ đúng 5 mục thanh đáy `Hôm nay · Hành trình · Luyện đề · Từ vựng · Thêm`; Chat nằm trong `Thêm` (nhóm `Kết nối`) và nút nhanh trên thanh trên có badge tin chưa đọc + trạng thái active rõ ràng (icon trên tô nền `--accent`, và nhãn tab 5 thanh đáy tự chuyển thành **`Tin nhắn`** khi đang mở Chat, bên cạnh `Nghe chép` / `Kết quả`).
+  3. **Trang chủ & Onboarding (`src/components/HomeView.tsx`, `src/components/OnboardingWizard.tsx`, `QuickHelpModal.tsx`, `StarterChecklistCard.tsx`, `src/lib/guided-tour.ts`):**
+     - Hồ sơ mới tinh (0 từ, 0 đề, 0 lỗi, 0 nháp) hiển thị sạch `Chọn bộ từ vựng khởi đầu`, không hiện số tồn đọng/bài làm dở giả, tự mở `Kế hoạch hôm nay`, ghi rõ đơn vị `lượt` (`0/15 lượt`).
+     - Rút ngắn dòng phụ thẻ lối tắt Hành trình thành `Chặng X · Đã qua Y/6` để không bị cắt dấu `...` ở bố cục 3 cột Desktop.
+     - Học viên quỹ `15p/ngày` thấy CTA chính `Luyện nhanh 15 phút ngay` (bài ngắn 10–15 câu) thay vì bị đẩy vào đề 100 câu.
+     - Bước 1 Onboarding giữ gọn 2 nút (`Bỏ qua, vào học ngay` & `Tiếp tục →`, kèm nút đóng `×` / `Escape`) và nối lại `onboarding-skip-test-btn` về màn kết quả lộ trình (`placement-result-panel`) để khớp cả UX lẫn kịch bản `scripts/e2e-verify.mjs` bước 4/11.
+     - Thống nhất tên gọi `Test đầu vào 3 phút`, `Nghe chép`, `Hành trình`, `Kết quả học`; bỏ thuật ngữ `FSRS` và `Khóa Gemini cá nhân` khỏi hướng dẫn người mới.
+  4. **Hành trình, Phòng thi, Lời giải & Cô My (`JourneyView.tsx`, `JourneyMapCard.tsx`, `ExamHeaderBar.tsx`, `ExamReturnToDraftBanner.tsx`, `TutorDrawerPanel.tsx`, `InlineAnswerDock.tsx`, `QuickExplanationCard.tsx`, `ExamStudio.tsx`, `TutorChatInputBar.tsx`, `ExamWarmupModal.tsx`):**
+     - Xóa lặp tiêu đề Hành trình trên Mobile (`embeddedInPage`), hạ nhấn nút phụ `Thu gọn`, giải thích rõ `Xuất phát Chặng X · Đã vượt Y/6 chặng`.
+     - Phòng thi Mobile xếp 2 hàng thanh tiêu đề (không cắt tên đề), đổi nhãn `Đề thi (LaTeX)` → `Đề thi` và `Cô My & Lời giải`, thanh mở Cô My neo đáy không che nội dung/nút `Hỏi Cô My` (`overlaps: false`), nới ô chọn câu hỏi `<select>` lên `max-w-[172px]` để `Câu 101 (1/100) · A` không bị cắt, giữ nguyên `Đã làm 1/100` trọn vẹn và vùng chạm `>= 40px/44px`.
+     - Ẩn lời giải trùng trên Desktop khi cột phải `QuickExplanationCard` đang mở, gom ghi chú nhiễu vào mục gập gọn, phân cấp 1 hành động chính + 2 hành động phụ, dùng nghĩa ngữ cảnh cho chip lưu từ (`+ Lưu "review" (xem lại)`), bỏ câu gợi ý nhắc nhầm `"băng nghe"` ở đề Reading.
+  5. **Chat Offline, Từ vựng, Nghe chép & Màu sắc (`ChatView.tsx`, `ChatComposer.tsx`, `FlashcardView.tsx`, `DictationView.tsx`, `src/app/globals.css`):**
+     - Chat Offline chỉ hiện 1 banner gọn trong khung flex, giữ khung nhập nằm trọn trong viewport Mobile (`inputBottom: 835 / 844px`) và khi bàn phím bật (`471 / 480px`), rút gọn placeholder offline thành `'Mất mạng — chờ kết nối lại'` hiển thị gọn 1 dòng, tách rõ thông báo mất mạng với không có quyền nhắn tin; nút lọc `Tất cả / Chưa đọc` có nền nhấn + chữ trắng + dấu `✓` + `aria-pressed`.
+     - Flashcard Mobile hiện gợi ý chạm (`Chạm thẻ để lật · Bấm loa để nghe`), chip lọc xuống dòng không cắt chữ và báo rõ khi đang lọc kèm nút `Xem tất cả`; Nghe chép thống nhất tiêu đề `Nghe chép` và hạ nhấn nút nạp YouTube/MP3.
+     - Tối đậm `--text3` nền sáng (`#63584C`) và đổi badge xanh Warmup sang `--green-soft` / `--green-text` để đạt WCAG AA `>= 4.5:1` trên toàn bộ màn hình đã đo ở cả Sáng và Tối.
+- **Kết quả kiểm thử sau lần chỉnh cuối (29/12/2026):**
+  - `npx tsc --noEmit` → `exit 0`
+  - `npm run lint` → `exit 0` (0 lỗi, 0 cảnh báo)
+  - `npm test` → `exit 0` (**738/739 đạt**, 0 thất bại, **1 bỏ qua**: `MR-15 Repro` trong `tests/d1-payload-limits-repro.test.ts` do máy local chưa cài binary `wrangler`)
+  - **Playwright Chromium mô phỏng 5 persona** trên Desktop `1440×900` & Mobile `390×844` (0 lỗi console, 0 lỗi trang, 0 lỗi HTTP, 0px tràn ngang trên các màn hình đã kiểm):
+    - **Hồ sơ tạm sạch** (`/tmp/wn-fresh-ux-profile`, đã dọn sau khi test, không đụng `.wordnest-data/`): `verify_fresh_profile.mjs` → `exit 0` (Home mới Desktop/Mobile, Onboarding Bước 1–4 + nút `onboarding-skip-test-btn` → `placement-result-panel`, luồng 15 phút, `0` lỗi tương phản trong 4 màn hình đã đo).
+    - **Hồ sơ có dữ liệu** (`@hocvien1` cục bộ): `verify_data_profile.mjs` → `exit 0` (Home Sáng/Tối, QuickHelp, Hành trình, Kho đề 12 bộ + highlight `Phù hợp mục tiêu`, Warmup + Esc, Phòng thi P5 Desktop/Mobile + Cô My, Từ vựng, Nghe chép, Bảng `Thêm` Mobile, Chat lọc + Offline + Bàn phím `390×480`, `0` lỗi tương phản trong các màn hình đã đo).
+  - *Chưa chạy trong phiên này:* `npm run build:commercial`, `npm run build:electron`, `npm run test:e2e` (do giữ nguyên server dev local không gián đoạn theo yêu cầu nghiệm thu; lỗi bước 4/11 `onboarding-skip-test-btn` đã xác minh pass trực tiếp bằng Playwright trên dev server).
+- **Trạng thái Local Server:** Đang chạy sẵn ở **`http://localhost:3000`** (`HTTP 200`, chế độ `local_file`, `WORDNEST_DEV_AUTO_LOGIN=1`, tắt toàn bộ key/URL cloud & Gemini thật) để Chủ dự án mở xem nghiệm thu ngay.
+- **Danh sách 22 tệp Frontend UX/UI chưa commit (giữ cùng 62 tệp Backend):**
+  - `src/app/globals.css`, `src/lib/guided-tour.ts`, `src/components/{AppShell,ChatView,DictationView,ExamView,FlashcardView,HomeView,OnboardingWizard,QuickHelpModal,StarterChecklistCard}.tsx`, `src/components/shell/AppShellNavigation.tsx`, `src/components/journey/{JourneyMapCard,JourneyView}.tsx`, `src/components/chat/ChatComposer.tsx`, `src/components/exam/{ExamStudio,ExamWarmupModal,InlineAnswerDock}.tsx`, `src/components/exam/studio/{ExamHeaderBar,ExamReturnToDraftBanner,QuickExplanationCard,TutorChatInputBar,TutorDrawerPanel}.tsx`.
+- **Việc còn lại cho phiên sau (sau khi Chủ dự án nghiệm thu giao diện local):**
+  1. Nếu Chủ dự án duyệt cả hai nhánh thay đổi (Backend + UX/UI), chạy trọn bộ kiểm tra phát hành (`npx tsc --noEmit && npm run lint && npm test && npm run build:commercial && npm run build:electron && npm run test:e2e`) trước khi tách commit sạch theo từng nhóm.
+  2. Thử nghiệm thực tế với người dùng thật (hoặc điện thoại iOS/Android thật với bàn phím ảo & mạng chập chờn) và kiểm tra tương phản cho các màn hình ngoài phạm vi phiên này (Admin, Teacher Portal, Billing/Pricing, Landing công khai).
+
+---
+
+## Bàn giao 29/12/2026 (Hoàn tất Phiên Cuối Gia Cố Backend/Database/Bảo mật · 100% Kiểm thử cục bộ ĐẠT · Chưa commit/push/deploy)
+- **Trạng thái nhánh `main`:** Xuất phát từ commit `dc8105d` (`main === origin/main`; `c430818` là commit cũ hơn 6 bước). Workspace hiện có **85 tệp chưa commit** (62 tệp Backend/Database/Tài liệu/Test + **23 tệp giao diện Frontend** thuộc phiên UI song song được bảo toàn nguyên vẹn, không chỉnh sửa). **Chưa commit, chưa push, chưa tạo tag, chưa deploy, chưa chạy migration production, chưa gọi dịch vụ/key thật.**
+- **Các hạng mục Backend đã hoàn tất (Đợt 1 → Đợt cuối):**
+  1. **Xác thực, 2FA, Phiên & Admin RBAC:**
+     - **P0 Admin 2FA khóa cứng (`fail-closed 503`) ở CẢ Next.js lẫn Cloudflare Worker:** Chặn đăng nhập Admin nếu `totpEnabled=true` mà `totpSecret` thiếu hoặc lỗi giải mã (`src/app/api/auth/login/route.ts`, `cloudflare/d1-worker/src/auth-routes.ts`), chặn `setup/enable` đè 2FA (`409` ở `src/app/api/admin/2fa/route.ts`).
+     - **P1 Chống phát lại mã 2FA (TOTP replay) bền vững trên nhiều instance Vercel (0 migration):** Dùng lại bảng `used_totp_codes` có sẵn trên D1 qua tuyến mới `POST/DELETE /api/admin/totp/consume` (`cloudflare/d1-worker/src/helpers.ts`, `admin-routes.ts`) và nối vào `verifyAndConsumeTotpCodeDistributed` (`src/lib/admin-totp.server.ts`, `src/app/api/auth/login/verify-2fa/route.ts`, `src/app/api/admin/2fa/route.ts`).
+     - **P1 Thu hồi phiên & Kiểm tra quyền tươi:** `requireAdminUser` mặc định `bypassCache: true` (`src/lib/auth-session.server.ts`); đăng xuất Web thu hồi thiết bị non-admin phía server (`src/app/api/auth/logout/route.ts`); chuyển toàn bộ 3 tuyến hủy Admin sang `claimAdminIdempotencyDistributed` D1; đồng bộ bảo vệ `owner` cuối / quyền mặc định `['support']` / xóa 2FA khi hạ cấp / khóa actor idempotency / che `progress` khi thiếu quyền trên Worker (`admin-routes.ts`, `commercial-routes.ts`).
+  2. **P0 Reset tiến độ (`progressResetAt`) & Toàn vẹn đồng bộ đa thiết bị:** Thêm mốc đơn điệu `progressResetAt` (`src/types/wordnest.ts`, `src/store/slices/{types,settingsSlice}.ts`, `src/store/useWordNestStore.ts`, `src/components/shell/useCloudAuthSync.ts`, `src/lib/sync-merge.ts`) để dữ liệu cũ không sống lại sau đồng bộ nhưng vẫn bảo toàn học tập mới phát sinh sau mốc reset (kể cả trên thiết bị offline); khóa ghi phân vùng Desktop tức thì khi đổi tài khoản (`electron/ipc-storage.js`); dọn lát dữ liệu khi `importBackup(..., 'replace')`.
+  3. **P0 Chốt an toàn xóa tài khoản (không phá hủy):** Chặn xóa cứng (`409 USER_DELETE_PROTECTED_DATA` + ghi `audit_logs` `[DENIED]`) trên cả Worker lẫn Local khi tài khoản còn đơn hàng, sở hữu lớp, ghế lớp active, phòng chat nhóm lớp hoặc báo cáo Chat; dọn sạch `used_totp_codes`, `teacher_class_members`, `admin_idempotency_keys` khi xóa tài khoản sạch.
+  4. **Thanh toán, AI, Chat, Lớp học, OTA & Cache:** Hủy toàn bộ OTP cũ khi tạo/dùng OTP mới; giữ `used_count` khi cập nhật mã giảm giá; siết `billing_ops` khi CSV cấp gói `club`, `mustChangePassword: true` + xoay mật khẩu khi nối Google OAuth + chặn đè `googleSub`; CAS lớp học trước hạ gói CLB; lọc email & công thức CSV; chống vượt `seat_limit` nguyên tử + yêu cầu `emailVerified`; kiểm tra quyền gói trước cache ấm Aoede; chặn lạm dụng `quotaScope="youtube"` & rò cache `exam-knowledge` trả phí trên Worker; kẹp trần/tốc độ `/public/ai/usage`; chặn `billing_ops`/`sys_ops` mở DM hỗ trợ; gửi email biên lai khi đơn PayOS được cứu qua poll + fail-closed `amountPaid`; chống nhiễm độc cache BYOK & `Cache-Control: private`; căn khớp audio dictation Free; xác minh SHA-256 OTA Worker; thu gọn fallback `quotaScope="util"` về `GEMINI_LITE_MODELS`.
+  5. **P1 Hiệu năng, Vận hành & Preflight:** Khử N+1 tại `listConversationsD1` (`<= 12` truy vấn cho 20 hội thoại) và `hydrateClassrooms`/`listLearnerMembershipsD1` (`<= 5` truy vấn cho 12 lớp); thêm `0011_operational_indexes.sql` (4 index vận hành idempotent) và cập nhật đồng bộ vào `schema.sql`, `src/schema.ts`, `cloudflare/d1-worker/README.md`, `docs/launch-playbook/FOUNDER_LAUNCH_HANDBOOK.md`; nâng `scripts/preflight-prod-check.mjs` xác minh rõ cả lỗi `0009` lặp lẫn lỗi `0005` làm mất `admin_scopes`; thêm phân trang `limit/offset` cho `GET /api/users` & `GET /api/admin/users`; bỏ ghi file cục bộ trong chế độ `cloudflare_d1` ở cả `telemetry.server.ts` lẫn `src/app/api/question-reports/route.ts`; nối `after()` trong `observability.server.ts`; hiển thị `workerInternalHealth` cho `sys_ops`/`owner`.
+- **Danh sách tệp Backend/Database/Tài liệu/Test đã sửa hoặc tạo mới (62 tệp, chưa commit):**
+  - *Cloudflare D1 Worker (13 tệp):* `cloudflare/d1-worker/{README.md,schema.sql}`, `cloudflare/d1-worker/migrations/0011_operational_indexes.sql` *(mới)*, `cloudflare/d1-worker/src/{admin-routes,ai-routes,auth-routes,chat-routes,commercial-routes,cron,helpers,payos-routes,schema,teacher-routes}.ts`.
+  - *Next.js API Routes (23 tệp):* `src/app/api/admin/{2fa,d1-config,system-health,users,users/[id],users/[id]/data,users/[id]/devices}/route.ts`, `src/app/api/auth/{login,login/verify-2fa,logout}/route.ts`, `src/app/api/teacher/classes/{route,[id]/route}.ts`, `src/app/api/{ai-coach,exam-pack-asset,learner/assignments,lookup,question-reports,translate,tts,tutor-companion,tutor-stt,tutor-tts,youtube/transcript}/route.ts`.
+  - *Server/Sync/Store/Desktop/Preflight/Docs (23 tệp):* `docs/launch-playbook/{FOUNDER_LAUNCH_HANDBOOK,SESSION_HANDOFF}.md`, `electron/ipc-storage.js`, `scripts/preflight-prod-check.mjs`, `src/components/shell/useCloudAuthSync.ts`, `src/lib/{admin-rbac,admin-totp.server,auth-db.server,auth-self-signup.server,auth-session.server,auth/auth-storage.server,chat-db.server,commercial-db.server,exam-ota-store.server,observability.server,payos.server,sync-merge,teacher-portal-db.server,telemetry.server}.ts`, `src/store/{slices/settingsSlice,slices/types,useWordNestStore}.ts`, `src/types/wordnest.ts`.
+  - *Kiểm thử (3 tệp):* `tests/backend-security-audit-fixes.test.ts` *(mới)*, `tests/p0-p1-remediation-verify.test.ts` *(mới)*, `tests/entitlement-parity.test.ts`.
+- **Kết quả kiểm tra cuối cùng trên mã nguồn hiện tại (sau lần sửa cuối):**
+  - `npx tsc --noEmit` → `exit 0` · `cd cloudflare/d1-worker && npx tsc --noEmit` → `exit 0`
+  - `npm run lint` → `exit 0` (**0 lỗi, 0 cảnh báo**)
+  - `npm run verify:commercial` → `exit 0` (24 đề độc quyền, 22 tài sản hợp lệ, 0 rò rỉ)
+  - `npm run preflight:prod` → `exit 0` (**5/5 PASS** trên SQLite cục bộ, kèm 3 nhắc nhở: `MIGRATION HAZARD` `0005/0009`, điền `database_id`, bỏ comment `EXAM_ASSETS`)
+  - Bộ test chuyên sâu Backend/Bảo mật/Database/Sync/Worker (39 tệp `tests/*.test.ts`, gồm `backend-security-audit-fixes.test.ts` 7/7 và `p0-p1-remediation-verify.test.ts` 7/7) → `exit 0` (**211/211 đạt**, 0 lỗi, 0 bỏ qua)
+  - `npm test` (toàn dự án) → `exit 0` (**738/739 đạt**, 0 lỗi, **1 bỏ qua**: `MR-15 Repro` trong `tests/d1-payload-limits-repro.test.ts` do máy local chưa cài binary `wrangler`)
+  - `npm run build:commercial` → `exit 0` (73/73 trang, 128 client chunks, 0 vi phạm/rò rỉ)
+  - `npm run build:electron` → `exit 0` (73/73 trang, quét 2.599 tệp standalone, 0 rò rỉ secret/runtime/đề trả phí)
+  - `npm run test:e2e` (Playwright Desktop `1440×900` & Mobile `390px`) → `exit 0` (**11/11 kịch bản ĐẠT**, 0 lỗi trang, 0 lỗi console, 0px tràn ngang — cả 2 lỗi unit test `ExamHeaderBar.tsx` và lỗi bước 4/11 `OnboardingWizard.tsx` từ phiên Frontend trước đó đã hết sau khi phiên UI hoàn thiện và bản build mới được tạo)
+- **Rủi ro & giới hạn CÒN MỞ (chưa giải quyết hoặc chưa xác minh trên môi trường thật):**
+  1. **Migration `0005`/`0009` (CÒN MỞ cho DB cũ nâng cấp):** `0011_operational_indexes.sql` chỉ thêm 4 index, KHÔNG khắc phục rủi ro `0005` làm mất `admin_scopes` nếu chạy sau `0009`/Worker cold-start; chưa có bảng `d1_migrations` / `migrations_dir`; `preflight:prod` chỉ mô phỏng trên SQLite cục bộ. *(Cài mới từ đầu dùng duy nhất `schema.sql` là an toàn; nâng cấp DB cũ bắt buộc diễn tập trên staging D1 trước và chuyển sang `wrangler d1 migrations` trước các thay đổi schema sau Go-Live.)*
+  2. **Backup/Restore (`/api/admin/export-all` KHÔNG phải backup toàn hệ thống):** Chỉ xuất `users` (ẩn mật khẩu/2FA), `progressByUsername`, `devices` (active), `settings` (và 60 `auditLogs` phía Worker); **thiếu** `orders`, `subscriptions`, `coupons`, `coupon_redemptions`, `teacher_*`, `chat_*`, `ai_usage_logs`, `question_feedback`, `password_hash`, `totp_secret`. Không thể khôi phục nguyên trạng hệ thống từ file JSON này — bắt buộc dùng `wrangler d1 export` + D1 Time Travel + sao lưu R2 trên production.
+  3. **Chính sách xóa tài khoản (chờ Chủ dự án quyết định):** Mới gắn chốt tạm `409` chặn xóa cứng tài khoản có đơn hàng/lớp/chat/báo cáo; chưa làm xóa mềm/ẩn danh.
+  4. **Giới hạn khi chạy nhiều instance Vercel (RAM cục bộ):** Rate-limit trên Next.js (`api-rate-limit.server.ts`, `auth-storage.server.ts`, `server-cache.ts`), khóa login failure trên Next.js và cache ấm TTS/exam-knowledge vẫn nằm trên RAM từng instance (riêng idempotency Admin và chống lặp mã TOTP 2FA đã bền vững trên D1); đăng xuất Admin chưa có `session_revoked_before` phía server; dữ liệu học chạm trần 900KB chưa tự tách sang R2.
+  5. **Chưa xác minh trên môi trường thật:** Cloudflare D1/R2 staging & production, PayOS thật (webhook/poll/2.000đ), Resend Email, Google OAuth thật, Gemini API key thật, tải nhiều instance song song, và bộ cài Desktop trên Windows/macOS thật.
+- **Bước duy nhất kế tiếp:** Rà soát chung toàn bộ `git diff` (Backend + Frontend) để kiểm duyệt lần cuối, tách commit gọn sạch trên nhánh `main` cục bộ rồi kiểm thử diễn tập toàn bộ luồng trên môi trường **staging** (Cloudflare D1/R2 staging + PayOS/Resend/Google OAuth test) trước khi triển khai production.
+
+---
+
 ## Bàn giao 28/12/2026 (Hoàn tất Kế hoạch Cải tiến Đợt 0–2 + Chốt commit cục bộ toàn bộ đợt rà soát & nâng cấp · Chưa push/deploy)
 - **Trạng thái nhánh `main`:** Đã hoàn thành trọn gói **3 quyết định Chủ dự án chốt** (`HomeView` tinh gọn + chuyển Lịch theo tuần sang `ProgressView` + đồng bộ `MASTER_AI_BRIEF.md`; giữ hiện bài giao CSV kèm nút 1 chạm *"Xác nhận vào lớp"*; và commit cục bộ sạch trên `main` — **chưa `git push`, chưa deploy, giữ nguyên `.wordnest-data/`**).
 - **Hạng mục đã triển khai & tự kiểm chứng (Đợt 0 → Đợt 2):**

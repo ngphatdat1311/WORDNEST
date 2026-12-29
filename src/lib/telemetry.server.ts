@@ -396,22 +396,25 @@ export async function recordAiTokenUsage(params: {
     createdAt: new Date().toISOString(),
   };
 
-  // Persist locally immediately for fast local reads & fallback (serialized to prevent concurrent overwrites)
-  try {
-    await withLocalTelemetryLock(async () => {
-      const store = await readLocalStore();
-      store.events.push(event);
-      if (store.events.length > MAX_LOCAL_EVENTS) {
-        store.events = store.events.slice(-MAX_LOCAL_EVENTS);
-      }
-      await writeLocalStore(store);
-    });
-  } catch {
-    // Non-fatal
+  // Persist locally ONLY in local_file mode — in cloudflare_d1 / Vercel serverless mode,
+  // skip useless local disk reads/rewrites (and EROFS errors) on every AI turn.
+  const d1 = getD1Config();
+  if (!d1 && !getCloudGatewayUrl()) {
+    try {
+      await withLocalTelemetryLock(async () => {
+        const store = await readLocalStore();
+        store.events.push(event);
+        if (store.events.length > MAX_LOCAL_EVENTS) {
+          store.events = store.events.slice(-MAX_LOCAL_EVENTS);
+        }
+        await writeLocalStore(store);
+      });
+    } catch {
+      // Non-fatal
+    }
   }
 
   // Also forward to Cloudflare D1 Worker when configured & supported (both direct secret & zero-secret Cloud Gateway)
-  const d1 = getD1Config();
   if (d1 && d1TelemetrySupported !== false) {
     try {
       const res = await fetch(`${d1.url}/api/ai-usage`, {

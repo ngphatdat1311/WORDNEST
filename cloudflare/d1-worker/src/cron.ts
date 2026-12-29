@@ -102,23 +102,26 @@ export async function handleScheduled(event: unknown, env: Env): Promise<void> {
     return;
   }
 
-  await recordCronHeartbeat(env, { cronExpr, status: 'ok', detail: 'cleanup_only' });
-
   // Backward-compatible fallback: delegate to external Next.js reconcile URL when configured
   const rawDirectUrl = String(env.APP_RECONCILE_URL || '').trim();
   const rawOrigin = String(env.APP_ORIGIN || '').trim().replace(/\/+$/, '');
   const candidateUrl = rawDirectUrl || (rawOrigin ? `${rawOrigin}/api/billing/reconcile` : '');
   const cronSecret = String(env.CRON_SECRET || '').trim();
   if (!candidateUrl || !cronSecret) {
+    await recordCronHeartbeat(env, { cronExpr, status: 'ok', detail: 'cleanup_only' });
     return;
   }
   let targetUrl: string;
   try {
     const parsed = new URL(candidateUrl);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return;
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      await recordCronHeartbeat(env, { cronExpr, status: 'error', detail: 'invalid_reconcile_url' });
+      return;
+    }
     targetUrl = parsed.toString();
   } catch {
     console.error('[wordnest-d1-api cron] Invalid reconcile URL configured');
+    await recordCronHeartbeat(env, { cronExpr, status: 'error', detail: 'invalid_reconcile_url' });
     return;
   }
 
@@ -130,18 +133,30 @@ export async function handleScheduled(event: unknown, env: Env): Promise<void> {
         'Content-Type': 'application/json',
       },
       body: '{}',
+      signal: AbortSignal.timeout(20_000),
     });
     const snippet = (await res.text().catch(() => '')).slice(0, 200);
     if (!res.ok) {
       console.error(
         `[wordnest-d1-api cron:${cronExpr}] PayOS reconcile failed HTTP ${res.status}: ${snippet}`
       );
+      await recordCronHeartbeat(env, {
+        cronExpr,
+        status: 'error',
+        detail: `fallback_http_${res.status}`,
+      });
       return;
     }
     console.log(`[wordnest-d1-api cron:${cronExpr}] PayOS reconcile OK: ${snippet}`);
+    await recordCronHeartbeat(env, { cronExpr, status: 'ok', detail: 'fallback_reconcile_ok' });
   } catch (err) {
     console.error(
-      `[wordnest-d1-api cron:${cronExpr}] PayOS reconcile error: ${err instanceof Error ? err.message : String(err)}`
+      `[wordnest-d1-api cron:${cronExpr}] PayOS reconcile error: ${err instanceof Error ? err.name : 'UnknownError'}`
     );
+    await recordCronHeartbeat(env, {
+      cronExpr,
+      status: 'error',
+      detail: err instanceof Error ? err.name : 'UnknownError',
+    });
   }
 }

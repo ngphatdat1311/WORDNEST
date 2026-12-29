@@ -50,7 +50,7 @@ export function StarterChecklistCard() {
         id: 'step-placement',
         label: 'Đo trình độ đầu vào & chọn mục tiêu học',
         done: Boolean(placementProfile),
-        actionLabel: 'Làm test 3p',
+        actionLabel: 'Test đầu vào 3 phút',
         onAction: () => {
           if (typeof window !== 'undefined') {
             window.dispatchEvent(
@@ -92,9 +92,9 @@ export function StarterChecklistCard() {
       },
       {
         id: 'step-video',
-        label: 'Nghe chép 1 câu video ngắn đầu tiên',
+        label: 'Nghe chép 1 câu ngắn đầu tiên',
         done: dictationDoneCount > 0,
-        actionLabel: 'Nghe video',
+        actionLabel: 'Nghe chép',
         onAction: () => setActiveTab('dictation'),
       },
     ],

@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   try {
     const memberships = await listLearnerClassAssignments({
       userId: auth.user.id,
-      email: auth.user.email || null,
+      email: auth.user.emailVerified ? auth.user.email || null : null,
     });
     return NextResponse.json(
       { ok: true, memberships },

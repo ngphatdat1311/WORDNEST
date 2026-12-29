@@ -137,12 +137,15 @@ export default function PrivacyPolicyPage() {
             <Lock className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
             <span>Mọi thắc mắc về bảo mật, vui lòng gửi về <strong>{SUPPORT_EMAIL}</strong>.</span>
           </div>
-          <div className="flex items-center gap-4 shrink-0">
+          <div className="flex items-center gap-4 shrink-0 flex-wrap">
             <Link href="/dieu-khoan" className="font-semibold underline" style={{ color: 'var(--accent-text)' }}>
               Điều khoản sử dụng
             </Link>
             <Link href="/chinh-sach-hoan-tien" className="font-semibold underline" style={{ color: 'var(--accent-text)' }}>
               Hoàn tiền
+            </Link>
+            <Link href="/" className="font-semibold underline" style={{ color: 'var(--text)' }}>
+              Vào học miễn phí →
             </Link>
           </div>
         </div>

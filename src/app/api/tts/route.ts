@@ -163,7 +163,8 @@ export async function GET(req: NextRequest) {
         headers: {
           'Content-Type': detectAudioContentType(cached),
           'Content-Length': String(cached.byteLength),
-          'Cache-Control': 'public, max-age=86400, immutable',
+          'Cache-Control': 'private, max-age=86400',
+          Vary: 'Cookie, Authorization',
           'X-TTS-Cache': 'HIT',
         },
       }
@@ -263,7 +264,8 @@ export async function GET(req: NextRequest) {
       headers: {
         'Content-Type': detectAudioContentType(audioBytes),
         'Content-Length': String(audioBytes.byteLength),
-        'Cache-Control': 'public, max-age=86400, immutable',
+        'Cache-Control': 'private, max-age=86400',
+        Vary: 'Cookie, Authorization',
         'X-TTS-Cache': 'MISS',
         'X-TTS-Provider': ttsProvider,
       },

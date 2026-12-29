@@ -25,9 +25,11 @@ import {
   Settings2,
   ShoppingBasket,
   SlidersHorizontal,
+  Star,
   Timer,
   Trash2,
 } from 'lucide-react';
+import { Badge, PageTabs } from '@/components/ui';
 import { AI_EXAM_LEVELS, AI_EXAM_LEVEL_MAP } from '@/lib/ai-exam-levels';
 import {
   AI_GENERATED_EXAM_SPECS,
@@ -126,9 +128,19 @@ export function ExamView() {
   const teacherSettings = useWordNestStore((s) => s.teacherSettings);
   const updateTeacherSettings = useWordNestStore((s) => s.updateTeacherSettings);
   const geminiApiKey = useWordNestStore((s) => s.cloudSync.geminiApiKey);
+  const studyGoalTrack = useWordNestStore((s) => s.studyGoalTrack);
   const activePlanTier = useWordNestStore((s) => s.activePlanTier);
   const setActivePlanTier = useWordNestStore((s) => s.setActivePlanTier);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+
+  const recommendedTargetLevel: AiExamTargetLevel =
+    studyGoalTrack === 'toeic_900'
+      ? '850-990'
+      : studyGoalTrack === 'toeic_750'
+        ? '600-700'
+        : studyGoalTrack === 'ielts_65'
+          ? '750-850'
+          : '450-550';
 
   const [shelfMode, setShelfMode] = useState<ExamShelfMode>(() => {
     if (typeof window !== 'undefined') {
@@ -607,11 +619,34 @@ export function ExamView() {
       }
       grouped.get(key)!.push(exam);
     }
-    const list = order.map((key) => ({
-      key,
-      groupName: grouped.get(key)![0].bookGroup,
-      tests: grouped.get(key)!,
-    }));
+    const LEVEL_ORDER: Record<string, number> = {
+      '450-550': 1,
+      '600-700': 2,
+      '750-850': 3,
+      '850-990': 4,
+    };
+    const extractSetNumber = (label?: string): number => {
+      if (!label) return 999;
+      const m = label.match(/(?:Bộ|Test)\s*(\d+)/i);
+      return m ? Number(m[1]) : 999;
+    };
+    const list = order
+      .map((key) => ({
+        key,
+        groupName: grouped.get(key)![0].bookGroup,
+        tests: grouped.get(key)!,
+      }))
+      .sort((a, b) => {
+        const ea = a.tests[0];
+        const eb = b.tests[0];
+        const la = LEVEL_ORDER[ea.targetLevel || ''] ?? 99;
+        const lb = LEVEL_ORDER[eb.targetLevel || ''] ?? 99;
+        if (la !== lb) return la - lb;
+        const sa = extractSetNumber(a.groupName || ea.title);
+        const sb = extractSetNumber(b.groupName || eb.title);
+        if (sa !== sb) return sa - sb;
+        return (a.groupName || ea.title).localeCompare(b.groupName || eb.title, 'vi');
+      });
     if (onlySaved) {
       return list.filter((card) => savedExamSet.has(card.key));
     }
@@ -941,84 +976,45 @@ export function ExamView() {
           </div>
         </div>
 
-        {/* ═══ CLEAN 4-TAB UNDERLINE NAVIGATION (100% fits 390px mobile — zero cut-off tabs!) ═══ */}
-        <nav
-          className="border-b grid grid-cols-4 sm:flex sm:items-center sm:gap-2"
-          style={{ borderColor: 'var(--border)' }}
-          role="tablist"
-          aria-label="Chế độ luyện đề"
-        >
-          {(
-            [
-              {
-                id: 'library' as const,
-                label: 'Đề TOEIC chuẩn',
-                shortLabel: 'Đề chuẩn',
-                badge: allBookCards.length > 0 ? String(allBookCards.length) : null,
-                icon: Library,
-                testId: 'shelf-tab-library',
-              },
-              {
-                id: 'builder' as const,
-                label: 'Luyện theo chủ đề',
-                shortLabel: 'Chủ đề',
-                badge: null,
-                icon: ShoppingBasket,
-                testId: 'shelf-tab-builder',
-              },
-              {
-                id: 'history' as const,
-                label: 'Sổ lỗi & Lịch sử',
-                shortLabel: 'Sổ lỗi',
-                badge: historyBadgeCount > 0 ? String(historyBadgeCount) : null,
-                icon: History,
-                testId: 'shelf-tab-history',
-              },
-              {
-                id: 'roadmap' as const,
-                label: 'Hành trình',
-                shortLabel: 'Hành trình',
-                badge: null,
-                icon: GitBranch,
-                testId: 'shelf-tab-roadmap',
-              },
-            ] as const
-          ).map((tab) => {
-            const Icon = tab.icon;
-            const active = shelfMode === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                data-testid={tab.testId}
-                onClick={() => handleSelectShelfMode(tab.id)}
-                className="relative px-1.5 sm:px-3.5 py-2.5 text-[11.5px] sm:text-[13.5px] inline-flex items-center justify-center sm:justify-start gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer transition-colors -mb-px border-b-2"
-                style={{
-                  borderColor: active ? 'var(--accent)' : 'transparent',
-                  color: active ? 'var(--accent-text)' : 'var(--text2)',
-                  fontWeight: active ? 600 : 500,
-                }}
-              >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span className="sm:hidden">{tab.shortLabel}</span>
-                <span className="hidden sm:inline">{tab.label}</span>
-                {tab.badge && (
-                  <span
-                    className="hidden sm:inline text-[10px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums"
-                    style={{
-                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg2)',
-                      color: active ? 'var(--accent-text)' : 'var(--text3)',
-                    }}
-                  >
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
+        {/* ═══ CLEAN 4-TAB UNDERLINE NAVIGATION (Shared PageTabs primitive) ═══ */}
+        <PageTabs
+          ariaLabel="Chế độ luyện đề"
+          mobileLayout="grid-mobile"
+          activeId={shelfMode}
+          onSelect={(id) => handleSelectShelfMode(id)}
+          tabs={[
+            {
+              id: 'library',
+              label: 'Đề TOEIC chuẩn',
+              shortLabel: 'Đề chuẩn',
+              badge: allBookCards.length > 0 ? String(allBookCards.length) : undefined,
+              icon: Library,
+              testId: 'shelf-tab-library',
+            },
+            {
+              id: 'builder',
+              label: 'Luyện theo chủ đề',
+              shortLabel: 'Chủ đề',
+              icon: ShoppingBasket,
+              testId: 'shelf-tab-builder',
+            },
+            {
+              id: 'history',
+              label: 'Sổ lỗi & Lịch sử',
+              shortLabel: 'Sổ lỗi',
+              badge: historyBadgeCount > 0 ? String(historyBadgeCount) : undefined,
+              icon: History,
+              testId: 'shelf-tab-history',
+            },
+            {
+              id: 'roadmap',
+              label: 'Hành trình',
+              shortLabel: 'Hành trình',
+              icon: GitBranch,
+              testId: 'shelf-tab-roadmap',
+            },
+          ]}
+        />
       </header>
 
       {/* Unfinished Exam Draft Quick-Resume Banner (Đợt 11) */}
@@ -1710,6 +1706,7 @@ export function ExamView() {
                 const levelText = paper.targetLevel
                   ? AI_EXAM_LEVEL_MAP[paper.targetLevel]?.shortLabel || paper.targetLevel
                   : 'Thực chiến';
+                const isGoalRecommended = paper.targetLevel === recommendedTargetLevel;
                 const examAccess = canAccessExam(activePlanTier, paper.id, {
                   isCustomExam: isCustomExamPaper(paper),
                 });
@@ -1718,10 +1715,11 @@ export function ExamView() {
                   <article
                     key={key}
                     data-testid="exam-card"
+                    data-goal-recommended={isGoalRecommended ? 'true' : undefined}
                     className="rounded-2xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-5 transition-all hover:shadow-md"
                     style={{
                       backgroundColor: 'var(--card)',
-                      borderColor: 'var(--border)',
+                      borderColor: isGoalRecommended ? 'var(--accent)' : 'var(--border)',
                       boxShadow: 'var(--shadow-sm)',
                     }}
                   >
@@ -1772,16 +1770,16 @@ export function ExamView() {
                             >
                               WordNest · {levelText}
                             </span>
-                            <span
-                              className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full border"
-                              style={{
-                                backgroundColor: 'var(--bg)',
-                                borderColor: 'var(--border)',
-                                color: 'var(--text3)',
-                              }}
-                            >
-                              Đề chuẩn
-                            </span>
+                            <Badge tone="neutral">Đề chuẩn</Badge>
+                            {isGoalRecommended && (
+                              <Badge
+                                tone="accent"
+                                data-testid="badge-goal-recommended"
+                                icon={<Star className="w-2.5 h-2.5 fill-current shrink-0" />}
+                              >
+                                Phù hợp mục tiêu
+                              </Badge>
+                            )}
                           </div>
                           <div className="flex items-center gap-1">
                             <button
@@ -1904,6 +1902,7 @@ export function ExamView() {
                           <button
                             type="button"
                             onClick={() => handleStartExam(paper, 'tutor')}
+                            title="Làm bài từng câu, xem đáp án và hỏi Cô My ngay khi gặp câu khó"
                             className="w-full min-h-[44px] sm:min-h-0 py-2.5 px-4 rounded-xl text-xs sm:text-[13px] font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition-opacity hover:opacity-92 shadow-xs whitespace-nowrap"
                             style={{ backgroundColor: 'var(--accent)' }}
                           >
@@ -1930,6 +1929,7 @@ export function ExamView() {
                             <button
                               type="button"
                               onClick={() => handleStartExam(paper, 'mock')}
+                              title="Thi bấm giờ như phòng thi thật, chấm điểm sau khi nộp bài"
                               className="min-h-[44px] sm:min-h-0 py-2 px-2 rounded-xl text-[11.5px] font-medium border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
                               style={{
                                 backgroundColor: 'var(--bg)',
@@ -1941,6 +1941,12 @@ export function ExamView() {
                               <span>Thi thử</span>
                             </button>
                           </div>
+                          <p
+                            className="text-[10.5px] leading-snug text-center"
+                            style={{ color: 'var(--text3)' }}
+                          >
+                            Học kèm: xem giải ngay · Thi thử: bấm giờ chuẩn
+                          </p>
                         </>
                       ) : (
                         <div className="space-y-2" data-testid="exam-locked-cta">

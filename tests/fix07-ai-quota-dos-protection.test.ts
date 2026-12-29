@@ -1031,37 +1031,36 @@ test('Fix 07 (T7-05, T8-01, T8-04): D1 Worker /public/ai/gemini allowlist + payl
   }) as typeof fetch;
 
   try {
-    for (let i = 1; i <= 3; i += 1) {
-      const okRes = await worker.fetch(
-        new Request('https://worker.test/public/ai/gemini', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${freeToken}` },
-          body: JSON.stringify({
-            model: 'gemini-3.8-flash-lite-tts',
-            payload: { contents: [{ parts: [{ text: `hello ${i}` }] }] },
-          }),
-        }),
-        env,
-        ctx
-      );
-      assert.equal(okRes.status, 200);
-    }
-    assert.equal(upstreamCalls, 3);
-
-    const blocked4th = await worker.fetch(
+    // Phương án 1: Free Aoede TTS = 1/day -> 1st returns 200, 2nd returns 429 BEFORE upstream fetch!
+    const okRes = await worker.fetch(
       new Request('https://worker.test/public/ai/gemini', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${freeToken}` },
         body: JSON.stringify({
           model: 'gemini-3.8-flash-lite-tts',
-          payload: { contents: [{ parts: [{ text: 'hello 4' }] }] },
+          payload: { contents: [{ parts: [{ text: 'hello 1' }] }] },
         }),
       }),
       env,
       ctx
     );
-    assert.equal(blocked4th.status, 429, '4th Free Aoede TTS call on Worker proxy must return 429');
-    assert.equal(upstreamCalls, 3, 'Blocked 4th call must NOT hit upstream Gemini');
+    assert.equal(okRes.status, 200);
+    assert.equal(upstreamCalls, 1);
+
+    const blocked2nd = await worker.fetch(
+      new Request('https://worker.test/public/ai/gemini', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${freeToken}` },
+        body: JSON.stringify({
+          model: 'gemini-3.8-flash-lite-tts',
+          payload: { contents: [{ parts: [{ text: 'hello 2' }] }] },
+        }),
+      }),
+      env,
+      ctx
+    );
+    assert.equal(blocked2nd.status, 429, '2nd Free Aoede TTS call on Worker proxy must return 429');
+    assert.equal(upstreamCalls, 1, 'Blocked 2nd call must NOT hit upstream Gemini');
   } finally {
     globalThis.fetch = origFetch;
   }

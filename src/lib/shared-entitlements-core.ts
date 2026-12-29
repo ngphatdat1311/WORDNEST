@@ -47,17 +47,17 @@ export const FREE_PLAN_MAX_CUSTOM_LESSONS = 5;
 
 export const GENERAL_AI_DAILY_LIMITS: Record<EffectivePlanTier, number> = {
   free: 15,
-  self_study: 80,
-  pro: 400,
-  club: 400,
+  self_study: 40,
+  pro: 150,
+  club: 100,
   admin: 99999,
 };
 
 export const YOUTUBE_AI_DAILY_LIMITS: Record<EffectivePlanTier, number> = {
-  free: 2,
-  self_study: 10,
-  pro: 30,
-  club: 30,
+  free: 1,
+  self_study: 2,
+  pro: 5,
+  club: 3,
   admin: 99999,
 };
 
@@ -71,39 +71,40 @@ export interface SharedTierEntitlementLimits {
 
 /**
  * Commercial plan quotas & concurrent active device limits (SSOT — DO NOT drift between Next.js and Worker).
- * - free:       text 3 / day,   Aoede 3 / day,   devices 2
- * - self_study: text 3 / day,   Aoede 3 / day,   devices 3
- * - pro:        text 600 / mo,  Aoede 200 / mo,  devices 3
- * - club:       text 600 / mo,  Aoede 200 / mo,  devices 3
- * - admin:      text 99999 / mo, Aoede 99999 / mo, devices 5
+ * Sustainable Unit-Economics Tiering (Phương án 1, approved 29/12/2026):
+ * - free:       text 3 / day,    Aoede 1 / day (taste),  sw 0,   devices 2
+ * - self_study: text 3 / day,    Aoede 0 (Hoài My 0đ / BYOK), sw 0, devices 3
+ * - pro:        text 300 / mo,   Aoede 80 / mo,          sw 10,  devices 3
+ * - club:       text 150 / mo,   Aoede 30 / mo,          sw 5,   devices 3
+ * - admin:      text 99999 / mo, Aoede 99999 / mo,       sw 99999, devices 5
  */
 export const SHARED_TIER_LIMITS: Record<EffectivePlanTier, SharedTierEntitlementLimits> = {
   free: {
     textLimit: 3,
-    ttsLimit: 3,
+    ttsLimit: 1,
     period: 'day',
     swGradeLimit: 0,
     maxActiveDevices: 2,
   },
   self_study: {
     textLimit: 3,
-    ttsLimit: 3,
+    ttsLimit: 0,
     period: 'day',
     swGradeLimit: 0,
     maxActiveDevices: 3,
   },
   pro: {
-    textLimit: 600,
-    ttsLimit: 200,
+    textLimit: 300,
+    ttsLimit: 80,
     period: 'month',
-    swGradeLimit: 15,
+    swGradeLimit: 10,
     maxActiveDevices: 3,
   },
   club: {
-    textLimit: 600,
-    ttsLimit: 200,
+    textLimit: 150,
+    ttsLimit: 30,
     period: 'month',
-    swGradeLimit: 15,
+    swGradeLimit: 5,
     maxActiveDevices: 3,
   },
   admin: {

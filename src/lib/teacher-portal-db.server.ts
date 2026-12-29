@@ -84,6 +84,18 @@ export function generateClassJoinCode(prefixHint?: string): string {
   return out.slice(0, 6);
 }
 
+const STRICT_ROSTER_EMAIL_RE = /^[a-zA-Z0-9._%+-]{1,64}@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+function sanitizeRosterField(raw: string, maxLen: number): string {
+  // Neutralize spreadsheet formula prefixes (=, +, -, @, tab, CR) and control chars
+  const cleaned = String(raw || '')
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+    .trim()
+    .replace(/^[=+\-@\t\r]+/, '')
+    .trim();
+  return cleaned.slice(0, maxLen);
+}
+
 /**
  * Parses CSV/TSV classroom rosters in `Email,MSSV,Họ tên` (or `Email;MSSV;Họ tên`) format.
  * Automatically skips header rows and deduplicates by email/MSSV.
@@ -121,26 +133,26 @@ export function parseRosterCsv(rawText: string): ParsedRosterCsvRow[] {
     let email = '';
     let studentCode = '';
     let displayName = '';
-    if (cells[0].includes('@')) {
+    if (STRICT_ROSTER_EMAIL_RE.test(cells[0])) {
       email = cells[0].toLowerCase();
-      studentCode = cells[1].toUpperCase();
-      displayName = cells[2] || email.split('@')[0];
-    } else if (cells[1].includes('@')) {
-      studentCode = cells[0].toUpperCase();
+      studentCode = sanitizeRosterField(cells[1], 24).toUpperCase();
+      displayName = sanitizeRosterField(cells[2] || email.split('@')[0], 60);
+    } else if (STRICT_ROSTER_EMAIL_RE.test(cells[1])) {
+      studentCode = sanitizeRosterField(cells[0], 24).toUpperCase();
       email = cells[1].toLowerCase();
-      displayName = cells[2] || email.split('@')[0];
+      displayName = sanitizeRosterField(cells[2] || email.split('@')[0], 60);
     } else {
       continue;
     }
 
-    if (!email.includes('@') || !studentCode) continue;
+    if (!STRICT_ROSTER_EMAIL_RE.test(email) || !studentCode) continue;
     const dedupKey = `${email}|${studentCode}`;
     if (seen.has(dedupKey)) continue;
     seen.add(dedupKey);
     rows.push({
       email,
-      studentCode: studentCode.slice(0, 24),
-      displayName: displayName.slice(0, 60),
+      studentCode,
+      displayName: displayName || email.split('@')[0].slice(0, 60),
     });
   }
   return rows;
@@ -257,6 +269,7 @@ export async function listLearnerClassAssignments(params: {
           Accept: 'application/json',
         },
         cache: 'no-store',
+        signal: AbortSignal.timeout(12_000),
       });
       if (!res.ok) return [];
       const data = (await res.json().catch(() => null)) as {
@@ -438,6 +451,8 @@ export async function importMembersFromCsv(params: {
   classId: string;
   actorUserId: string;
   isAdmin: boolean;
+  /** Explicit billing_ops authorization required to mint paid 90-day `club` plans via CSV import. */
+  canGrantClubTier?: boolean;
   actorUsername: string;
   csvText: string;
 }): Promise<{
@@ -505,6 +520,7 @@ export async function importMembersFromCsv(params: {
           suffix += 1;
         }
         const tempPassword = `WN@${crypto.randomBytes(6).toString('base64url')}`;
+        const grantClub = params.canGrantClubTier ?? params.isAdmin;
         try {
           const createdUser = await dbCreateUser({
             username: candidateUsername,
@@ -512,10 +528,11 @@ export async function importMembersFromCsv(params: {
             password: tempPassword,
             role: 'learner',
             actor: params.actorUsername,
+            mustChangePassword: true,
             email: row.email,
             emailVerified: true,
-            planTier: params.isAdmin ? 'club' : 'free',
-            planExpiresAt: params.isAdmin ? adminClubExpiresAt : null,
+            planTier: grantClub ? 'club' : 'free',
+            planExpiresAt: grantClub ? adminClubExpiresAt : null,
             clubName: cls.clubName,
           });
           provisionedUsername = createdUser.username;
@@ -629,7 +646,65 @@ export async function reallocateClassSeat(params: {
   newEmail: string;
   newStudentCode: string;
 }): Promise<TeacherClassroom> {
-  const apply = async (cls: TeacherClassroom) => {
+  const cleanNewEmail = String(params.newEmail || '').trim().toLowerCase();
+  if (!STRICT_ROSTER_EMAIL_RE.test(cleanNewEmail)) {
+    throw new Error('Địa chỉ email thành viên mới không hợp lệ.');
+  }
+  const cleanNewDisplayName = sanitizeRosterField(params.newDisplayName, 60);
+  const cleanNewStudentCode = sanitizeRosterField(params.newStudentCode || 'SVNEW', 24).toUpperCase() || 'SVNEW';
+  if (!cleanNewDisplayName) {
+    throw new Error('Vui lòng nhập họ tên hợp lệ cho thành viên mới.');
+  }
+
+  const revokeOldClubEntitlementIfNeeded = async (
+    clsId: string,
+    clubName: string,
+    oldUserId: string | undefined
+  ) => {
+    // Revoke club entitlement ONLY AFTER classroom CAS save succeeds, and ONLY when the
+    // learner's club tier belongs to THIS club and they are not active in another same-club class.
+    if (!oldUserId || isCloudGatewayMode()) return;
+    try {
+      const oldUser = await dbFindUserById(oldUserId);
+      const targetClubNorm = clubName.trim().toLowerCase();
+      const userClubNorm = (oldUser?.clubName || '').trim().toLowerCase();
+      const belongsToThisClub = Boolean(targetClubNorm && userClubNorm && userClubNorm === targetClubNorm);
+      if (oldUser && oldUser.role === 'learner' && oldUser.planTier === 'club' && belongsToThisClub) {
+        let stillActiveInSameClub = false;
+        if (isD1TeacherMode()) {
+          const memberships = await listLearnerClassAssignments({
+            userId: oldUser.id,
+            email: oldUser.emailVerified ? oldUser.email || null : null,
+          });
+          stillActiveInSameClub = memberships.some(
+            (m) => m.classId !== clsId && m.clubName.trim().toLowerCase() === targetClubNorm
+          );
+        } else {
+          const storeClasses = await listTeacherClassesRawLocal();
+          stillActiveInSameClub = storeClasses.some(
+            (other) =>
+              other.id !== clsId &&
+              other.clubName.trim().toLowerCase() === targetClubNorm &&
+              other.members.some((m) => m.status === 'active' && m.userId === oldUser.id)
+          );
+        }
+        if (!stillActiveInSameClub) {
+          await dbUpdateUser({
+            userId: oldUser.id,
+            planTier: 'free',
+            planExpiresAt: null,
+            clubName: null,
+            actor: `teacher:${params.actorUserId}`,
+            actorId: params.actorUserId,
+          });
+        }
+      }
+    } catch {
+      // Non-fatal fallback; roster seat revocation already persisted
+    }
+  };
+
+  const apply = (cls: TeacherClassroom): { classroom: TeacherClassroom; revokedUserId?: string } => {
     if (!params.isAdmin && cls.ownerUserId !== params.actorUserId) {
       throw new Error('Bạn không có quyền chuyển ghế của lớp này.');
     }
@@ -640,56 +715,11 @@ export async function reallocateClassSeat(params: {
     const now = new Date().toISOString();
     oldMember.status = 'revoked';
 
-    // Revoke club entitlement ONLY when the learner's club tier belongs to THIS club
-    // and they are not still an active member of another classroom in the same club.
-    if (oldMember.userId && !isCloudGatewayMode()) {
-      try {
-        const oldUser = await dbFindUserById(oldMember.userId);
-        const targetClubNorm = cls.clubName.trim().toLowerCase();
-        const userClubNorm = (oldUser?.clubName || '').trim().toLowerCase();
-        const belongsToThisClub = Boolean(targetClubNorm && userClubNorm && userClubNorm === targetClubNorm);
-        if (oldUser && oldUser.role === 'learner' && oldUser.planTier === 'club' && belongsToThisClub) {
-          let stillActiveInSameClub = false;
-          if (isD1TeacherMode()) {
-            const memberships = await listLearnerClassAssignments({
-              userId: oldUser.id,
-              email: oldUser.email || null,
-            });
-            stillActiveInSameClub = memberships.some(
-              (m) =>
-                m.classId !== cls.id &&
-                m.clubName.trim().toLowerCase() === targetClubNorm
-            );
-          } else {
-            const storeClasses = await listTeacherClassesRawLocal();
-            stillActiveInSameClub = storeClasses.some(
-              (other) =>
-                other.id !== cls.id &&
-                other.clubName.trim().toLowerCase() === targetClubNorm &&
-                other.members.some((m) => m.status === 'active' && m.userId === oldUser.id)
-            );
-          }
-          if (!stillActiveInSameClub) {
-            await dbUpdateUser({
-              userId: oldUser.id,
-              planTier: 'free',
-              planExpiresAt: null,
-              clubName: null,
-              actor: `teacher:${params.actorUserId}`,
-              actorId: params.actorUserId,
-            });
-          }
-        }
-      } catch {
-        // Non-fatal fallback; roster seat revocation still persists
-      }
-    }
-
     cls.members.push({
       id: `mem_${crypto.randomBytes(5).toString('hex')}`,
-      studentCode: params.newStudentCode.trim().toUpperCase().slice(0, 24),
-      displayName: params.newDisplayName.trim().slice(0, 60),
-      email: params.newEmail.trim().toLowerCase(),
+      studentCode: cleanNewStudentCode,
+      displayName: cleanNewDisplayName,
+      email: cleanNewEmail,
       status: 'active',
       seatAssignedAt: now,
       reallocatedFrom: `${oldMember.displayName} (${oldMember.studentCode})`,
@@ -699,25 +729,35 @@ export async function reallocateClassSeat(params: {
       streakDays: 0,
     });
     cls.updatedAt = now;
-    return cls;
+    return { classroom: cls, revokedUserId: oldMember.userId };
   };
 
   if (isD1TeacherMode()) {
     const cls = await d1LoadClassById(params.classId);
     if (!cls) throw new Error('Không tìm thấy lớp học.');
     const prevUpdatedAt = cls.updatedAt;
-    const updated = await apply(cls);
-    return d1SaveClass(updated, prevUpdatedAt);
+    const { classroom: updated, revokedUserId } = apply(cls);
+    const saved = await d1SaveClass(updated, prevUpdatedAt);
+    await revokeOldClubEntitlementIfNeeded(saved.id, saved.clubName, revokedUserId);
+    return saved;
   }
 
-  return withTeacherStoreLock(async () => {
+  let revokedUserId: string | undefined;
+  let savedClubName = '';
+  let savedClassId = '';
+  const saved = await withTeacherStoreLock(async () => {
     const store = await readStore();
     const cls = store.classes.find((c) => c.id === params.classId);
     if (!cls) throw new Error('Không tìm thấy lớp học.');
-    const updated = await apply(cls);
+    const applied = apply(cls);
+    revokedUserId = applied.revokedUserId;
+    savedClubName = applied.classroom.clubName;
+    savedClassId = applied.classroom.id;
     await writeStore(store);
-    return updated;
+    return applied.classroom;
   });
+  await revokeOldClubEntitlementIfNeeded(savedClassId, savedClubName, revokedUserId);
+  return saved;
 }
 
 export async function joinClassByCode(params: {
@@ -793,6 +833,7 @@ export async function joinClassByCode(params: {
         studentCode: params.studentCode,
       }),
       cache: 'no-store',
+      signal: AbortSignal.timeout(12_000),
     });
     const data = (await res.json().catch(() => null)) as {
       classroom?: TeacherClassroom;

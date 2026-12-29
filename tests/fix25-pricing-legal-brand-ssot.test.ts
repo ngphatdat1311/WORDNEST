@@ -32,8 +32,8 @@ test('T10-04: BILLING_SKUS in payos.server.ts and billing-catalog.ts are identic
   assert.strictEqual(PAYOS_BILLING_SKUS, BILLING_SKUS, 'payos.server.ts must re-export BILLING_SKUS from billing-catalog.ts');
   assert.equal(BILLING_SKUS.self_study_year.amountVnd, 149_000);
   assert.equal(PLAN_ENTITLEMENTS.self_study.priceText, '149k/năm');
-  assert.equal(BILLING_SKUS.pro_month.amountVnd, 59_000);
-  assert.equal(BILLING_SKUS.pro_quarter.amountVnd, 149_000);
+  assert.equal(BILLING_SKUS.pro_month.amountVnd, 69_000);
+  assert.equal(BILLING_SKUS.pro_quarter.amountVnd, 179_000);
   assert.equal(FREE_TOEIC_SAMPLE_SET_COUNT, 1);
   assert.ok(FREE_SAMPLE_EXAM_IDS.has('toeic-ai-450-t1-lc'));
   assert.ok(FREE_SAMPLE_EXAM_IDS.has('toeic-ai-450-t1-rc'));

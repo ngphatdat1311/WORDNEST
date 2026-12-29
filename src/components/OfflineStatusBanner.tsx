@@ -39,9 +39,9 @@ export function OfflineStatusBanner({
 
   const toneStyles = isOfflineView || isErrorView
     ? {
-        bg: 'var(--gold-soft, color-mix(in srgb, var(--gold) 12%, var(--card)))',
-        border: 'color-mix(in srgb, var(--gold) 40%, var(--border))',
-        iconColor: 'var(--gold)',
+        bg: 'var(--amber-soft)',
+        border: 'var(--amber-border)',
+        iconColor: 'var(--amber-text)',
         textColor: 'var(--text)',
       }
     : isSuccessView

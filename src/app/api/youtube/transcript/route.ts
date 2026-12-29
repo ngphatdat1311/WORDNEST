@@ -572,6 +572,7 @@ async function resolveYoutubeTranscript({
   forceAi,
   geminiKey,
   geminiKeyId,
+  usedPersonalKey = false,
   actor,
   reqSignal,
   onProgress,
@@ -581,6 +582,7 @@ async function resolveYoutubeTranscript({
   forceAi: boolean;
   geminiKey: string;
   geminiKeyId?: string;
+  usedPersonalKey?: boolean;
   actor?: { id: string; username: string };
   reqSignal?: AbortSignal;
   onProgress?: ProgressEmitter;
@@ -788,8 +790,10 @@ async function resolveYoutubeTranscript({
               }
             : {}),
         };
-        transcriptCache.set(cacheKey, payload);
-        if (!forceAi) transcriptCache.set(`${videoId}:ai`, payload);
+        if (!usedPersonalKey) {
+          transcriptCache.set(cacheKey, payload);
+          if (!forceAi) transcriptCache.set(`${videoId}:ai`, payload);
+        }
         emit(100, 'Hoàn tất!');
         return { payload, cacheStatus: 'MISS' };
       }
@@ -963,6 +967,7 @@ export async function GET(request: NextRequest) {
             forceAi,
             geminiKey,
             geminiKeyId: keyInfo.keyId,
+            usedPersonalKey: keyInfo.fromClientHeader,
             actor: { id: auth.user.id, username: auth.user.username },
             reqSignal: linkedSignal,
             consumeAiQuota: consumeAiQuotaForLayer3,
@@ -1007,6 +1012,7 @@ export async function GET(request: NextRequest) {
     forceAi,
     geminiKey,
     geminiKeyId: keyInfo.keyId,
+    usedPersonalKey: keyInfo.fromClientHeader,
     actor: { id: auth.user.id, username: auth.user.username },
     reqSignal: request.signal,
     consumeAiQuota: consumeAiQuotaForLayer3,
@@ -1018,7 +1024,8 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json(payload, {
     headers: {
-      'Cache-Control': 'public, max-age=1800, stale-while-revalidate=21600',
+      'Cache-Control': 'private, max-age=1800',
+      Vary: 'Cookie, Authorization',
       'X-WordNest-Cache': cacheStatus,
     },
   });

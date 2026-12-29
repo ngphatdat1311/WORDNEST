@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   buildGeminiThinkingConfig,
   extractGeminiCandidateText,
+  GEMINI_LITE_MODELS,
   GEMINI_MULTIMODAL_MODELS,
   isNonRetryableGeminiBadRequest,
   isNonRetryableGeminiStatus,
@@ -145,8 +146,10 @@ Rules:
   const isSharedPool = !currentKey.fromClientHeader && !currentKey.viaCloudProxy;
   const triedKeyIds = new Set<string>(currentKey.keyId ? [currentKey.keyId] : []);
 
-  modelLoop: for (let modelIdx = 0; modelIdx < GEMINI_MULTIMODAL_MODELS.length; modelIdx++) {
-    const model = GEMINI_MULTIMODAL_MODELS[modelIdx];
+  const candidateModels = currentKey.viaCloudProxy ? GEMINI_LITE_MODELS : GEMINI_MULTIMODAL_MODELS;
+
+  modelLoop: for (let modelIdx = 0; modelIdx < candidateModels.length; modelIdx++) {
+    const model = candidateModels[modelIdx];
     let keyRetriesForModel = 0;
 
     while (keyRetriesForModel <= 2) {

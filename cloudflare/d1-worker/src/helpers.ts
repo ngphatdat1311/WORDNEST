@@ -279,23 +279,14 @@ export async function createTwoFactorChallengeToken(
 
 const TOTP_REPLAY_TTL_MS = 5 * 60 * 1000;
 
-export async function verifyTotpCode(
-  secret: string,
-  rawInput: string,
+export async function consumeTotpStepD1(
+  db: D1Database | undefined,
   userId: string,
-  db?: D1Database
-): Promise<{ valid: boolean; replayed?: boolean }> {
-  const check = await verifyTotpCodeAsync(secret, rawInput, {
-    consumeStep: false,
-  });
-  if (!check.valid || check.matchedStep === undefined) {
-    return { valid: false };
-  }
-
-  const matchedStep = check.matchedStep;
+  matchedStep: number
+): Promise<{ ok: boolean; replayed?: boolean }> {
   const prevRamStep = lastUsedTotpStep.get(userId);
   if (prevRamStep !== undefined && matchedStep <= prevRamStep) {
-    return { valid: false, replayed: true };
+    return { ok: false, replayed: true };
   }
 
   if (db) {
@@ -318,7 +309,7 @@ export async function verifyTotpCode(
         matchedStep <= Number(latestUsed.max_step)
       ) {
         lastUsedTotpStep.set(userId, Number(latestUsed.max_step));
-        return { valid: false, replayed: true };
+        return { ok: false, replayed: true };
       }
 
       const insertRes = await db
@@ -330,7 +321,7 @@ export async function verifyTotpCode(
         .run();
       if (typeof insertRes.meta?.changes === 'number' && insertRes.meta.changes === 0) {
         lastUsedTotpStep.set(userId, matchedStep);
-        return { valid: false, replayed: true };
+        return { ok: false, replayed: true };
       }
     } catch {
       // Fallback to in-memory replay map if ephemeral/mock DB cannot persist table
@@ -342,6 +333,36 @@ export async function verifyTotpCode(
   if (lastUsedTotpStep.size > 1000) {
     const oldest = lastUsedTotpStep.keys().next().value;
     if (oldest !== undefined) lastUsedTotpStep.delete(oldest);
+  }
+  return { ok: true };
+}
+
+export async function clearTotpReplayD1(db: D1Database | undefined, userId: string): Promise<void> {
+  lastUsedTotpStep.delete(userId);
+  if (!db) return;
+  try {
+    await ensureSecurityStateTables(db);
+    await db.prepare('DELETE FROM used_totp_codes WHERE user_id = ?').bind(userId).run();
+  } catch {
+    // Non-fatal cleanup
+  }
+}
+
+export async function verifyTotpCode(
+  secret: string,
+  rawInput: string,
+  userId: string,
+  db?: D1Database
+): Promise<{ valid: boolean; replayed?: boolean }> {
+  const check = await verifyTotpCodeAsync(secret, rawInput, {
+    consumeStep: false,
+  });
+  if (!check.valid || check.matchedStep === undefined) {
+    return { valid: false };
+  }
+  const consumed = await consumeTotpStepD1(db, userId, check.matchedStep);
+  if (!consumed.ok) {
+    return { valid: false, replayed: Boolean(consumed.replayed) };
   }
   return { valid: true };
 }

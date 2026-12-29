@@ -28,6 +28,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { FilterChip, StatusBanner } from '@/components/ui';
 import type { PublicAuthUser } from '@/lib/auth-db.server';
 import {
   CHAT_REPORT_REASON_LABELS,
@@ -1167,25 +1168,27 @@ export function ChatView({
       data-testid="chat-view"
       aria-label="Tin nhắn WordNest"
     >
-      {!isOnline && (
-        <div
-          className="mb-2 mx-3 sm:mx-0 rounded-xl border px-3 py-2 flex items-center gap-2 text-xs font-medium"
-          style={{
-            backgroundColor: 'var(--bg2)',
-            borderColor: 'var(--border2)',
-            color: 'var(--text2)',
-          }}
-        >
-          <WifiOff className="w-4 h-4 shrink-0" style={{ color: 'var(--red)' }} />
-          <span className="min-w-0">
-            Đang mất kết nối mạng. Bạn vẫn xem được các tin đã tải, nhưng cần có mạng để gửi hoặc nhận tin mới.
-          </span>
-        </div>
-      )}
-
       {/* Admin Safety Reports Drawer Panel */}
       {showAdminReports && currentUser.role === 'admin' ? (
-        <div
+        <>
+          {!isOnline && (
+            <div
+              data-testid="chat-offline-banner"
+              role="status"
+              className="mb-2 mx-3 sm:mx-0 rounded-xl border px-3 py-2 flex items-center gap-2 text-xs font-medium"
+              style={{
+                backgroundColor: 'var(--amber-soft)',
+                borderColor: 'var(--border2)',
+                color: 'var(--amber-text)',
+              }}
+            >
+              <WifiOff className="w-4 h-4 shrink-0" />
+              <span className="min-w-0">
+                Đang mất mạng — bạn vẫn xem được tin đã tải, cần kết nối lại để gửi tin mới.
+              </span>
+            </div>
+          )}
+          <div
           className="mx-3 sm:mx-0 rounded-2xl border p-4 sm:p-5 space-y-3"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           data-testid="admin-chat-reports-panel"
@@ -1323,12 +1326,23 @@ export function ChatView({
             </div>
           )}
         </div>
+        </>
       ) : (
-        /* Main Split-Pane Messenger Workspace */
+        /* Main Split-Pane Messenger Workspace (includes compact offline strip inside fixed height so ChatComposer never overflows viewport) */
         <div
-          className={`overflow-hidden flex flex-col lg:flex-row ${splitPaneHeightClass}`}
+          className={`overflow-hidden flex flex-col ${splitPaneHeightClass}`}
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
+          {!isOnline && (
+            <StatusBanner
+              tone="offline"
+              compact
+              testId="chat-offline-banner"
+              className="rounded-none border-x-0 border-t-0 shrink-0"
+              message="Đang mất mạng — vẫn xem được tin đã tải; có mạng lại sẽ gửi tiếp được."
+            />
+          )}
+          <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
           {/* LEFT PANE — CONVERSATIONS LIST */}
           <div
             className={`w-full lg:w-[320px] lg:shrink-0 lg:border-r flex-col min-h-0 min-w-0 ${
@@ -1348,7 +1362,7 @@ export function ChatView({
                     onClick={onBackToStudy}
                     title="Quay lại học"
                     aria-label="Quay lại học"
-                    className="w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer hover:opacity-85 transition-opacity"
+                    className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer hover:opacity-85 transition-opacity"
                     style={{
                       backgroundColor: 'var(--bg)',
                       borderColor: 'var(--border)',
@@ -1562,53 +1576,30 @@ export function ChatView({
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <button
-                  type="button"
+              <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Lọc cuộc trò chuyện">
+                <FilterChip
+                  selected={effectiveFilter === 'all'}
                   onClick={() => setConvFilter('all')}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor:
-                      effectiveFilter === 'all' ? 'var(--accent-soft)' : 'var(--bg2)',
-                    color: effectiveFilter === 'all' ? 'var(--accent-text)' : 'var(--text2)',
-                  }}
+                  className="text-[11px] min-h-[32px]"
                 >
                   Tất cả
-                </button>
-                <button
-                  type="button"
+                </FilterChip>
+                <FilterChip
+                  selected={effectiveFilter === 'unread'}
                   onClick={() => setConvFilter('unread')}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor:
-                      effectiveFilter === 'unread' ? 'var(--accent-soft)' : 'var(--bg2)',
-                    color: effectiveFilter === 'unread' ? 'var(--accent-text)' : 'var(--text2)',
-                  }}
+                  count={unreadConversationsCount}
+                  className="text-[11px] min-h-[32px]"
                 >
-                  <span>Chưa đọc</span>
-                  {unreadConversationsCount > 0 && (
-                    <span
-                      className="px-1.5 py-0 rounded-full text-[10px] font-bold text-white tabular-nums"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      {unreadConversationsCount}
-                    </span>
-                  )}
-                </button>
+                  Chưa đọc
+                </FilterChip>
                 {hasClassConversations && (
-                  <button
-                    type="button"
+                  <FilterChip
+                    selected={effectiveFilter === 'class_group'}
                     onClick={() => setConvFilter('class_group')}
-                    className="px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors"
-                    style={{
-                      backgroundColor:
-                        effectiveFilter === 'class_group' ? 'var(--accent-soft)' : 'var(--bg2)',
-                      color:
-                        effectiveFilter === 'class_group' ? 'var(--accent-text)' : 'var(--text2)',
-                    }}
+                    className="text-[11px] min-h-[32px]"
                   >
                     Lớp học
-                  </button>
+                  </FilterChip>
                 )}
               </div>
             </div>
@@ -2399,11 +2390,13 @@ export function ChatView({
                   conversationId={activeConversation.id}
                   disabled={Boolean(composerDisabledReason)}
                   disabledReason={composerDisabledReason}
+                  isOffline={!isOnline}
                   sending={visiblePendingForThread.some((p) => p.status === 'sending')}
                   onSend={handleSendNew}
                 />
               </>
             )}
+          </div>
           </div>
         </div>
       )}

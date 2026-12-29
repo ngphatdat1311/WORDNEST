@@ -20,7 +20,6 @@ interface EducatorPortraitCardProps {
 export const EducatorPortraitCard = React.memo(function EducatorPortraitCard({
   persona,
   name,
-  accentColor,
   emotion,
   mouthLevel = 0,
   size = 38,
@@ -62,7 +61,7 @@ export const EducatorPortraitCard = React.memo(function EducatorPortraitCard({
         />
       </div>
       <div className="min-w-0">
-        <span className="text-xs font-bold block leading-tight" style={{ color: accentColor }}>
+        <span className="text-xs font-bold block leading-tight" style={{ color: 'var(--green-text)' }}>
           {name}
         </span>
       </div>

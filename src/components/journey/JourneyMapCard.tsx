@@ -44,6 +44,7 @@ import { JourneyBossModal } from './JourneyBossModal';
 
 interface JourneyMapCardProps {
   compact?: boolean;
+  embeddedInPage?: boolean;
 }
 
 const VISITED_NODES_STORAGE_KEY = 'wn_journey_visited_nodes_v1';
@@ -77,7 +78,7 @@ function markVisitedJourneyNode(stageId: string, node: 'listening' | 'practice')
   return next;
 }
 
-export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
+export function JourneyMapCard({ compact = false, embeddedInPage = false }: JourneyMapCardProps) {
   const studyGoalTrack = useWordNestStore((s) => s.studyGoalTrack);
   const setStudyGoalTrack = useWordNestStore((s) => s.setStudyGoalTrack);
   const placementProfile = useWordNestStore((s) => s.placementProfile);
@@ -302,9 +303,9 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
         boxShadow: 'var(--shadow-sm)',
       }}
     >
-      {/* Top Journey HUD */}
+      {/* Top Journey HUD (compact single bar when embedded inside JourneyView to avoid repeating page header) */}
       <div
-        className="px-4 py-3.5 sm:px-5 sm:py-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        className="px-4 py-3 sm:px-5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
         style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
       >
         <div className="space-y-1 min-w-0">
@@ -314,27 +315,31 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
               style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
             >
               <Compass className="w-3.5 h-3.5" />
-              Hành trình 6 Chặng · {summary.rankTitleVi}
+              {embeddedInPage
+                ? `Hạng: ${summary.rankTitleVi}`
+                : `Hành trình 6 Chặng · ${summary.rankTitleVi}`}
             </span>
-            <span className="text-[11px] font-semibold" style={{ color: 'var(--text3)' }}>
-              Dẫn tới 4 mức Đề TOEIC chuẩn (450–990)
+            <span className="text-[11px] font-medium" style={{ color: 'var(--text3)' }}>
+              {summary.entryOrder > 1
+                ? `Xuất phát Chặng ${summary.entryOrder} · Đã vượt ${summary.clearedCount}/${summary.totalStages} chặng`
+                : 'Dẫn tới 4 mức Đề TOEIC chuẩn (450–990)'}
             </span>
           </div>
-          {!compact && (
+          {!compact && !embeddedInPage && (
             <h2 className="font-serif-display text-lg sm:text-xl font-semibold leading-snug">
               Học từng chặng, vượt Boss 10 câu rồi chinh phục Đề chuẩn
             </h2>
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap">
           <span
             data-testid="journey-hud-cleared"
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs font-semibold tabular-nums"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
           >
             <Trophy className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-            {summary.clearedCount}/{summary.totalStages} chặng
+            Đã qua {summary.clearedCount}/{summary.totalStages}
           </span>
           <span
             data-testid="journey-hud-stars"
@@ -355,21 +360,21 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
         </div>
       </div>
 
-      <div className="p-4 sm:p-5 space-y-4">
+      <div className="p-3.5 sm:p-5 space-y-3.5">
         {/* Entry & Placement Bar: Lets advanced learners jump cleanly without faking earlier stages */}
         <div
           data-testid="journey-entry-bar"
-          className="rounded-xl border px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+          className="rounded-xl border px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
           style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
         >
           <div className="min-w-0 space-y-0.5">
             <div className="font-semibold" style={{ color: 'var(--text)' }}>
               Xuất phát từ Chặng {summary.entryOrder} · Vượt Boss (≥ 70%) để mở chặng tiếp theo
             </div>
-            <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+            <p className="text-[11px] leading-snug" style={{ color: 'var(--text3)' }}>
               {summary.entryOrder > 1
-                ? 'Đã có nền tảng? Bạn đang xuất phát ở chặng cao hơn — các chặng trước vẫn giữ nguyên chưa hoàn thành để bạn tự chọn ôn lại nếu cần.'
-                : 'Đã có nền tảng 600–900+? Làm bài đánh giá 3 phút hoặc chọn mục tiêu để bắt đầu thẳng ở chặng phù hợp.'}
+                ? 'Các chặng trước giữ nguyên "Chưa học" để bạn tự chọn ôn lại bất cứ lúc nào.'
+                : 'Đã có nền tảng 600–900+? Làm test đầu vào 3 phút hoặc chọn mục tiêu để nhảy tới đúng chặng.'}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
@@ -378,7 +383,7 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
               data-testid="journey-goal-select"
               value={studyGoalTrack}
               onChange={(e) => handleGoalChange(e.target.value as StudyGoalTrack)}
-              className="min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-semibold outline-none cursor-pointer"
+              className="min-h-[36px] px-2.5 py-1 rounded-lg border text-xs font-semibold outline-none cursor-pointer"
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: 'var(--border2)',
@@ -397,7 +402,7 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
               type="button"
               data-testid="btn-journey-placement-test"
               onClick={handleOpenPlacementTest}
-              className="min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
+              className="min-h-[36px] px-2.5 py-1 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
               style={{
                 backgroundColor: 'var(--accent-soft)',
                 borderColor: 'var(--border2)',
@@ -405,7 +410,7 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
               }}
             >
               <Target className="w-3.5 h-3.5" />
-              <span>Đánh giá 3p</span>
+              <span>Test đầu vào 3 phút</span>
             </button>
           </div>
         </div>
@@ -631,12 +636,13 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
                 <button
                   type="button"
                   data-testid="btn-toggle-stage-lesson"
+                  aria-expanded={lessonExpanded}
                   onClick={() => setLessonExpanded((v) => !v)}
-                  className="min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold shrink-0 cursor-pointer"
+                  className="min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold shrink-0 cursor-pointer transition-colors"
                   style={{
-                    backgroundColor: nextNode === 'lesson' ? 'var(--accent)' : 'var(--bg)',
-                    borderColor: nextNode === 'lesson' ? 'var(--accent)' : 'var(--border2)',
-                    color: nextNode === 'lesson' ? '#fff' : 'var(--text)',
+                    backgroundColor: !lessonExpanded && nextNode === 'lesson' ? 'var(--accent)' : 'var(--bg)',
+                    borderColor: !lessonExpanded && nextNode === 'lesson' ? 'var(--accent)' : 'var(--border2)',
+                    color: !lessonExpanded && nextNode === 'lesson' ? '#fff' : 'var(--text2)',
                   }}
                 >
                   {lessonExpanded ? 'Thu gọn' : activeRecord.lessonDone ? 'Xem lại' : 'Học ngay'}
@@ -672,7 +678,7 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
                               <strong>Đúng:</strong> {pt.exampleCorrectEn}
                             </span>
                           </div>
-                          <div className="flex items-start gap-1.5" style={{ color: 'var(--red)' }}>
+                          <div className="flex items-start gap-1.5" style={{ color: 'var(--red-text)' }}>
                             <XCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                             <span className="line-through opacity-90">{pt.exampleWrongEn}</span>
                           </div>
@@ -756,7 +762,7 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
                                 } else if (isAnswered && isChosenOpt && !isCorrectOpt) {
                                   bg = 'var(--red-soft)';
                                   bd = 'var(--red)';
-                                  col = 'var(--red)';
+                                  col = 'var(--red-text)';
                                 }
                                 return (
                                   <button
@@ -822,8 +828,12 @@ export function JourneyMapCard({ compact = false }: JourneyMapCardProps) {
                           setLessonExpanded(false);
                           showToast(`Hoàn thành Ải 1 (${activeStage.shortName}) +20 XP!`, 'success');
                         }}
-                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92 disabled:opacity-50 disabled:cursor-not-allowed"
-                        style={{ backgroundColor: miniCheckPassed ? 'var(--accent)' : 'var(--text3)' }}
+                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92 disabled:cursor-not-allowed"
+                        style={{
+                          backgroundColor: miniCheckPassed ? 'var(--accent)' : 'var(--locked-bg)',
+                          borderColor: miniCheckPassed ? 'var(--accent)' : 'var(--locked-border)',
+                          color: miniCheckPassed ? '#FFFFFF' : 'var(--locked-text)',
+                        }}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>

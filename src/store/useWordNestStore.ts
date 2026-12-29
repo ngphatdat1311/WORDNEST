@@ -279,6 +279,7 @@ export const useWordNestStore = create<WordNestState>()(
         savedExamIds: state.savedExamIds,
         teacherSettings: state.teacherSettings,
         settingsUpdatedAt: state.settingsUpdatedAt,
+        progressResetAt: state.progressResetAt,
         cloudSync: stripCloudSyncSecrets(state.cloudSync),
       }),
       onRehydrateStorage: () => (state) => {

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { claimAdminIdempotency, extractIdempotencyKey } from '@/lib/admin-idempotency.server';
+import {
+  claimAdminIdempotencyDistributed,
+  extractIdempotencyKey,
+  type AdminIdempotencyClaim,
+} from '@/lib/admin-idempotency.server';
 import {
   formatAdminAuditDetail,
   hasAdminScope,
@@ -9,10 +13,12 @@ import {
   type AdminScope,
 } from '@/lib/admin-rbac';
 import {
+  CloudGatewayHttpError,
   dbDeleteUser,
   dbFindUserById,
   dbRecordAuditEvent,
   dbUpdateUser,
+  getStorageMode,
   SESSION_COOKIE_NAME,
   SESSION_REMEMBER_TTL_SEC,
   toPublicUser,
@@ -23,7 +29,9 @@ import {
   requireAdminScope,
   shouldUseSecureCookie,
 } from '@/lib/auth-session.server';
+import { commercialListUserOrders } from '@/lib/commercial-db.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
+import { listTeacherClassesRawLocal } from '@/lib/teacher-portal-db.server';
 
 export const runtime = 'nodejs';
 const MAX_ADMIN_BODY_BYTES = 64 * 1024;
@@ -176,7 +184,7 @@ export async function DELETE(
   });
   if (auth.errorResponse) return auth.errorResponse;
 
-  let claim: ReturnType<typeof claimAdminIdempotency> | null = null;
+  let claim: AdminIdempotencyClaim | null = null;
   let auditReason = '';
   try {
     let body: { reason?: string; idempotencyKey?: string } | null = null;
@@ -202,7 +210,7 @@ export async function DELETE(
     auditReason = reasonCheck.reason;
 
     const idemKey = extractIdempotencyKey(req.headers, body?.idempotencyKey);
-    claim = claimAdminIdempotency({
+    claim = await claimAdminIdempotencyDistributed({
       actorId: auth.user.id,
       scope: `admin_delete_user:${id}`,
       key: idemKey,
@@ -220,6 +228,49 @@ export async function DELETE(
       });
     }
 
+    // Local-file parity for P0 non-destructive hard-delete guard (D1 mode enforces this inside Worker)
+    if (getStorageMode() === 'local_file') {
+      const target = await dbFindUserById(id);
+      if (target) {
+        const [userOrders, localClasses] = await Promise.all([
+          commercialListUserOrders(target.id).catch(() => []),
+          listTeacherClassesRawLocal().catch(() => []),
+        ]);
+        const ownedClasses = localClasses.filter((c) => c.ownerUserId === target.id).length;
+        const activeClassSeats = localClasses.reduce(
+          (acc, c) => acc + c.members.filter((m) => m.status === 'active' && m.userId === target.id).length,
+          0
+        );
+        const reasons: string[] = [];
+        if (userOrders.length > 0) reasons.push(`${userOrders.length} đơn hàng thanh toán`);
+        if (ownedClasses > 0) reasons.push(`${ownedClasses} lớp học đang quản lý`);
+        if (activeClassSeats > 0) reasons.push(`${activeClassSeats} ghế lớp học đang hoạt động`);
+        if (reasons.length > 0) {
+          await claim.release();
+          const blockMsg = `Không thể xóa cứng tài khoản @${target.username} vì còn gắn với ${reasons.join(', ')}. Hãy dùng chức năng "Tạm khóa tài khoản" để bảo toàn lịch sử đối soát và dữ liệu lớp học.`;
+          await dbRecordAuditEvent({
+            actor: auth.user.username,
+            action: 'delete_user',
+            target: target.username,
+            detail: formatAdminAuditDetail({
+              result: 'denied',
+              summary: `Chặn xóa cứng @${target.username} do còn dữ liệu cần bảo toàn (${reasons.join(', ')}).`,
+              reason: auditReason,
+            }),
+          });
+          return NextResponse.json(
+            {
+              ok: false,
+              code: 'USER_DELETE_PROTECTED_DATA',
+              error: blockMsg,
+              protectedCounts: { orders: userOrders.length, ownedClasses, activeClassSeats },
+            },
+            { status: 409, headers: PRIVATE_NO_STORE_HEADERS }
+          );
+        }
+      }
+    }
+
     await dbDeleteUser({
       userId: id,
       actor: auth.user.username,
@@ -227,24 +278,30 @@ export async function DELETE(
       reason: auditReason,
     });
     const responseBody = { ok: true };
-    claim.release({ ok: true, statusCode: 200, body: responseBody });
+    await claim.release({ ok: true, statusCode: 200, body: responseBody });
     return NextResponse.json(responseBody, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
-    if (claim?.kind === 'proceed') claim.release();
+    if (claim?.kind === 'proceed') await claim.release();
+    const isProtectedConflict = err instanceof CloudGatewayHttpError && err.status === 409;
     const msg = err instanceof Error ? err.message : 'Không thể xóa tài khoản.';
     await dbRecordAuditEvent({
       actor: auth.user.username,
       action: 'delete_user',
       target: id,
       detail: formatAdminAuditDetail({
-        result: 'failed',
-        summary: `Xóa tài khoản thất bại (${msg}).`,
+        result: isProtectedConflict ? 'denied' : 'failed',
+        summary: isProtectedConflict
+          ? `Chặn xóa cứng tài khoản do còn dữ liệu cần bảo toàn (${msg}).`
+          : `Xóa tài khoản thất bại (${msg}).`,
         reason: auditReason,
       }),
     });
     return NextResponse.json(
-      { error: msg },
-      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      {
+        error: msg,
+        ...(isProtectedConflict ? { code: 'USER_DELETE_PROTECTED_DATA' } : {}),
+      },
+      { status: isProtectedConflict ? 409 : 400, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

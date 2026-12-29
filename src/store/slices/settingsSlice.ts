@@ -66,6 +66,7 @@ import {
 
 export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, get) => ({
   settingsUpdatedAt: undefined,
+  progressResetAt: undefined,
   cloudSync: {
     enabled: false,
     autoSync: false,
@@ -76,8 +77,11 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
   },
 
   resetLearningProgress: () => {
-    const nowIso = new Date().toISOString();
+    const prevResetMs = get().progressResetAt ? Date.parse(get().progressResetAt!) : 0;
+    const nowMs = Math.max(Date.now(), Number.isFinite(prevResetMs) ? prevResetMs + 1 : 0);
+    const nowIso = new Date(nowMs).toISOString();
     set((s) => ({
+      progressResetAt: nowIso,
       words: s.words.map((w) => ({
         ...w,
         mastery: 0,
@@ -157,6 +161,7 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       seenTours: s.seenTours,
       starterChecklistDismissed: s.starterChecklistDismissed,
       ...(s.settingsUpdatedAt ? { settingsUpdatedAt: s.settingsUpdatedAt } : {}),
+      ...(s.progressResetAt ? { progressResetAt: s.progressResetAt } : {}),
       ...(Object.keys(examDrafts).length > 0 ? { examDrafts } : {}),
       ...(Object.keys(examDraftDeletedAt).length > 0 ? { examDraftDeletedAt } : {}),
       ...(arcadeSync ? { arcadeSync } : {}),
@@ -192,6 +197,7 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
     let incomingSeenTours: Record<string, boolean> | undefined;
     let incomingStarterChecklistDismissed: boolean | undefined;
     let incomingSettingsUpdatedAt: string | undefined;
+    let incomingProgressResetAt: string | undefined;
     let incomingExamDrafts: Record<string, unknown> | undefined;
     let incomingExamDraftDeletedAt: Record<string, string> | undefined;
     let incomingArcadeSync: WordNestBackupV1['arcadeSync'];
@@ -341,6 +347,9 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       if (typeof obj.settingsUpdatedAt === 'string' && obj.settingsUpdatedAt.trim()) {
         incomingSettingsUpdatedAt = obj.settingsUpdatedAt;
       }
+      if (typeof obj.progressResetAt === 'string' && obj.progressResetAt.trim()) {
+        incomingProgressResetAt = obj.progressResetAt;
+      }
     }
 
     const normalized = rawWords
@@ -408,41 +417,50 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
         }
       }
 
-      set((s) => ({
+      set(() => ({
         words: dedupedWords,
-        folders: incomingFolders ?? s.folders,
-        trash: incomingTrash ?? s.trash,
-        deletedItems: incomingDeleted ?? s.deletedItems,
-        streak: incomingStreak ?? s.streak,
-        quizStats: incomingQuizStats ?? s.quizStats,
-        airCombatStats: incomingAirCombatStats ?? s.airCombatStats,
-        dailyGoal: incomingDailyGoal ?? s.dailyGoal,
-        studyGoalTrack: incomingStudyGoalTrack ?? s.studyGoalTrack,
-        dailyMinutes: incomingDailyMinutes ?? s.dailyMinutes,
+        folders: incomingFolders ?? [],
+        trash: incomingTrash ?? [],
+        deletedItems: incomingDeleted ?? [],
+        streak: incomingStreak ?? { count: 0, lastDate: null, history: {}, freezes: 1, frozenDates: [] },
+        quizStats: incomingQuizStats ?? { totalGames: 0, totalQuestions: 0, totalCorrect: 0, bestScore: 0 },
+        airCombatStats: incomingAirCombatStats ?? {
+          gamesPlayed: 0,
+          bestScore: 0,
+          bestWave: 0,
+          bestWpm: 0,
+          totalDestroyed: 0,
+        },
+        dailyGoal: incomingDailyGoal ?? 15,
+        studyGoalTrack: incomingStudyGoalTrack ?? 'toeic_550',
+        dailyMinutes: incomingDailyMinutes ?? 30,
         learningPreferences: hasIncomingLearningPreferences
           ? (incomingLearningPreferences ?? null)
-          : s.learningPreferences,
+          : null,
         placementProfile: hasIncomingPlacementProfile
           ? (incomingPlacementProfile ?? null)
-          : s.placementProfile,
-        roadmapProgress: incomingRoadmapProgress ?? s.roadmapProgress,
-        customLessons: incomingCustomLessons ?? s.customLessons,
-        dictationProgress: incomingDictationProgress ?? s.dictationProgress,
-        examHistory: incomingExamHistory ?? s.examHistory,
-        swGradingHistory: incomingSwGradingHistory ?? s.swGradingHistory,
-        examMistakes: incomingExamMistakes ?? s.examMistakes,
-        savedExamIds: incomingSavedExamIds ?? s.savedExamIds,
-        seenTours: incomingSeenTours ?? s.seenTours,
-        starterChecklistDismissed:
-          incomingStarterChecklistDismissed ?? s.starterChecklistDismissed,
-        settingsUpdatedAt: incomingSettingsUpdatedAt ?? s.settingsUpdatedAt,
+          : null,
+        roadmapProgress: incomingRoadmapProgress ?? {
+          currentWeekByTrack: {},
+          completedWeeksByTrack: {},
+          dailyCompletedByDate: {},
+        },
+        customLessons: incomingCustomLessons ?? [],
+        dictationProgress: incomingDictationProgress ?? {},
+        examHistory: incomingExamHistory ?? [],
+        swGradingHistory: incomingSwGradingHistory ?? [],
+        examMistakes: incomingExamMistakes ?? [],
+        savedExamIds: incomingSavedExamIds ?? [],
+        seenTours: incomingSeenTours ?? {},
+        starterChecklistDismissed: incomingStarterChecklistDismissed ?? false,
+        settingsUpdatedAt: incomingSettingsUpdatedAt ?? undefined,
+        progressResetAt: incomingProgressResetAt ?? undefined,
         teacherSettings: incomingTeacherSettings
           ? {
               ...DEFAULT_TEACHER_SETTINGS,
-              ...migrateTeacherSettingsVoice(s.teacherSettings),
               ...migrateTeacherSettingsVoice(incomingTeacherSettings),
             }
-          : migrateTeacherSettingsVoice(s.teacherSettings),
+          : { ...DEFAULT_TEACHER_SETTINGS },
       }));
       return { imported: dedupedWords.length, skipped: rawWords.length - dedupedWords.length };
     }
@@ -479,6 +497,7 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       seenTours: incomingSeenTours,
       starterChecklistDismissed: incomingStarterChecklistDismissed,
       settingsUpdatedAt: incomingSettingsUpdatedAt,
+      ...(incomingProgressResetAt ? { progressResetAt: incomingProgressResetAt } : {}),
       ...(incomingExamDrafts ? { examDrafts: incomingExamDrafts } : {}),
       ...(incomingExamDraftDeletedAt ? { examDraftDeletedAt: incomingExamDraftDeletedAt } : {}),
       ...(incomingArcadeSync ? { arcadeSync: incomingArcadeSync } : {}),
@@ -560,6 +579,7 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       starterChecklistDismissed:
         merged.starterChecklistDismissed ?? s.starterChecklistDismissed,
       settingsUpdatedAt: merged.settingsUpdatedAt ?? s.settingsUpdatedAt,
+      progressResetAt: merged.progressResetAt ?? s.progressResetAt,
       teacherSettings: merged.teacherSettings
         ? {
             ...DEFAULT_TEACHER_SETTINGS,

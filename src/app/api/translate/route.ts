@@ -332,7 +332,8 @@ export async function GET(request: NextRequest) {
       { vi: cached.vi, source: cached.source },
       {
         headers: {
-          'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+          'Cache-Control': 'private, max-age=3600',
+          Vary: 'Cookie, Authorization',
           'X-WordNest-Cache': 'HIT',
         },
       }
@@ -347,7 +348,8 @@ export async function GET(request: NextRequest) {
       { vi: googleVi, source: 'google' },
       {
         headers: {
-          'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+          'Cache-Control': 'private, max-age=3600',
+          Vary: 'Cookie, Authorization',
           'X-WordNest-Cache': 'MISS',
         },
       }
@@ -362,7 +364,8 @@ export async function GET(request: NextRequest) {
       { vi: mmVi, source: 'mymemory' },
       {
         headers: {
-          'Cache-Control': 'public, max-age=1800, stale-while-revalidate=43200',
+          'Cache-Control': 'private, max-age=1800',
+          Vary: 'Cookie, Authorization',
           'X-WordNest-Cache': 'MISS',
         },
       }

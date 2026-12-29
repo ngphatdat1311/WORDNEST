@@ -365,27 +365,34 @@ async function findPrimarySupportAdminD1(
   db: D1Database,
   excludeUserId?: string
 ): Promise<MinimalUserRow | null> {
-  const row = excludeUserId
+  const { results } = excludeUserId
     ? await db
         .prepare(
-          `SELECT id, username, display_name, role, disabled, club_name
+          `SELECT id, username, display_name, role, disabled, club_name, admin_scopes
            FROM users
            WHERE role = 'admin' AND disabled = 0 AND id <> ?
-           ORDER BY CASE WHEN id = 'usr_admin' THEN 0 ELSE 1 END, created_at ASC
-           LIMIT 1`
+           ORDER BY CASE WHEN id = 'usr_admin' THEN 0 ELSE 1 END, created_at ASC`
         )
         .bind(excludeUserId)
-        .first<MinimalUserRow>()
+        .all<MinimalUserRow>()
     : await db
         .prepare(
-          `SELECT id, username, display_name, role, disabled, club_name
+          `SELECT id, username, display_name, role, disabled, club_name, admin_scopes
            FROM users
            WHERE role = 'admin' AND disabled = 0
-           ORDER BY CASE WHEN id = 'usr_admin' THEN 0 ELSE 1 END, created_at ASC
-           LIMIT 1`
+           ORDER BY CASE WHEN id = 'usr_admin' THEN 0 ELSE 1 END, created_at ASC`
         )
-        .first<MinimalUserRow>();
-  return row || null;
+        .all<MinimalUserRow>();
+  for (const row of results || []) {
+    const hydrated: MinimalUserRow = {
+      ...row,
+      adminScopes: sanitizeAdminScopes(row.admin_scopes),
+    };
+    if (hasAdminSupportChatD1(hydrated)) {
+      return hydrated;
+    }
+  }
+  return null;
 }
 
 async function getSharedClassRelationD1(
@@ -906,7 +913,7 @@ async function listConversationsD1(
 }> {
   const actorId = actor.id;
   const actorRole = toRole(actor.role);
-  const [{ results: rows }, pendingFriendRequests] = await Promise.all([
+  const [{ results: rawRows }, pendingFriendRequests] = await Promise.all([
     db
       .prepare(
         `SELECT c.*, p.member_role AS p_member_role, p.last_read_message_id AS p_last_read_message_id,
@@ -930,59 +937,320 @@ async function listConversationsD1(
     countIncomingPendingFriendRequestsD1(db, actorId),
   ]);
 
+  const rows = rawRows || [];
+  if (rows.length === 0) {
+    return { conversations: [], totalUnread: 0, pendingFriendRequests };
+  }
+
+  const actorHasClassOps = hasAdminClassOpsD1(actor);
+  const needsActorClasses =
+    rows.some((r) => r.kind === 'class_group' && !actorHasClassOps) ||
+    (!summaryOnly && rows.some((r) => r.kind === 'direct'));
+
+  const actorClassesMap = new Map<string, { id: string; name: string; owner_user_id: string }>();
+  if (needsActorClasses) {
+    const { results: actorClassRows } = await db
+      .prepare(
+        `SELECT DISTINCT c.id, c.name, c.owner_user_id
+         FROM teacher_classes c
+         LEFT JOIN teacher_class_members m
+           ON m.class_id = c.id AND m.status = 'active' AND m.user_id = ?
+         WHERE c.owner_user_id = ? OR m.user_id = ?`
+      )
+      .bind(actorId, actorId, actorId)
+      .all<{ id: string; name: string; owner_user_id: string }>();
+    for (const c of actorClassRows || []) {
+      actorClassesMap.set(String(c.id), {
+        id: String(c.id),
+        name: String(c.name),
+        owner_user_id: String(c.owner_user_id),
+      });
+    }
+  }
+
+  const validRows = rows.filter((r) => {
+    if (r.kind !== 'class_group') return true;
+    if (!r.class_id) return false;
+    return actorHasClassOps || actorClassesMap.has(String(r.class_id));
+  });
+
+  if (validRows.length === 0) {
+    return { conversations: [], totalUnread: 0, pendingFriendRequests };
+  }
+
+  const validIds = validRows.map((r) => r.id);
+  const convPlaceholders = validIds.map(() => '?').join(', ');
+
   if (summaryOnly) {
-    // Filter out revoked class_group rooms if any exist, then count unread in 1 query for efficiency
-    let totalUnread = 0;
-    const validIds: string[] = [];
-    for (const r of rows || []) {
-      if (r.kind === 'class_group' && !(await hasClassGroupReadAccessD1(db, r, actorId, actorRole))) {
-        continue;
+    const cntRow = await db
+      .prepare(
+        `SELECT COUNT(*) AS cnt
+         FROM chat_messages m
+         INNER JOIN chat_participants p
+           ON p.conversation_id = m.conversation_id AND p.user_id = ? AND p.left_at IS NULL
+         WHERE m.sender_id <> ?
+           AND m.conversation_id IN (${convPlaceholders})
+           AND (
+             p.last_read_at IS NULL
+             OR m.created_at > p.last_read_at
+             OR (m.created_at = p.last_read_at AND (p.last_read_message_id IS NULL OR m.id > p.last_read_message_id))
+           )`
+      )
+      .bind(actorId, actorId, ...validIds)
+      .first<{ cnt?: number }>();
+    return {
+      conversations: [],
+      totalUnread: Number(cntRow?.cnt || 0),
+      pendingFriendRequests,
+    };
+  }
+
+  // Batched hydration (constant O(1) D1 queries instead of O(4N..6N) N+1 storm)
+  type ParticipantWithUserRow = ChatParticipantRow & {
+    username?: string;
+    display_name?: string;
+    role?: string;
+    disabled?: number;
+    club_name?: string | null;
+  };
+
+  const [participantsRes, blocksRes, friendsRes, unreadRes] = await Promise.all([
+    db
+      .prepare(
+        `SELECT p.*, u.username, u.display_name, u.role, u.disabled, u.club_name
+         FROM chat_participants p
+         LEFT JOIN users u ON u.id = p.user_id
+         WHERE p.conversation_id IN (${convPlaceholders}) AND p.left_at IS NULL`
+      )
+      .bind(...validIds)
+      .all<ParticipantWithUserRow>(),
+    db
+      .prepare('SELECT blocker_id, blocked_id FROM chat_user_blocks WHERE blocker_id = ? OR blocked_id = ?')
+      .bind(actorId, actorId)
+      .all<{ blocker_id: string; blocked_id: string }>(),
+    db
+      .prepare('SELECT user_low_id, user_high_id FROM chat_friendships WHERE user_low_id = ? OR user_high_id = ?')
+      .bind(actorId, actorId)
+      .all<{ user_low_id: string; user_high_id: string }>(),
+    db
+      .prepare(
+        `SELECT m.conversation_id, COUNT(*) AS cnt
+         FROM chat_messages m
+         INNER JOIN chat_participants p
+           ON p.conversation_id = m.conversation_id AND p.user_id = ? AND p.left_at IS NULL
+         WHERE m.sender_id <> ?
+           AND m.conversation_id IN (${convPlaceholders})
+           AND (
+             p.last_read_at IS NULL
+             OR m.created_at > p.last_read_at
+             OR (m.created_at = p.last_read_at AND (p.last_read_message_id IS NULL OR m.id > p.last_read_message_id))
+           )
+         GROUP BY m.conversation_id`
+      )
+      .bind(actorId, actorId, ...validIds)
+      .all<{ conversation_id: string; cnt?: number }>(),
+  ]);
+
+  const partsByConv = new Map<string, ParticipantWithUserRow[]>();
+  for (const p of participantsRes.results || []) {
+    const cid = String(p.conversation_id);
+    const list = partsByConv.get(cid) || [];
+    list.push(p);
+    partsByConv.set(cid, list);
+  }
+
+  const blockedByMeSet = new Set<string>();
+  const blockingMeSet = new Set<string>();
+  for (const b of blocksRes.results || []) {
+    if (String(b.blocker_id) === actorId) blockedByMeSet.add(String(b.blocked_id));
+    if (String(b.blocked_id) === actorId) blockingMeSet.add(String(b.blocker_id));
+  }
+
+  const friendIds = new Set<string>();
+  for (const f of friendsRes.results || []) {
+    const other = String(f.user_low_id) === actorId ? String(f.user_high_id) : String(f.user_low_id);
+    friendIds.add(other);
+  }
+
+  const unreadByConv = new Map<string, number>();
+  for (const u of unreadRes.results || []) {
+    unreadByConv.set(String(u.conversation_id), Number(u.cnt || 0));
+  }
+
+  // Batch shared-class lookup for non-friend, non-admin direct peers (at most 1 extra query)
+  const peerIdsNeedingClassCheck = new Set<string>();
+  for (const r of validRows) {
+    if (r.kind !== 'direct') continue;
+    const parts = partsByConv.get(r.id) || [];
+    const peerPart = parts.find((p) => p.user_id !== actorId);
+    if (!peerPart) continue;
+    const peerRole = toRole(peerPart.role);
+    if (actorRole === 'admin' || peerRole === 'admin') continue;
+    if (friendIds.has(peerPart.user_id)) continue;
+    peerIdsNeedingClassCheck.add(peerPart.user_id);
+  }
+
+  const peerClassesByUser = new Map<string, Set<string>>();
+  if (peerIdsNeedingClassCheck.size > 0 && actorClassesMap.size > 0) {
+    const classIds = Array.from(actorClassesMap.keys());
+    const peerIds = Array.from(peerIdsNeedingClassCheck);
+    const classPh = classIds.map(() => '?').join(', ');
+    const peerPh = peerIds.map(() => '?').join(', ');
+    const { results: memberRows } = await db
+      .prepare(
+        `SELECT class_id, user_id FROM teacher_class_members
+         WHERE status = 'active' AND class_id IN (${classPh}) AND user_id IN (${peerPh})`
+      )
+      .bind(...classIds, ...peerIds)
+      .all<{ class_id: string; user_id: string }>();
+    for (const m of memberRows || []) {
+      const uid = String(m.user_id);
+      const set = peerClassesByUser.get(uid) || new Set<string>();
+      set.add(String(m.class_id));
+      peerClassesByUser.set(uid, set);
+    }
+    // Also mark class owners
+    for (const cls of actorClassesMap.values()) {
+      if (peerIdsNeedingClassCheck.has(cls.owner_user_id)) {
+        const set = peerClassesByUser.get(cls.owner_user_id) || new Set<string>();
+        set.add(cls.id);
+        peerClassesByUser.set(cls.owner_user_id, set);
       }
-      validIds.push(r.id);
     }
-    if (validIds.length > 0) {
-      const placeholders = validIds.map(() => '?').join(', ');
-      const cntRow = await db
-        .prepare(
-          `SELECT COUNT(*) AS cnt
-           FROM chat_messages m
-           INNER JOIN chat_participants p
-             ON p.conversation_id = m.conversation_id AND p.user_id = ? AND p.left_at IS NULL
-           WHERE m.sender_id <> ?
-             AND m.conversation_id IN (${placeholders})
-             AND (p.last_read_at IS NULL OR m.created_at > p.last_read_at)`
-        )
-        .bind(actorId, actorId, ...validIds)
-        .first<{ cnt?: number }>();
-      totalUnread = Number(cntRow?.cnt || 0);
-    }
-    return { conversations: [], totalUnread, pendingFriendRequests };
   }
 
   const conversations: ChatConversationDTO[] = [];
   let totalUnread = 0;
-  for (const r of rows || []) {
-    if (r.kind === 'class_group' && !(await hasClassGroupReadAccessD1(db, r, actorId, actorRole))) {
-      continue;
+
+  for (const conv of validRows) {
+    const parts = partsByConv.get(conv.id) || [];
+    const peerPart =
+      conv.kind === 'class_group' ? null : parts.find((p) => p.user_id !== actorId) || null;
+    let peer: ChatPeerSummary | null = null;
+    let isBlockedByMe = false;
+    let isBlockingMe = false;
+    let canSend = true;
+    let cannotSendReason: string | null = null;
+
+    if (conv.kind === 'class_group') {
+      canSend = true;
+      cannotSendReason = null;
+    } else if (peerPart) {
+      const peerRole = toRole(peerPart.role);
+      const peerDisabled = Number(peerPart.disabled || 0) === 1;
+      isBlockedByMe = blockedByMeSet.has(peerPart.user_id);
+      isBlockingMe = blockingMeSet.has(peerPart.user_id);
+      let relationLabel =
+        conv.kind === 'support'
+          ? peerRole === 'admin'
+            ? 'Hỗ trợ WordNest'
+            : 'Hỗ trợ tài khoản'
+          : formatRoleBadgeLabel(peerRole);
+
+      if (isBlockedByMe) {
+        canSend = false;
+        cannotSendReason = 'Bạn đang chặn tài khoản này. Bấm "Bỏ chặn" ở góc trên để nhắn lại.';
+      } else if (isBlockingMe) {
+        canSend = false;
+        cannotSendReason = 'Hiện không thể gửi tin nhắn vào cuộc trò chuyện này.';
+      } else if (peerDisabled) {
+        canSend = false;
+        cannotSendReason = 'Tài khoản người nhận hiện không còn hoạt động.';
+      } else {
+        const hasActiveAdmin = actorRole === 'admin' || peerRole === 'admin';
+        if (conv.kind === 'support') {
+          if (!hasActiveAdmin) {
+            canSend = false;
+            cannotSendReason = SAFE_DIRECT_PEER_REASON_SUPPORT_ENDED;
+          } else {
+            relationLabel = peerRole === 'admin' ? 'Hỗ trợ WordNest' : 'Hỗ trợ tài khoản';
+          }
+        } else if (conv.kind === 'direct') {
+          if (hasActiveAdmin) {
+            relationLabel = 'Hỗ trợ WordNest';
+          } else if (friendIds.has(peerPart.user_id)) {
+            relationLabel = 'Bạn bè trên WordNest';
+          } else {
+            const sharedClassIds = peerClassesByUser.get(peerPart.user_id);
+            const matchedClasses = sharedClassIds
+              ? Array.from(sharedClassIds)
+                  .map((cid) => actorClassesMap.get(cid))
+                  .filter((c): c is { id: string; name: string; owner_user_id: string } => Boolean(c))
+              : [];
+            if (matchedClasses.length === 0) {
+              canSend = false;
+              cannotSendReason = SAFE_DIRECT_PEER_REASON_CLASS_ENDED;
+              relationLabel = 'Đã ngừng kết nối';
+            } else {
+              const targetOwns = matchedClasses.some((c) => c.owner_user_id === peerPart.user_id);
+              const actorOwns = matchedClasses.some((c) => c.owner_user_id === actorId);
+              relationLabel = targetOwns
+                ? `Giáo viên lớp ${matchedClasses[0].name}`
+                : actorOwns
+                  ? `Học viên lớp ${matchedClasses[0].name}`
+                  : `Bạn cùng lớp ${matchedClasses[0].name}`;
+            }
+          }
+        }
+      }
+
+      // Never leak `isBlockingMe: true` in external JSON so blocked users cannot probe block state
+      peer = {
+        id: peerPart.user_id,
+        username: String(peerPart.username || 'user'),
+        displayName: String(peerPart.display_name || peerPart.username || 'Thành viên WordNest'),
+        role: peerRole,
+        clubName: peerPart.club_name || null,
+        relationLabel,
+        isBlockedByMe,
+        isBlockingMe: false,
+      };
+    } else if (conv.kind === 'direct' || conv.kind === 'support') {
+      canSend = false;
+      cannotSendReason = 'Tài khoản người nhận hiện không còn hoạt động.';
     }
-    const dto = await hydrateConversationForActorD1(
-      db,
-      r,
-      {
-        conversation_id: r.id,
-        user_id: actorId,
-        member_role: r.p_member_role,
-        last_read_message_id: r.p_last_read_message_id,
-        last_read_at: r.p_last_read_at,
-        joined_at: r.p_joined_at,
-        left_at: r.p_left_at,
-      },
-      actorId,
-      actorRole
-    );
-    totalUnread += dto.unreadCount;
-    conversations.push(dto);
+
+    let lastSenderDisplayName = '';
+    if (conv.last_message_sender_id) {
+      const matched = parts.find((p) => p.user_id === conv.last_message_sender_id);
+      lastSenderDisplayName = String(matched?.display_name || matched?.username || 'Thành viên');
+    }
+
+    const title =
+      conv.kind === 'class_group' && conv.title
+        ? conv.title
+        : peer?.displayName || conv.title || 'Cuộc trò chuyện';
+    const unreadCount = unreadByConv.get(conv.id) || 0;
+    totalUnread += unreadCount;
+
+    conversations.push({
+      id: conv.id,
+      kind: conv.kind,
+      title,
+      classId: conv.class_id || null,
+      peer,
+      lastMessage:
+        conv.last_message_id && conv.last_message_at
+          ? {
+              id: conv.last_message_id,
+              senderId: conv.last_message_sender_id || '',
+              senderDisplayName: lastSenderDisplayName,
+              body: conv.last_message_preview || '',
+              createdAt: conv.last_message_at,
+            }
+          : null,
+      unreadCount,
+      lastReadAt: conv.p_last_read_at || null,
+      peerLastReadAt: peerPart?.last_read_at || null,
+      isBlockedByMe,
+      isBlockingMe: false,
+      canSend,
+      cannotSendReason,
+      updatedAt: conv.updated_at,
+      createdAt: conv.created_at,
+    });
   }
+
   return { conversations, totalUnread, pendingFriendRequests };
 }
 
@@ -1180,7 +1448,7 @@ async function openOrCreateDirectConversationD1(
   }
 
   const targetRole = toRole(target.role);
-  const isSupport = actorRole === 'admin' || targetRole === 'admin';
+  const isSupport = hasAdminSupportChatD1(actor) || hasAdminSupportChatD1(target);
   const kind: 'direct' | 'support' = isSupport ? 'support' : 'direct';
 
   // Server-side relationship authorization (friends OR shared active class OR admin support)

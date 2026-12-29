@@ -138,12 +138,27 @@ export async function findOrCreateGoogleUser(params: {
     if (byEmail.disabled) {
       throw new Error('Tài khoản này đang bị tạm khóa. Vui lòng liên hệ hỗ trợ WordNest.');
     }
+    // Security: NEVER overwrite an existing different Google `sub` (prevents recycled-email account takeover)
+    if (byEmail.googleSub && byEmail.googleSub !== sub) {
+      throw new Error(
+        'Email này đã liên kết với một tài khoản Google khác. Vui lòng đăng nhập bằng mật khẩu hoặc liên hệ hỗ trợ.'
+      );
+    }
+    // Security: If this account was pre-provisioned (e.g. Teacher CSV import with temporary password),
+    // rotate passwordHash on Google link so any previously issued temporary password is immediately invalidated.
+    const shouldInvalidateTempPassword = Boolean(byEmail.mustChangePassword);
     const linked = await dbUpdateUser({
       userId: byEmail.id,
       actor: byEmail.username,
       actorId: byEmail.id,
       googleSub: sub,
       emailVerified: true,
+      ...(shouldInvalidateTempPassword
+        ? {
+            newPassword: crypto.randomBytes(24).toString('base64url'),
+            mustChangePassword: false,
+          }
+        : {}),
     });
     await dbMarkUserLogin(linked.id, linked.username, 'Liên kết & đăng nhập nhanh bằng Google.', 'google_login');
     return { user: linked, isNewUser: false };

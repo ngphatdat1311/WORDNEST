@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useId } from 'react';
+import React, { useEffect, useId } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, useScroll, useSpring } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Moon, Sun } from 'lucide-react';
 import {
   COPYRIGHT_YEAR,
   OPERATOR_ADDRESS,
@@ -13,6 +13,7 @@ import {
   SITE_DOMAIN,
   SUPPORT_EMAIL,
 } from '@/lib/app-config';
+import { useWordNestStore } from '@/store/useWordNestStore';
 
 export function WordNestEmblem({ size = 34 }: { size?: number }) {
   const gradId = `wnMark-${useId().replace(/:/g, '')}`;
@@ -56,12 +57,20 @@ const NAV_LINKS = [
 
 export function MarketingHeader() {
   const pathname = usePathname();
+  const theme = useWordNestStore((s) => s.theme);
+  const toggleTheme = useWordNestStore((s) => s.toggleTheme);
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
     stiffness: 180,
     damping: 28,
     restDelta: 0.001,
   });
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+  }, [theme]);
 
   return (
     <header
@@ -82,7 +91,7 @@ export function MarketingHeader() {
               WordNest
             </span>
             <span className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
-              Học tiếng Anh thực chiến
+              Hệ sinh thái học tiếng Anh
             </span>
           </div>
         </Link>
@@ -94,6 +103,7 @@ export function MarketingHeader() {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? 'page' : undefined}
                 className={`px-3.5 py-2 rounded-xl text-sm transition-colors ${
                   active ? 'font-semibold' : 'font-medium hover:bg-black/[0.035]'
                 }`}
@@ -109,9 +119,25 @@ export function MarketingHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="public-theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === 'light' ? 'Chuyển sang giao diện tối' : 'Chuyển sang giao diện sáng'}
+            title={theme === 'light' ? 'Đổi giao diện tối' : 'Đổi giao diện sáng'}
+            className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl border inline-flex items-center justify-center cursor-pointer transition-opacity hover:opacity-85 shrink-0"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              color: 'var(--accent-text)',
+            }}
+          >
+            {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+          </button>
           <Link
             href="/"
-            className="group px-4 min-h-[40px] py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center justify-center gap-1.5 transition-all hover:opacity-95 shadow-xs"
+            data-testid="public-header-cta"
+            className="group px-3.5 sm:px-4 min-h-[40px] py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center justify-center gap-1.5 transition-all hover:opacity-95 shadow-xs whitespace-nowrap"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             <span>Vào học ngay</span>
@@ -131,6 +157,7 @@ export function MarketingHeader() {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? 'page' : undefined}
               className={`px-3.5 min-h-[40px] inline-flex items-center justify-center rounded-xl text-xs transition-colors ${
                 active ? 'font-semibold' : 'font-medium'
               }`}
@@ -175,7 +202,7 @@ export function MarketingFooter() {
             <span className="font-serif-display font-semibold text-lg text-white">WordNest</span>
           </div>
           <p className="text-xs sm:text-sm leading-relaxed max-w-sm" style={{ color: '#D6CCBE' }}>
-            Không gian tự học TOEIC thực chiến gọn gàng dành cho sinh viên và người đi làm Việt Nam: 2.000+ từ vựng sẵn, 12 bộ đề độc quyền 2.400 câu và gia sư 1-1 Cô My mỗi ngày.
+            Hệ sinh thái tự học tiếng Anh gọn gàng cho sinh viên &amp; người đi làm Việt Nam: Hành trình 6 Chặng, 12 Bộ Đề Thực Chiến TOEIC (2.400 câu), 2.000+ từ vựng, Nghe chép, Lớp học và gia sư 1-1 Cô My.
           </p>
         </div>
 

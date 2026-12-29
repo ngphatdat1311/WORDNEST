@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ALL_ADMIN_SCOPES } from '@/lib/admin-rbac';
-import { getD1EndpointUrl, getStorageMode } from '@/lib/auth-db.server';
+import { ALL_ADMIN_SCOPES, hasAdminScope } from '@/lib/admin-rbac';
+import { callD1WorkerJson, getD1EndpointUrl, getStorageMode } from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
@@ -20,6 +20,14 @@ export async function GET(req: NextRequest) {
     latencyMs: null,
     detail: 'Đang chạy chế độ Local DB cục bộ',
   };
+  let workerInternalHealth: {
+    d1Ok: boolean;
+    d1LatencyMs: number | null;
+    privateR2Bound: boolean;
+    payosConfigured: boolean;
+    resendConfigured: boolean;
+    lastCronRun: unknown;
+  } | null = null;
 
   if (storageMode === 'cloudflare_d1' && d1Url) {
     const t0 = Date.now();
@@ -34,6 +42,26 @@ export async function GET(req: NextRequest) {
         latencyMs,
         detail: res.ok ? `Kết nối ổn định (${latencyMs}ms)` : `HTTP ${res.status}`,
       };
+      if (res.ok && hasAdminScope(auth.user, ['sys_ops', 'owner'])) {
+        const internal = await callD1WorkerJson<{
+          d1Ok?: boolean;
+          d1LatencyMs?: number;
+          privateR2Bound?: boolean;
+          payosConfigured?: boolean;
+          resendConfigured?: boolean;
+          lastCronRun?: unknown;
+        }>('/api/admin/internal-health', { method: 'GET' }).catch(() => null);
+        if (internal) {
+          workerInternalHealth = {
+            d1Ok: Boolean(internal.d1Ok),
+            d1LatencyMs: typeof internal.d1LatencyMs === 'number' ? internal.d1LatencyMs : null,
+            privateR2Bound: Boolean(internal.privateR2Bound),
+            payosConfigured: Boolean(internal.payosConfigured),
+            resendConfigured: Boolean(internal.resendConfigured),
+            lastCronRun: internal.lastCronRun ?? null,
+          };
+        }
+      }
     } catch (err) {
       d1Status = {
         reachable: false,
@@ -62,6 +90,7 @@ export async function GET(req: NextRequest) {
       storageMode,
       d1WorkerUrl: d1Url,
       d1Status,
+      ...(workerInternalHealth ? { workerInternalHealth } : {}),
       ai: {
         serverGeminiConfigured: aiSummary.enabled > 0 || Boolean((process.env.GEMINI_API_KEY || '').trim()),
         totalKeys: aiSummary.total,

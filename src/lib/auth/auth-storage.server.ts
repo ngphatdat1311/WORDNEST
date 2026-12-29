@@ -1539,7 +1539,7 @@ async function resolveOfflineGraceSession(params: {
 
 export async function cloudGatewayGetMeDetailed(
   token: string,
-  opts?: { expectedDeviceId?: string }
+  opts?: { expectedDeviceId?: string; bypassCache?: boolean }
 ): Promise<CloudGatewayMeResult> {
   const cloudUrl = getCloudGatewayUrl();
   if (!cloudUrl || !token) return { user: null, deviceEvicted: false, offlineMode: false };
@@ -1547,6 +1547,7 @@ export async function cloudGatewayGetMeDetailed(
   const cacheKey = hashTokenKey(token);
   const cached = cloudMeCache.get(cacheKey);
   if (
+    !opts?.bypassCache &&
     cached &&
     cached.logoutGeneration === offlineAuthState.logoutGeneration &&
     nowMs - cached.fetchedAt >= 0 &&

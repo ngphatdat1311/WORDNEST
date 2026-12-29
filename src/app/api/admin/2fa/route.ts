@@ -12,14 +12,14 @@ import {
 } from '@/lib/auth-db.server';
 import {
   buildOtpAuthUri,
-  clearTotpReplayGuard,
+  clearTotpReplayGuardDistributed,
   formatTotpSecretForDisplay,
   generateRecoveryCodes,
   generateTotpQrDataUrl,
   generateTotpSecret,
   hashRecoveryCode,
   verifyAndConsumeRecoveryCode,
-  verifyTotpCode,
+  verifyAndConsumeTotpCodeDistributed,
 } from '@/lib/admin-totp.server';
 import { getClientIp, PRIVATE_NO_STORE_HEADERS, requireAdminUser } from '@/lib/auth-session.server';
 import { readRequestTextWithByteLimit, SlidingWindowRateLimiter } from '@/lib/server-cache';
@@ -65,7 +65,8 @@ export async function GET(req: NextRequest) {
     {
       ok: true,
       username: record.username,
-      totpEnabled: Boolean(record.totpEnabled && record.totpSecret),
+      totpEnabled: Boolean(record.totpEnabled),
+      ...(record.totpEnabled && !record.totpSecret ? { totpSecretUnavailable: true } : {}),
       recoveryCodesRemaining:
         record.totpEnabled && Array.isArray(record.totpRecoveryHashes)
           ? record.totpRecoveryHashes.length
@@ -115,7 +116,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'setup') {
-      if (record.totpEnabled && record.totpSecret) {
+      if (record.totpEnabled) {
         return NextResponse.json(
           { error: 'Xác thực 2 lớp (2FA) đang được bật. Vui lòng tắt 2FA hiện tại trước khi thiết lập lại.' },
           { status: 409, headers: PRIVATE_NO_STORE_HEADERS }
@@ -141,7 +142,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'enable') {
-      if (record.totpEnabled && record.totpSecret) {
+      if (record.totpEnabled) {
         return NextResponse.json(
           { error: 'Xác thực 2 lớp (2FA) đang được bật. Vui lòng tắt 2FA hiện tại trước khi thiết lập lại.' },
           { status: 409, headers: PRIVATE_NO_STORE_HEADERS }
@@ -161,9 +162,8 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const verified = verifyTotpCode(parsed.secret, code, {
-        userIdForReplayGuard: record.id,
-        consumeStep: true,
+      const verified = await verifyAndConsumeTotpCodeDistributed(parsed.secret, code, {
+        userId: record.id,
       });
       if (!verified.valid) {
         return NextResponse.json(
@@ -211,9 +211,8 @@ export async function POST(req: NextRequest) {
           { status: 401, headers: PRIVATE_NO_STORE_HEADERS }
         );
       }
-      const verified = verifyTotpCode(record.totpSecret, code, {
-        userIdForReplayGuard: record.id,
-        consumeStep: true,
+      const verified = await verifyAndConsumeTotpCodeDistributed(record.totpSecret, code, {
+        userId: record.id,
       });
       if (!verified.valid) {
         return NextResponse.json(
@@ -265,9 +264,8 @@ export async function POST(req: NextRequest) {
           { status: 401, headers: PRIVATE_NO_STORE_HEADERS }
         );
       }
-      const totpCheck = verifyTotpCode(record.totpSecret, code, {
-        userIdForReplayGuard: record.id,
-        consumeStep: true,
+      const totpCheck = await verifyAndConsumeTotpCodeDistributed(record.totpSecret, code, {
+        userId: record.id,
       });
       if (totpCheck.replayed) {
         return NextResponse.json(
@@ -286,7 +284,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      clearTotpReplayGuard(record.id);
+      await clearTotpReplayGuardDistributed(record.id);
       const updated = await dbDisableAdminTotp({
         userId: record.id,
         actor: record.username,

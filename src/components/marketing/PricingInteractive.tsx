@@ -17,8 +17,6 @@ import {
 } from '@/lib/billing-catalog';
 import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
 export function PricingInteractive() {
   const [proCycle, setProCycle] = useState<'monthly' | 'quarterly'>('quarterly');
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -103,6 +101,7 @@ export function PricingInteractive() {
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setProCycle(opt.id)}
                   className="relative px-3.5 sm:px-4 min-h-[40px] py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors"
                   style={{ color: active ? '#FFFFFF' : 'var(--text2)' }}
@@ -124,13 +123,10 @@ export function PricingInteractive() {
 
         {/* 4 Plan Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
-          {plans.map((plan, idx) => (
+          {plans.map((plan) => (
             <motion.div
               key={plan.id}
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.01 }}
-              transition={{ duration: 0.45, delay: idx * 0.06, ease: EASE }}
+              initial={false}
               whileHover={{ y: -4, transition: { duration: 0.2 } }}
               className="rounded-3xl overflow-hidden flex flex-col justify-between"
               style={{
@@ -342,7 +338,7 @@ export function PricingInteractive() {
           createPortal(
             <div
               className="fixed inset-0 m-0 z-[60] flex items-center justify-center p-4 backdrop-blur-sm"
-              style={{ backgroundColor: 'rgba(15, 23, 42, 0.5)' }}
+              style={{ backgroundColor: 'var(--backdrop)' }}
               onClick={() => setQuoteModalOpen(false)}
             >
               <div
@@ -359,25 +355,26 @@ export function PricingInteractive() {
                       Đăng ký tư vấn &amp; Báo giá Lớp / CLB
                     </h3>
                     <p className="text-xs mt-0.5" style={{ color: 'var(--text2)' }}>
-                      Hỗ trợ xuất Biên lai Đoàn–Hội / Hóa đơn VAT &amp; tặng Cổng Giáo viên `/giao-vien`.
+                      Hỗ trợ xuất Biên lai Đoàn–Hội / Hóa đơn VAT &amp; tặng Cổng Giáo viên /giao-vien.
                     </p>
                   </div>
                   <button
                     type="button"
                     aria-label="Đóng biểu mẫu báo giá"
                     onClick={() => setQuoteModalOpen(false)}
-                    className="p-1.5 rounded-lg border cursor-pointer"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] p-1.5 rounded-xl border inline-flex items-center justify-center cursor-pointer"
+                    style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
                 <form onSubmit={handleSubmitB2bQuote} className="space-y-3">
                   <select
+                    aria-label="Chọn gói nhóm hoặc lớp học"
                     value={quoteTierId}
                     onChange={(e) => setQuoteTierId(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border text-xs"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                    className="w-full min-h-[40px] px-3 py-2.5 rounded-xl border text-sm sm:text-xs"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
                   >
                     {B2B_GROUP_PRICING_TIERS.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -390,8 +387,8 @@ export function PricingInteractive() {
                     placeholder="Tên Nhóm / Lớp / CLB / Trung tâm"
                     value={quoteOrg}
                     onChange={(e) => setQuoteOrg(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border text-xs"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                    className="w-full min-h-[40px] px-3 py-2.5 rounded-xl border text-sm sm:text-xs"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
                   />
                   <input
                     type="email"
@@ -399,8 +396,8 @@ export function PricingInteractive() {
                     placeholder="Email hoặc Zalo liên hệ của bạn"
                     value={quoteEmail}
                     onChange={(e) => setQuoteEmail(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border text-xs"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                    className="w-full min-h-[40px] px-3 py-2.5 rounded-xl border text-sm sm:text-xs"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
                   />
                   <label className="flex items-center gap-2 text-xs cursor-pointer">
                     <input
@@ -411,7 +408,14 @@ export function PricingInteractive() {
                     <span>Cần xuất Biên lai Đoàn–Hội / Hóa đơn VAT cho đơn vị</span>
                   </label>
                   {quoteDoneMsg && (
-                    <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+                    <p
+                      className="text-xs font-semibold border rounded-xl p-2.5"
+                      style={{
+                        backgroundColor: 'var(--green-soft)',
+                        borderColor: 'var(--green-border)',
+                        color: 'var(--green-text)',
+                      }}
+                    >
                       {quoteDoneMsg}
                     </p>
                   )}
@@ -432,10 +436,7 @@ export function PricingInteractive() {
 
         {/* Comparison Table with Highlighted Pro Column */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.48, ease: EASE }}
+          initial={false}
           className="rounded-3xl border overflow-hidden"
           style={{
             backgroundColor: 'var(--card)',

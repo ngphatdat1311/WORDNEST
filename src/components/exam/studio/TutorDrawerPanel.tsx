@@ -212,13 +212,13 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
           </div>
 
           {/* Compact, zero-clip Question Navigator & Progress Bar (44px touch targets on Mobile — UX-201) */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1 min-w-0">
               <button
                 type="button"
                 disabled={qIndex <= 0}
                 onClick={() => onSelectQuestionRow(Math.max(0, qIndex - 1))}
-                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-7 sm:h-7 rounded-lg border flex items-center justify-center text-base sm:text-sm disabled:opacity-35 hover:opacity-80 cursor-pointer"
+                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-7 sm:h-7 rounded-lg border flex items-center justify-center text-base sm:text-sm disabled:opacity-35 hover:opacity-80 cursor-pointer shrink-0"
                 style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
                 aria-label="Câu trước"
               >
@@ -228,7 +228,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 value={qIndex}
                 onChange={(e) => onSelectQuestionRow(Number(e.target.value))}
                 aria-label="Nhảy tới câu hỏi"
-                className="min-h-[44px] sm:min-h-0 sm:h-7 px-2.5 sm:px-2 rounded-lg border text-xs sm:text-[11px] font-bold outline-none cursor-pointer tabular-nums"
+                className="min-h-[44px] sm:min-h-0 sm:h-7 px-2 rounded-lg border text-xs sm:text-[11px] font-bold outline-none cursor-pointer tabular-nums max-w-[172px] sm:max-w-none"
                 style={{
                   borderColor: 'var(--accent)',
                   backgroundColor: 'var(--accent-soft)',
@@ -250,7 +250,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 type="button"
                 disabled={qIndex >= questions.length - 1}
                 onClick={() => onSelectQuestionRow(Math.min(questions.length - 1, qIndex + 1))}
-                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-7 sm:h-7 rounded-lg border flex items-center justify-center text-base sm:text-sm disabled:opacity-35 hover:opacity-80 cursor-pointer"
+                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-7 sm:h-7 rounded-lg border flex items-center justify-center text-base sm:text-sm disabled:opacity-35 hover:opacity-80 cursor-pointer shrink-0"
                 style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
                 aria-label="Câu tiếp theo"
               >
@@ -258,12 +258,13 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
               </button>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 data-testid="btn-report-question"
                 onClick={onOpenReportModal}
                 title={`Báo lỗi Câu ${currentQuestion?.number || qIndex + 1}`}
+                aria-label={`Báo lỗi Câu ${currentQuestion?.number || qIndex + 1}`}
                 className="inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 px-2 py-1 rounded-lg border text-[10.5px] font-semibold hover:opacity-85 cursor-pointer"
                 style={{
                   borderColor: 'var(--border)',
@@ -275,7 +276,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 <span className="hidden sm:inline">Báo lỗi</span>
               </button>
               <span
-                className="text-[11px] font-semibold tabular-nums"
+                className="text-[11px] font-semibold tabular-nums whitespace-nowrap"
                 style={{ color: 'var(--text3)' }}
               >
                 Đã làm <strong style={{ color: 'var(--accent-text)' }}>{answeredCount}</strong>/
@@ -479,19 +480,36 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
       </div>
     </section>
 
-      {/* Mobile 1-Hand Bottom-Thumb Floating Button to open Cô My from Paper view (zero overlap inside chat — UX-203) */}
+      {/* Non-overlapping docked Mobile bottom-thumb bar below Paper pane (never covers reading text or question buttons) */}
       {onToggleMobilePane && mode !== 'mock' && !visibleOnMobile && (
-        <button
-          type="button"
-          data-testid="mobile-thumb-tutor-fab"
-          onClick={onToggleMobilePane}
-          aria-label={`Mở Cô My & Giải thích Câu ${currentQuestion?.number || qIndex + 1}`}
-          className="lg:hidden fixed right-4 bottom-20 z-40 min-h-[44px] px-4 py-2.5 rounded-full text-xs font-semibold text-white shadow-lg inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
-          style={{ backgroundColor: 'var(--accent)' }}
+        <div
+          className="lg:hidden shrink-0 pt-1.5"
+          style={{ backgroundColor: 'var(--bg)' }}
         >
-          <GraduationCap className="w-4 h-4 shrink-0" />
-          <span>Cô My · Câu {currentQuestion?.number || qIndex + 1}</span>
-        </button>
+          <button
+            type="button"
+            data-testid="mobile-thumb-tutor-fab"
+            onClick={onToggleMobilePane}
+            aria-label={`Mở Cô My & Giải thích Câu ${currentQuestion?.number || qIndex + 1}`}
+            className="w-full min-h-[42px] px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition-transform"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border2)',
+              color: 'var(--accent-text)',
+            }}
+          >
+            <span className="inline-flex items-center gap-1.5 truncate">
+              <GraduationCap className="w-4 h-4 shrink-0" />
+              <span>Xem lời giải &amp; Hỏi Cô My · Câu {currentQuestion?.number || qIndex + 1}</span>
+            </span>
+            <span
+              className="px-2 py-0.5 rounded-lg text-[11px] font-semibold text-white shrink-0"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              Mở
+            </span>
+          </button>
+        </div>
       )}
     </>
   );

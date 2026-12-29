@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { hasAdminScope } from '@/lib/admin-rbac';
+import { checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { PRIVATE_NO_STORE_HEADERS, requireTeacherOrAdminUser } from '@/lib/auth-session.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 import {
@@ -16,8 +18,23 @@ export async function POST(
   const auth = await requireTeacherOrAdminUser(req);
   if (auth.errorResponse) return auth.errorResponse;
 
+  const rl = checkApiRateLimit(
+    { bucket: 'teacher_class_mutate', maxRequests: 40, windowMs: 10 * 60_000 },
+    auth.user.id
+  );
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Bạn thao tác cập nhật lớp quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.` },
+      {
+        status: 429,
+        headers: { ...PRIVATE_NO_STORE_HEADERS, 'Retry-After': String(rl.retryAfterSec) },
+      }
+    );
+  }
+
   const { id } = await context.params;
   const isAdmin = auth.user.role === 'admin';
+  const canGrantClubTier = isAdmin && hasAdminScope(auth.user, 'billing_ops');
 
   try {
     const raw = await readRequestTextWithByteLimit(req, 256 * 1024);
@@ -46,6 +63,7 @@ export async function POST(
         classId: id,
         actorUserId: auth.user.id,
         isAdmin,
+        canGrantClubTier,
         actorUsername: auth.user.username,
         csvText: String(body.csvText || ''),
       });

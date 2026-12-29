@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { claimAdminIdempotency, extractIdempotencyKey } from '@/lib/admin-idempotency.server';
+import {
+  claimAdminIdempotencyDistributed,
+  extractIdempotencyKey,
+  type AdminIdempotencyClaim,
+} from '@/lib/admin-idempotency.server';
 import { formatAdminAuditDetail, validateAdminReason } from '@/lib/admin-rbac';
 import {
   dbDeleteUserProgress,
@@ -91,7 +95,7 @@ export async function PUT(
     auditTarget: `user_data_edit:${id}`,
   });
   if (auth.errorResponse) return auth.errorResponse;
-  let claim: ReturnType<typeof claimAdminIdempotency> | null = null;
+  let claim: AdminIdempotencyClaim | null = null;
   let auditReason = '';
   try {
     const user = await dbFindUserById(id);
@@ -143,7 +147,7 @@ export async function PUT(
     auditReason = reasonCheck.reason;
 
     const idemKey = extractIdempotencyKey(req.headers, body.idempotencyKey);
-    claim = claimAdminIdempotency({
+    claim = await claimAdminIdempotencyDistributed({
       actorId: auth.user.id,
       scope: `admin_edit_data:${id}`,
       key: idemKey,
@@ -175,10 +179,10 @@ export async function PUT(
       examsCount: saved.examsCount,
       payloadBytes: saved.payloadBytes,
     };
-    claim.release({ ok: true, statusCode: 200, body: responseBody });
+    await claim.release({ ok: true, statusCode: 200, body: responseBody });
     return NextResponse.json(responseBody, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
-    if (claim?.kind === 'proceed') claim.release();
+    if (claim?.kind === 'proceed') await claim.release();
     const msg = err instanceof Error ? err.message : 'Không thể lưu dữ liệu DB.';
     await dbRecordAuditEvent({
       actor: auth.user.username,
@@ -207,7 +211,7 @@ export async function DELETE(
     auditTarget: `user_data_reset:${id}`,
   });
   if (auth.errorResponse) return auth.errorResponse;
-  let claim: ReturnType<typeof claimAdminIdempotency> | null = null;
+  let claim: AdminIdempotencyClaim | null = null;
   let auditReason = '';
   try {
     let body: { reason?: string; idempotencyKey?: string } | null = null;
@@ -233,7 +237,7 @@ export async function DELETE(
     auditReason = reasonCheck.reason;
 
     const idemKey = extractIdempotencyKey(req.headers, body?.idempotencyKey);
-    claim = claimAdminIdempotency({
+    claim = await claimAdminIdempotencyDistributed({
       actorId: auth.user.id,
       scope: `admin_reset_data:${id}`,
       key: idemKey,
@@ -253,10 +257,10 @@ export async function DELETE(
 
     await dbDeleteUserProgress({ userId: id, actor: auth.user.username, reason: auditReason });
     const responseBody = { ok: true };
-    claim.release({ ok: true, statusCode: 200, body: responseBody });
+    await claim.release({ ok: true, statusCode: 200, body: responseBody });
     return NextResponse.json(responseBody, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
-    if (claim?.kind === 'proceed') claim.release();
+    if (claim?.kind === 'proceed') await claim.release();
     const msg = err instanceof Error ? err.message : 'Không thể đặt lại dữ liệu DB.';
     await dbRecordAuditEvent({
       actor: auth.user.username,

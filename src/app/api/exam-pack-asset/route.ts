@@ -292,8 +292,10 @@ async function handleExamPackAssetRequest(
   }
 
   const isPaidMiniLc = PAID_MINI_LC_REL_RE.test(safeRel);
+  const isFreeDictationAudio = /^audio\/dictation-toeic-[a-z0-9._-]+\.mp3$/i.test(safeRel);
   if (
     !isPaidMiniLc &&
+    !isFreeDictationAudio &&
     !isExternalCopyrightedExamsEnabled() &&
     !EXCLUSIVE_WORDNEST_ASSETS.has(safeRel) &&
     !isWordNestExclusiveAssetPath(safeRel)
@@ -307,8 +309,10 @@ async function handleExamPackAssetRequest(
   // Library cover images (`exam-covers/*`) remain public for catalog cards;
   // all actual exam assets require authentication and plan entitlement check.
   const isPublicCover = safeRel.startsWith('exam-covers/');
-  const examId = isPaidMiniLc ? null : extractExamIdFromAssetRelPath(safeRel);
-  const isFreeSample = Boolean(examId && FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS.has(examId));
+  const examId = isPaidMiniLc || isFreeDictationAudio ? null : extractExamIdFromAssetRelPath(safeRel);
+  const isFreeSample = Boolean(
+    isFreeDictationAudio || (examId && FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS.has(examId))
+  );
 
   let authUserId: string | null = null;
   let bearerToken: string | undefined;

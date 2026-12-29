@@ -856,15 +856,97 @@ function mergeCustomBankHistory(
   return { recentIds, sessionsCompleted, updatedAt };
 }
 
+function stripPreResetWordProgress(w: Partial<WordItem>, resetIso: string): Partial<WordItem> {
+  return {
+    ...w,
+    mastery: 0,
+    known: 0,
+    seen: 0,
+    srsDue: undefined,
+    srsInterval: undefined,
+    srsEase: undefined,
+    srsReps: undefined,
+    srsLapses: undefined,
+    srsStability: undefined,
+    srsDifficulty: undefined,
+    srsLastReview: undefined,
+    updatedAt: resetIso,
+  };
+}
+
+function filterPreResetWords(
+  words: Partial<WordItem>[] | undefined,
+  isPreResetSide: boolean,
+  resetMs: number,
+  resetIso: string | undefined
+): Partial<WordItem>[] {
+  const list = asArray<Partial<WordItem>>(words);
+  if (!isPreResetSide || resetMs <= 0 || !resetIso) return list;
+  return list.map((w) => {
+    const wordProgressMs = Math.max(parseIsoMs(w.srsLastReview), parseIsoMs(w.updatedAt));
+    // Preserve genuinely newer post-reset study on an offline device; strip stale pre-reset SRS stats
+    if (wordProgressMs > resetMs) return w;
+    return stripPreResetWordProgress(w, resetIso);
+  });
+}
+
+function filterPreResetExamHistory(
+  history: ExamAttemptSummary[] | undefined,
+  isPreResetSide: boolean,
+  resetMs: number
+): ExamAttemptSummary[] | undefined {
+  if (!isPreResetSide || resetMs <= 0) return history;
+  return asArray<ExamAttemptSummary>(history).filter((att) => parseIsoMs(att?.completedAt) > resetMs);
+}
+
+function filterPreResetExamMistakes(
+  mistakes: ExamMistakeRecord[] | undefined,
+  isPreResetSide: boolean,
+  resetMs: number
+): ExamMistakeRecord[] | undefined {
+  if (!isPreResetSide || resetMs <= 0) return mistakes;
+  return asArray<ExamMistakeRecord>(mistakes).filter(
+    (m) => Math.max(parseIsoMs(m?.createdAt), parseIsoMs(m?.resolvedAt)) > resetMs
+  );
+}
+
+function filterPreResetDictationProgress(
+  prog: Record<string, DictationLessonProgress> | undefined,
+  isPreResetSide: boolean,
+  resetMs: number
+): Record<string, DictationLessonProgress> | undefined {
+  if (!isPreResetSide || resetMs <= 0) return prog;
+  if (!prog || typeof prog !== 'object') return {};
+  const kept: Record<string, DictationLessonProgress> = {};
+  for (const [id, entry] of Object.entries(prog)) {
+    if (parseIsoMs(entry?.lastPracticedAt) > resetMs) {
+      kept[id] = entry;
+    }
+  }
+  return kept;
+}
+
 /**
  * Conflict-free two-way merge between local and remote WordNest backups.
- * Supports deletion tombstones & folder ID remapping so deleting items stays deleted
- * and studying offline on multiple devices never wipes progress.
+ * Supports deletion tombstones, monotonic `progressResetAt` markers & folder ID remapping
+ * so deleting/resetting items stays consistent across devices while preserving newer post-reset work.
  */
 export function mergeWordNestBackups(
   local: WordNestBackupWithSidecars,
   remote: WordNestBackupWithSidecars
 ): WordNestBackupWithSidecars {
+  const localResetMs = parseIsoMs(local.progressResetAt);
+  const remoteResetMs = parseIsoMs(remote.progressResetAt);
+  const effectiveResetMs = Math.max(localResetMs, remoteResetMs);
+  const effectiveResetAt =
+    effectiveResetMs === 0
+      ? undefined
+      : remoteResetMs > localResetMs
+        ? remote.progressResetAt
+        : local.progressResetAt;
+  const localIsPreReset = effectiveResetMs > 0 && localResetMs < effectiveResetMs;
+  const remoteIsPreReset = effectiveResetMs > 0 && remoteResetMs < effectiveResetMs;
+
   const mergedTrash = mergeTrash(local.trash, remote.trash);
   const deletedItems = mergeTombstones(
     local.deletedItems,
@@ -906,8 +988,21 @@ export function mergeWordNestBackups(
   );
   const validFolderIds = new Set(folders.map((f) => f.id));
 
+  const effectiveLocalWords = filterPreResetWords(
+    local.words,
+    localIsPreReset,
+    effectiveResetMs,
+    effectiveResetAt
+  );
+  const effectiveRemoteWords = filterPreResetWords(
+    remote.words,
+    remoteIsPreReset,
+    effectiveResetMs,
+    effectiveResetAt
+  );
+
   const wordByKey = new Map<string, Partial<WordItem>>();
-  for (const w of [...asArray<Partial<WordItem>>(local.words), ...asArray<Partial<WordItem>>(remote.words)]) {
+  for (const w of [...effectiveLocalWords, ...effectiveRemoteWords]) {
     const key = (w.word || '').trim().toLowerCase();
     if (!key) continue;
 
@@ -983,8 +1078,8 @@ export function mergeWordNestBackups(
   });
 
   const mergedExamMistakes = mergeExamMistakes(
-    local.examMistakes,
-    remote.examMistakes,
+    filterPreResetExamMistakes(local.examMistakes, localIsPreReset, effectiveResetMs),
+    filterPreResetExamMistakes(remote.examMistakes, remoteIsPreReset, effectiveResetMs),
     deletedExamMistakes
   );
   const liveMistakeMsById = new Map<string, number>();
@@ -1065,7 +1160,10 @@ export function mergeWordNestBackups(
       ? Boolean(local.starterChecklistDismissed) || Boolean(remote.starterChecklistDismissed)
       : undefined;
 
-  const mergedExamHistory = mergeExamHistory(local.examHistory, remote.examHistory);
+  const mergedExamHistory = mergeExamHistory(
+    filterPreResetExamHistory(local.examHistory, localIsPreReset, effectiveResetMs),
+    filterPreResetExamHistory(remote.examHistory, remoteIsPreReset, effectiveResetMs)
+  );
 
   // Build latest submission timestamp per examId so submitted drafts never resurrect (MR-12)
   const latestCompletedAtByExamId = new Map<string, number>();
@@ -1138,6 +1236,25 @@ export function mergeWordNestBackups(
     remote.customBankHistory
   );
 
+  const effectiveLocalStreak = localIsPreReset ? undefined : local.streak;
+  const effectiveRemoteStreak = remoteIsPreReset ? undefined : remote.streak;
+  const effectiveLocalQuiz = localIsPreReset ? undefined : local.quizStats;
+  const effectiveRemoteQuiz = remoteIsPreReset ? undefined : remote.quizStats;
+  const effectiveLocalAir = localIsPreReset ? undefined : local.airCombatStats;
+  const effectiveRemoteAir = remoteIsPreReset ? undefined : remote.airCombatStats;
+  const effectiveLocalRoadmap = localIsPreReset ? undefined : local.roadmapProgress;
+  const effectiveRemoteRoadmap = remoteIsPreReset ? undefined : remote.roadmapProgress;
+  const effectiveLocalDictation = filterPreResetDictationProgress(
+    local.dictationProgress,
+    localIsPreReset,
+    effectiveResetMs
+  );
+  const effectiveRemoteDictation = filterPreResetDictationProgress(
+    remote.dictationProgress,
+    remoteIsPreReset,
+    effectiveResetMs
+  );
+
   return {
     version: '2.8.2',
     exportedAt: new Date().toISOString(),
@@ -1145,9 +1262,9 @@ export function mergeWordNestBackups(
     folders,
     trash: prunedTrash,
     deletedItems: prunedDeletedItems,
-    streak: mergeStreak(local.streak, remote.streak),
-    quizStats: mergeQuizStats(local.quizStats, remote.quizStats),
-    airCombatStats: mergeAirCombatStats(local.airCombatStats, remote.airCombatStats),
+    streak: mergeStreak(effectiveLocalStreak, effectiveRemoteStreak),
+    quizStats: mergeQuizStats(effectiveLocalQuiz, effectiveRemoteQuiz),
+    airCombatStats: mergeAirCombatStats(effectiveLocalAir, effectiveRemoteAir),
     dailyGoal: mergedDailyGoal,
     ...(mergedStudyGoalTrack !== undefined ? { studyGoalTrack: mergedStudyGoalTrack } : {}),
     ...(mergedDailyMinutes !== undefined ? { dailyMinutes: mergedDailyMinutes } : {}),
@@ -1157,11 +1274,13 @@ export function mergeWordNestBackups(
     ...(local.placementProfile !== undefined || remote.placementProfile !== undefined
       ? { placementProfile: mergePlacementProfile(local.placementProfile, remote.placementProfile) }
       : {}),
-    ...(local.roadmapProgress !== undefined || remote.roadmapProgress !== undefined
-      ? { roadmapProgress: mergeRoadmapProgress(local.roadmapProgress, remote.roadmapProgress) }
+    ...(effectiveLocalRoadmap !== undefined ||
+    effectiveRemoteRoadmap !== undefined ||
+    effectiveResetMs > 0
+      ? { roadmapProgress: mergeRoadmapProgress(effectiveLocalRoadmap, effectiveRemoteRoadmap) }
       : {}),
     customLessons: mergedCustomLessons,
-    dictationProgress: mergeDictationProgress(local.dictationProgress, remote.dictationProgress),
+    dictationProgress: mergeDictationProgress(effectiveLocalDictation, effectiveRemoteDictation),
     examHistory: mergedExamHistory,
     ...(local.swGradingHistory !== undefined || remote.swGradingHistory !== undefined
       ? { swGradingHistory: mergeSwGradingHistory(local.swGradingHistory, remote.swGradingHistory) }
@@ -1182,6 +1301,7 @@ export function mergeWordNestBackups(
     ...(mergedSettingsUpdatedAt !== undefined
       ? { settingsUpdatedAt: mergedSettingsUpdatedAt }
       : {}),
+    ...(effectiveResetAt !== undefined ? { progressResetAt: effectiveResetAt } : {}),
     ...(Object.keys(mergedExamDrafts).length > 0 ? { examDrafts: mergedExamDrafts } : {}),
     ...(Object.keys(mergedExamDraftDeletedAt).length > 0
       ? { examDraftDeletedAt: mergedExamDraftDeletedAt }

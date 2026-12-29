@@ -275,6 +275,8 @@ export interface WordNestBackupV1 {
   seenTours?: Record<string, boolean>;
   starterChecklistDismissed?: boolean;
   settingsUpdatedAt?: string;
+  /** Monotonic ISO timestamp of the latest explicit `resetLearningProgress()` so Cloud Sync never resurrects pre-reset progress */
+  progressResetAt?: string;
   /** Synced unfinished exam drafts across devices (UX-304) */
   examDrafts?: Record<string, unknown>;
   /** Synced 6-game Vocab Arcade profile & scoreboard across devices (UX-304) */

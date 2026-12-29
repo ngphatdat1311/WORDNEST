@@ -340,14 +340,14 @@ describe('Đợt Fix 8 — Desktop Zero-Secret Cloud Gateway Mode (T5-02 & T8-02
       const tutorCheck = await quotaGuard.checkAndConsumeTutorQuota(loginA.user);
       assert.equal(tutorCheck.allowed, true);
       assert.equal(tutorCheck.used, 0, 'Cloud Gateway precheck must be read-only (no double deduction)');
-      assert.equal(tutorCheck.limit, 600);
+      assert.equal(tutorCheck.limit, 300);
 
       const aoede1 = await quotaGuard.evaluateAndConsumeAoedePolicy(loginA.user, {
         turnId: 'desktop-turn-01',
       });
       assert.equal(aoede1.allowAoede, true);
       assert.equal(aoede1.aoedeUsed, 0, 'Cloud Gateway Aoede precheck must be read-only');
-      assert.equal(aoede1.aoedeLimit, 200);
+      assert.equal(aoede1.aoedeLimit, 80);
 
       // Same turnId must deduplicate and still succeed via /public/commercial/quota GET
       const aoede1Clause2 = await quotaGuard.evaluateAndConsumeAoedePolicy(loginA.user, {

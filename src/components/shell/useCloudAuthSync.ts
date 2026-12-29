@@ -150,6 +150,8 @@ export function hasLearningDataChanged(state: WordNestState, prev: WordNestState
     state.dailyGoal !== prev.dailyGoal ||
     state.studyGoalTrack !== prev.studyGoalTrack ||
     state.dailyMinutes !== prev.dailyMinutes ||
+    state.learningPreferences !== prev.learningPreferences ||
+    state.learnerLevel !== prev.learnerLevel ||
     state.quizStats !== prev.quizStats ||
     state.airCombatStats !== prev.airCombatStats ||
     state.examHistory !== prev.examHistory ||
@@ -162,7 +164,8 @@ export function hasLearningDataChanged(state: WordNestState, prev: WordNestState
     state.onboardingCompleted !== prev.onboardingCompleted ||
     state.seenTours !== prev.seenTours ||
     state.starterChecklistDismissed !== prev.starterChecklistDismissed ||
-    state.settingsUpdatedAt !== prev.settingsUpdatedAt
+    state.settingsUpdatedAt !== prev.settingsUpdatedAt ||
+    state.progressResetAt !== prev.progressResetAt
   );
 }
 
@@ -198,6 +201,7 @@ export function buildCleanUserStoreState(): Partial<WordNestState> {
     dailyGoal: 15,
     dailyMinutes: 30,
     studyGoalTrack: 'toeic_550',
+    learningPreferences: null,
     placementProfile: null,
     roadmapProgress: {
       currentWeekByTrack: {},
@@ -209,6 +213,7 @@ export function buildCleanUserStoreState(): Partial<WordNestState> {
     starterChecklistDismissed: false,
     learnerLevel: 'intermediate',
     settingsUpdatedAt: undefined,
+    progressResetAt: undefined,
     cloudSync: {
       enabled: false,
       autoSync: false,
@@ -846,7 +851,16 @@ export async function hydrateUserProgressWithIsolation(
     typeof window !== 'undefined' ? window.wordnestDesktop?.account : undefined;
 
   if (isAccountSwitch) {
-    // MR-04 CRITICAL: Purge User A's browser/RAM/IDB/SW state BEFORE touching network or updating wn_last_auth_uid!
+    // MR-04 CRITICAL: Lock User A's Desktop partition BEFORE resetting Zustand to empty state
+    // so no async store write during purge can overwrite User A's persisted partition on disk!
+    if (desktopAccount) {
+      await withBoundedTimeout(
+        desktopAccount.lockActivePartition({ purgeSecrets: true, purgePaidPacks: true }).catch(() => null),
+        LOGOUT_PHASE_B_LOCAL_CAP_MS,
+        null
+      );
+    }
+    // Purge User A's browser/RAM/IDB/SW state BEFORE touching network or updating wn_last_auth_uid!
     // On Desktop, User A's partition stays retained & locked on disk while switching active root to User B.
     await purgeLocalUserSessionData({
       cancelTimers: opts.cancelTimers,

@@ -546,8 +546,8 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
           <button
             type="submit"
             disabled={!chatInput.trim()}
-            className="h-10 w-10 sm:h-9 sm:w-9 rounded-xl text-white disabled:opacity-45 shrink-0 inline-flex items-center justify-center cursor-pointer"
-            style={{ backgroundColor: accentColor }}
+            className="h-10 w-10 sm:h-9 sm:w-9 rounded-xl text-white disabled:opacity-45 shrink-0 inline-flex items-center justify-center cursor-pointer transition-opacity hover:opacity-90"
+            style={{ backgroundColor: 'var(--accent)' }}
             aria-label="Gửi tin nhắn"
           >
             <Send className="w-3.5 h-3.5" />

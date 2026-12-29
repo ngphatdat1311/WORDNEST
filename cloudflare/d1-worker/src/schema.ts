@@ -117,6 +117,7 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
          )`
       ),
       db.prepare('CREATE INDEX IF NOT EXISTS idx_email_otps_email_purpose ON email_otps(email, purpose, created_at DESC)'),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_email_otps_created_at ON email_otps(created_at)'),
       db.prepare(
         `CREATE TABLE IF NOT EXISTS user_devices (
            id TEXT NOT NULL,
@@ -132,6 +133,7 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
          )`
       ),
       db.prepare('CREATE INDEX IF NOT EXISTS idx_user_devices_user_active ON user_devices(user_id, last_active_at DESC)'),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_user_devices_revoked_at ON user_devices(revoked_at) WHERE revoked_at IS NOT NULL'),
       db.prepare(
         `CREATE TABLE IF NOT EXISTS subscriptions (
            id TEXT PRIMARY KEY,
@@ -173,6 +175,7 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
       db.prepare('CREATE INDEX IF NOT EXISTS idx_orders_user_created ON orders(user_id, created_at DESC)'),
       db.prepare('CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at DESC)'),
       db.prepare('CREATE INDEX IF NOT EXISTS idx_orders_paid_at ON orders(status, paid_at)'),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_orders_status_provider_updated ON orders(status, payment_provider, updated_at ASC, created_at ASC)'),
       db.prepare(
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_pending_user_coupon ON orders(user_id, coupon_code) WHERE status = 'pending' AND coupon_code IS NOT NULL"
       ),
@@ -293,6 +296,7 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
       db.prepare('CREATE INDEX IF NOT EXISTS idx_teacher_members_class ON teacher_class_members(class_id, status)'),
       db.prepare('CREATE INDEX IF NOT EXISTS idx_teacher_members_user ON teacher_class_members(user_id, status)'),
       db.prepare('CREATE INDEX IF NOT EXISTS idx_teacher_members_email ON teacher_class_members(email, status)'),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_teacher_members_lower_email ON teacher_class_members(LOWER(email), status)'),
       db.prepare(
         `CREATE TABLE IF NOT EXISTS teacher_assignments (
            id TEXT PRIMARY KEY,
@@ -335,6 +339,7 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
         db.prepare('DROP TABLE user_devices'),
         db.prepare('ALTER TABLE user_devices_v2 RENAME TO user_devices'),
         db.prepare('CREATE INDEX IF NOT EXISTS idx_user_devices_user_active ON user_devices(user_id, last_active_at DESC)'),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_user_devices_revoked_at ON user_devices(revoked_at) WHERE revoked_at IS NOT NULL'),
       ]);
     }
   });

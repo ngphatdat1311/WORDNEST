@@ -84,21 +84,28 @@ export async function handleCommercialRoutes(
   // POST /api/commercial/otps
   if (request.method === 'POST' && url.pathname === '/api/commercial/otps') {
     const o = (await request.json()) as Record<string, unknown>;
-    await env.DB.prepare(
-      `INSERT INTO email_otps (id, email, purpose, code_hash, expires_at, attempts, consumed_at, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-      .bind(
+    const normalizedEmail = String(o.email || '').trim().toLowerCase();
+    const purpose = String(o.purpose || 'register');
+    const createdAt = String(o.createdAt || new Date().toISOString());
+    // Invalidate all prior unconsumed OTPs for (email, purpose) so older codes cannot be replayed
+    await env.DB.batch([
+      env.DB.prepare(
+        'UPDATE email_otps SET consumed_at = ? WHERE email = ? AND purpose = ? AND consumed_at IS NULL'
+      ).bind(createdAt, normalizedEmail, purpose),
+      env.DB.prepare(
+        `INSERT INTO email_otps (id, email, purpose, code_hash, expires_at, attempts, consumed_at, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
         o.id,
-        String(o.email || '').trim().toLowerCase(),
-        o.purpose,
+        normalizedEmail,
+        purpose,
         o.codeHash,
         o.expiresAt,
         0,
         null,
-        o.createdAt || new Date().toISOString()
-      )
-      .run();
+        createdAt
+      ),
+    ]);
     return jsonResponse({ ok: true }, 201);
   }
 
@@ -175,7 +182,7 @@ export async function handleCommercialRoutes(
         attemptsRemaining: Math.max(0, maxAttempts - (attemptsBefore + 1)),
       });
     }
-    // Atomic single-use consume to prevent parallel OTP replay
+    // Atomic single-use consume + invalidate any other stale unconsumed OTPs for same (email, purpose)
     const consumeUpdate = await env.DB.prepare(
       'UPDATE email_otps SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL'
     )
@@ -184,6 +191,11 @@ export async function handleCommercialRoutes(
     if (Number(consumeUpdate.meta?.changes || 0) !== 1) {
       return jsonResponse({ ok: false, reason: 'not_found' });
     }
+    await env.DB.prepare(
+      'UPDATE email_otps SET consumed_at = ? WHERE email = ? AND purpose = ? AND consumed_at IS NULL'
+    )
+      .bind(nowIso, email, purpose)
+      .run();
     return jsonResponse({ ok: true, id: latest.id });
   }
 
@@ -191,6 +203,21 @@ export async function handleCommercialRoutes(
   const devMatch = url.pathname.match(/^\/api\/commercial\/devices\/([^/]+)$/);
   if (devMatch) {
     const userId = decodeURIComponent(devMatch[1]);
+    if (adminAuth && adminAuth.mode === 'admin_bearer') {
+      if (request.method === 'PUT') {
+        return jsonResponse(
+          { error: 'Endpoint ghi thiết bị nội bộ chỉ chấp nhận xác thực máy chủ.', code: 'ADMIN_SCOPE_DENIED' },
+          403
+        );
+      }
+      const targetUserRow = await env.DB.prepare('SELECT id, role FROM users WHERE id = ?')
+        .bind(userId)
+        .first<{ id?: string; role?: string }>();
+      if (targetUserRow?.role === 'admin' && targetUserRow.id !== adminAuth.user.id) {
+        const ownerErr = requireWorkerAdminScope(adminAuth, 'owner');
+        if (ownerErr) return ownerErr;
+      }
+    }
     if (request.method === 'GET') {
       const { results } = await env.DB.prepare(
         'SELECT * FROM user_devices WHERE user_id = ? AND revoked_at IS NULL ORDER BY last_active_at DESC'
@@ -470,9 +497,11 @@ export async function handleCommercialRoutes(
           : `manual_admin_${Date.now()}`,
       skipAmountCheck: true,
       actor:
-        typeof body.actor === 'string' && body.actor.trim()
-          ? body.actor.trim().slice(0, 80)
-          : 'admin:manual',
+        adminAuth && adminAuth.mode === 'admin_bearer'
+          ? adminAuth.user.username
+          : typeof body.actor === 'string' && body.actor.trim()
+            ? body.actor.trim().slice(0, 80)
+            : 'admin:manual',
     });
     if (!result.ok) {
       return jsonResponse(
@@ -573,9 +602,23 @@ export async function handleCommercialRoutes(
     if (request.method === 'POST') {
       const c = (await request.json()) as Record<string, unknown>;
       const now = new Date().toISOString();
+      const createdBy =
+        adminAuth && adminAuth.mode === 'admin_bearer'
+          ? adminAuth.user.username
+          : String(c.createdBy || 'admin').slice(0, 80);
+      // Preserve existing `used_count` on edit (NEVER reset usage counter with INSERT OR REPLACE)
       await env.DB.prepare(
-        `INSERT OR REPLACE INTO coupons (code, kind, discount_value, grant_plan_tier, grant_duration_days, club_name, max_uses, used_count, active, expires_at, created_by, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO coupons (code, kind, discount_value, grant_plan_tier, grant_duration_days, club_name, max_uses, used_count, active, expires_at, created_by, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(code) DO UPDATE SET
+           kind = excluded.kind,
+           discount_value = excluded.discount_value,
+           grant_plan_tier = excluded.grant_plan_tier,
+           grant_duration_days = excluded.grant_duration_days,
+           club_name = excluded.club_name,
+           max_uses = excluded.max_uses,
+           active = excluded.active,
+           expires_at = excluded.expires_at`
       )
         .bind(
           String(c.code || '').trim().toUpperCase(),
@@ -588,7 +631,7 @@ export async function handleCommercialRoutes(
           Number(c.usedCount) || 0,
           c.active === false ? 0 : 1,
           c.expiresAt || null,
-          c.createdBy || 'admin',
+          createdBy,
           c.createdAt || now
         )
         .run();
@@ -734,10 +777,14 @@ export async function handleCommercialRoutes(
       const patch = (await request.json()) as { id?: string; status?: string; resolvedBy?: string };
       if (!patch.id) return jsonResponse({ error: 'Missing feedback id' }, 400);
       const now = new Date().toISOString();
+      const resolvedBy =
+        adminAuth && adminAuth.mode === 'admin_bearer'
+          ? adminAuth.user.username
+          : String(patch.resolvedBy || 'admin').slice(0, 80);
       const updateRes = await env.DB.prepare(
         'UPDATE question_feedback SET status = ?, resolved_by = ?, resolved_at = ? WHERE id = ?'
       )
-        .bind(patch.status || 'resolved', patch.resolvedBy || 'admin', now, patch.id)
+        .bind(patch.status || 'resolved', resolvedBy, now, patch.id)
         .run();
       const updated = Number(updateRes.meta?.changes ?? 0) > 0;
       return jsonResponse({ ok: true, updated });

@@ -90,7 +90,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={`${inter.variable} ${lora.variable}`} suppressHydrationWarning>
+    <html
+      lang="vi"
+      className={`${inter.variable} ${lora.variable}`}
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
       <head>
         <meta name="wordnest-app" content={packageJson.version} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

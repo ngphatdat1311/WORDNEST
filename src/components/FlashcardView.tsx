@@ -436,10 +436,10 @@ export function FlashcardView() {
   return (
     <MotionConfig reducedMotion="user">
     <div className="max-w-2xl mx-auto space-y-3.5">
-      {/* Unified Compact Toolbar (Single row on Desktop AND Mobile — zero wrapping!) */}
+      {/* Unified Compact Toolbar (Wraps cleanly on Mobile so chips are never clipped) */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2 flex-nowrap">
-          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar scroll-fade-x pr-4 sm:pr-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             {(
               [
                 { id: 'srs', label: 'Đến hạn' },
@@ -453,11 +453,12 @@ export function FlashcardView() {
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => {
                     setModeFilter(tab.id);
                     startSession(tab.id, folderFilter, shuffleSeed);
                   }}
-                  className="px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors whitespace-nowrap shrink-0"
                   style={{
                     backgroundColor: active ? 'var(--accent)' : 'var(--card)',
                     borderColor: active ? 'var(--accent)' : 'var(--border)',
@@ -676,6 +677,39 @@ export function FlashcardView() {
           </div>
         )}
       </div>
+
+      {(modeFilter !== 'all' || folderFilter !== 'all') && deck.length < words.length && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] px-0.5"
+          style={{ color: 'var(--text3)' }}
+        >
+          <span>
+            Đang lọc:{' '}
+            <strong style={{ color: 'var(--text2)' }}>
+              {modeFilter === 'srs'
+                ? 'Thẻ đến hạn'
+                : modeFilter === 'new'
+                  ? 'Từ mới'
+                  : modeFilter === 'review'
+                    ? 'Đang học'
+                    : 'Theo thư mục'}
+            </strong>{' '}
+            ({deck.length}/{words.length} thẻ)
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setModeFilter('all');
+              setFolderFilter('all');
+              startSession('all', 'all', shuffleSeed);
+            }}
+            className="font-semibold hover:underline cursor-pointer"
+            style={{ color: 'var(--accent-text)' }}
+          >
+            Xem tất cả ({words.length})
+          </button>
+        </div>
+      )}
 
       {/* Progress bar */}
       <div className="flex items-center gap-3">
@@ -1107,8 +1141,9 @@ export function FlashcardView() {
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <span className="text-xs" style={{ color: 'var(--text3)' }}>
-            Space lật · S phát âm
+          <span className="text-xs text-center" style={{ color: 'var(--text3)' }}>
+            <span className="sm:hidden">Chạm thẻ để lật · Bấm loa để nghe</span>
+            <span className="hidden sm:inline">Space lật · S phát âm</span>
           </span>
           <button
             type="button"

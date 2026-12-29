@@ -222,6 +222,7 @@ async function callCloudGatewayChat<T>(
       ...(init.headers || {}),
     },
     cache: 'no-store',
+    signal: init.signal ?? AbortSignal.timeout(12_000),
   });
   const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
   if (!res.ok) {
@@ -954,9 +955,11 @@ export async function chatOpenOrCreateConversation(
     }
 
     let target: PublicAuthUser | undefined;
+    const hasSupportChatPrivilege = (u: Pick<PublicAuthUser, 'role' | 'adminScopes'>) =>
+      u.role === 'admin' && hasAdminScope(u, ['support', 'class_ops', 'content_ops']);
     if (params.support) {
       const admins = Array.from(usersById.values())
-        .filter((u) => u.role === 'admin' && !u.disabled && u.id !== actor.id)
+        .filter((u) => hasSupportChatPrivilege(u) && !u.disabled && u.id !== actor.id)
         .sort((a, b) =>
           a.id === 'usr_admin' ? -1 : b.id === 'usr_admin' ? 1 : a.createdAt.localeCompare(b.createdAt)
         );
@@ -981,7 +984,7 @@ export async function chatOpenOrCreateConversation(
       }
     }
 
-    const isSupport = actor.role === 'admin' || target.role === 'admin';
+    const isSupport = hasSupportChatPrivilege(actor) || hasSupportChatPrivilege(target);
     const kind: 'direct' | 'support' = isSupport ? 'support' : 'direct';
 
     if (!isSupport) {

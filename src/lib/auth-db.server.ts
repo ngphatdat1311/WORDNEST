@@ -339,6 +339,7 @@ export async function dbCreateUser(params: {
   password: string;
   role: UserRole;
   actor: string;
+  mustChangePassword?: boolean;
   email?: string | null;
   emailVerified?: boolean;
   googleSub?: string | null;
@@ -374,7 +375,7 @@ export async function dbCreateUser(params: {
     role: resolvedRole,
     passwordHash: hashPassword(params.password),
     disabled: false,
-    mustChangePassword: false,
+    mustChangePassword: Boolean(params.mustChangePassword),
     email,
     emailVerified: Boolean(params.emailVerified),
     googleSub,

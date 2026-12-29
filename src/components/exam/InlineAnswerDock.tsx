@@ -489,14 +489,14 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
           <span className="inline-flex items-center gap-1 text-[11px] font-bold ml-1">
             {isCorrect ? (
               <>
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="text-emerald-700">Đúng</span>
+                <CheckCircle2 className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
+                <span style={{ color: 'var(--green-text)' }}>Đúng</span>
               </>
             ) : (
               <>
-                <XCircle className="w-3.5 h-3.5 text-rose-600" />
-                <span className="text-rose-600">
-                  Đáp án: <strong className="text-emerald-700">{question.correctAnswer}</strong>
+                <XCircle className="w-3.5 h-3.5" style={{ color: 'var(--red-text)' }} />
+                <span style={{ color: 'var(--red-text)' }}>
+                  Đáp án: <strong style={{ color: 'var(--green-text)' }}>{question.correctAnswer}</strong>
                 </span>
               </>
             )}
@@ -575,11 +575,11 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
               e.stopPropagation();
               setShowQuickExplanation((v) => !v);
             }}
-            className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-[32px] px-2.5 sm:px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer bg-white"
+            className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-[32px] px-2.5 sm:px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer"
             style={{
               borderColor: showQuickExplanation ? 'var(--accent)' : '#D1D5DB',
-              backgroundColor: showQuickExplanation ? '#ECFDF5' : '#FFFFFF',
-              color: explGate.allowed ? 'var(--accent)' : '#6B7280',
+              backgroundColor: showQuickExplanation ? 'var(--accent-soft)' : '#FFFFFF',
+              color: explGate.allowed ? 'var(--accent-text)' : '#6B7280',
             }}
             title={
               explGate.allowed
@@ -659,11 +659,13 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
         </div>
       )}
 
-      {/* Tier-1 Static Vietnamese Explanation + Formula + Trap Note (0đ token!) */}
+      {/* Tier-1 Static Vietnamese Explanation + Formula + Trap Note (hidden on >=lg when right-rail QuickExplanationCard is already showing this active answered/reviewed question to prevent duplicate blocks) */}
       {explanationVisible && (
         <div
           data-testid={`static-explanation-${question.number}`}
-          className="w-full mt-1.5 pt-2 border-t text-xs space-y-1.5 select-text"
+          className={`w-full mt-1.5 pt-2 border-t text-xs space-y-1.5 select-text ${
+            isActive && (Boolean(userVal) || mode === 'review') ? 'lg:hidden' : ''
+          }`}
           style={{ borderColor: '#E5E7EB', color: '#1F2937' }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -695,26 +697,36 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
           </div>
           {question.explanationVi && (
             <p className="leading-relaxed text-[12px]">
-              <strong className="text-emerald-800">Giải thích:</strong> {question.explanationVi}
+              <strong style={{ color: 'var(--green-text)' }}>Giải thích:</strong> {question.explanationVi}
             </p>
           )}
           {(question.theoryTitle || question.theoryFormula) && (
             <div
               className="px-2.5 py-1.5 rounded-lg border text-[11px] leading-snug"
-              style={{ backgroundColor: '#FFFFFF', borderColor: '#D1D5DB' }}
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             >
-              {question.theoryTitle && <div className="font-bold text-neutral-800">{question.theoryTitle}</div>}
+              {question.theoryTitle && (
+                <div className="font-bold" style={{ color: 'var(--text)' }}>
+                  {question.theoryTitle}
+                </div>
+              )}
               {question.theoryFormula && (
-                <div className="font-mono text-teal-800 mt-0.5">{question.theoryFormula}</div>
+                <div className="font-mono mt-0.5" style={{ color: 'var(--accent-text)' }}>
+                  {question.theoryFormula}
+                </div>
               )}
             </div>
           )}
           {question.trapNoteVi && (
             <div
-              className="px-2.5 py-1.5 rounded-lg text-[11px] leading-snug flex items-start gap-1.5"
-              style={{ backgroundColor: '#FEF3C7', color: '#78350F' }}
+              className="px-2.5 py-1.5 rounded-lg border text-[11px] leading-snug flex items-start gap-1.5"
+              style={{
+                backgroundColor: 'var(--amber-soft)',
+                borderColor: 'var(--amber-border)',
+                color: 'var(--amber-text)',
+              }}
             >
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--amber-text)' }} />
               <span>
                 <strong>Bẫy đề:</strong> {question.trapNoteVi}
               </span>

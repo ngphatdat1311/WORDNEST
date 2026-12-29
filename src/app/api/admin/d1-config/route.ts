@@ -200,7 +200,7 @@ export async function POST(req: NextRequest) {
     const timer = setTimeout(() => controller.abort(), 10000);
     let usersCount = 0;
     try {
-      const probe = await fetch(`${workerUrl}/api/users`, {
+      const probe = await fetch(`${workerUrl}/api/users?limit=1&offset=0`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -212,6 +212,7 @@ export async function POST(req: NextRequest) {
       });
       const probeBody = (await probe.json().catch(() => ({}))) as {
         users?: unknown[];
+        total?: number;
         error?: string;
       };
       if (!probe.ok) {
@@ -242,7 +243,12 @@ export async function POST(req: NextRequest) {
           { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
         );
       }
-      usersCount = Array.isArray(probeBody.users) ? probeBody.users.length : 0;
+      usersCount =
+        typeof probeBody.total === 'number'
+          ? probeBody.total
+          : Array.isArray(probeBody.users)
+            ? probeBody.users.length
+            : 0;
     } catch (err) {
       const failHost = (() => {
         try {

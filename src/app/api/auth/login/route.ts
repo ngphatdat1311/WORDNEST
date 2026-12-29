@@ -153,7 +153,18 @@ export async function POST(req: NextRequest) {
     clearUsernameLoginFailures(username);
 
     // Admin-only Two-Factor Authentication (TOTP Authenticator) challenge
-    if (user.role === 'admin' && user.totpEnabled && user.totpSecret) {
+    // Security P0 fail-closed: NEVER skip 2FA when `totpEnabled` is true even if at-rest secret decryption fails.
+    if (user.role === 'admin' && user.totpEnabled) {
+      if (!user.totpSecret) {
+        return NextResponse.json(
+          {
+            error:
+              'Không thể giải mã cấu hình xác thực 2 lớp (2FA) của tài khoản Admin. Vui lòng kiểm tra khóa mã hóa hệ thống (WORDNEST_SECRETS_ENC_KEY) trước khi đăng nhập.',
+            code: 'ADMIN_2FA_SECRET_UNAVAILABLE',
+          },
+          { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
       const challengeToken = createTwoFactorChallengeToken(user, rememberMe);
       return NextResponse.json(
         {

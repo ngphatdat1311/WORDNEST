@@ -415,7 +415,7 @@ test('Phase 3.1: Desktop Cloud Gateway Checkout -> Worker -> PayOS VietQR, stric
     assert.equal(coJson.sandboxMode, false);
     assert.equal(Boolean(coJson.instantActivated), false);
     assert.equal(coJson.order.status, 'pending');
-    assert.equal(coJson.order.finalAmountVnd, 59_000);
+    assert.equal(coJson.order.finalAmountVnd, 69_000);
     assert.ok(coJson.qrCode.includes(coJson.order.orderCode));
     assert.ok(coJson.qrDataUrl.startsWith('data:image/png;base64,'));
     assert.ok(coJson.checkoutUrl.startsWith('https://pay.payos.vn/'));
@@ -470,8 +470,8 @@ test('Phase 3.1: Desktop Cloud Gateway Checkout -> Worker -> PayOS VietQR, stric
           data: {
             id: `plink_${coJson.order.orderCode}`,
             status: 'PAID',
-            amount: 59_000,
-            amountPaid: 59_000,
+            amount: 69_000,
+            amountPaid: 69_000,
           },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
@@ -578,7 +578,7 @@ test('Phase 3.2: Policy PA3 blocks active self_study -> pro with 409 + remaining
     // 3. Complete via official PayOS Webhook -> verify PA3 expiry policy preserved (fresh ~30d Pro, NOT 230d!)
     const whData: Record<string, unknown> = {
       orderCode: Number(ackJson.order.orderCode),
-      amount: 59_000,
+      amount: 69_000,
       description: `WORDNEST ${ackJson.order.orderCode}`,
       accountNumber: '0987654321',
       reference: 'TF_PA3_01',

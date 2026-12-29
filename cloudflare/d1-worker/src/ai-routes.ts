@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
+import { FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS } from '../../../src/lib/ai-generated-exams-meta.ts';
 import {
   isValidAiQuotaScope,
   MAX_AOEDE_CLAUSES_PER_TURN,
   resolveQuotaSpecForScope,
+  SHARED_TIER_LIMITS,
   type AiQuotaScope,
   type ResolvedScopeQuotaSpec,
 } from '../../../src/lib/shared-entitlements-core.ts';
@@ -12,6 +14,7 @@ import {
   authErrorResponse,
   authorizeAdminRequest,
   checkAiProxyUserRateLimit,
+  checkRateLimitPersistent,
   consumeQuotaAtomicD1,
   consumeQuotaWithTurnDedupD1,
   getEnabledAiKeysPool,
@@ -21,6 +24,7 @@ import {
   jsonResponse,
   mapAiKeyRow,
   maskAiKeyRowForBearer,
+  recordRateFailurePersistent,
   requireWorkerAdminScope,
   resolveEffectivePlanTierWorker,
 } from './helpers.ts';
@@ -162,6 +166,56 @@ export async function handlePublicAiRoutes(
       }
     }
 
+    // Security P0/P1 guard: prevent non-admin callers from abusing `quotaScope: "youtube"` to run
+    // arbitrary text/S&W prompts with unbounded tokens instead of YouTube video transcription.
+    if (resolvedScope === 'youtube' && auth.user.role !== 'admin') {
+      const payloadObj = payload as Record<string, unknown>;
+      const contents = Array.isArray(payloadObj.contents) ? payloadObj.contents : [];
+      const hasValidYoutubeUri = contents.some((item) => {
+        const parts =
+          item && typeof item === 'object' && Array.isArray((item as { parts?: unknown[] }).parts)
+            ? (item as { parts: unknown[] }).parts
+            : [];
+        return parts.some((p) => {
+          if (!p || typeof p !== 'object') return false;
+          const fileData =
+            (p as { file_data?: { file_uri?: unknown }; fileData?: { fileUri?: unknown } }).file_data ||
+            (p as { fileData?: { fileUri?: unknown } }).fileData;
+          const uri =
+            fileData && typeof fileData === 'object'
+              ? String(
+                  (fileData as { file_uri?: unknown; fileUri?: unknown }).file_uri ??
+                    (fileData as { fileUri?: unknown }).fileUri ??
+                    ''
+                ).trim()
+              : '';
+          return /^https:\/\/(?:www\.)?youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(uri);
+        });
+      });
+      if (!hasValidYoutubeUri) {
+        return jsonResponse(
+          {
+            error: 'Phạm vi youtube chỉ chấp nhận yêu cầu bóc phụ đề có đường dẫn YouTube hợp lệ.',
+            code: 'INVALID_YOUTUBE_SCOPE_PAYLOAD',
+          },
+          400
+        );
+      }
+      const genCfg =
+        payloadObj.generationConfig &&
+        typeof payloadObj.generationConfig === 'object' &&
+        !Array.isArray(payloadObj.generationConfig)
+          ? (payloadObj.generationConfig as Record<string, unknown>)
+          : {};
+      const requestedMax = Number(genCfg.maxOutputTokens);
+      if (!Number.isFinite(requestedMax) || requestedMax <= 0 || requestedMax > 16384) {
+        payloadObj.generationConfig = {
+          ...genCfg,
+          maxOutputTokens: 16384,
+        };
+      }
+    }
+
     const rawTurnId =
       typeof body?.turnId === 'string' && body.turnId.trim()
         ? body.turnId.trim().slice(0, 80)
@@ -181,7 +235,7 @@ export async function handlePublicAiRoutes(
           {
             error:
               spec.scope === 'sw_grades'
-                ? 'Tính năng chấm Speaking & Writing 1-1 dành cho gói Gia Sư Pro (15 lượt/tháng).'
+                ? `Tính năng chấm Speaking & Writing 1-1 dành cho gói Gia Sư Pro (${SHARED_TIER_LIMITS.pro.swGradeLimit} lượt/tháng).`
                 : 'Gói hiện tại không bao gồm hạn mức cho tính năng AI này.',
             quotaExceeded: true,
             requiredPlanUpgrade: true,
@@ -295,6 +349,7 @@ export async function handlePublicAiRoutes(
             'x-goog-api-key': chosen.apiKey,
           },
           body: serializedPayload,
+          signal: AbortSignal.timeout(45_000),
         });
       } catch {
         // Network failure / timeout: NEVER deduct quota; retry next pool key or return 502
@@ -405,6 +460,17 @@ export async function handlePublicAiRoutes(
     const auth = await authenticateBearerUser(request, env);
     if (!auth.ok) return authErrorResponse(auth);
 
+    const usageRateKey = `ai_usage_log::${auth.user.id}`;
+    const usageRl = await checkRateLimitPersistent(env.DB, usageRateKey, 60);
+    if (!usageRl.allowed) {
+      return jsonResponse(
+        { error: 'Ghi nhận telemetry quá nhanh.' },
+        429,
+        { 'Retry-After': String(usageRl.retryAfterSec || 60) }
+      );
+    }
+    await recordRateFailurePersistent(env.DB, usageRateKey, 60_000);
+
     await ensureAiUsageTable(env.DB);
     const ev = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     if (!ev) return jsonResponse({ error: 'Invalid telemetry payload' }, 400);
@@ -412,6 +478,8 @@ export async function handlePublicAiRoutes(
     const id = `tok_${crypto.randomUUID()}`;
     const endpoint = String(ev.endpoint || 'exam-tutor').slice(0, 48);
     const model = String(ev.model || 'gemini').slice(0, 64);
+    const clampTokens = (v: unknown) => Math.max(0, Math.min(250_000, Math.floor(Number(v) || 0)));
+    const clampLatency = (v: unknown) => Math.max(0, Math.min(600_000, Math.floor(Number(v) || 0)));
 
     await env.DB.prepare(
       `INSERT INTO ai_usage_logs
@@ -424,11 +492,11 @@ export async function handlePublicAiRoutes(
         auth.user.username,
         endpoint,
         model,
-        Math.max(0, Number(ev.promptTokens) || 0),
-        Math.max(0, Number(ev.completionTokens) || 0),
-        Math.max(0, Number(ev.totalTokens) || 0),
-        Math.max(0, Number(ev.latencyMs) || 0),
-        typeof ev.createdAt === 'string' ? ev.createdAt : new Date().toISOString()
+        clampTokens(ev.promptTokens),
+        clampTokens(ev.completionTokens),
+        clampTokens(ev.totalTokens),
+        clampLatency(ev.latencyMs),
+        new Date().toISOString()
       )
       .run();
     return jsonResponse({ ok: true, id }, 201);
@@ -442,6 +510,19 @@ export async function handlePublicAiRoutes(
       await ensureExamAiCacheTable(env.DB);
       const key = String(url.searchParams.get('key') || '').trim().slice(0, 140);
       if (!key) return jsonResponse({ error: 'Missing cache key' }, 400);
+      // Enforce exam entitlement on cached exam transcripts so Free accounts cannot read paid exams
+      const examKeyMatch = key.match(/^(?:transcript|knowledge|exam):([a-z0-9_-]+)(?::|$)/i);
+      const effectiveTier = resolveEffectivePlanTierWorker(auth.user);
+      if (
+        effectiveTier === 'free' &&
+        examKeyMatch &&
+        !FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS.has(examKeyMatch[1])
+      ) {
+        return jsonResponse(
+          { error: 'Nội dung này yêu cầu gói Tự Học trở lên.', requiredTier: 'self_study' },
+          403
+        );
+      }
       const row = await env.DB.prepare(
         'SELECT payload_json, updated_at FROM exam_ai_cache WHERE cache_key = ?'
       )

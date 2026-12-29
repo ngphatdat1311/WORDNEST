@@ -1444,6 +1444,15 @@ export async function handlePublicBillingOrderStatus(
             .bind(auth.user.id)
             .first();
           if (userRow) freshPublicUser = toPublicUser(mapUserRow(userRow));
+          if (!fulfilled.alreadyPaid) {
+            ctx.waitUntil(
+              dispatchWorkerReceiptForOrder(
+                env,
+                row.order_code,
+                typeof live.amountPaid === 'number' ? live.amountPaid : Number(row.amount_vnd) || 0
+              )
+            );
+          }
         } else {
           warning = fulfilled.error;
           ctx.waitUntil(
@@ -1750,7 +1759,8 @@ export async function reconcilePendingPayosOrdersWorker(
       : Date.now();
   const nowIso = new Date(nowMs).toISOString();
   const graceMs = options?.orphanNotFoundGraceMs ?? PAYOS_ORPHAN_NOT_FOUND_GRACE_MS;
-  // Default 20, hard cap 40 -> stays safely under Cloudflare Workers Free 50-subrequest limit!
+  // Default 20 (safe <= 40 subrequests even when all 20 rescue PAID + Resend receipt),
+  // hard cap 40 (operators on Workers Free 50-subrequest tier should keep <= 20..24).
   // Guard NaN, Infinity, -Infinity and non-numeric inputs with Number.isFinite.
   const rawMaxOrders = options?.maxOrdersPerRun;
   const maxOrders =

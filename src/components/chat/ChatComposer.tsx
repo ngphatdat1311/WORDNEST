@@ -15,6 +15,7 @@ interface ChatComposerProps {
   conversationId?: string;
   disabled: boolean;
   disabledReason?: string | null;
+  isOffline?: boolean;
   sending: boolean;
   onSend: (body: string, contentRef: ChatContentRef | null) => Promise<void>;
 }
@@ -65,6 +66,7 @@ export function ChatComposer({
   conversationId,
   disabled,
   disabledReason,
+  isOffline = false,
   sending,
   onSend,
 }: ChatComposerProps) {
@@ -170,7 +172,7 @@ export function ChatComposer({
       className="border-t px-2.5 sm:px-3.5 pt-2.5 pb-safe sm:pb-3 space-y-2 shrink-0"
       style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
     >
-      {disabledReason && (
+      {disabledReason && !isOffline && (
         <div
           className="rounded-xl border px-3 py-2 text-xs font-medium"
           style={{
@@ -390,9 +392,11 @@ export function ChatComposer({
               }
             }}
             placeholder={
-              disabled
-                ? 'Không thể nhắn tin trong cuộc trò chuyện này'
-                : 'Nhập tin nhắn...'
+              isOffline
+                ? 'Mất mạng — chờ kết nối lại'
+                : disabled
+                  ? disabledReason || 'Không có quyền nhắn tin trong cuộc trò chuyện này'
+                  : 'Nhập tin nhắn...'
             }
             className="block w-full min-h-[40px] max-h-28 rounded-2xl border px-3.5 py-2 text-base sm:text-sm leading-snug resize-none overflow-y-auto focus:outline-none disabled:opacity-60"
             style={{

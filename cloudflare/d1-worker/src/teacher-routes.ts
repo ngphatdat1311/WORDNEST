@@ -135,33 +135,62 @@ async function hydrateClassrooms(
   classRows: TeacherClassRow[]
 ): Promise<D1TeacherClassroom[]> {
   if (classRows.length === 0) return [];
-  const results: D1TeacherClassroom[] = [];
-  for (const row of classRows) {
+  const membersByClass = new Map<string, D1TeacherClassMember[]>();
+  const assignmentsByClass = new Map<string, D1TeacherAssignment[]>();
+
+  // Batched hydration (chunks of 80 IDs) eliminates 1 + 2N sequential D1 queries
+  const CHUNK_SIZE = 80;
+  for (let i = 0; i < classRows.length; i += CHUNK_SIZE) {
+    const chunkIds = classRows.slice(i, i + CHUNK_SIZE).map((r) => String(r.id));
+    const placeholders = chunkIds.map(() => '?').join(', ');
     const [membersRes, assignmentsRes] = await Promise.all([
       db
-        .prepare('SELECT * FROM teacher_class_members WHERE class_id = ? ORDER BY seat_assigned_at ASC')
-        .bind(row.id)
+        .prepare(
+          `SELECT * FROM teacher_class_members
+           WHERE class_id IN (${placeholders})
+           ORDER BY seat_assigned_at ASC`
+        )
+        .bind(...chunkIds)
         .all<TeacherMemberRow>(),
       db
-        .prepare('SELECT * FROM teacher_assignments WHERE class_id = ? ORDER BY created_at DESC')
-        .bind(row.id)
+        .prepare(
+          `SELECT * FROM teacher_assignments
+           WHERE class_id IN (${placeholders})
+           ORDER BY created_at DESC`
+        )
+        .bind(...chunkIds)
         .all<TeacherAssignmentRow>(),
     ]);
-    results.push({
-      id: String(row.id),
+    for (const m of membersRes.results || []) {
+      const cid = String(m.class_id);
+      const list = membersByClass.get(cid) || [];
+      list.push(mapMemberRow(m));
+      membersByClass.set(cid, list);
+    }
+    for (const a of assignmentsRes.results || []) {
+      const cid = String(a.class_id);
+      const list = assignmentsByClass.get(cid) || [];
+      list.push(mapAssignmentRow(a));
+      assignmentsByClass.set(cid, list);
+    }
+  }
+
+  return classRows.map((row) => {
+    const cid = String(row.id);
+    return {
+      id: cid,
       ownerUserId: String(row.owner_user_id),
       ownerName: String(row.owner_name),
       name: String(row.name),
       clubName: String(row.club_name),
       joinCode: String(row.join_code),
       seatLimit: Number(row.seat_limit || 30),
-      members: (membersRes.results || []).map(mapMemberRow),
-      assignments: (assignmentsRes.results || []).map(mapAssignmentRow),
+      members: membersByClass.get(cid) || [],
+      assignments: assignmentsByClass.get(cid) || [],
       createdAt: String(row.created_at),
       updatedAt: String(row.updated_at),
-    });
-  }
-  return results;
+    };
+  });
 }
 
 async function listLearnerMembershipsD1(
@@ -194,32 +223,39 @@ async function listLearnerMembershipsD1(
         .bind(userId)
         .all<TeacherClassRow & { is_confirmed?: number }>();
 
-  const memberships: Array<{
-    classId: string;
-    className: string;
-    clubName: string;
-    ownerName: string;
-    joinCode: string;
-    membershipConfirmed: boolean;
-    assignments: D1TeacherAssignment[];
-  }> = [];
+  const rows = classRes.results || [];
+  if (rows.length === 0) return [];
 
-  for (const row of classRes.results || []) {
+  const assignmentsByClass = new Map<string, D1TeacherAssignment[]>();
+  const CHUNK_SIZE = 80;
+  for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
+    const chunkIds = rows.slice(i, i + CHUNK_SIZE).map((r) => String(r.id));
+    const placeholders = chunkIds.map(() => '?').join(', ');
     const asgRes = await db
-      .prepare('SELECT * FROM teacher_assignments WHERE class_id = ? ORDER BY created_at DESC')
-      .bind(row.id)
+      .prepare(
+        `SELECT * FROM teacher_assignments
+         WHERE class_id IN (${placeholders})
+         ORDER BY created_at DESC`
+      )
+      .bind(...chunkIds)
       .all<TeacherAssignmentRow>();
-    memberships.push({
-      classId: String(row.id),
-      className: String(row.name),
-      clubName: String(row.club_name),
-      ownerName: String(row.owner_name),
-      joinCode: String(row.join_code),
-      membershipConfirmed: Number(row.is_confirmed || 0) === 1,
-      assignments: (asgRes.results || []).map(mapAssignmentRow),
-    });
+    for (const a of asgRes.results || []) {
+      const cid = String(a.class_id);
+      const list = assignmentsByClass.get(cid) || [];
+      list.push(mapAssignmentRow(a));
+      assignmentsByClass.set(cid, list);
+    }
   }
-  return memberships;
+
+  return rows.map((row) => ({
+    classId: String(row.id),
+    className: String(row.name),
+    clubName: String(row.club_name),
+    ownerName: String(row.owner_name),
+    joinCode: String(row.join_code),
+    membershipConfirmed: Number(row.is_confirmed || 0) === 1,
+    assignments: assignmentsByClass.get(String(row.id)) || [],
+  }));
 }
 
 async function joinClassroomAtomicD1(
@@ -309,14 +345,22 @@ async function joinClassroomAtomicD1(
   const safeDisplayName = String(params.displayName || params.username).trim().slice(0, 60);
   const safeEmail = (normalizedEmail || `${params.username}@student.wordnest.io.vn`).toLowerCase();
 
-  await db.batch([
+  // Atomic seat-limit + anti-duplicate-member guarded INSERT to eliminate concurrent join TOCTOU races
+  const insertBatch = await db.batch<{ meta?: { changes?: number } }>([
     db
       .prepare(
         `INSERT INTO teacher_class_members (
            id, class_id, student_code, display_name, email, username, user_id,
            status, seat_assigned_at, reallocated_from,
            predicted_toeic_score, weekly_fsrs_cards, weekly_assignments_done, streak_days
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, NULL, 480, 0, 0, 1)`
+         )
+         SELECT ?, ?, ?, ?, ?, ?, ?, 'active', ?, NULL, 480, 0, 0, 1
+         WHERE (SELECT COUNT(*) FROM teacher_class_members WHERE class_id = ? AND status = 'active')
+                 < (SELECT seat_limit FROM teacher_classes WHERE id = ?)
+           AND NOT EXISTS (
+                 SELECT 1 FROM teacher_class_members
+                 WHERE class_id = ? AND status = 'active' AND user_id = ?
+               )`
       )
       .bind(
         memberId,
@@ -326,10 +370,39 @@ async function joinClassroomAtomicD1(
         safeEmail,
         params.username,
         params.userId,
-        now
+        now,
+        classRow.id,
+        classRow.id,
+        classRow.id,
+        params.userId
       ),
-    db.prepare('UPDATE teacher_classes SET updated_at = ? WHERE id = ?').bind(now, classRow.id),
+    db
+      .prepare(
+        `UPDATE teacher_classes SET updated_at = ?
+         WHERE id = ? AND EXISTS (SELECT 1 FROM teacher_class_members WHERE id = ? AND class_id = ?)`
+      )
+      .bind(now, classRow.id, memberId, classRow.id),
   ]);
+
+  const inserted = Number(insertBatch[0]?.meta?.changes ?? 0) === 1;
+  if (!inserted) {
+    // Either already inserted concurrently by same user or seat_limit was hit concurrently
+    const raceExisting = await db
+      .prepare(
+        "SELECT id FROM teacher_class_members WHERE class_id = ? AND status = 'active' AND user_id = ? LIMIT 1"
+      )
+      .bind(classRow.id, params.userId)
+      .first();
+    if (raceExisting) {
+      const [classroom] = await hydrateClassrooms(db, [classRow]);
+      return { ok: true, classroom };
+    }
+    return {
+      ok: false,
+      status: 409,
+      error: 'Lớp học này đã đủ sĩ số. Vui lòng liên hệ giáo viên hoặc BCN CLB.',
+    };
+  }
 
   const [classroom] = await hydrateClassrooms(db, [{ ...classRow, updated_at: now }]);
   return { ok: true, classroom };
@@ -347,7 +420,7 @@ export async function handlePublicTeacherRoutes(
     const memberships = await listLearnerMembershipsD1(
       env.DB,
       auth.user.id,
-      auth.user.email || null
+      auth.user.emailVerified ? auth.user.email || null : null
     );
     return jsonResponse({ ok: true, memberships });
   }
@@ -377,7 +450,7 @@ export async function handlePublicTeacherRoutes(
       userId: auth.user.id,
       username: auth.user.username,
       displayName: auth.user.displayName,
-      email: auth.user.email || null,
+      email: auth.user.emailVerified ? auth.user.email || null : null,
       studentCode: typeof body?.studentCode === 'string' ? body.studentCode : undefined,
     });
     if (!joined.ok) {

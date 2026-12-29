@@ -11,6 +11,10 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
+import {
+  resolveCanvasContainerClass,
+  VOCAB_HUB_MATCH_TABS,
+} from '@/lib/app-navigation';
 import { stopAllAudioChannels } from '@/lib/audio-coordinator';
 import { PENDING_CHAT_CLASS_ID_STORAGE_KEY } from '@/lib/chat-types';
 import { createGlobalPendingGradesFlusher } from '@/lib/exam-grading-client';
@@ -122,7 +126,7 @@ const AccountProfileModal = dynamic(
   { ssr: false }
 );
 
-const VOCAB_TABS: NavTab[] = ['flashcard', 'wordlist', 'quiz', 'spelling', 'game', 'add'];
+const VOCAB_TABS: readonly NavTab[] = VOCAB_HUB_MATCH_TABS;
 
 export function AppShell() {
   const activeTab = useWordNestStore((s) => s.activeTab);
@@ -560,30 +564,17 @@ export function AppShell() {
                 : 'pb-24 lg:pb-12'
           }`}
         >
-          <div
-            className={`mx-auto ${
-              activeTab === 'messages'
-                ? 'max-w-6xl px-0 sm:px-4 lg:px-6 py-0 sm:py-4 lg:py-5'
-                : `px-4 sm:px-6 lg:px-8 py-5 sm:py-7 ${
-                    activeTab === 'dictation' ||
-                    activeTab === 'game' ||
-                    activeTab === 'exam' ||
-                    activeTab === 'admin'
-                      ? 'max-w-6xl'
-                      : activeTab === 'home' || activeTab === 'journey' || isVocabTab
-                        ? 'max-w-5xl'
-                        : 'max-w-4xl'
-                  }`
-            }`}
-          >
-            {/* Offline-First Resilience & Reconnect Sync Status Banner */}
-            <OfflineStatusBanner
-              isOnline={isOnline}
-              syncState={offlineSyncState}
-              meta={offlineSyncMeta}
-              onSyncNow={() => void runAuthProgressSync({ showSuccessBanner: true })}
-              onDismissNotice={() => setOfflineSyncState('idle')}
-            />
+          <div className={resolveCanvasContainerClass(activeTab)}>
+            {/* Offline-First Resilience & Reconnect Sync Status Banner (ChatView renders its own single compact offline notice to avoid stacking 2 banners on Mobile) */}
+            {activeTab !== 'messages' && (
+              <OfflineStatusBanner
+                isOnline={isOnline}
+                syncState={offlineSyncState}
+                meta={offlineSyncMeta}
+                onSyncNow={() => void runAuthProgressSync({ showSuccessBanner: true })}
+                onDismissNotice={() => setOfflineSyncState('idle')}
+              />
+            )}
 
             {/* Chrome Extension Captured Words Inbox */}
             <ExtensionInboxBanner
@@ -752,7 +743,14 @@ export function AppShell() {
         {!(activeTab === 'messages' && chatThreadActive) && (
           <>
             {!hideMobileBottomNav && (
-              <MobileBottomNav primaryNavItems={primaryNavItems} onSelectTab={setActiveTab} />
+              <MobileBottomNav
+                primaryNavItems={primaryNavItems}
+                activeTab={activeTab}
+                chatUnreadCount={chatUnreadCount}
+                journeyBadge={journeyBadge}
+                onSelectTab={setActiveTab}
+                onOpenAccountModal={() => setAccountModalOpen(true)}
+              />
             )}
           </>
         )}

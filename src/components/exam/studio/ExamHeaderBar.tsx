@@ -84,7 +84,7 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
       className="rounded-2xl border px-2.5 sm:px-3 py-1.5 sm:py-2 flex flex-col gap-1.5 shrink-0"
       style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
     >
-      <div className="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 min-w-0">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
           <button
             type="button"
@@ -103,12 +103,29 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
           >
             {badge}
           </span>
-          <h1 className="font-semibold text-xs sm:text-sm truncate min-w-0" title={title}>
+          <h1 className="font-semibold text-xs sm:text-sm truncate min-w-0 flex-1" title={title}>
             {title}
           </h1>
+          {/* Mobile Secondary Tools Toggle right on title row (< sm) */}
+          <button
+            type="button"
+            data-testid="exam-header-mobile-tools-toggle"
+            onClick={() => setMobileToolsOpen((v) => !v)}
+            aria-expanded={mobileToolsOpen}
+            aria-label="Mở công cụ phụ phòng thi"
+            title="Công cụ phòng thi (Ôn từ, Cài đặt)"
+            className="sm:hidden w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border inline-flex items-center justify-center hover:opacity-85 cursor-pointer shrink-0"
+            style={{
+              borderColor: mobileToolsOpen ? 'var(--accent)' : 'var(--border)',
+              backgroundColor: mobileToolsOpen ? 'var(--accent-soft)' : 'var(--bg)',
+              color: mobileToolsOpen ? 'var(--accent-text)' : 'var(--text2)',
+            }}
+          >
+            <MoreHorizontal className="w-4 h-4" />
+          </button>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
           {/* Compact segmented LaTeX / PDF switch directly in Top Bar (>= sm) */}
           {hasPdfSource && (
             <div
@@ -146,7 +163,7 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
             <span
               data-testid="exam-draft-saved-pill"
               className="hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-semibold"
-              style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#15803D' }}
+              style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
               title="Bài làm được tự động lưu sau mỗi câu chọn — lỡ tải lại trang hay mất mạng vẫn giữ nguyên"
             >
               <Save className="w-3 h-3" />
@@ -228,24 +245,6 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
             <Settings2 className="w-4 h-4" />
           </button>
 
-          {/* Compact Mobile Secondary Tools Toggle (< sm) keeps header 1-row on 390px */}
-          <button
-            type="button"
-            data-testid="exam-header-mobile-tools-toggle"
-            onClick={() => setMobileToolsOpen((v) => !v)}
-            aria-expanded={mobileToolsOpen}
-            aria-label="Mở công cụ phụ phòng thi"
-            title="Công cụ phòng thi (Ôn từ, Cài đặt)"
-            className="sm:hidden w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border inline-flex items-center justify-center hover:opacity-85 cursor-pointer shrink-0"
-            style={{
-              borderColor: mobileToolsOpen ? 'var(--accent)' : 'var(--border)',
-              backgroundColor: mobileToolsOpen ? 'var(--accent-soft)' : 'var(--bg)',
-              color: mobileToolsOpen ? 'var(--accent-text)' : 'var(--text2)',
-            }}
-          >
-            <MoreHorizontal className="w-4 h-4" />
-          </button>
-
           {mode !== 'review' ? (
             <button
               type="button"
@@ -254,13 +253,13 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
               className="min-h-[40px] sm:min-h-[36px] px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-white shadow-sm hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
               style={{ backgroundColor: 'var(--accent)' }}
             >
-              <span className="sm:hidden">Nộp ({answeredCount}/{totalQuestions})</span>
+              <span className="sm:hidden">Nộp bài ({answeredCount}/{totalQuestions})</span>
               <span className="hidden sm:inline">Nộp bài ({answeredCount}/{totalQuestions})</span>
             </button>
           ) : (
             <span
               className="min-h-[40px] sm:min-h-[36px] inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl"
-              style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#15803D' }}
+              style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
             >
               {scoreLabel}
             </span>

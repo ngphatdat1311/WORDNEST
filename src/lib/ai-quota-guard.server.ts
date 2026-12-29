@@ -282,12 +282,13 @@ export async function checkAndConsumeTutorQuota(
   });
 
   if (!consumedRes.consumed) {
+    const proSpec = getPlanEntitlements('pro');
     const reasonVi =
       tier === 'pro' || tier === 'club'
         ? `Bạn đã dùng hết ${spec.tutorQuotaLimit} lượt Cô My tháng này. Bạn có thể gắn tạm khóa Gemini miễn phí cá nhân (chỉ mất 60 giây trong Hồ sơ tài khoản) để tiếp tục hỏi Cô My không bị gián đoạn!`
         : tier === 'self_study'
-          ? `Bạn đã dùng hết ${spec.tutorQuotaLimit} lượt Cô My trải nghiệm hôm nay. Với gói Tự Học, bạn có thể gắn khóa Gemini miễn phí cá nhân trong 60 giây để hỏi Cô My không giới hạn, hoặc nâng cấp Gia Sư Pro (600 lượt/tháng).`
-          : `Bạn đã dùng hết ${spec.tutorQuotaLimit} lượt hỏi Cô My miễn phí hôm nay. Nâng cấp gói Gia Sư Pro (59k/tháng · 600 lượt) hoặc quay lại vào ngày mai nhé!`;
+          ? `Bạn đã dùng hết ${spec.tutorQuotaLimit} lượt Cô My trải nghiệm hôm nay. Với gói Tự Học, bạn có thể gắn khóa Gemini miễn phí cá nhân trong 60 giây để hỏi Cô My không giới hạn, hoặc nâng cấp Gia Sư Pro (${proSpec.tutorQuotaLimit} lượt/tháng).`
+          : `Bạn đã dùng hết ${spec.tutorQuotaLimit} lượt hỏi Cô My miễn phí hôm nay. Nâng cấp gói Gia Sư Pro (${proSpec.priceText} · ${proSpec.tutorQuotaLimit} lượt) hoặc quay lại vào ngày mai nhé!`;
     return {
       allowed: false,
       tier,
@@ -358,10 +359,11 @@ export async function checkAndConsumeSwGradeQuota(
   }
 
   if (spec.swGradeLimit <= 0) {
+    const proSwLimit = getPlanEntitlements('pro').swGradeLimit;
     const reasonVi =
       tier === 'self_study'
-        ? 'Gói Tự Học chưa bao gồm lượt chấm Speaking & Writing 1-1 từ quỹ AI hệ thống. Bạn có thể gắn khóa Gemini cá nhân miễn phí trong 60 giây hoặc nâng cấp Gia Sư Pro (15 lượt/tháng)!'
-        : 'Tính năng chấm Speaking & Writing 1-1 bằng Cô My dành cho gói Gia Sư Pro (15 lượt/tháng). Nâng cấp ngay để được chấm chi tiết từng tiêu chí nhé!';
+        ? `Gói Tự Học chưa bao gồm lượt chấm Speaking & Writing 1-1 từ quỹ AI hệ thống. Bạn có thể gắn khóa Gemini cá nhân miễn phí trong 60 giây hoặc nâng cấp Gia Sư Pro (${proSwLimit} lượt/tháng)!`
+        : `Tính năng chấm Speaking & Writing 1-1 bằng Cô My dành cho gói Gia Sư Pro (${proSwLimit} lượt/tháng). Nâng cấp ngay để được chấm chi tiết từng tiêu chí nhé!`;
     return {
       allowed: false,
       tier,
@@ -623,6 +625,14 @@ export async function evaluateAndConsumeAoedePolicy(
       voicePolicyHeader: 'personal_key',
       aoedeUsed: 0,
       aoedeLimit: spec.aoedeQuotaLimit,
+    };
+  }
+  if (spec.aoedeQuotaLimit <= 0) {
+    return {
+      allowAoede: false,
+      voicePolicyHeader: 'free_hoaimy_eco',
+      aoedeUsed: 0,
+      aoedeLimit: 0,
     };
   }
 

@@ -107,7 +107,7 @@ test('Phase 25: VietQR checkout with coupon, idempotent anti-double-stacking ful
     assert.equal(checkout.ok, true);
     assert.equal(checkout.sandboxMode, true);
     assert.ok(checkout.order && checkout.qrDataUrl?.startsWith('data:image/png;base64,'));
-    assert.equal(checkout.order.finalAmountVnd, 119_200);
+    assert.equal(checkout.order.finalAmountVnd, 143_200);
 
     // 3. First fulfillment unlocks Pro & sets expiry cleanly
     const firstFulfill = await fulfillPaidOrderOnce({

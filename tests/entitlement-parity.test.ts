@@ -167,10 +167,10 @@ test('MR-25 (D4) & MR-26: Shared entitlements SSOT is pure TS (zero node:*), pre
 
   // Exact commercial quotas preserved across SSOT, Next.js PLAN_ENTITLEMENTS & Worker WORKER_GEMINI_PROXY_LIMITS
   const expected = {
-    free: { textLimit: 3, ttsLimit: 3, period: 'day', periodVi: 'ngày', devices: 2 },
-    self_study: { textLimit: 3, ttsLimit: 3, period: 'day', periodVi: 'ngày', devices: 3 },
-    pro: { textLimit: 600, ttsLimit: 200, period: 'month', periodVi: 'tháng', devices: 3 },
-    club: { textLimit: 600, ttsLimit: 200, period: 'month', periodVi: 'tháng', devices: 3 },
+    free: { textLimit: 3, ttsLimit: 1, period: 'day', periodVi: 'ngày', devices: 2 },
+    self_study: { textLimit: 3, ttsLimit: 0, period: 'day', periodVi: 'ngày', devices: 3 },
+    pro: { textLimit: 300, ttsLimit: 80, period: 'month', periodVi: 'tháng', devices: 3 },
+    club: { textLimit: 150, ttsLimit: 30, period: 'month', periodVi: 'tháng', devices: 3 },
     admin: { textLimit: 99999, ttsLimit: 99999, period: 'month', periodVi: 'tháng', devices: 5 },
   } as const;
 
@@ -689,8 +689,8 @@ test('R2-CRIT-1 / CB-CRIT-1 E2E: Single authoritative Cloud Gateway quota (3 Fre
     assert.equal(readQuota('u_e2e_free', `util:${dayKey}`, 'tutor_turns'), 4, 'util scope should count 4');
     assert.equal(readQuota('u_e2e_free', dayKey, 'tutor_turns'), 0, 'util calls MUST NOT consume tutor_turns');
 
-    // 2. YouTube calls use `youtube` quota (`ytai:<dayKey>`, Free = 2/day) and MUST NOT consume `tutor_turns`
-    for (let i = 0; i < 2; i++) {
+    // 2. YouTube calls use `youtube` quota (`ytai:<dayKey>`, Free = 1/day) and MUST NOT consume `tutor_turns`
+    {
       const pre = await aiQuotaGuard.checkAndConsumeYoutubeAiQuota(freeAcc.user);
       assert.equal(pre.allowed, true);
       const res = await geminiKeyPool.fetchGeminiApi({
@@ -698,22 +698,40 @@ test('R2-CRIT-1 / CB-CRIT-1 E2E: Single authoritative Cloud Gateway quota (3 Fre
         apiKey: geminiKeyPool.CLOUD_PROXY_KEY_SENTINEL,
         bearerToken: freeAcc.token,
         quotaScope: 'youtube',
-        body: { contents: [{ parts: [{ text: `yt-${i}` }] }] },
+        body: {
+          contents: [
+            {
+              parts: [
+                { file_data: { mime_type: 'video/mp4', file_uri: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } },
+                { text: 'yt-0' },
+              ],
+            },
+          ],
+        },
       });
       assert.equal(res.status, 200);
     }
-    assert.equal(readQuota('u_e2e_free', `ytai:${dayKey}`, 'tutor_turns'), 2);
+    assert.equal(readQuota('u_e2e_free', `ytai:${dayKey}`, 'tutor_turns'), 1);
     assert.equal(readQuota('u_e2e_free', dayKey, 'tutor_turns'), 0, 'youtube calls MUST NOT consume tutor_turns');
-    const ytPre3 = await aiQuotaGuard.checkAndConsumeYoutubeAiQuota(freeAcc.user);
-    assert.equal(ytPre3.allowed, false, '3rd Free YouTube call must fail precheck');
-    const ytWorker3 = await geminiKeyPool.fetchGeminiApi({
+    const ytPre2 = await aiQuotaGuard.checkAndConsumeYoutubeAiQuota(freeAcc.user);
+    assert.equal(ytPre2.allowed, false, '2nd Free YouTube call must fail precheck');
+    const ytWorker2 = await geminiKeyPool.fetchGeminiApi({
       model: 'gemini-3.5-flash-lite',
       apiKey: geminiKeyPool.CLOUD_PROXY_KEY_SENTINEL,
       bearerToken: freeAcc.token,
       quotaScope: 'youtube',
-      body: { contents: [{ parts: [{ text: 'yt-blocked' }] }] },
+      body: {
+        contents: [
+          {
+            parts: [
+              { file_data: { mime_type: 'video/mp4', file_uri: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } },
+              { text: 'yt-blocked' },
+            ],
+          },
+        ],
+      },
     });
-    assert.equal(ytWorker3.status, 429, '3rd Free YouTube call must fail at Worker too');
+    assert.equal(ytWorker2.status, 429, '2nd Free YouTube call must fail at Worker too');
 
     // 3. Failed upstream requests (503, 429, network throw) MUST deduct 0 tutor_turns!
     for (const failMode of ['fail_503', 'fail_429', 'network_throw'] as const) {
@@ -774,13 +792,13 @@ test('R2-CRIT-1 / CB-CRIT-1 E2E: Single authoritative Cloud Gateway quota (3 Fre
     });
     assert.equal(resT4.status, 429);
 
-    // 5. Multi-clause Aoede TTS (sequential + 5 concurrent requests sharing 1 turnId) deducts strictly 1 per turn!
-    // Turn 1: 4 sequential clauses sharing turnId = 'aoede_turn_1' -> 1 aoede_turns
+    // 5. Multi-clause Aoede TTS (sequential on Free 1/day + 5 concurrent requests on Pro) deducts strictly 1 per turn!
+    // Free Turn 1 (final Free Aoede turn of day): 4 sequential clauses sharing turnId = 'aoede_turn_1' -> ALL succeed even after clause 1 hits 1/1!
     for (let c = 1; c <= 4; c++) {
       const vp = await aiQuotaGuard.evaluateAndConsumeAoedePolicy(freeAcc.user, {
         turnId: 'aoede_turn_1',
       });
-      assert.equal(vp.allowAoede, true);
+      assert.equal(vp.allowAoede, true, `Clause ${c} of final Free turn 1/1 must not cut off mid-sentence`);
       const res = await geminiKeyPool.fetchGeminiApi({
         model: GEMINI_TTS_MODEL_NAME,
         apiKey: geminiKeyPool.CLOUD_PROXY_KEY_SENTINEL,
@@ -791,60 +809,44 @@ test('R2-CRIT-1 / CB-CRIT-1 E2E: Single authoritative Cloud Gateway quota (3 Fre
       });
       assert.equal(res.status, 200);
     }
-    assert.equal(readQuota('u_e2e_free', dayKey, 'aoede_turns'), 1, '4 clauses of turn 1 must deduct strictly 1');
+    assert.equal(readQuota('u_e2e_free', dayKey, 'aoede_turns'), 1, '4 clauses of Free turn 1 must deduct strictly 1');
 
-    // Turn 2: 5 CONCURRENT duplicate turnId requests -> all 200, deducts strictly 1 (total becomes 2!)
+    // Free Turn 2 (brand-new turnId) blocked at Next.js precheck AND Worker!
+    const vp2 = await aiQuotaGuard.evaluateAndConsumeAoedePolicy(freeAcc.user, {
+      turnId: 'aoede_turn_2_over',
+    });
+    assert.equal(vp2.allowAoede, false);
+    const resAoede2 = await geminiKeyPool.fetchGeminiApi({
+      model: GEMINI_TTS_MODEL_NAME,
+      apiKey: geminiKeyPool.CLOUD_PROXY_KEY_SENTINEL,
+      bearerToken: freeAcc.token,
+      quotaScope: 'aoede_turns',
+      turnId: 'aoede_turn_2_over',
+      body: { contents: [{ parts: [{ text: 'over-limit' }] }] },
+    });
+    assert.equal(resAoede2.status, 429);
+
+    // Pro Turn 1: 5 CONCURRENT duplicate turnId requests -> all 200, deducts strictly 1!
+    authDb.setRequestBearerToken(proAcc.token);
     const concurrentAoede = await Promise.all(
       Array.from({ length: 5 }, async (_, idx) => {
-        const vp = await aiQuotaGuard.evaluateAndConsumeAoedePolicy(freeAcc.user, {
-          turnId: 'aoede_turn_2_conc',
+        const vp = await aiQuotaGuard.evaluateAndConsumeAoedePolicy(proAcc.user, {
+          turnId: 'aoede_pro_conc_1',
         });
         assert.equal(vp.allowAoede, true);
         return geminiKeyPool.fetchGeminiApi({
           model: GEMINI_TTS_MODEL_NAME,
           apiKey: geminiKeyPool.CLOUD_PROXY_KEY_SENTINEL,
-          bearerToken: freeAcc.token,
+          bearerToken: proAcc.token,
           quotaScope: 'aoede_turns',
-          turnId: 'aoede_turn_2_conc',
+          turnId: 'aoede_pro_conc_1',
           body: { contents: [{ parts: [{ text: `conc-${idx}` }] }] },
         });
       })
     );
     assert.ok(concurrentAoede.every((r) => r.status === 200));
-    assert.equal(readQuota('u_e2e_free', dayKey, 'aoede_turns'), 2, '5 concurrent duplicate turnId calls must deduct strictly 1');
-
-    // Turn 3 (final Free Aoede turn of day): 3 clauses must ALL succeed even though clause 1 brings used -> 3/3!
-    for (let c = 1; c <= 3; c++) {
-      const vp = await aiQuotaGuard.evaluateAndConsumeAoedePolicy(freeAcc.user, {
-        turnId: 'aoede_turn_3_final',
-      });
-      assert.equal(vp.allowAoede, true, `Clause ${c} of final turn 3/3 must not cut off mid-sentence`);
-      const res = await geminiKeyPool.fetchGeminiApi({
-        model: GEMINI_TTS_MODEL_NAME,
-        apiKey: geminiKeyPool.CLOUD_PROXY_KEY_SENTINEL,
-        bearerToken: freeAcc.token,
-        quotaScope: 'aoede_turns',
-        turnId: 'aoede_turn_3_final',
-        body: { contents: [{ parts: [{ text: `final-clause-${c}` }] }] },
-      });
-      assert.equal(res.status, 200);
-    }
-    assert.equal(readQuota('u_e2e_free', dayKey, 'aoede_turns'), 3);
-
-    // Turn 4 (brand-new turnId) blocked at Next.js precheck AND Worker!
-    const vp4 = await aiQuotaGuard.evaluateAndConsumeAoedePolicy(freeAcc.user, {
-      turnId: 'aoede_turn_4_over',
-    });
-    assert.equal(vp4.allowAoede, false);
-    const resAoede4 = await geminiKeyPool.fetchGeminiApi({
-      model: GEMINI_TTS_MODEL_NAME,
-      apiKey: geminiKeyPool.CLOUD_PROXY_KEY_SENTINEL,
-      bearerToken: freeAcc.token,
-      quotaScope: 'aoede_turns',
-      turnId: 'aoede_turn_4_over',
-      body: { contents: [{ parts: [{ text: 'over-limit' }] }] },
-    });
-    assert.equal(resAoede4.status, 429);
+    assert.equal(readQuota('u_e2e_pro', monthKey, 'aoede_turns'), 1, '5 concurrent duplicate turnId calls must deduct strictly 1');
+    authDb.setRequestBearerToken(freeAcc.token);
 
     // 6. SW grading (`sw_grades`): Free blocked (403); Pro uses monthly `sw_grades` without touching monthly `tutor_turns`
     const freeSwRes = await geminiKeyPool.fetchGeminiApi({
@@ -873,7 +875,7 @@ test('R2-CRIT-1 / CB-CRIT-1 E2E: Single authoritative Cloud Gateway quota (3 Fre
     // Pro monthly tutor turn deducts once under monthKey
     const proTutorPre = await aiQuotaGuard.checkAndConsumeTutorQuota(proAcc.user);
     assert.equal(proTutorPre.allowed, true);
-    assert.equal(proTutorPre.limit, 600);
+    assert.equal(proTutorPre.limit, 300);
     const proTutorRes = await geminiKeyPool.fetchGeminiApi({
       model: 'gemini-3.5-flash-lite',
       apiKey: geminiKeyPool.CLOUD_PROXY_KEY_SENTINEL,

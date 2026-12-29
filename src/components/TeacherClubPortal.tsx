@@ -610,7 +610,10 @@ export function TeacherClubPortal() {
                         {activeMembers.length}/{activeClass.seatLimit} ghế
                       </strong>
                       {atRiskCount > 0 && (
-                        <span className="ml-2 inline-flex items-center gap-1 text-red-600 font-bold">
+                        <span
+                          className="ml-2 inline-flex items-center gap-1 font-bold"
+                          style={{ color: 'var(--red-text)' }}
+                        >
                           <AlertTriangle className="w-3.5 h-3.5" />
                           {atRiskCount} HV có nguy cơ rớt streak
                         </span>
@@ -660,7 +663,11 @@ export function TeacherClubPortal() {
                       className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-80"
                       style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                     >
-                      {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedCode ? (
+                        <Check className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
                       {copiedCode ? 'Đã chép' : 'Chép mã lớp'}
                     </button>
                   </div>
@@ -738,7 +745,10 @@ export function TeacherClubPortal() {
                                       {m.studentCode} · {m.email}
                                     </div>
                                     {m.reallocatedFrom && (
-                                      <div className="text-[10px] text-emerald-700 font-semibold mt-0.5">
+                                      <div
+                                        className="text-[10px] font-semibold mt-0.5"
+                                        style={{ color: 'var(--green-text)' }}
+                                      >
                                         Chuyển ghế từ: {m.reallocatedFrom}
                                       </div>
                                     )}
@@ -755,12 +765,22 @@ export function TeacherClubPortal() {
                                       {isRisk ? (
                                         <span
                                           data-testid="streak-risk-badge"
-                                          className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700"
+                                          className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                          style={{
+                                            backgroundColor: 'var(--red-soft)',
+                                            color: 'var(--red-text)',
+                                          }}
                                         >
                                           Cảnh báo rớt streak
                                         </span>
                                       ) : (
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                                        <span
+                                          className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                          style={{
+                                            backgroundColor: 'var(--green-soft)',
+                                            color: 'var(--green-text)',
+                                          }}
+                                        >
                                           🔥 {m.streakDays} ngày
                                         </span>
                                       )}
@@ -955,7 +975,7 @@ export function TeacherClubPortal() {
                             checked={asgAntiTab}
                             onChange={(e) => setAsgAntiTab(e.target.checked)}
                           />
-                          <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
+                          <ShieldAlert className="w-3.5 h-3.5" style={{ color: 'var(--amber-text)' }} />
                           Bật chống rời tab (Anti-Tab-Switch)
                         </label>
                       </div>
@@ -989,7 +1009,13 @@ export function TeacherClubPortal() {
                               </div>
                             </div>
                             {a.antiTabSwitch && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                              <span
+                                className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                style={{
+                                  backgroundColor: 'var(--amber-soft)',
+                                  color: 'var(--amber-text)',
+                                }}
+                              >
                                 Chống rời tab BẬT
                               </span>
                             )}

@@ -15,7 +15,7 @@ import {
 } from '../src/lib/auth-db.server.ts';
 import { commercialIncrementQuota } from '../src/lib/commercial-db.server.ts';
 
-test('Phase 24: Free daily 3-turn cap, Pro 200 Aoede -> 400 Hoài My voice rotation, 600-turn cap & personal key bypass', async () => {
+test('Phase 24: Free daily 3-turn cap, Pro 80 Aoede -> Hoài My voice rotation, 300-turn cap & personal key bypass', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wn-phase24-'));
   const prevDbPath = process.env.WORDNEST_AUTH_DB_PATH;
   const prevAuthMode = process.env.WORDNEST_AUTH_MODE;
@@ -48,41 +48,41 @@ test('Phase 24: Free daily 3-turn cap, Pro 200 Aoede -> 400 Hoài My voice rotat
     assert.equal(freeNextDay.allowed, true);
     assert.equal(freeNextDay.used, 1);
 
-    // 2. Pro tier: simulate 199 Aoede turns -> turn 200 still gets Aoede, turn 201 smoothly routes to Hoài My 0đ
+    // 2. Pro tier: simulate 79 Aoede turns -> turn 80 still gets Aoede, turn 81 smoothly routes to Hoài My 0đ
     await commercialIncrementQuota({
       userId: proUser.id,
       periodKey: monthKey,
       metric: 'aoede_turns',
-      delta: 199,
+      delta: 79,
     });
-    const turn200Voice = await evaluateAndConsumeAoedePolicy(proUser, { now: day1 });
-    assert.equal(turn200Voice.allowAoede, true);
-    assert.equal(turn200Voice.aoedeUsed, 200);
-    assert.equal(turn200Voice.voicePolicyHeader, 'aoede_quota_ok');
+    const turn80Voice = await evaluateAndConsumeAoedePolicy(proUser, { now: day1 });
+    assert.equal(turn80Voice.allowAoede, true);
+    assert.equal(turn80Voice.aoedeUsed, 80);
+    assert.equal(turn80Voice.voicePolicyHeader, 'aoede_quota_ok');
 
-    const turn201Voice = await evaluateAndConsumeAoedePolicy(proUser, { now: day1 });
-    assert.equal(turn201Voice.allowAoede, false);
-    assert.equal(turn201Voice.voicePolicyHeader, 'pro_hoaimy_eco');
+    const turn81Voice = await evaluateAndConsumeAoedePolicy(proUser, { now: day1 });
+    assert.equal(turn81Voice.allowAoede, false);
+    assert.equal(turn81Voice.voicePolicyHeader, 'pro_hoaimy_eco');
 
-    // 3. Pro tier: simulate 599 tutor turns -> turn 600 allowed, turn 601 suggests personal Gemini key
+    // 3. Pro tier: simulate 299 tutor turns -> turn 300 allowed, turn 301 suggests personal Gemini key
     await commercialIncrementQuota({
       userId: proUser.id,
       periodKey: monthKey,
       metric: 'tutor_turns',
-      delta: 599,
+      delta: 299,
     });
-    const turn600 = await checkAndConsumeTutorQuota(proUser, { now: day1 });
-    assert.equal(turn600.allowed, true);
-    assert.equal(turn600.used, 600);
-    assert.equal(turn600.remaining, 0);
+    const turn300 = await checkAndConsumeTutorQuota(proUser, { now: day1 });
+    assert.equal(turn300.allowed, true);
+    assert.equal(turn300.used, 300);
+    assert.equal(turn300.remaining, 0);
 
-    const turn601 = await checkAndConsumeTutorQuota(proUser, { now: day1 });
-    assert.equal(turn601.allowed, false);
-    assert.equal(turn601.canUsePersonalKey, true);
-    assert.match(turn601.reasonVi || '', /600 lượt/);
-    assert.match(turn601.reasonVi || '', /60 giây/);
+    const turn301 = await checkAndConsumeTutorQuota(proUser, { now: day1 });
+    assert.equal(turn301.allowed, false);
+    assert.equal(turn301.canUsePersonalKey, true);
+    assert.match(turn301.reasonVi || '', /300 lượt/);
+    assert.match(turn301.reasonVi || '', /60 giây/);
 
-    // 4. Personal Gemini key bypasses both 600-turn cap and 200-turn Aoede cap!
+    // 4. Personal Gemini key bypasses both 300-turn cap and 80-turn Aoede cap!
     const withPersonalKey = await checkAndConsumeTutorQuota(proUser, {
       hasPersonalKey: true,
       now: day1,
@@ -99,10 +99,10 @@ test('Phase 24: Free daily 3-turn cap, Pro 200 Aoede -> 400 Hoài My voice rotat
 
     // 5. Live summary reflects exact counts
     const summary = await getUserLiveTutorQuotaSummary(proUser, day1);
-    assert.equal(summary.used, 600);
+    assert.equal(summary.used, 300);
     assert.equal(summary.remaining, 0);
-    assert.equal(summary.aoedeUsed, 200);
-    assert.equal(summary.aoedeLimit, 200);
+    assert.equal(summary.aoedeUsed, 80);
+    assert.equal(summary.aoedeLimit, 80);
   } finally {
     if (prevDbPath === undefined) delete process.env.WORDNEST_AUTH_DB_PATH;
     else process.env.WORDNEST_AUTH_DB_PATH = prevDbPath;

@@ -1028,15 +1028,22 @@ export function ExamStudio({
   const handleAskTeacherQuestion = useCallback(
     (idx: number, q: ExamQuestion) => {
       selectQuestionRow(idx);
-      const audioNote = listeningStateRef.current
-        ? ` (đang nghe ${listeningStateRef.current.trackTitle} ở mốc ${formatClock(listeningStateRef.current.currentSec)})`
-        : '';
-      handleSendStudentChat(
-        `Hướng dẫn chi tiết câu ${q.number}${audioNote}: khúc này trong đề/băng nghe nói gì và chọn đáp án nào vậy cô?`,
-        q
-      );
+      if (exam.skill === 'listening') {
+        const audioNote = listeningStateRef.current
+          ? ` (đang nghe ${listeningStateRef.current.trackTitle} ở mốc ${formatClock(listeningStateRef.current.currentSec)})`
+          : '';
+        handleSendStudentChat(
+          `Hướng dẫn chi tiết câu ${q.number}${audioNote}: đoạn băng nghe này nói gì và chọn đáp án nào vậy cô?`,
+          q
+        );
+      } else {
+        handleSendStudentChat(
+          `Hướng dẫn chi tiết câu ${q.number}: câu này trong đề đọc giải thích thế nào và chọn đáp án nào vậy cô?`,
+          q
+        );
+      }
     },
-    [selectQuestionRow, listeningStateRef, handleSendStudentChat]
+    [exam.skill, selectQuestionRow, listeningStateRef, handleSendStudentChat]
   );
 
   const interactiveExamControls = useMemo<InteractiveExamControls>(

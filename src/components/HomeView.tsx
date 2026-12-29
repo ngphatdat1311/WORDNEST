@@ -24,6 +24,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { Badge, Button, Card } from '@/components/ui';
 import { PENDING_CHAT_CLASS_ID_STORAGE_KEY } from '@/lib/chat-types';
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import { listExamDrafts } from '@/lib/exam-draft-storage';
@@ -432,13 +433,30 @@ export function HomeView() {
   const heroLeadsWithListening =
     heroKind === 'balanced' && balancedHeroMission?.key === 'listening';
 
-  const isChecklistExpanded = checklistOverride ?? heroKind === 'balanced';
+  const isChecklistExpanded =
+    checklistOverride ??
+    (heroKind === 'balanced' ||
+      dailyMinutes <= 15 ||
+      (dailyPlan.completedCount === 0 && examHistory.length === 0));
   const shouldShowStarterChecklist =
     !placementProfile || words.length === 0 || examHistory.length === 0;
 
   // Build Hero copy & primary/secondary actions for Cases B, C, D
   const heroModel = (() => {
     if (heroKind === 'direct_exam') {
+      if (dailyMinutes <= 15) {
+        return {
+          badge: `Luyện nhanh ${dailyMinutes} phút · ${goalTrackLabel}`,
+          badgeGreen: false,
+          meta: `Phù hợp quỹ ${dailyMinutes}p/ngày`,
+          title: 'Luyện nhanh 10–15 câu theo Part / Chủ đề',
+          subtitle: `Bạn đang đặt quỹ ${dailyMinutes} phút/ngày — làm 1 bài ngắn sát cấu trúc TOEIC ngay bây giờ, hoặc mở ${trackMilestone.milestoneExamLabel} (100 câu) khi có thời gian dài hơn.`,
+          primaryLabel: 'Luyện nhanh 15 phút ngay',
+          onPrimary: () => openMarketBuilder(true),
+          secondaryLabel: 'Mở Đề chuẩn 100 câu',
+          onSecondary: () => openStandardExamById(trackMilestone.milestoneExamId),
+        };
+      }
       return {
         badge: trackMilestone.achieved
           ? `Đạt mốc ${trackMilestone.targetScore}+`
@@ -571,7 +589,7 @@ export function HomeView() {
               type="button"
               data-testid="home-edit-preferences-btn"
               onClick={() => openOnboarding(false)}
-              className="inline-flex items-center px-1.5 py-0.5 -my-0.5 rounded-md font-semibold hover:underline cursor-pointer"
+              className="inline-flex items-center min-h-[36px] sm:min-h-0 px-2 py-1 sm:py-0.5 rounded-lg font-semibold hover:underline cursor-pointer"
               style={{ color: 'var(--accent-text)' }}
             >
               Đổi
@@ -585,12 +603,13 @@ export function HomeView() {
             onClick={() => setActiveTab('progress')}
             className="min-h-[44px] sm:min-h-0 rounded-xl border px-3 py-2 flex items-center gap-2.5 cursor-pointer transition-colors hover:opacity-90 text-left"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            title={`Hôm nay bạn đã hoàn thành ${todayDone}/${dailyGoal} lượt học (mỗi thẻ từ, câu nghe chép hoặc lượt luyện tính 1 lượt)`}
           >
-            <div className="space-y-1 min-w-[126px]">
+            <div className="space-y-1 min-w-[144px]">
               <div className="flex items-center justify-between gap-2.5 text-[11px]">
                 <span style={{ color: 'var(--text3)' }}>Mục tiêu hôm nay</span>
                 <span className="font-semibold tabular-nums" style={{ color: 'var(--text)' }}>
-                  {todayDone}/{dailyGoal}
+                  {todayDone}/{dailyGoal} lượt
                 </span>
               </div>
               <div
@@ -725,77 +744,57 @@ export function HomeView() {
           )}
 
           {/* ═══ TIER 1: SINGLE CLEAR PERSONALIZED HERO CARD (1 Primary Goal + 1 Primary CTA) ═══ */}
-          <section
-            className="rounded-2xl border overflow-hidden"
-            style={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
-                boxShadow: 'var(--shadow-sm)',
-              }}
-            >
-              <div
-                className="h-1 w-full"
-                style={{
-                  backgroundColor: heroModel.badgeGreen ? 'var(--green)' : 'var(--accent)',
-                }}
-              />
-              <div className="p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span
-                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
-                    style={{
-                      backgroundColor: heroModel.badgeGreen
-                        ? 'var(--green-soft)'
-                        : 'var(--accent-soft)',
-                      color: heroModel.badgeGreen ? 'var(--green-text)' : 'var(--accent-text)',
-                    }}
-                  >
-                    {heroModel.badge}
-                  </span>
-                  <span className="text-xs font-medium" style={{ color: 'var(--text3)' }}>
-                    {heroModel.meta}
-                  </span>
-                </div>
-
-                <div className="space-y-1.5">
-                  <h2
-                    className="font-serif-display text-xl sm:text-2xl font-semibold leading-snug"
-                    style={{ color: 'var(--text)' }}
-                  >
-                    {heroModel.title}
-                  </h2>
-                  <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-                    {heroModel.subtitle}
-                  </p>
-                </div>
-
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    data-testid="home-hero-primary-cta"
-                    onClick={heroModel.onPrimary}
-                    className="min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer transition-opacity hover:opacity-90"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    <span>{heroModel.primaryLabel}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={heroModel.onSecondary}
-                    className="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors hover:opacity-90"
-                    style={{
-                      backgroundColor: 'var(--bg)',
-                      borderColor: 'var(--border)',
-                      color: 'var(--text2)',
-                    }}
-                  >
-                    <span>{heroModel.secondaryLabel}</span>
-                  </button>
-                </div>
+          <Card
+            data-testid="home-personalized-hero"
+            data-hero-kind={heroKind}
+            padding="lg"
+            accentTop={heroModel.badgeGreen ? 'success' : 'accent'}
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <Badge tone={heroModel.badgeGreen ? 'success' : 'accent'} size="md">
+                  {heroModel.badge}
+                </Badge>
+                <span className="text-xs font-medium" style={{ color: 'var(--text3)' }}>
+                  {heroModel.meta}
+                </span>
               </div>
-            </section>
+
+              <div className="space-y-1.5">
+                <h2
+                  className="font-serif-display text-xl sm:text-2xl font-semibold leading-snug"
+                  style={{ color: 'var(--text)' }}
+                >
+                  {heroModel.title}
+                </h2>
+                <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  {heroModel.subtitle}
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  data-testid="home-hero-primary-cta"
+                  onClick={heroModel.onPrimary}
+                  rightIcon={<ArrowRight className="w-4 h-4" />}
+                >
+                  {heroModel.primaryLabel}
+                </Button>
+
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={heroModel.onSecondary}
+                  className="min-h-[44px] sm:min-h-[40px]"
+                  style={{ backgroundColor: 'var(--bg)' }}
+                >
+                  {heroModel.secondaryLabel}
+                </Button>
+              </div>
+            </div>
+          </Card>
 
           {/* ═══ COMPACT 3-STEP DAILY CHECKLIST (Inline in Balanced, Collapsed in Focused Modes) ═══ */}
           <section
@@ -1078,7 +1077,7 @@ export function HomeView() {
                 <button
                   type="button"
                   onClick={() => openDictationLesson(featuredLesson.id)}
-                  className="text-xs font-medium inline-flex items-center gap-1 hover:underline cursor-pointer"
+                  className="min-h-[36px] sm:min-h-0 px-2 py-1 sm:py-0 rounded-lg text-xs font-medium inline-flex items-center gap-1 hover:underline cursor-pointer"
                   style={{ color: 'var(--teal-text)' }}
                 >
                   <Headphones className="w-3.5 h-3.5" />
@@ -1101,7 +1100,8 @@ export function HomeView() {
                       Hành trình 6 Chặng
                     </div>
                     <div className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
-                      Chặng {journeySummary.activeStage.order}/{journeySummary.totalStages}
+                      Chặng {journeySummary.activeStage.order} · Đã qua{' '}
+                      {journeySummary.clearedCount}/{journeySummary.totalStages}
                     </div>
                   </div>
                 </div>
@@ -1165,7 +1165,7 @@ export function HomeView() {
                 <div className="flex items-center gap-2 min-w-0">
                   <Target className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
                   <span className="text-xs" style={{ color: 'var(--text2)' }}>
-                    Chưa rõ trình độ? Làm bài đánh giá nhanh 3 phút để gợi ý đúng lộ trình.
+                    Chưa rõ trình độ? Làm bài test đầu vào 3 phút để gợi ý đúng lộ trình.
                   </span>
                 </div>
                 <button
@@ -1175,7 +1175,7 @@ export function HomeView() {
                   className="min-h-[40px] sm:min-h-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer hover:underline self-start sm:self-auto"
                   style={{ color: 'var(--accent-text)' }}
                 >
-                  <span>Làm test 3 phút</span>
+                  <span>Test đầu vào 3 phút</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </section>
@@ -1204,7 +1204,7 @@ export function HomeView() {
                     className="text-[11px] font-semibold tabular-nums shrink-0"
                     style={{ color: 'var(--text3)' }}
                   >
-                    ({journeySummary.clearedCount}/{journeySummary.totalStages})
+                    (đã qua {journeySummary.clearedCount}/{journeySummary.totalStages})
                   </span>
                 </div>
                 <span

@@ -83,6 +83,52 @@ export default function PricingPage() {
           </p>
         </div>
 
+        {/* 5-second Quick Tier Guide (reads 100% from SSOT, helps new learners pick in seconds) */}
+        <section
+          aria-label="Gợi ý nhanh chọn gói"
+          data-testid="pricing-quick-fit-strip"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
+        >
+          {[
+            {
+              who: 'Mới làm quen',
+              pick: `${PLAN_ENTITLEMENTS.free.shortLabel} (${PLAN_ENTITLEMENTS.free.priceText})`,
+              why: 'Học thử Hành trình, 1 bộ đề mẫu & Sổ từ trước khi quyết định.',
+            },
+            {
+              who: 'Tự ôn chắc đề & từ vựng',
+              pick: `${PLAN_ENTITLEMENTS.self_study.shortLabel} (${formatVnd(BILLING_SKUS.self_study_year.amountVnd)}/năm)`,
+              why: 'Mở trọn 12 bộ đề (2.400 câu), lời giải 200/200 câu & không giới hạn sổ từ.',
+            },
+            {
+              who: 'Cần Cô My kèm 1-1',
+              pick: `${PLAN_ENTITLEMENTS.pro.shortLabel} (${formatVnd(BILLING_SKUS.pro_month.amountVnd)}/th)`,
+              why: 'Bật sẵn Cô My giọng nói tự nhiên, phân tích 7 Part & chấm Nói/Viết.',
+            },
+            {
+              who: 'Học theo nhóm / CLB',
+              pick: `Nhóm & CLB (từ ${formatVnd(CLUB_PRICE_PER_MEMBER_VND)}/HV)`,
+              why: 'Ưu đãi từ 3 người trở lên, có Cổng Giáo viên giao bài & theo dõi lớp.',
+            },
+          ].map((item) => (
+            <div
+              key={item.who}
+              className="rounded-2xl border p-3.5 space-y-1"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
+                {item.who}
+              </div>
+              <div className="text-xs sm:text-sm font-bold" style={{ color: 'var(--accent-text)' }}>
+                → {item.pick}
+              </div>
+              <p className="text-[11.5px] leading-relaxed" style={{ color: 'var(--text2)' }}>
+                {item.why}
+              </p>
+            </div>
+          ))}
+        </section>
+
         <PricingInteractive />
 
         <div
@@ -90,7 +136,7 @@ export default function PricingPage() {
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
           <div className="flex items-start sm:items-center gap-2.5">
-            <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5 sm:mt-0" style={{ color: 'var(--green)' }} />
+            <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5 sm:mt-0" style={{ color: 'var(--green-text)' }} />
             <span style={{ color: 'var(--text2)' }}>
               <strong>Cam kết minh bạch:</strong> Hoàn tiền 100% trong 7 ngày đầu nếu trải nghiệm không đúng như giới thiệu, hỗ trợ xử lý đơn chuyển khoản nhầm nội dung trong ngày.
             </span>

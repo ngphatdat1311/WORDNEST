@@ -224,6 +224,7 @@ export interface RoadmapSlice {
 
 export interface SettingsSlice {
   settingsUpdatedAt?: string;
+  progressResetAt?: string;
   cloudSync: CloudSyncConfig;
 
   resetLearningProgress: () => void;

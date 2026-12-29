@@ -11,6 +11,7 @@ import {
   PenLine,
   Plus,
 } from 'lucide-react';
+import { Button, PageHeader, PageTabs, type PageTabItem } from '@/components/ui';
 import { parseSpaUrlState, syncBrowserUrl } from '@/lib/spa-url-state';
 import { isSrsDue } from '@/lib/srs';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -177,61 +178,56 @@ export function VocabHubView() {
     }
   };
 
-  const hubTabs: Array<{
-    id: Exclude<VocabSection, 'add'>;
-    label: string;
-    shortLabel: string;
-    icon: React.ComponentType<{ className?: string }>;
-    badge?: string;
-  }> = [
-    {
-      id: 'review',
-      label: 'Ôn hôm nay',
-      shortLabel: 'Ôn thẻ',
-      icon: Layers,
-      badge: dueCount > 0 ? String(dueCount) : undefined,
-    },
-    {
-      id: 'decks',
-      label: 'Bộ từ có sẵn',
-      shortLabel: 'Bộ sẵn',
-      icon: BookMarked,
-    },
-    {
-      id: 'wordlist',
-      label: 'Sổ từ của tôi',
-      shortLabel: 'Sổ từ',
-      icon: BookOpen,
-      badge: words.length > 0 ? String(words.length) : undefined,
-    },
-    {
-      id: 'practice',
-      label: 'Luyện nhanh',
-      shortLabel: 'Luyện',
-      icon: Brain,
-    },
-  ];
+  const hubTabs: PageTabItem<Exclude<VocabSection, 'add'>>[] = (
+    [
+      {
+        id: 'review' as const,
+        label: 'Ôn hôm nay',
+        shortLabel: 'Ôn thẻ',
+        icon: Layers,
+        badge: dueCount > 0 ? String(dueCount) : undefined,
+      },
+      {
+        id: 'decks' as const,
+        label: 'Bộ từ có sẵn',
+        shortLabel: 'Bộ sẵn',
+        icon: BookMarked,
+      },
+      {
+        id: 'wordlist' as const,
+        label: 'Sổ từ của tôi',
+        shortLabel: 'Sổ từ',
+        icon: BookOpen,
+        badge: words.length > 0 ? String(words.length) : undefined,
+      },
+      {
+        id: 'practice' as const,
+        label: 'Luyện nhanh',
+        shortLabel: 'Luyện',
+        icon: Brain,
+      },
+    ] as const
+  ).map((tab) => ({
+    ...tab,
+    testId: `vocab-hub-tab-${tab.id}`,
+  }));
 
   return (
     <div className="space-y-4 sm:space-y-5" data-testid="vocab-hub-view">
-      {/* ═══ UNIFIED VOCABULARY HUB HEADER (Matches HomeView & ExamView rhythm) ═══ */}
-      <header className="space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
-          <div className="space-y-0.5">
-            <h1 className="font-serif-display text-2xl sm:text-[28px] font-semibold tracking-tight leading-tight">
-              Từ vựng
-            </h1>
-            <p className="text-xs sm:text-[13px]" style={{ color: 'var(--text2)' }}>
-              {words.length === 0
-                ? 'Chọn bộ từ theo chủ đề hoặc thêm từ mới — hệ thống tự nhắc ôn đúng lúc sắp quên.'
-                : `${words.length} từ trong sổ · ${dueCount} thẻ đến lịch ôn thông minh hôm nay`}
-            </p>
-          </div>
-
+      {/* ═══ UNIFIED VOCABULARY HUB HEADER (PageHeader + PageTabs) ═══ */}
+      <PageHeader
+        title="Từ vựng"
+        subtitle={
+          words.length === 0
+            ? 'Chọn bộ từ theo chủ đề hoặc thêm từ mới — hệ thống tự nhắc ôn đúng lúc sắp quên.'
+            : `${words.length} từ trong sổ · ${dueCount} thẻ đến lịch ôn thông minh hôm nay`
+        }
+        actions={
           <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
             {words.length > 0 && (
-              <button
-                type="button"
+              <Button
+                variant="soft"
+                size="md"
                 data-testid="btn-vocab-quick-8"
                 onClick={() => {
                   try {
@@ -242,102 +238,53 @@ export function VocabHubView() {
                   selectSection('review');
                   window.dispatchEvent(new CustomEvent('wordnest:flashcard-quick-8'));
                 }}
-                className="min-h-[38px] sm:min-h-0 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11.5px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all border shrink-0 hover:opacity-90 whitespace-nowrap"
-                style={{
-                  backgroundColor: 'var(--accent-soft)',
-                  borderColor: 'var(--border2)',
-                  color: 'var(--accent-text)',
-                }}
+                leftIcon={<Layers className="w-3.5 h-3.5 shrink-0" />}
+                className="px-2 sm:px-3 text-[11.5px] sm:text-xs"
               >
-                <Layers className="w-3.5 h-3.5 shrink-0" />
                 <span className="sm:hidden">Ôn 8 thẻ</span>
                 <span className="hidden sm:inline">Ôn nhanh 2p (8 thẻ)</span>
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              variant={activeTab === 'game' ? 'primary' : 'secondary'}
+              size="md"
               data-testid="btn-vocab-arcade-shortcut"
               onClick={() => selectPracticeMode('game')}
-              className="min-h-[38px] sm:min-h-0 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11.5px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all border shrink-0 hover:opacity-90 whitespace-nowrap"
-              style={{
-                backgroundColor: activeTab === 'game' ? 'var(--accent)' : 'var(--card)',
-                borderColor: activeTab === 'game' ? 'var(--accent)' : 'var(--border)',
-                color: activeTab === 'game' ? '#fff' : 'var(--text2)',
-              }}
+              leftIcon={<Gamepad2 className="w-3.5 h-3.5 shrink-0" />}
+              className="px-2 sm:px-3 text-[11.5px] sm:text-xs"
             >
-              <Gamepad2 className="w-3.5 h-3.5 shrink-0" />
               <span className="sm:hidden">6 Game</span>
               <span className="hidden sm:inline">6 Trò chơi</span>
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant={currentSection === 'add' ? 'primary' : 'secondary'}
+              size="md"
               data-testid="vocab-hub-add-btn"
               onClick={() => selectSection('add')}
-              className={`min-h-[38px] sm:min-h-0 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11.5px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-all border shrink-0 whitespace-nowrap ${
+              leftIcon={<Plus className="w-3.5 h-3.5 shrink-0" />}
+              className={`px-2 sm:px-3.5 text-[11.5px] sm:text-xs ${
                 words.length === 0 ? 'col-span-2 sm:col-span-1' : ''
               }`}
-              style={{
-                backgroundColor: currentSection === 'add' ? 'var(--accent)' : 'var(--card)',
-                borderColor: currentSection === 'add' ? 'var(--accent)' : 'var(--border2)',
-                color: currentSection === 'add' ? '#fff' : 'var(--text)',
-              }}
+              style={
+                currentSection === 'add'
+                  ? undefined
+                  : { borderColor: 'var(--border2)', color: 'var(--text)' }
+              }
             >
-              <Plus className="w-3.5 h-3.5 shrink-0" />
               <span className="sm:hidden">Thêm từ</span>
               <span className="hidden sm:inline">Thêm từ mới</span>
-            </button>
+            </Button>
           </div>
-        </div>
-
-        {/* Clean 4-Tab Underline Strip (Matches ExamView visual rhythm, fits 100% on 390px mobile) */}
-        <div
-          className="border-b grid grid-cols-4 sm:flex sm:items-center sm:gap-2"
-          style={{ borderColor: 'var(--border)' }}
-          role="tablist"
-          aria-label="Phân khu từ vựng"
-        >
-          {hubTabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = currentSection === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                data-testid={`vocab-hub-tab-${tab.id}`}
-                onClick={() => selectSection(tab.id)}
-                className="relative px-1.5 sm:px-3 py-2.5 text-[11.5px] sm:text-[13.5px] font-medium inline-flex items-center justify-center sm:justify-start gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-                style={{
-                  color: active ? 'var(--accent-text)' : 'var(--text2)',
-                  fontWeight: active ? 600 : 500,
-                }}
-              >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span className="sm:hidden">{tab.shortLabel}</span>
-                <span className="hidden sm:inline">{tab.label}</span>
-                {tab.badge && (
-                  <span
-                    className="hidden sm:inline text-[10px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums"
-                    style={{
-                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg2)',
-                      color: active ? 'var(--accent-text)' : 'var(--text3)',
-                    }}
-                  >
-                    {tab.badge}
-                  </span>
-                )}
-                {active && (
-                  <span
-                    className="absolute inset-x-1.5 sm:inset-x-2 bottom-0 h-[2px] rounded-full"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </header>
+        }
+      >
+        <PageTabs
+          tabs={hubTabs}
+          activeId={currentSection === 'add' ? null : currentSection}
+          onSelect={(id) => selectSection(id)}
+          ariaLabel="Phân khu từ vựng"
+          mobileLayout="grid-mobile"
+        />
+      </PageHeader>
 
       {/* ═══ QUICK PRACTICE SUB-MODE STRIP (Quiz / Spelling / Arcade) ═══ */}
       {currentSection === 'practice' && (

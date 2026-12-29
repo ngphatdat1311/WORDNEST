@@ -55,15 +55,17 @@ test('Phase 23: 4-tier commercial entitlements engine & automatic expiration fal
   assert.equal(canAddCustomLesson('self_study', 200).allowed, true);
   assert.equal(getPlanEntitlements('self_study').canUsePersonalGeminiKey, true);
 
-  // Gia Sư Pro & CLB
+  // Gia Sư Pro & CLB (Phương án 1)
   const proSpec = getPlanEntitlements('pro');
-  assert.equal(proSpec.tutorQuotaLimit, 600);
-  assert.equal(proSpec.aoedeQuotaLimit, 200);
-  assert.equal(proSpec.swGradeLimit, 15);
+  assert.equal(proSpec.tutorQuotaLimit, 300);
+  assert.equal(proSpec.aoedeQuotaLimit, 80);
+  assert.equal(proSpec.swGradeLimit, 10);
   assert.equal(proSpec.tutorQuotaPeriod, 'tháng');
 
   const clubSpec = getPlanEntitlements('club');
-  assert.equal(clubSpec.tutorQuotaLimit, 600);
+  assert.equal(clubSpec.tutorQuotaLimit, 150);
+  assert.equal(clubSpec.aoedeQuotaLimit, 30);
+  assert.equal(clubSpec.swGradeLimit, 5);
   assert.equal(clubSpec.clubCertificateBadge, true);
 
   // Expired Pro subscription automatically falls back to Free

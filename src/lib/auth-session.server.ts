@@ -162,7 +162,10 @@ export async function resolveAuthenticatedSession(
     // (after `await requireAuthenticatedUser(req)`) reliably inherit the Bearer token.
     setRequestBearerToken(token);
     if (!token) return { user: null, deviceEvicted: false, offlineMode: false };
-    const cloudSession = await cloudGatewayGetMeDetailed(token, { expectedDeviceId });
+    const cloudSession = await cloudGatewayGetMeDetailed(token, {
+      expectedDeviceId,
+      bypassCache: options?.bypassCache,
+    });
     if (!cloudSession.user || cloudSession.user.disabled) {
       setRequestBearerToken(undefined);
       return { user: null, deviceEvicted: cloudSession.deviceEvicted, offlineMode: false };
@@ -264,7 +267,10 @@ export async function requireAdminUser(
   | { user: PublicAuthUser; sessionToken?: string; deviceId?: string; errorResponse?: never }
   | { user?: never; sessionToken?: never; deviceId?: never; errorResponse: NextResponse }
 > {
-  const auth = await requireAuthenticatedUser(req, options);
+  const auth = await requireAuthenticatedUser(req, {
+    ...options,
+    bypassCache: options?.bypassCache ?? true,
+  });
   if (auth.errorResponse) return auth;
   if (auth.user.role !== 'admin') {
     return {
@@ -292,8 +298,9 @@ export async function requireAdminScope(
   | { user: PublicAuthUser; sessionToken?: string; deviceId?: string; errorResponse?: never }
   | { user?: never; sessionToken?: never; deviceId?: never; errorResponse: NextResponse }
 > {
-  const isMutating = MUTATING_METHODS.has(req.method.toUpperCase());
-  const auth = await requireAdminUser(req, { bypassCache: isMutating });
+  // Always validate Admin RBAC scopes against fresh DB/Worker state (even on sensitive GETs like
+  // export-all / users/:id/data / ai-keys) so revoked/demoted admins lose access immediately.
+  const auth = await requireAdminUser(req, { bypassCache: true });
   if (auth.errorResponse) return auth;
   if (!hasAdminScope(auth.user, required)) {
     const missingLabel = formatRequiredScopesVi(required);

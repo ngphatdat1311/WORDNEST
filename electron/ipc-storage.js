@@ -65,6 +65,7 @@ function createStorageAndVaultIpc({
   let vaultDebounceTimer = null;
   let pendingVaultPayload = null;
   let activeUidHash = null;
+  let purgeLockActive = false;
   let approvedVaultDirs = null;
   let defaultVaultBaseDir = null;
 
@@ -165,6 +166,7 @@ function createStorageAndVaultIpc({
     }
 
     activeUidHash = uidHash;
+    purgeLockActive = false;
     setActivePartitionUidHash(userDataDir, uidHash);
     store.setActivePartition(uidHash);
     secrets.setActivePartition(uidHash);
@@ -207,6 +209,7 @@ function createStorageAndVaultIpc({
     }
 
     activeUidHash = null;
+    purgeLockActive = false;
     setActivePartitionUidHash(userDataDir, null);
     store.setActivePartition(null);
     secrets.setActivePartition(null);
@@ -341,7 +344,7 @@ function createStorageAndVaultIpc({
         event.returnValue = false;
         return;
       }
-      if (!activeUidHash || store.isLocked()) {
+      if (!activeUidHash || purgeLockActive || store.isLocked()) {
         event.returnValue = false;
         return;
       }
@@ -364,7 +367,7 @@ function createStorageAndVaultIpc({
       if (!sizeCheck.ok) {
         throw new Error(sizeCheck.error);
       }
-      if (!activeUidHash || store.isLocked()) {
+      if (!activeUidHash || purgeLockActive || store.isLocked()) {
         throw new Error('PARTITION_LOCKED');
       }
       const strVal =
@@ -378,7 +381,7 @@ function createStorageAndVaultIpc({
 
     ipcMain.handle('wordnest:storage-remove', async (event, key) => {
       if (!isTrustedIpcSender(event)) return false;
-      if (!activeUidHash || store.isLocked()) return false;
+      if (!activeUidHash || purgeLockActive || store.isLocked()) return false;
       if (key === 'wordnest-v2-storage') {
         secrets.clearSecrets();
       }
@@ -402,6 +405,9 @@ function createStorageAndVaultIpc({
         event.returnValue = false;
         return;
       }
+      // Synchronously block any further storage writes to the outgoing user's partition
+      // during the async purge/account-switch window until switchActivePartition unlocks.
+      purgeLockActive = true;
       cancelPendingVaultBackup();
       event.returnValue = true;
     });

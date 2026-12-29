@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
+import { callD1Worker, getStorageMode } from './auth/auth-storage.server.ts';
 import {
   buildOtpAuthUri,
   decodeBase32 as decodeBase32Bytes,
@@ -128,6 +129,75 @@ export function verifyTotpCode(
 
 export function clearTotpReplayGuard(userId: string): void {
   lastUsedTotpStep.delete(userId);
+}
+
+/**
+ * Multi-instance durable TOTP verification + replay protection:
+ * - Verifies HMAC-SHA1 TOTP code locally (RFC 6238, ±1 step window).
+ * - In `cloudflare_d1` mode, atomically claims `(userId, matchedStep)` in D1's existing
+ *   `used_totp_codes` table via Worker `/api/admin/totp/consume` so a captured 6-digit code
+ *   cannot be replayed across different Vercel serverless instances.
+ * - In `local_file` mode, uses the in-memory `lastUsedTotpStep` map.
+ */
+export async function verifyAndConsumeTotpCodeDistributed(
+  secret: string,
+  rawInput: string,
+  options: {
+    userId: string;
+    nowMs?: number;
+    window?: number;
+  }
+): Promise<{ valid: boolean; matchedStep?: number; replayed?: boolean }> {
+  const check = verifyTotpCode(secret, rawInput, {
+    nowMs: options.nowMs,
+    window: options.window,
+    userIdForReplayGuard: options.userId,
+    consumeStep: false,
+  });
+  if (!check.valid || check.matchedStep === undefined) {
+    return check;
+  }
+
+  const matchedStep = check.matchedStep;
+  if (getStorageMode() === 'cloudflare_d1') {
+    try {
+      const res = await callD1Worker<{ ok?: boolean; replayed?: boolean }>(
+        '/api/admin/totp/consume',
+        {
+          method: 'POST',
+          body: JSON.stringify({ userId: options.userId, step: matchedStep }),
+        }
+      );
+      if (res && res.replayed) {
+        lastUsedTotpStep.delete(options.userId);
+        lastUsedTotpStep.set(options.userId, matchedStep);
+        return { valid: false, replayed: true };
+      }
+    } catch {
+      // Fallback to local replay guard if Worker endpoint is unavailable
+    }
+  }
+
+  lastUsedTotpStep.delete(options.userId);
+  lastUsedTotpStep.set(options.userId, matchedStep);
+  if (lastUsedTotpStep.size > MAX_REPLAY_ENTRIES) {
+    const oldest = lastUsedTotpStep.keys().next().value;
+    if (oldest !== undefined) lastUsedTotpStep.delete(oldest);
+  }
+  return { valid: true, matchedStep };
+}
+
+export async function clearTotpReplayGuardDistributed(userId: string): Promise<void> {
+  clearTotpReplayGuard(userId);
+  if (getStorageMode() !== 'cloudflare_d1') return;
+  try {
+    await callD1Worker('/api/admin/totp/consume', {
+      method: 'DELETE',
+      body: JSON.stringify({ userId }),
+    });
+  } catch {
+    // Non-fatal cleanup
+  }
 }
 
 export function generateRecoveryCodes(count = 8): string[] {

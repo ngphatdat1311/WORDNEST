@@ -23,7 +23,7 @@ import {
 } from '@/lib/auth-db.server';
 import {
   verifyAndConsumeRecoveryCode,
-  verifyTotpCode,
+  verifyAndConsumeTotpCodeDistributed,
 } from '@/lib/admin-totp.server';
 import {
   getClientIp,
@@ -132,9 +132,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const totpCheck = verifyTotpCode(user.totpSecret, code, {
-      userIdForReplayGuard: user.id,
-      consumeStep: true,
+    const totpCheck = await verifyAndConsumeTotpCodeDistributed(user.totpSecret, code, {
+      userId: user.id,
     });
 
     let usedRecoveryCode = false;

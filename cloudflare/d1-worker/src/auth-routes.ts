@@ -113,8 +113,21 @@ export async function handlePublicAuthRoutes(
       clearRateLimitPersistent(env.DB, `user::${username}`),
     ]);
 
-    // Admin-only 2FA Authenticator challenge
-    if (user.role === 'admin' && user.totpEnabled && user.totpSecret) {
+    // Admin-only 2FA Authenticator challenge (fail-closed: never silently bypass when totpEnabled=true)
+    if (user.role === 'admin' && user.totpEnabled) {
+      const decryptedTotpSecret = user.totpSecret
+        ? await decryptSecretAtRest(user.totpSecret, env)
+        : '';
+      if (!decryptedTotpSecret) {
+        return jsonResponse(
+          {
+            error:
+              'Không thể giải mã cấu hình xác thực 2 lớp (2FA) của tài khoản Admin. Vui lòng kiểm tra khóa mã hóa máy chủ trước khi đăng nhập.',
+            code: 'ADMIN_2FA_SECRET_UNAVAILABLE',
+          },
+          503
+        );
+      }
       const challengeToken = await createTwoFactorChallengeToken(user, rememberMe, env);
       return jsonResponse({
         ok: true,

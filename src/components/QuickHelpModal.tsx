@@ -8,7 +8,6 @@ import {
   Compass,
   ExternalLink,
   HelpCircle,
-  Play,
   Target,
   X,
 } from 'lucide-react';
@@ -145,10 +144,10 @@ export function QuickHelpModal({
             >
               <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--accent-text)' }}>
                 <Target className="w-4 h-4" />
-                <span>Làm bài test đầu vào</span>
+                <span>Test đầu vào 3 phút</span>
               </div>
               <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text2)' }}>
-                10 câu trong 3 phút để xếp đúng trình độ &amp; lộ trình học
+                10 câu ngắn để gợi ý đúng trình độ &amp; lộ trình học
               </p>
             </button>
           </div>
@@ -210,15 +209,11 @@ export function QuickHelpModal({
           </Link>
           <button
             type="button"
-            onClick={() => {
-              onClose();
-              onStartTour(activeTourId);
-            }}
-            className="inline-flex items-center gap-1 font-semibold cursor-pointer"
+            onClick={onClose}
+            className="font-medium cursor-pointer hover:underline"
             style={{ color: 'var(--text2)' }}
           >
-            <Play className="w-3 h-3 fill-current" />
-            Chạy tour ngay
+            Đóng (Esc)
           </button>
         </div>
       </div>

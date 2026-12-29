@@ -5,9 +5,11 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  Compass,
+  Flag,
   GraduationCap,
   Headphones,
-  ShoppingBasket,
+  MessageCircle,
 } from 'lucide-react';
 import { EarlyBirdWaitlistCard } from '@/components/marketing/EarlyBirdWaitlistCard';
 import { LandingTrialButton } from '@/components/marketing/LandingTrialButton';
@@ -23,43 +25,78 @@ import {
 import { buildFaqPageJsonLd, serializeJsonLd } from '@/lib/seo-jsonld';
 
 export const metadata: Metadata = {
-  title: 'WordNest — Tự học TOEIC thực chiến, 2.000+ từ vựng & Gia sư 1-1 Cô My',
+  title: 'WordNest — Hệ sinh thái tự học tiếng Anh & luyện TOEIC thực chiến',
   description:
-    'Nền tảng tự học TOEIC gọn gàng cho sinh viên & người đi làm Việt Nam: 2.000+ từ vựng FSRS, 12 Bộ Đề Thực Chiến độc quyền (2.400 câu đã kiểm định 3 lớp), 373 câu Tự lắp đề và gia sư Cô My 1-1.',
+    'Tự học tiếng Anh gọn gàng theo Hành trình 6 Chặng hoặc Luyện đề trực tiếp: 12 Bộ Đề Thực Chiến TOEIC (2.400 câu kiểm định 3 lớp), 373 câu Luyện theo chủ đề, 2.000+ từ vựng, Nghe chép và Gia sư 1-1 Cô My.',
   alternates: {
     canonical: '/gioi-thieu',
   },
 };
 
+const TWO_PATHS = [
+  {
+    id: 'journey',
+    badge: 'Cho người mới & mất gốc',
+    title: 'Học theo Hành trình 6 Chặng',
+    desc: 'Đi từng bước có hướng dẫn rõ ràng thay vì bị choáng ngợp trước đề 200 câu. Làm Test đầu vào 3 phút để xếp đúng chặng xuất phát.',
+    bullets: [
+      'Mỗi chặng gồm 4 ải ngắn: bài học cốt lõi, nghe phản xạ, luyện 10 câu và Boss 10 câu',
+      'Mỗi ngày chỉ cần 15 phút nhẹ nhàng, tự nối thẳng tới mốc đề TOEIC phù hợp',
+      'Người đã có nền tảng có thể xuất phát thẳng từ chặng cao hơn mà không phải học lại từ đầu',
+    ],
+    ctaLabel: 'Bắt đầu theo Hành trình',
+    href: '/',
+    icon: Flag,
+    accentBg: 'var(--accent-soft)',
+    accentText: 'var(--accent-text)',
+  },
+  {
+    id: 'exam',
+    badge: 'Cho người đã có nền / sắp thi',
+    title: 'Luyện đề trực tiếp',
+    desc: 'Vào thẳng Kho Đề Thực Chiến chuẩn cấu trúc TOEIC hoặc lắp bài luyện ngắn theo đúng Part và cấu trúc ngữ pháp còn yếu.',
+    bullets: [
+      '12 Bộ Đề Thực Chiến TOEIC xếp rõ từ dễ đến khó (450–550 → 850–990), 4 giọng đọc Mỹ · Anh · Úc · Canada',
+      '2 chế độ rõ ràng: Học kèm Cô My (xem giải ngay từng câu) và Thi thử (bấm giờ chuẩn phòng thi)',
+      'Luyện theo chủ đề (373 câu) & tự gom câu hay sai vào Sổ lỗi để ôn lại đến khi chắc',
+    ],
+    ctaLabel: 'Vào kho đề chuẩn ngay',
+    href: '/?tab=exam',
+    icon: GraduationCap,
+    accentBg: 'var(--wood-soft)',
+    accentText: 'var(--wood)',
+  },
+];
+
 const PILLARS = [
   {
     num: '01',
-    title: 'Ôn trước từ vựng & bẫy ngay trước khi bước vào đề',
-    body: 'Thay vì học từ vựng rời rạc rồi vào phòng thi vẫn không nhớ, mỗi bộ đề trên WordNest đều có sẵn bảng ôn nhanh từ vựng trọng tâm và những dạng bẫy hay gặp. Bấm một chạm để lưu từ chưa thuộc vào Sổ từ cá nhân — hệ thống tự nhắc bạn ôn lại đúng lúc sắp quên.',
+    title: 'Từ vựng & Nghe chép gắn thẳng vào bài học mỗi ngày',
+    body: 'Thay vì học từ vựng rời rạc rồi vào phòng thi vẫn quên, mỗi bộ đề đều có bảng Ôn nhanh từ vựng trọng tâm và bẫy hay gặp. Bấm 1 chạm để lưu vào Sổ từ cá nhân — hệ thống tự nhắc ôn đúng lúc sắp quên, kết hợp luyện Nghe chép video và nói nhại.',
     points: [
-      'Nghe phát âm chuẩn, xem phiên âm và câu ví dụ sát đề thi',
-      'Lưu từng từ hoặc lưu cả bộ vào Sổ từ chỉ trong 1 giây',
-      'Luyện lại bằng thẻ lật, trắc nghiệm, chính tả và trò chơi ngắn',
+      '2.000+ từ vựng chia sẵn 40 bộ theo trình độ, có phiên âm và phát âm chuẩn',
+      'Lưu từng từ ngay khi đang đọc đề hoặc nghe chép chỉ trong 1 giây',
+      'Ôn lại linh hoạt bằng thẻ lật, trắc nghiệm, chính tả và 6 trò chơi ngắn',
     ],
   },
   {
     num: '02',
-    title: 'Hai chế độ luyện đề: Trộn như thi thật & Đi chợ tự lắp đề',
-    body: 'Bạn có thể làm đề trọn bộ 200 câu Nghe + Đọc với 4 giọng đọc Mỹ · Anh · Úc · Canada để quen áp lực phòng thi, hoặc mở mục Đi chợ tự lắp đề — tự tick chọn chủ đề từ vựng (Ăn uống, Xây dựng, Văn phòng, Du lịch...) và cấu trúc ngữ pháp đang yếu để luyện tập trung đúng chỗ hổng.',
+    title: 'Lời giải chi tiết tiếng Việt & Cô My kèm 1-1 ngay bên cạnh đề',
+    body: 'Mỗi câu hỏi đều có sẵn lời giải tiếng Việt rõ ràng, chỉ ra bằng chứng trên đề và điểm bẫy dễ nhầm để người tự học đọc là hiểu ngay. Khi cần hỏi sâu thêm vì sao loại phương án kia hay cách dùng cụm từ, Cô My giải đáp nối tiếp bằng giọng nói tự nhiên như gia sư riêng.',
     points: [
-      'Kho Đề Thực Chiến tự biên soạn độc quyền, sạch 100% bản quyền',
-      'Chọn làm toàn đề hoặc tách riêng từng phần (Part 1 đến Part 7)',
-      'Chấm điểm tự động và gom câu hay sai về sổ lỗi riêng',
+      'Bôi đen bất kỳ từ hoặc câu nào trên đề để tra nghĩa nhanh',
+      'Bấm loa nghe lại đúng từng câu trong bài Nghe theo mốc thời gian',
+      'Nhớ mạch hội thoại để giải đáp nối tiếp mà không lặp lại bài cũ',
     ],
   },
   {
     num: '03',
-    title: 'Lời giải chi tiết tiếng Việt & Cô My kèm 1-1 ngay bên cạnh đề',
-    body: 'Mỗi câu hỏi đều có sẵn giải thích tiếng Việt rõ ràng, chỉ rõ công thức và điểm bẫy để người mất gốc đọc là hiểu ngay. Khi cần hỏi sâu thêm vì sao loại phương án kia hay cụm từ đó dùng trong ngữ cảnh nào, Cô My giải đáp trực tiếp bằng giọng nói tự nhiên như ngồi học 1-1.',
+    title: 'Tin nhắn học tập & Lớp học kết nối cùng bạn bè, giáo viên',
+    body: 'Tự học nhưng không đơn độc: bạn có thể kết bạn theo mã WordNest, trao đổi câu khó hoặc gửi trực tiếp thẻ từ vựng qua Tin nhắn, và tham gia Lớp học / CLB bằng mã 6 ký tự để nhận bài tập tuần và theo dõi tiến độ.',
     points: [
-      'Bôi đen bất kỳ từ hoặc câu nào trên đề để tra nghĩa nhanh',
-      'Bấm loa nghe lại đúng từng câu trong bài Nghe theo mốc thời gian',
-      'Trò chuyện nối tiếp tự nhiên, nhớ mạch câu hỏi đang trao đổi',
+      'Gửi thẳng câu hỏi hoặc từ vựng đang vướng vào cuộc trò chuyện',
+      'Cổng Giáo viên & CLB giao đề trực tuyến, theo dõi tiến độ cả lớp',
+      'Đồng bộ tự động tiến độ và lịch học trên máy tính lẫn điện thoại',
     ],
   },
 ];
@@ -150,18 +187,18 @@ export default function LandingPage() {
                   }}
                 >
                   <BookOpen className="w-3.5 h-3.5" />
-                  <span>WordNest v3.2 · Tự học từ Mất gốc đến TOEIC 990</span>
+                  <span>WordNest v3.2 · Hệ sinh thái tự học tiếng Anh thực chiến</span>
                 </div>
 
                 <h1 className="font-serif-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.14]">
-                  Học từ vựng đi thẳng vào phòng thi — không rời rạc, không học vẹt.
+                  Tự học tiếng Anh có lộ trình — đi từng bước hoặc luyện đề ngay.
                 </h1>
 
                 <p
                   className="text-sm sm:text-base leading-relaxed max-w-xl"
                   style={{ color: 'var(--text2)' }}
                 >
-                  WordNest kết nối Sổ từ vựng, Nghe chép video, Kho Đề Thực Chiến và Gia sư Cô My trong một bàn học duy nhất. Mở lên là biết hôm nay cần ôn gì và sửa đúng lỗi hay mắc.
+                  WordNest nối liền Hành trình 6 Chặng, Kho Đề Thực Chiến TOEIC, Từ vựng, Nghe chép, Tin nhắn lớp học và Gia sư 1-1 Cô My trong một bàn học gọn gàng. Mở lên là biết hôm nay nên làm gì tiếp theo.
                 </p>
 
                 <div className="space-y-3 pt-1">
@@ -213,13 +250,13 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Concrete v3.0 Verified Content Numbers */}
+            {/* Concrete Verified Content Numbers */}
             <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-3.5">
               {[
-                { value: '2.000+', label: 'Từ vựng có sẵn', sub: '40 bộ theo trình độ · Ôn FSRS v5' },
-                { value: '2.400 câu', label: '12 Bộ Đề Thực Chiến TOEIC', sub: 'Đã kiểm định 3 lớp · 4 giọng đọc' },
-                { value: '373 câu', label: 'Đi chợ Tự lắp đề', sub: '6 chủ đề · 5 cấu trúc · 0 trùng lặp' },
-                { value: '1-1 Cô My', label: 'Lời giải 0đ + Gia sư AI', sub: 'Giải thích tiếng Việt dễ hiểu tức thì' },
+                { value: '6 Chặng', label: 'Hành trình có hướng dẫn', sub: 'Test đầu vào 3p · Boss 10 câu/chặng' },
+                { value: '2.400 câu', label: '12 Bộ Đề Thực Chiến TOEIC', sub: 'Kiểm định 3 lớp · 4 giọng đọc chuẩn' },
+                { value: '2.000+', label: 'Từ vựng & 373 câu theo chủ đề', sub: '40 bộ sẵn · Tự nhắc ôn lúc sắp quên' },
+                { value: '1-1 Cô My', label: 'Lời giải 200/200 + Gia sư', sub: 'Giải thích tiếng Việt dễ hiểu tức thì' },
               ].map((stat) => (
                 <div
                   key={stat.label}
@@ -239,6 +276,82 @@ export default function LandingPage() {
                 </div>
               ))}
             </div>
+          </section>
+
+          {/* ═══ TWO CLEAR LEARNING PATHS (Hành trình vs Luyện đề trực tiếp) ═══ */}
+          <section
+            data-testid="landing-two-paths"
+            className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-20 space-y-8"
+          >
+            <Reveal className="max-w-2xl space-y-2">
+              <p
+                className="text-xs font-semibold uppercase tracking-[0.14em] inline-flex items-center gap-1.5"
+                style={{ color: 'var(--accent-text)' }}
+              >
+                <Compass className="w-3.5 h-3.5" />
+                Hai hướng học rõ ràng · Không ép một khuôn
+              </p>
+              <h2 className="font-serif-display text-2xl sm:text-4xl font-bold leading-tight">
+                Chọn đúng cách bắt đầu theo trình độ của bạn
+              </h2>
+              <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                Bạn có thể đi từng bước theo Hành trình hoặc mở thẳng Đề TOEIC chuẩn bất cứ lúc nào — tiến độ từ vựng và lỗi sai luôn đồng bộ chung.
+              </p>
+            </Reveal>
+
+            <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {TWO_PATHS.map((pathItem) => {
+                const Icon = pathItem.icon;
+                return (
+                  <StaggerCard
+                    key={pathItem.id}
+                    className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-7 flex flex-col justify-between gap-5 shadow-xs"
+                  >
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold"
+                          style={{ backgroundColor: pathItem.accentBg, color: pathItem.accentText }}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          {pathItem.badge}
+                        </span>
+                      </div>
+                      <div className="space-y-2">
+                        <h3 className="font-serif-display text-xl sm:text-2xl font-bold leading-snug">
+                          {pathItem.title}
+                        </h3>
+                        <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                          {pathItem.desc}
+                        </p>
+                      </div>
+                      <ul className="space-y-2 text-xs sm:text-sm" style={{ color: 'var(--text2)' }}>
+                        {pathItem.bullets.map((b) => (
+                          <li key={b} className="flex items-start gap-2">
+                            <Check className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
+                            <span>{b}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="pt-2">
+                      <Link
+                        href={pathItem.href}
+                        className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-opacity hover:opacity-90"
+                        style={{
+                          backgroundColor: pathItem.accentBg,
+                          borderColor: 'var(--border2)',
+                          color: pathItem.accentText,
+                        }}
+                      >
+                        <span>{pathItem.ctaLabel}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </StaggerCard>
+                );
+              })}
+            </StaggerGrid>
           </section>
 
           {/* ═══ 3 CORE PILLARS (Crisp White Editorial Band) ═══ */}
@@ -362,11 +475,11 @@ export default function LandingPage() {
                   desc: 'Tranh thủ 15–20 phút buổi tối nghe chép video, ôn thẻ từ và làm bài luyện ngắn ngay trên điện thoại.',
                 },
                 {
-                  icon: ShoppingBasket,
+                  icon: MessageCircle,
                   bg: 'var(--blue-soft)',
                   fg: 'var(--blue-text)',
                   title: 'CLB Tiếng Anh & lớp học nhóm',
-                  desc: 'Tổ chức thi thử đồng bộ cho 20–100 thành viên, theo dõi tiến độ từng bạn với mức chi phí sinh viên.',
+                  desc: 'Giao đề trực tuyến qua Cổng Giáo viên, nhắn tin trao đổi câu khó ngay trong lớp và theo dõi tiến độ từng thành viên.',
                 },
               ].map((aud) => {
                 const Icon = aud.icon;
@@ -443,22 +556,29 @@ export default function LandingPage() {
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                   <Link
                     href="/"
-                    className="group px-6 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-transform hover:-translate-y-0.5"
+                    className="group px-6 min-h-[44px] py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-transform hover:-translate-y-0.5"
                     style={{ backgroundColor: '#FFFFFF', color: '#2C241C' }}
                   >
-                    <span>Vào phòng học ngay</span>
+                    <span>Bắt đầu học miễn phí</span>
                     <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </Link>
                   <Link
-                    href="/huong-dan"
-                    className="px-6 py-3 rounded-xl text-sm font-semibold border transition-colors hover:bg-white/10"
+                    href="/bang-gia"
+                    className="px-6 min-h-[44px] py-3 rounded-xl text-sm font-semibold border inline-flex items-center gap-1.5 transition-colors hover:bg-white/10"
                     style={{
                       backgroundColor: 'transparent',
                       borderColor: 'rgba(255,255,255,0.28)',
                       color: '#FFFFFF',
                     }}
                   >
-                    Xem hướng dẫn 3 phút
+                    Xem bảng giá
+                  </Link>
+                  <Link
+                    href="/huong-dan"
+                    className="px-5 min-h-[44px] py-3 rounded-xl text-sm font-medium inline-flex items-center gap-1.5 transition-colors hover:underline"
+                    style={{ color: '#DFC39B' }}
+                  >
+                    Hướng dẫn 3 phút
                   </Link>
                 </div>
               </div>

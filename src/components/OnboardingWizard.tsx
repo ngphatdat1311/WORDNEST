@@ -797,22 +797,36 @@ export function OnboardingWizard({
                         key={opt.id}
                         type="button"
                         data-testid={`onboarding-skill-${opt.id}`}
+                        aria-pressed={active}
                         onClick={() => setPrioritySkill(opt.id)}
-                        className="p-3 rounded-xl border text-left cursor-pointer transition-all"
+                        className="p-3 rounded-xl border text-left cursor-pointer transition-all flex items-start justify-between gap-2"
                         style={{
                           backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
                           borderColor: active ? 'var(--accent)' : 'var(--border)',
                         }}
                       >
-                        <div
-                          className="text-xs sm:text-sm font-semibold"
-                          style={{ color: active ? 'var(--accent-text)' : 'var(--text)' }}
+                        <div className="min-w-0">
+                          <div
+                            className="text-xs sm:text-sm font-semibold"
+                            style={{ color: active ? 'var(--accent-text)' : 'var(--text)' }}
+                          >
+                            {opt.label}
+                          </div>
+                          <div className="text-[11px] mt-0.5 leading-snug" style={{ color: 'var(--text3)' }}>
+                            {opt.sub}
+                          </div>
+                        </div>
+                        <span
+                          aria-hidden="true"
+                          className="w-4.5 h-4.5 rounded-full border flex items-center justify-center shrink-0 mt-0.5"
+                          style={{
+                            borderColor: active ? 'var(--accent)' : 'var(--border2)',
+                            backgroundColor: active ? 'var(--accent)' : 'transparent',
+                            color: '#fff',
+                          }}
                         >
-                          {opt.label}
-                        </div>
-                        <div className="text-[11px] mt-0.5 leading-snug" style={{ color: 'var(--text3)' }}>
-                          {opt.sub}
-                        </div>
+                          {active && <Check className="w-2.5 h-2.5" />}
+                        </span>
                       </button>
                     );
                   })}
@@ -836,22 +850,36 @@ export function OnboardingWizard({
                         key={opt.minutes}
                         type="button"
                         data-testid={`onboarding-minutes-${opt.minutes}`}
+                        aria-pressed={active}
                         onClick={() => setDailyMinutes(opt.minutes)}
-                        className="p-3 rounded-xl border text-left cursor-pointer transition-all"
+                        className="p-3 rounded-xl border text-left cursor-pointer transition-all flex items-start justify-between gap-1.5"
                         style={{
                           backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
                           borderColor: active ? 'var(--accent)' : 'var(--border)',
                         }}
                       >
-                        <div
-                          className="text-xs sm:text-sm font-semibold"
-                          style={{ color: active ? 'var(--accent-text)' : 'var(--text)' }}
+                        <div className="min-w-0">
+                          <div
+                            className="text-xs sm:text-sm font-semibold"
+                            style={{ color: active ? 'var(--accent-text)' : 'var(--text)' }}
+                          >
+                            {opt.label}
+                          </div>
+                          <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
+                            {opt.sub}
+                          </div>
+                        </div>
+                        <span
+                          aria-hidden="true"
+                          className="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 mt-0.5"
+                          style={{
+                            borderColor: active ? 'var(--accent)' : 'var(--border2)',
+                            backgroundColor: active ? 'var(--accent)' : 'transparent',
+                            color: '#fff',
+                          }}
                         >
-                          {opt.label}
-                        </div>
-                        <div className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-                          {opt.sub}
-                        </div>
+                          {active && <Check className="w-2.5 h-2.5" />}
+                        </span>
                       </button>
                     );
                   })}
@@ -1347,37 +1375,27 @@ export function OnboardingWizard({
             <>
               <button
                 type="button"
-                onClick={handleSkipAll}
-                className="text-xs font-medium cursor-pointer hover:underline"
-                style={{ color: 'var(--text3)' }}
+                data-testid="onboarding-skip-test-btn"
+                onClick={handleSkipTestToResult}
+                className="min-h-[40px] sm:min-h-0 px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text2)',
+                }}
               >
-                Để sau
+                Bỏ qua, vào học ngay
               </button>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  data-testid="onboarding-skip-test-btn"
-                  onClick={handleSkipTestToResult}
-                  className="px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
-                  style={{
-                    backgroundColor: 'var(--card)',
-                    borderColor: 'var(--border)',
-                    color: 'var(--text2)',
-                  }}
-                >
-                  Bỏ qua &amp; vào học nhanh
-                </button>
-                <button
-                  type="button"
-                  data-testid="onboarding-next-step-btn"
-                  onClick={() => setStep('level')}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  <span>Tiếp tục</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              <button
+                type="button"
+                data-testid="onboarding-next-step-btn"
+                onClick={() => setStep('level')}
+                className="min-h-[40px] sm:min-h-0 px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <span>Tiếp tục</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </>
           )}
 

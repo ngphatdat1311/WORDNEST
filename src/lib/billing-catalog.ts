@@ -34,7 +34,7 @@ export const BILLING_SKUS: Record<BillingSkuId, BillingSkuSpec> = {
   },
   pro_quarter: {
     ...SHARED_BILLING_SKUS.pro_quarter,
-    shortDesc: 'Full Gia Sư Pro 90 ngày — tiết kiệm 16%',
+    shortDesc: 'Full Gia Sư Pro 90 ngày — tiết kiệm 14%',
   },
   pro_test_2k: {
     ...SHARED_BILLING_SKUS.pro_test_2k,
@@ -65,7 +65,7 @@ export const B2B_GROUP_PRICING_TIERS: readonly B2bGroupPricingTier[] = [
     sizeLabel: '3–5 thành viên',
     priceText: formatVnd(49_000),
     unitLabel: '/ người / tháng',
-    highlight: 'Rủ bạn cùng phòng mua chung · Giảm 17% so với lẻ · Kích hoạt mã nhóm 5 giây',
+    highlight: 'Rủ bạn cùng phòng mua chung · Tiết kiệm rõ rệt so với lẻ · Kích hoạt mã nhóm 5 giây',
   },
   {
     id: 'class_small',
@@ -79,9 +79,9 @@ export const B2B_GROUP_PRICING_TIERS: readonly B2bGroupPricingTier[] = [
     id: 'semester_campus',
     name: 'Gói Học Kỳ Đại Học',
     sizeLabel: 'Từ 15 sinh viên · 4 tháng',
-    priceText: formatVnd(129_000),
+    priceText: formatVnd(149_000),
     unitLabel: '/ SV / trọn kỳ 4 tháng',
-    highlight: 'Khớp trọn 1 học kỳ luyện chuẩn đầu ra · Xuất biên lai Đoàn–Hội / VAT theo yêu cầu',
+    highlight: 'Khớp trọn 1 học kỳ luyện chuẩn đầu ra (~37k/tháng) · Xuất biên lai Đoàn–Hội / VAT theo yêu cầu',
   },
   {
     id: 'club_large',
@@ -150,7 +150,7 @@ export function getPublicCheckoutSkuOptions(): CheckoutSkuOptionItem[] {
       id: 'pro_quarter',
       title: 'Gia Sư Pro · 3 tháng',
       priceText: formatVnd(BILLING_SKUS.pro_quarter.amountVnd),
-      subText: `Tiết kiệm ${PRO_QUARTER_SAVINGS_PCT}% (~${formatVnd(PRO_QUARTER_MONTHLY_EQUIV_VND)}/tháng) · Kèm 600 lượt Cô My/tháng`,
+      subText: `Tiết kiệm ${PRO_QUARTER_SAVINGS_PCT}% (~${formatVnd(PRO_QUARTER_MONTHLY_EQUIV_VND)}/tháng) · Kèm ${pro.tutorQuotaLimit} lượt Cô My/${pro.tutorQuotaPeriod}`,
       badge: 'Phổ biến',
     },
   ];
@@ -290,7 +290,7 @@ export function getPricingPlanCards(
       checkoutTab: 'club',
       featured: false,
       features: [
-        `Tài khoản Gia Sư Pro (${club.tutorQuotaLimit} lượt Cô My/${club.tutorQuotaPeriod}) cho từng thành viên`,
+        `Tài khoản Lớp/CLB (${club.tutorQuotaLimit} lượt Cô My/${club.tutorQuotaPeriod} · ${club.aoedeQuotaLimit} giọng Aoede · ${club.swGradeLimit} chấm Nói/Viết)`,
         'Miễn phí tài khoản cho Ban Chủ Nhiệm & Giáo viên',
         'Cấp mã kích hoạt nhanh theo danh sách lớp · Thẻ chứng nhận tên CLB',
         `Đồng bộ tối đa ${club.maxActiveDevices} thiết bị · Hỗ trợ thi thử đầu vào`,
@@ -359,8 +359,8 @@ export function getPricingComparisonRows(showIelts: boolean): PricingComparisonR
     },
     {
       feature: 'Giọng Cô My Aoede tự nhiên',
-      free: `${free.aoedeQuotaLimit} lượt / ${free.tutorQuotaPeriod}`,
-      selfStudy: `${selfStudy.aoedeQuotaLimit} lượt / ${selfStudy.tutorQuotaPeriod}`,
+      free: free.aoedeQuotaLimit > 0 ? `${free.aoedeQuotaLimit} lượt / ${free.tutorQuotaPeriod}` : 'Giọng Hoài My',
+      selfStudy: selfStudy.aoedeQuotaLimit > 0 ? `${selfStudy.aoedeQuotaLimit} lượt / ${selfStudy.tutorQuotaPeriod}` : 'Giọng Hoài My (hoặc BYOK)',
       pro: `${pro.aoedeQuotaLimit} lượt / ${pro.tutorQuotaPeriod}`,
       club: `${club.aoedeQuotaLimit} lượt / ${club.tutorQuotaPeriod}`,
     },

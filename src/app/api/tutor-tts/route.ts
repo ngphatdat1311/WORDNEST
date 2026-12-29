@@ -23,6 +23,7 @@ import {
   TtlLruCache,
 } from '@/lib/server-cache';
 import { GEMINI_TTS_MODEL } from '@/lib/ai-models';
+import { getPlanEntitlements, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
 import { extractGeminiUsageMetadata, recordAiTokenUsage } from '@/lib/telemetry.server';
 import {
   recordGeminiTtsFailure,
@@ -362,8 +363,16 @@ export async function POST(request: NextRequest) {
   // - Skip consuming aoede_turns when global Gemini TTS circuit breaker is open (for shared pool).
   // - Multiple clauses sharing the same `turnId` consume at most 1 aoede_turns.
   if (preset.provider === 'gemini' && preset.geminiVoiceName) {
-    // Serve warm cache hits BEFORE deducting Aoede quota so identical phrases never burn user turns
-    const cachedGemini = tutorTtsCache.get(geminiCacheKey);
+    const effectiveTier = resolveEffectivePlanTier(auth.user);
+    const tierEntitlements = getPlanEntitlements(effectiveTier);
+    const entitledToAoede =
+      isOfficialVoicePreview ||
+      byok.hasValidPersonalKey ||
+      tierEntitlements.aoedeQuotaLimit > 0;
+
+    // Serve warm cache hits BEFORE deducting Aoede quota ONLY for users entitled to Aoede voice
+    // (never leak paid Gemini Aoede cache hits to Free / Self-Study accounts without personal key).
+    const cachedGemini = entitledToAoede ? tutorTtsCache.get(geminiCacheKey) : null;
     if (cachedGemini && cachedGemini.provider === 'gemini-tts') {
       return new NextResponse(Buffer.from(cachedGemini.bytes), {
         status: 200,

@@ -213,7 +213,7 @@ test('Phase 2.1: Authenticated checkout, Write-Ahead order, PayOS v2 signing, co
         | { status: string; qr_code: string | null; final_amount_vnd: number }
         | undefined;
       sawWriteAheadBeforePayosResponded =
-        preRow?.status === 'pending' && preRow.qr_code === null && preRow.final_amount_vnd === 119_200;
+        preRow?.status === 'pending' && preRow.qr_code === null && preRow.final_amount_vnd === 143_200;
 
       return new Response(
         JSON.stringify({
@@ -259,8 +259,8 @@ test('Phase 2.1: Authenticated checkout, Write-Ahead order, PayOS v2 signing, co
       checkoutUrl: string;
     };
     assert.equal(payload.ok, true);
-    assert.equal(payload.order.finalAmountVnd, 119_200);
-    assert.equal(payload.order.discountVnd, 29_800);
+    assert.equal(payload.order.finalAmountVnd, 143_200);
+    assert.equal(payload.order.discountVnd, 35_800);
     assert.equal(payload.order.status, 'pending');
     assert.equal(payload.qrCode, '00020101021238570010A000000727');
 
@@ -518,7 +518,7 @@ test('Phase 2.4: Write-Ahead timeout recovery keeps order pending on PayOS timeo
       new Response(
         JSON.stringify({
           code: '00',
-          data: { id: 'plink_recovered', status: 'PAID', amount: 59000, amountPaid: 59000 },
+          data: { id: 'plink_recovered', status: 'PAID', amount: 69000, amountPaid: 69000 },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
       )) as typeof fetch;

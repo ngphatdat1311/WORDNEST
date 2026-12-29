@@ -55,12 +55,13 @@ npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrati
 npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0008_chat_friends.sql
 npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0009_admin_scopes.sql
 npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0010_admin_idempotency.sql
+npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0011_operational_indexes.sql
 ```
 
-> **Lưu ý an toàn khi áp `0009_admin_scopes.sql` và `0010_admin_idempotency.sql`:**
+> **Lưu ý an toàn khi áp `0009_admin_scopes.sql`, `0010_admin_idempotency.sql` và `0011_operational_indexes.sql`:**
 > 1. Luôn chụp mốc khôi phục trước khi chạy migration: `npx wrangler d1 time-travel info wordnest-db`.
-> 2. Luôn chạy `0009` & `0010` **TRƯỚC** khi `wrangler deploy` bản Worker mới (nếu deploy Worker trước, cold-start có thể tự thêm cột `admin_scopes` khiến lệnh chạy tay `0009` báo `duplicate column name`).
-> 3. Tuyệt đối **không chạy lại `0005_expand_user_roles.sql`** sau khi đã có `0009_admin_scopes.sql`.
+> 2. Luôn chạy `0005` → `0009` → `0010` → `0011` **TRƯỚC** khi `wrangler deploy` bản Worker mới (nếu deploy Worker trước, cold-start có thể tự thêm cột `admin_scopes` khiến lệnh chạy tay `0009` báo `duplicate column name`, và nếu chạy lại `0005` sau đó sẽ làm **mất cột `admin_scopes`**).
+> 3. Tuyệt đối **không chạy lại `0005_expand_user_roles.sql`** sau khi đã có `0009_admin_scopes.sql` hoặc đã deploy Worker. Riêng `0011_operational_indexes.sql` chỉ thêm 4 index (`CREATE INDEX IF NOT EXISTS`) nên chạy lặp lại an toàn, nhưng **không** tự khắc phục lỗi chạy sai thứ tự `0005/0009`.
 > 4. Nạp thêm `RESEND_API_KEY` và `WORDNEST_EMAIL_FROM` cho Worker nếu muốn tự động gửi **Email biên lai PayOS** ngay khi khách chuyển khoản thành công.
 > 5. Kiểm tra trước & xác nhận sau khi áp bằng lệnh chỉ-đọc:
 >    ```bash

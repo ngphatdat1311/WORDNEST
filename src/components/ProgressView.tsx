@@ -31,6 +31,7 @@ import {
   ShareableResultCardModal,
   type ShareableCertificateData,
 } from '@/components/ShareableResultCardModal';
+import { Button, PageHeader } from '@/components/ui';
 import { RoadmapStepperCard } from '@/components/RoadmapStepperCard';
 import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
 import { getPlanEntitlements } from '@/lib/plan-entitlements';
@@ -323,33 +324,22 @@ export function ProgressView() {
 
   return (
     <div className="space-y-5" data-testid="progress-clean-view">
-      <header
-        className="pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3"
-        style={{ borderColor: 'var(--border)' }}
-      >
-        <div className="space-y-0.5">
-          <h1 className="font-serif-display text-2xl sm:text-[28px] font-semibold tracking-tight leading-tight">
-            Kết quả học
-          </h1>
-          <p className="text-xs sm:text-[13px]" style={{ color: 'var(--text2)' }}>
-            Toàn bộ tiến độ, dự báo điểm TOEIC và cài đặt học tập được đồng bộ tự động.
-          </p>
-        </div>
-        <button
-          type="button"
-          data-testid="btn-open-share-card"
-          onClick={() => setShowShareModal(true)}
-          className="self-start sm:self-auto min-h-[38px] sm:min-h-0 px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 shrink-0"
-          style={{
-            backgroundColor: 'var(--accent-soft)',
-            borderColor: 'var(--border2)',
-            color: 'var(--accent-text)',
-          }}
-        >
-          <Share2 className="w-3.5 h-3.5" />
-          <span>Tạo thẻ thành tích</span>
-        </button>
-      </header>
+      <PageHeader
+        bottomBorder
+        title="Kết quả học"
+        subtitle="Toàn bộ tiến độ, dự báo điểm TOEIC và cài đặt học tập được đồng bộ tự động."
+        actions={
+          <Button
+            variant="soft"
+            size="md"
+            data-testid="btn-open-share-card"
+            onClick={() => setShowShareModal(true)}
+            leftIcon={<Share2 className="w-3.5 h-3.5" />}
+          >
+            Tạo thẻ thành tích
+          </Button>
+        }
+      />
 
       {/* 4 Clean Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">

@@ -18,6 +18,7 @@ import { PLAN_ENTITLEMENTS } from '@/lib/plan-entitlements';
 const FREE_PLAN = PLAN_ENTITLEMENTS.free;
 const SELF_STUDY_PLAN = PLAN_ENTITLEMENTS.self_study;
 const PRO_PLAN = PLAN_ENTITLEMENTS.pro;
+const CLUB_PLAN = PLAN_ENTITLEMENTS.club;
 const PRO_HOAI_MY_QUOTA = Math.max(0, PRO_PLAN.tutorQuotaLimit - PRO_PLAN.aoedeQuotaLimit);
 const MAX_DEVICES = FREE_PLAN.maxActiveDevices;
 
@@ -49,7 +50,7 @@ const SECTIONS = [
   {
     title: '3. Hạn mức sử dụng hợp lý với Gia sư 1-1 Cô My',
     items: [
-      `Gói Trải Nghiệm miễn phí và gói Tự Học gồm ${FREE_PLAN.tutorQuotaLimit} lượt hỏi Cô My mỗi ${FREE_PLAN.tutorQuotaPeriod} (${FREE_PLAN.aoedeQuotaLimit} lượt giọng Aoede/${FREE_PLAN.tutorQuotaPeriod}); gói Gia Sư Pro (${formatVnd(BILLING_SKUS.pro_month.amountVnd)}/tháng hoặc ${formatVnd(BILLING_SKUS.pro_quarter.amountVnd)}/3 tháng) và Lớp Học / CLB gồm ${PRO_PLAN.tutorQuotaLimit} lượt hỏi Cô My mỗi ${PRO_PLAN.tutorQuotaPeriod} (${PRO_PLAN.aoedeQuotaLimit} lượt đầu sử dụng giọng Aoede cao cấp, ${PRO_HOAI_MY_QUOTA} lượt tiếp theo tự chuyển mượt sang giọng Hoài My rõ nét).`,
+      `Gói Trải Nghiệm miễn phí gồm ${FREE_PLAN.tutorQuotaLimit} lượt hỏi Cô My mỗi ${FREE_PLAN.tutorQuotaPeriod} (${FREE_PLAN.aoedeQuotaLimit} lượt giọng Aoede trải nghiệm/${FREE_PLAN.tutorQuotaPeriod}); gói Tự Học gồm ${SELF_STUDY_PLAN.tutorQuotaLimit} lượt hỏi Cô My/${SELF_STUDY_PLAN.tutorQuotaPeriod} (giọng Hoài My hoặc gắn khóa cá nhân); gói Gia Sư Pro (${formatVnd(BILLING_SKUS.pro_month.amountVnd)}/tháng hoặc ${formatVnd(BILLING_SKUS.pro_quarter.amountVnd)}/3 tháng) gồm ${PRO_PLAN.tutorQuotaLimit} lượt hỏi Cô My mỗi ${PRO_PLAN.tutorQuotaPeriod} (${PRO_PLAN.aoedeQuotaLimit} lượt đầu giọng Aoede cao cấp, ${PRO_HOAI_MY_QUOTA} lượt tiếp theo tự chuyển mượt sang giọng Hoài My); gói Lớp Học / CLB gồm ${CLUB_PLAN.tutorQuotaLimit} lượt hỏi Cô My/${CLUB_PLAN.tutorQuotaPeriod} (${CLUB_PLAN.aoedeQuotaLimit} lượt Aoede).`,
       `Tính năng tự gắn khóa Google Gemini cá nhân mở khóa từ gói ${SELF_STUDY_PLAN.shortLabel} (${SELF_STUDY_PLAN.priceText}) trở lên; gói Trải Nghiệm miễn phí chưa hỗ trợ gắn khóa cá nhân. Khi sử dụng hết hạn mức tháng của gói Pro, học viên vẫn tiếp tục dùng 100% kho đề, 2.400 lời giải chi tiết có sẵn hoặc gắn khóa Gemini cá nhân để hỏi thêm không gián đoạn.`,
       'Nghiêm cấm mọi hành vi dùng công cụ tự động tấn công hoặc spam API nhằm làm ảnh hưởng tới học viên khác.',
     ],
@@ -144,12 +145,15 @@ export default function TermsPage() {
             <FileText className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
             <span>Cần giải đáp thêm? Liên hệ <strong>{SUPPORT_EMAIL}</strong>.</span>
           </div>
-          <div className="flex items-center gap-4 shrink-0">
+          <div className="flex items-center gap-4 shrink-0 flex-wrap">
             <Link href="/chinh-sach-bao-mat" className="font-semibold underline" style={{ color: 'var(--accent-text)' }}>
               Bảo mật dữ liệu
             </Link>
             <Link href="/chinh-sach-hoan-tien" className="font-semibold underline" style={{ color: 'var(--accent-text)' }}>
               Hoàn tiền
+            </Link>
+            <Link href="/" className="font-semibold underline" style={{ color: 'var(--text)' }}>
+              Vào học miễn phí →
             </Link>
           </div>
         </div>

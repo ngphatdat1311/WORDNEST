@@ -3,7 +3,9 @@ import {
   buildGeminiThinkingConfig,
   extractGeminiCandidateText,
   GEMINI_DEEP_MODELS,
+  ALLOWED_UTIL_GEMINI_MODELS,
   GEMINI_FAST_MODELS,
+  GEMINI_LITE_MODELS,
   GEMINI_MULTIMODAL_MODELS,
   isNonRetryableGeminiBadRequest,
   isNonRetryableGeminiStatus,
@@ -283,8 +285,14 @@ async function callGeminiJson(params: {
   const isSharedPool = !currentKey.fromClientHeader && !currentKey.viaCloudProxy;
   const triedKeyIds = new Set<string>(currentKey.keyId ? [currentKey.keyId] : []);
 
-  for (let modelIdx = 0; modelIdx < params.models.length; modelIdx++) {
-    const model = params.models[modelIdx];
+  const candidateModels =
+    currentKey.viaCloudProxy && params.quotaScope === 'util'
+      ? params.models.filter((m) => ALLOWED_UTIL_GEMINI_MODELS.has(m))
+      : params.models;
+  const effectiveModels = candidateModels.length > 0 ? candidateModels : GEMINI_LITE_MODELS;
+
+  for (let modelIdx = 0; modelIdx < effectiveModels.length; modelIdx++) {
+    const model = effectiveModels[modelIdx];
     let keyRetriesForModel = 0;
 
     while (keyRetriesForModel <= 2) {
