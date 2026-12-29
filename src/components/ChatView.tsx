@@ -550,19 +550,25 @@ export function ChatView({
   }, [currentUser.id, isOnline, markRead]);
 
   const loadOlderMessages = useCallback(async () => {
-    if (!selectedId || loadingOlder || messages.length === 0) return;
+    const convId = selectedIdRef.current;
+    if (!convId || loadingOlder || messages.length === 0) return;
     const oldest = messages[0];
     setLoadingOlder(true);
     try {
       const res = await fetch(
-        `/api/chat/conversations/${encodeURIComponent(selectedId)}/messages?beforeCreatedAt=${encodeURIComponent(oldest.createdAt)}`,
+        `/api/chat/conversations/${encodeURIComponent(convId)}/messages?beforeCreatedAt=${encodeURIComponent(oldest.createdAt)}`,
         { cache: 'no-store' }
       );
       const data = (await res.json().catch(() => ({}))) as {
         messages?: ChatMessageDTO[];
         hasMoreOlder?: boolean;
+        error?: string;
       };
-      if (res.ok && Array.isArray(data.messages)) {
+      if (selectedIdRef.current !== convId) return;
+      if (!res.ok) {
+        throw new Error(data.error || 'Không thể tải thêm tin nhắn cũ.');
+      }
+      if (Array.isArray(data.messages)) {
         setMessages((prev) => {
           const existingIds = new Set(prev.map((m) => m.id));
           const older = data.messages!.filter((m) => !existingIds.has(m.id));
@@ -570,10 +576,17 @@ export function ChatView({
         });
         setHasMoreOlder(Boolean(data.hasMoreOlder));
       }
+    } catch (err) {
+      if (selectedIdRef.current === convId) {
+        showToast(
+          err instanceof Error ? err.message : 'Không thể tải thêm tin nhắn cũ.',
+          'error'
+        );
+      }
     } finally {
       setLoadingOlder(false);
     }
-  }, [loadingOlder, messages, selectedId]);
+  }, [loadingOlder, messages, showToast]);
 
   const handleSelectConversation = useCallback((conversationId: string | null) => {
     setSelectedId(conversationId);
@@ -707,10 +720,34 @@ export function ChatView({
     };
   }, [selectedId, markRead]);
 
-  // Auto-scroll to latest message when new messages arrive
+  // Auto-scroll to latest message ONLY on initial load / thread switch or when a new bottom message arrives
+  const latestMessageId = messages[messages.length - 1]?.id ?? null;
+  const latestPendingId = pendingMsgs[pendingMsgs.length - 1]?.clientMessageId ?? null;
+  const prevScrollMetaRef = useRef<{
+    convId: string | null;
+    latestMsgId: string | null;
+    latestPendingId: string | null;
+  }>({ convId: null, latestMsgId: null, latestPendingId: null });
+
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages.length, pendingMsgs.length, selectedId]);
+    const prev = prevScrollMetaRef.current;
+    const convChanged = prev.convId !== selectedId;
+    const newBottomMessage = Boolean(latestMessageId && latestMessageId !== prev.latestMsgId);
+    const newPendingMessage = Boolean(latestPendingId && latestPendingId !== prev.latestPendingId);
+
+    prevScrollMetaRef.current = {
+      convId: selectedId,
+      latestMsgId: latestMessageId,
+      latestPendingId,
+    };
+
+    if (convChanged || newBottomMessage || newPendingMessage) {
+      messagesEndRef.current?.scrollIntoView({
+        behavior: convChanged ? 'auto' : 'smooth',
+        block: 'end',
+      });
+    }
+  }, [selectedId, latestMessageId, latestPendingId]);
 
   // Adaptive polling (active thread 4s, list 15s; paused when hidden or offline)
   useEffect(() => {

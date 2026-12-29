@@ -1,7 +1,14 @@
+import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { AppShell } from '@/components/AppShell';
 import GioiThieuPage from '@/app/gioi-thieu/page';
 import { SESSION_COOKIE_NAME } from '@/lib/shared-auth-core';
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: '/',
+  },
+};
 
 type HomePageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -11,6 +18,8 @@ const APP_ENTRY_QUERY_KEYS = [
   'app',
   'login',
   'auth',
+  'auth_error',
+  'google_auth',
   'tab',
   'oauth',
   'billing',
@@ -18,6 +27,7 @@ const APP_ENTRY_QUERY_KEYS = [
   'orderCode',
   'exam',
   'lesson',
+  'yt',
 ] as const;
 
 export default async function Page({ searchParams }: HomePageProps) {

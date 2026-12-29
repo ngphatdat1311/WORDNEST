@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   AlertTriangle,
@@ -36,6 +36,7 @@ import {
 import { formatBytes } from '@/lib/format';
 import type { PublicAiKey } from '@/lib/gemini-key-pool.server';
 import type { AdminTelemetrySummary } from '@/lib/telemetry.server';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import {
   fetchAdminOpsSnapshot,
@@ -147,6 +148,8 @@ export function AdminPortalShell({
 
   // Create account modal
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const createUserDialogRef = useRef<HTMLDivElement | null>(null);
+  const resetPasswordDialogRef = useRef<HTMLDivElement | null>(null);
   const [newUsername, setNewUsername] = useState('');
   const [newDisplayName, setNewDisplayName] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -156,6 +159,10 @@ export function AdminPortalShell({
   // Edit user & Reset password & 2FA modals
   const [editTarget, setEditTarget] = useState<AdminUserRow | null>(null);
   const [resetTarget, setResetTarget] = useState<AdminUserRow | null>(null);
+  useDialogA11y(showCreateModal, createUserDialogRef);
+  useModalEscape(showCreateModal, () => setShowCreateModal(false));
+  useDialogA11y(Boolean(resetTarget), resetPasswordDialogRef);
+  useModalEscape(Boolean(resetTarget), () => setResetTarget(null));
   const [resetPasswordVal, setResetPasswordVal] = useState('');
   const [resetting, setResetting] = useState(false);
   const [showTwoFactorModal, setShowTwoFactorModal] = useState(false);
@@ -970,76 +977,42 @@ export function AdminPortalShell({
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="admin-create-user-title"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+          onClick={() => setShowCreateModal(false)}
         >
           <div
+            ref={createUserDialogRef}
+            onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md rounded-2xl border p-5 shadow-2xl space-y-4"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-serif-display text-lg font-bold">Cấp tài khoản mới</h2>
-              <button
-                type="button"
-                onClick={() => setShowCreateModal(false)}
-                className="p-1.5 rounded-lg cursor-pointer hover:opacity-75"
-                style={{ color: 'var(--text3)' }}
-                aria-label="Đóng"
-              >
+              <h2 id="admin-create-user-title" className="font-serif-display text-lg font-bold">
+                Cấp tài khoản mới
+              </h2>
+              <button type="button" onClick={() => setShowCreateModal(false)} className="p-1.5 rounded-lg cursor-pointer hover:opacity-75" style={{ color: 'var(--text3)' }} aria-label="Đóng">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleCreateUser} className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold mb-1">Tên đăng nhập (không dấu)</label>
-                <input
-                  type="text"
-                  required
-                  value={newUsername}
-                  onChange={(e) => setNewUsername(e.target.value)}
-                  placeholder="vd: hocvien4"
-                  className="w-full h-10 px-3 rounded-xl border text-sm outline-none"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                />
+                <input type="text" required value={newUsername} onChange={(e) => setNewUsername(e.target.value)} placeholder="vd: hocvien4" className="w-full h-10 px-3 rounded-xl border text-sm outline-none" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1">Tên hiển thị</label>
-                <input
-                  type="text"
-                  required
-                  value={newDisplayName}
-                  onChange={(e) => setNewDisplayName(e.target.value)}
-                  placeholder="vd: Minh Anh"
-                  className="w-full h-10 px-3 rounded-xl border text-sm outline-none"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                />
+                <input type="text" required value={newDisplayName} onChange={(e) => setNewDisplayName(e.target.value)} placeholder="vd: Minh Anh" className="w-full h-10 px-3 rounded-xl border text-sm outline-none" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">
-                  Mật khẩu (tối thiểu 6 ký tự)
-                </label>
-                <input
-                  type="text"
-                  required
-                  minLength={6}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu cấp cho tài khoản"
-                  className="w-full h-10 px-3 rounded-xl border text-sm outline-none"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                />
+                <label className="block text-xs font-semibold mb-1">Mật khẩu (tối thiểu 6 ký tự)</label>
+                <input type="text" required minLength={6} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Nhập mật khẩu cấp cho tài khoản" className="w-full h-10 px-3 rounded-xl border text-sm outline-none" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1">Vai trò</label>
-                <select
-                  value={newRole}
-                  onChange={(e) => setNewRole(e.target.value === 'admin' ? 'admin' : 'learner')}
-                  className="w-full h-10 px-3 rounded-xl border text-sm outline-none"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                >
+                <select value={newRole} onChange={(e) => setNewRole(e.target.value === 'admin' ? 'admin' : 'learner')} className="w-full h-10 px-3 rounded-xl border text-sm outline-none" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
                   <option value="learner">Học viên (vào giao diện học tập)</option>
-                  {isOwner && (
-                    <option value="admin">Quản trị viên (vào cổng Admin hệ thống)</option>
-                  )}
+                  {isOwner && <option value="admin">Quản trị viên (vào cổng Admin hệ thống)</option>}
                 </select>
               </div>
               <div className="flex justify-end gap-2 pt-2">
@@ -1083,14 +1056,18 @@ export function AdminPortalShell({
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="admin-reset-password-title"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+          onClick={() => setResetTarget(null)}
         >
           <div
+            ref={resetPasswordDialogRef}
+            onClick={(e) => e.stopPropagation()}
             className="w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-serif-display text-lg font-bold">
+              <h2 id="admin-reset-password-title" className="font-serif-display text-lg font-bold">
                 Đổi mật khẩu @{resetTarget.username}
               </h2>
               <button

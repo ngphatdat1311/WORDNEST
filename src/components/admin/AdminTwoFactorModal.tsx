@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -14,6 +14,7 @@ import {
   Smartphone,
   X,
 } from 'lucide-react';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 
 interface AdminTwoFactorModalProps {
   open: boolean;
@@ -58,6 +59,10 @@ export function AdminTwoFactorModal({
   const [manageAction, setManageAction] = useState<'idle' | 'regenerate' | 'disable'>('idle');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [confirmCode, setConfirmCode] = useState('');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(open, dialogRef);
+  useModalEscape(open, onClose);
 
   if (!open) return null;
 
@@ -181,10 +186,14 @@ export function AdminTwoFactorModal({
     <div
       role="dialog"
       aria-modal="true"
+      aria-labelledby="admin-2fa-modal-title"
       data-testid="admin-2fa-modal"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+      onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-4"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
@@ -193,14 +202,14 @@ export function AdminTwoFactorModal({
             <div
               className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
               style={{
-                backgroundColor: totpEnabled ? 'rgba(22,163,74,0.12)' : 'var(--amber-soft)',
-                color: totpEnabled ? '#15803D' : 'var(--amber-text)',
+                backgroundColor: totpEnabled ? 'var(--green-soft)' : 'var(--amber-soft)',
+                color: totpEnabled ? 'var(--green-text)' : 'var(--amber-text)',
               }}
             >
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-serif-display text-lg font-bold leading-tight">
+              <h2 id="admin-2fa-modal-title" className="font-serif-display text-lg font-bold leading-tight">
                 Bảo mật 2 lớp Admin (Authenticator)
               </h2>
               <p className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
@@ -225,11 +234,11 @@ export function AdminTwoFactorModal({
             data-testid="admin-2fa-recovery-codes-box"
             className="rounded-2xl border p-4 space-y-3"
             style={{
-              backgroundColor: 'rgba(22,163,74,0.06)',
-              borderColor: 'rgba(22,163,74,0.3)',
+              backgroundColor: 'var(--green-soft)',
+              borderColor: 'var(--green-border)',
             }}
           >
-            <div className="flex items-start gap-2 text-xs font-semibold" style={{ color: '#15803D' }}>
+            <div className="flex items-start gap-2 text-xs font-semibold" style={{ color: 'var(--green-text)' }}>
               <KeyRound className="w-4 h-4 shrink-0 mt-0.5" />
               <span>
                 Lưu lại 8 mã dự phòng bên dưới ngay bây giờ! Bộ mã này chỉ hiển thị DUY NHẤT 1 LẦN để mở khóa Admin nếu bạn đổi/mất điện thoại.
@@ -443,9 +452,9 @@ export function AdminTwoFactorModal({
             <div
               className="rounded-2xl border p-4 space-y-1.5"
               style={{
-                backgroundColor: 'rgba(22,163,74,0.08)',
-                borderColor: 'rgba(22,163,74,0.28)',
-                color: '#15803D',
+                backgroundColor: 'var(--green-soft)',
+                borderColor: 'var(--green-border)',
+                color: 'var(--green-text)',
               }}
             >
               <div className="text-xs font-bold inline-flex items-center gap-1.5">
@@ -566,9 +575,9 @@ export function AdminTwoFactorModal({
             role="alert"
             className="rounded-xl border px-3.5 py-2.5 text-xs font-medium"
             style={{
-              backgroundColor: 'rgba(220,38,38,0.08)',
-              borderColor: 'rgba(220,38,38,0.25)',
-              color: 'var(--red)',
+              backgroundColor: 'var(--red-soft)',
+              borderColor: 'var(--red-border)',
+              color: 'var(--red-text)',
             }}
           >
             {error}

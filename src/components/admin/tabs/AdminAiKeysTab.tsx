@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Plus, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
 import type { PublicAiKey } from '@/lib/gemini-key-pool.server';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { formatDateTime, type AdminShowToast } from './admin-types';
 
 interface AdminAiKeysTabProps {
@@ -24,6 +25,10 @@ export function AdminAiKeysTab({
   const [newKeyLabel, setNewKeyLabel] = useState('');
   const [newKeySecret, setNewKeySecret] = useState('');
   const [addingKey, setAddingKey] = useState(false);
+  const addKeyDialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(showAddKeyModal, addKeyDialogRef);
+  useModalEscape(showAddKeyModal, () => setShowAddKeyModal(false));
 
   const handleCheckAllAiKeys = async () => {
     setCheckingKeys(true);
@@ -192,13 +197,13 @@ export function AdminAiKeysTab({
                 k.lastStatus === 'ok'
                   ? {
                       label: `✓ Hoạt động${k.lastLatencyMs ? ` · ${k.lastLatencyMs}ms` : ''}`,
-                      bg: 'rgba(22,163,74,0.12)',
-                      color: '#15803D',
+                      bg: 'var(--green-soft)',
+                      color: 'var(--green-text)',
                     }
                   : k.lastStatus === 'rate_limited'
-                    ? { label: '⚠ Hết hạn mức (429)', bg: 'rgba(217,119,6,0.12)', color: '#B45309' }
+                    ? { label: '⚠ Hết hạn mức (429)', bg: 'var(--amber-soft)', color: 'var(--amber-text)' }
                     : k.lastStatus === 'invalid' || k.lastStatus === 'error'
-                      ? { label: '✕ Key lỗi / Hết hạn', bg: 'rgba(220,38,38,0.12)', color: 'var(--red)' }
+                      ? { label: '✕ Key lỗi / Hết hạn', bg: 'var(--red-soft)', color: 'var(--red-text)' }
                       : { label: 'Chưa kiểm tra', bg: 'var(--bg2)', color: 'var(--text3)' };
               return (
                 <div
@@ -292,14 +297,20 @@ export function AdminAiKeysTab({
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="admin-add-key-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+          onClick={() => setShowAddKeyModal(false)}
         >
           <div
+            ref={addKeyDialogRef}
+            onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md rounded-2xl border p-5 shadow-2xl space-y-4"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-serif-display text-lg font-bold">Thêm Gemini Pro API Key</h2>
+              <h2 id="admin-add-key-modal-title" className="font-serif-display text-lg font-bold">
+                Thêm Gemini Pro API Key
+              </h2>
               <button
                 type="button"
                 onClick={() => setShowAddKeyModal(false)}

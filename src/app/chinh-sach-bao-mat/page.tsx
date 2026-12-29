@@ -19,6 +19,21 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/chinh-sach-bao-mat',
   },
+  openGraph: {
+    title: 'Chính sách bảo mật — WordNest',
+    description:
+      'Cam kết bảo vệ dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP cho tài khoản, dữ liệu học tập và khóa Gemini cá nhân trên WordNest.',
+    url: '/chinh-sach-bao-mat',
+    type: 'article',
+    locale: 'vi_VN',
+    siteName: 'WordNest',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Chính sách bảo mật — WordNest',
+    description:
+      'Minh bạch bảo vệ dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP trên nền tảng tự học tiếng Anh WordNest.',
+  },
 };
 
 const SECTIONS = [
@@ -89,7 +104,7 @@ export default function PrivacyPolicyPage() {
               Tóm tắt nhanh 3 điểm quan trọng nhất:
             </div>
             <p>1. WordNest <strong>không bao giờ bán dữ liệu</strong>, không lưu số thẻ ngân hàng và mã hóa mật khẩu một chiều an toàn.</p>
-            <p>2. Khóa Gemini cá nhân (BYOK) chỉ lưu cục bộ trên trình duyệt của bạn, không chia sẻ cho bên thứ ba nào khác.</p>
+            <p>2. Khóa Gemini cá nhân chỉ lưu cục bộ trên trình duyệt của bạn, không chia sẻ cho bên thứ ba nào khác.</p>
             <p>3. Bạn có quyền yêu cầu xuất hoặc xóa toàn bộ dữ liệu bất cứ lúc nào qua <strong>{SUPPORT_ZALO_OA}</strong> hoặc <strong>{SUPPORT_EMAIL}</strong>.</p>
           </div>
         </div>
@@ -144,7 +159,7 @@ export default function PrivacyPolicyPage() {
             <Link href="/chinh-sach-hoan-tien" className="font-semibold underline" style={{ color: 'var(--accent-text)' }}>
               Hoàn tiền
             </Link>
-            <Link href="/" className="font-semibold underline" style={{ color: 'var(--text)' }}>
+            <Link href="/?app=1" className="font-semibold underline" style={{ color: 'var(--text)' }}>
               Vào học miễn phí →
             </Link>
           </div>

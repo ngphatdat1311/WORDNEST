@@ -20,13 +20,26 @@ const SELF_STUDY_PLAN = PLAN_ENTITLEMENTS.self_study;
 const PRO_PLAN = PLAN_ENTITLEMENTS.pro;
 const CLUB_PLAN = PLAN_ENTITLEMENTS.club;
 const PRO_HOAI_MY_QUOTA = Math.max(0, PRO_PLAN.tutorQuotaLimit - PRO_PLAN.aoedeQuotaLimit);
-const MAX_DEVICES = FREE_PLAN.maxActiveDevices;
+const DEVICE_LIMIT_RANGE = `${FREE_PLAN.maxActiveDevices}–${PRO_PLAN.maxActiveDevices}`;
 
 export const metadata: Metadata = {
   title: 'Điều khoản sử dụng — WordNest',
-  description: `Quy định minh bạch về quyền sử dụng tài khoản, giới hạn ${MAX_DEVICES} thiết bị, bản quyền kho Đề Thực Chiến TOEIC độc quyền và hạn mức các gói học trên WordNest.`,
+  description: `Quy định minh bạch về quyền sử dụng tài khoản, giới hạn ${DEVICE_LIMIT_RANGE} thiết bị, bản quyền kho Đề Thực Chiến TOEIC độc quyền và hạn mức các gói học trên WordNest.`,
   alternates: {
     canonical: '/dieu-khoan',
+  },
+  openGraph: {
+    title: 'Điều khoản sử dụng — WordNest',
+    description: `Quy định minh bạch về quyền sử dụng tài khoản (${DEVICE_LIMIT_RANGE} thiết bị), bản quyền kho Đề Thực Chiến TOEIC độc quyền và hạn mức các gói học trên WordNest.`,
+    url: '/dieu-khoan',
+    type: 'article',
+    locale: 'vi_VN',
+    siteName: 'WordNest',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Điều khoản sử dụng — WordNest',
+    description: `Quy định tài khoản (${DEVICE_LIMIT_RANGE} thiết bị), bản quyền kho đề TOEIC độc quyền và hạn mức sử dụng WordNest.`,
   },
 };
 
@@ -152,7 +165,7 @@ export default function TermsPage() {
             <Link href="/chinh-sach-hoan-tien" className="font-semibold underline" style={{ color: 'var(--accent-text)' }}>
               Hoàn tiền
             </Link>
-            <Link href="/" className="font-semibold underline" style={{ color: 'var(--text)' }}>
+            <Link href="/?app=1" className="font-semibold underline" style={{ color: 'var(--text)' }}>
               Vào học miễn phí →
             </Link>
           </div>

@@ -395,7 +395,13 @@ export function CommercialCouponsTab({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono font-bold">{c.code}</span>
-                    <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                    <span
+                      className="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
+                      style={{
+                        backgroundColor: 'var(--green-soft)',
+                        color: 'var(--green-text)',
+                      }}
+                    >
                       HH {commPct}%
                     </span>
                   </div>
@@ -435,7 +441,7 @@ export function CommercialCouponsTab({
                 style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
               >
                 {copiedBatch ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <Check className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}

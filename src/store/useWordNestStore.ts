@@ -50,7 +50,7 @@ export type { ToastState, WordNestState };
 // Fresh accounts start completely clean (zero fake/demo vocabulary or fabricated review history).
 const INITIAL_EMPTY_WORDS: WordItem[] = [];
 
-function mergePersistedState(
+export function mergePersistedState(
   persistedState: unknown,
   currentState: WordNestState
 ): WordNestState {
@@ -188,6 +188,10 @@ function mergePersistedState(
       typeof persisted.settingsUpdatedAt === 'string' && persisted.settingsUpdatedAt.trim()
         ? persisted.settingsUpdatedAt
         : currentState.settingsUpdatedAt,
+    progressResetAt:
+      typeof persisted.progressResetAt === 'string' && persisted.progressResetAt.trim()
+        ? persisted.progressResetAt
+        : currentState.progressResetAt,
     learnerLevel:
       persisted.learnerLevel === 'beginner' ||
       persisted.learnerLevel === 'intermediate' ||
@@ -214,18 +218,15 @@ function mergePersistedState(
       ? persisted.savedExamIds.filter((x): x is string => typeof x === 'string')
       : currentState.savedExamIds,
     teacherSettings: persisted.teacherSettings
-      ? {
-          ...DEFAULT_TEACHER_SETTINGS,
-          ...migrateTeacherSettingsVoice(persisted.teacherSettings),
-          // One-time upgrade for legacy sessions stuck on foreign-accent 'andrew_multi' default
-          voiceId:
-            !persisted.teacherSettings.voicePresetV28 &&
-            (!persisted.teacherSettings.voiceId ||
-              persisted.teacherSettings.voiceId === 'andrew_multi')
-              ? 'namminh_vi'
-              : persisted.teacherSettings.voiceId || 'namminh_vi',
-          voicePresetV28: true,
-        }
+      ? (() => {
+          const migrated = migrateTeacherSettingsVoice(persisted.teacherSettings);
+          return {
+            ...DEFAULT_TEACHER_SETTINGS,
+            ...migrated,
+            voiceId: migrated.voiceId || DEFAULT_TEACHER_SETTINGS.voiceId,
+            voicePresetV28: true,
+          };
+        })()
       : currentState.teacherSettings,
     onboardingCompleted:
       typeof persisted.onboardingCompleted === 'boolean'

@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 
 const SUGGESTED_LINKS = [
   {
-    href: '/',
+    href: '/?app=1',
     title: 'Vào phòng học ngay',
     desc: 'Tiếp tục luyện 12 Bộ Đề Thực Chiến TOEIC (2.400 câu), Sổ từ FSRS và hỏi Cô My 1-1.',
     icon: GraduationCap,
@@ -112,7 +112,7 @@ export default function NotFound() {
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link
-            href="/gioi-thieu"
+            href="/"
             className="inline-flex items-center gap-2.5 min-h-[44px] shrink-0"
           >
             <BrandEmblem size={32} />
@@ -147,7 +147,7 @@ export default function NotFound() {
           </nav>
 
           <Link
-            href="/"
+            href="/?app=1"
             className="px-4 min-h-[44px] py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center justify-center gap-1.5 transition-opacity hover:opacity-95 shadow-xs shrink-0"
             style={{ backgroundColor: 'var(--accent)' }}
           >
@@ -193,7 +193,7 @@ export default function NotFound() {
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <Link
-              href="/"
+              href="/?app=1"
               className="px-6 min-h-[44px] py-3 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-95 shadow-xs"
               style={{ backgroundColor: 'var(--accent)' }}
             >

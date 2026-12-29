@@ -358,7 +358,7 @@ export function TeacherClubPortal() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Link
-              href="/"
+              href="/?app=1"
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border hover:opacity-80"
               style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--text2)' }}
             >

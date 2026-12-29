@@ -9,6 +9,10 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/giao-vien',
   },
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function TeacherPortalPage() {

@@ -40,8 +40,11 @@ import {
 } from '@/lib/entitlement-sync';
 import { formatVnd } from '@/lib/format';
 import { trackProductEvent } from '@/lib/observability.client';
+import { PLAN_ENTITLEMENTS } from '@/lib/plan-entitlements';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
+
+const CLUB_PLAN = PLAN_ENTITLEMENTS.club;
 
 export type CheckoutSkuOption = BillingSkuId;
 
@@ -637,7 +640,7 @@ export function BillingCheckoutModal({
       });
       setPaidSuccess({
         title: 'Kích hoạt mã Lớp Học / CLB thành công!',
-        detail: `Tài khoản của bạn đã mở khóa toàn bộ quyền lợi Gia Sư Pro${data.clubName ? ` · ${data.clubName}` : ''}${expText ? ` đến ngày ${expText}` : ''}.`,
+        detail: `Tài khoản của bạn đã mở khóa quyền lợi Lớp Học / CLB (${CLUB_PLAN.tutorQuotaLimit} lượt Cô My · ${CLUB_PLAN.aoedeQuotaLimit} giọng Aoede · ${CLUB_PLAN.swGradeLimit} chấm Nói/Viết/${CLUB_PLAN.tutorQuotaPeriod})${data.clubName ? ` · ${data.clubName}` : ''}${expText ? ` đến ngày ${expText}` : ''}.`,
       });
       showToast('Đã kích hoạt mã CLB thành công!', 'success');
       void syncVerifiedEntitlement({
@@ -744,7 +747,7 @@ export function BillingCheckoutModal({
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                 <Link
-                  href="/"
+                  href="/?app=1"
                   onClick={onClose}
                   className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white hover:opacity-90"
                   style={{ backgroundColor: 'var(--accent)' }}
@@ -812,7 +815,7 @@ export function BillingCheckoutModal({
                     <strong>Bạn chưa đăng nhập:</strong> Đăng nhập tài khoản WordNest trước để hệ thống gắn gói đúng tài khoản sau khi chuyển khoản.
                   </span>
                   <Link
-                    href="/"
+                    href="/?login=1"
                     onClick={onClose}
                     className="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white shrink-0 hover:opacity-90"
                     style={{ backgroundColor: 'var(--accent)' }}
@@ -828,15 +831,15 @@ export function BillingCheckoutModal({
                   data-testid="billing-pa3-warning"
                   className="rounded-2xl border p-4 text-xs space-y-3"
                   style={{
-                    backgroundColor: 'rgba(217, 119, 6, 0.1)',
-                    borderColor: 'rgba(217, 119, 6, 0.35)',
+                    backgroundColor: 'var(--amber-soft)',
+                    borderColor: 'var(--amber-border)',
                     color: 'var(--text)',
                   }}
                 >
                   <div className="flex items-start gap-2.5">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--amber-text)' }} />
                     <div className="space-y-1">
-                      <div className="font-bold text-amber-700 dark:text-amber-400">
+                      <div className="font-bold" style={{ color: 'var(--amber-text)' }}>
                         Xác nhận chuyển đổi gói Tự Học ({planSwitchWarning.remainingDays} ngày còn lại) → Gia Sư Pro
                       </div>
                       <p className="leading-relaxed" style={{ color: 'var(--text2)' }}>
@@ -879,9 +882,9 @@ export function BillingCheckoutModal({
                   data-testid="billing-error-banner"
                   className="rounded-xl border px-3.5 py-2.5 text-xs font-medium flex flex-col gap-2"
                   style={{
-                    backgroundColor: 'rgba(220,38,38,0.08)',
-                    borderColor: 'rgba(220,38,38,0.28)',
-                    color: 'var(--red)',
+                    backgroundColor: 'var(--red-soft)',
+                    borderColor: 'var(--red-border)',
+                    color: 'var(--red-text)',
                   }}
                 >
                   <div className="flex items-start gap-2">
@@ -890,7 +893,7 @@ export function BillingCheckoutModal({
                   </div>
                   {authRequired && (
                     <Link
-                      href="/"
+                      href="/?login=1"
                       onClick={onClose}
                       className="self-start px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white"
                       style={{ backgroundColor: 'var(--accent)' }}
@@ -935,9 +938,9 @@ export function BillingCheckoutModal({
                           data-testid="billing-poll-notice"
                           className="w-full rounded-xl border px-3 py-2 text-[11px] leading-snug text-left"
                           style={{
-                            backgroundColor: 'rgba(217, 119, 6, 0.08)',
-                            borderColor: 'rgba(217, 119, 6, 0.25)',
-                            color: 'var(--text2)',
+                            backgroundColor: 'var(--amber-soft)',
+                            borderColor: 'var(--amber-border)',
+                            color: 'var(--amber-text)',
                           }}
                         >
                           {pollNotice}
@@ -1030,7 +1033,7 @@ export function BillingCheckoutModal({
                                   aria-label="Sao chép số tài khoản"
                                 >
                                   {copiedField === 'account' ? (
-                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                    <Check className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
                                   ) : (
                                     <Copy className="w-3.5 h-3.5" style={{ color: 'var(--text3)' }} />
                                   )}
@@ -1061,7 +1064,7 @@ export function BillingCheckoutModal({
                               title="Sao chép số tiền"
                             >
                               {copiedField === 'amount' ? (
-                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                <Check className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
                               ) : (
                                 <Copy className="w-3.5 h-3.5" style={{ color: 'var(--text3)' }} />
                               )}
@@ -1090,7 +1093,7 @@ export function BillingCheckoutModal({
                               title="Sao chép nội dung"
                             >
                               {copiedField === 'desc' ? (
-                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                <Check className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
                               ) : (
                                 <Copy className="w-3.5 h-3.5" style={{ color: 'var(--text3)' }} />
                               )}
@@ -1266,7 +1269,7 @@ export function BillingCheckoutModal({
                       Nhập mã kích hoạt từ Lớp Học / CLB Tiếng Anh
                     </div>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
-                      Nhập mã do Ban Chủ Nhiệm CLB hoặc giáo viên cấp để kích hoạt ngay tài khoản <strong>Gia Sư Pro</strong> kèm chứng nhận tên CLB.
+                      Nhập mã do Ban Chủ Nhiệm CLB hoặc giáo viên cấp để kích hoạt ngay tài khoản <strong>Lớp Học / CLB</strong> ({CLUB_PLAN.tutorQuotaLimit} lượt Cô My · {CLUB_PLAN.aoedeQuotaLimit} giọng Aoede · {CLUB_PLAN.swGradeLimit} chấm Nói/Viết/{CLUB_PLAN.tutorQuotaPeriod}) kèm chứng nhận tên CLB.
                     </p>
                     <input
                       type="text"

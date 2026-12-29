@@ -30,6 +30,21 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/huong-dan',
   },
+  openGraph: {
+    title: 'Hướng dẫn sử dụng — WordNest',
+    description:
+      'Làm quen WordNest trong 3 phút: chọn đúng lộ trình 6 chặng hoặc luyện đề TOEIC, mẹo học cùng Cô My 1-1 và cách gắn khóa Gemini cá nhân.',
+    url: '/huong-dan',
+    type: 'website',
+    locale: 'vi_VN',
+    siteName: 'WordNest',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Hướng dẫn sử dụng WordNest trong 3 phút',
+    description:
+      'Cách bắt đầu buổi học chuẩn, mẹo hỏi Gia sư 1-1 Cô My và gắn khóa Gemini cá nhân trên WordNest.',
+  },
 };
 
 const QUICK_STEPS = [

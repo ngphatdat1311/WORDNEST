@@ -378,7 +378,7 @@ export function JourneyBossModal({
             </div>
           ) : errorMsg ? (
             <div className="py-10 text-center space-y-3">
-              <p className="text-sm font-semibold text-red-700">{errorMsg}</p>
+              <p className="text-sm font-semibold" style={{ color: 'var(--red-text)' }}>{errorMsg}</p>
               <button
                 type="button"
                 onClick={handleRetryBoss}
@@ -681,10 +681,10 @@ export function JourneyBossModal({
                         {opt.text}
                       </span>
                       {selectedChoice !== null && isCorrectOpt && (
-                        <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
+                        <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--green-text)' }} />
                       )}
                       {selectedChoice !== null && isPicked && !isCorrectOpt && (
-                        <XCircle className="w-4 h-4 shrink-0 text-red-600" />
+                        <XCircle className="w-4 h-4 shrink-0" style={{ color: 'var(--red-text)' }} />
                       )}
                     </button>
                   );
@@ -719,9 +719,9 @@ export function JourneyBossModal({
                   {currentQ.trapNoteVi && (
                     <div
                       className="rounded-lg px-2.5 py-1.5 flex items-start gap-1.5"
-                      style={{ backgroundColor: 'rgba(245,158,11,0.1)', color: 'var(--text)' }}
+                      style={{ backgroundColor: 'var(--amber-soft)', color: 'var(--text)' }}
                     >
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--amber-text)' }} />
                       <span>
                         <strong>Bẫy hay gặp:</strong> {currentQ.trapNoteVi}
                       </span>

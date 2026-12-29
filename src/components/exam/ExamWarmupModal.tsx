@@ -343,10 +343,10 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
               className="px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-75"
               style={{
                 backgroundColor:
-                  savedAll || allAlreadyInBook ? 'rgba(22,163,74,0.12)' : 'var(--accent-soft)',
+                  savedAll || allAlreadyInBook ? 'var(--green-soft)' : 'var(--accent-soft)',
                 borderColor:
-                  savedAll || allAlreadyInBook ? 'rgba(22,163,74,0.35)' : 'var(--accent)',
-                color: savedAll || allAlreadyInBook ? '#15803D' : 'var(--accent-text)',
+                  savedAll || allAlreadyInBook ? 'var(--green-border)' : 'var(--accent)',
+                color: savedAll || allAlreadyInBook ? 'var(--green-text)' : 'var(--accent-text)',
               }}
             >
               {savedAll || allAlreadyInBook ? (
@@ -383,7 +383,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                     {readiness.masteredCount > 0 && (
                       <span
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold"
-                        style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#15803D' }}
+                        style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
                       >
                         <CheckCircle2 className="w-3 h-3" />
                         {readiness.masteredCount} từ đã thuộc
@@ -538,10 +538,10 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                     style={{
                       backgroundColor:
                         quizScore >= Math.ceil(quizItems.length * 0.6)
-                          ? 'rgba(22,163,74,0.14)'
-                          : 'rgba(245,158,11,0.14)',
+                          ? 'var(--green-soft)'
+                          : 'var(--amber-soft)',
                       color:
-                        quizScore >= Math.ceil(quizItems.length * 0.6) ? '#15803D' : '#B45309',
+                        quizScore >= Math.ceil(quizItems.length * 0.6) ? 'var(--green-text)' : 'var(--amber-text)',
                     }}
                   >
                     <Zap className="w-6 h-6" />
@@ -593,9 +593,9 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                           style={{
                             backgroundColor:
                               quizSecondsLeft <= 15
-                                ? 'rgba(220,38,38,0.12)'
+                                ? 'var(--red-soft)'
                                 : 'var(--accent-soft)',
-                            color: quizSecondsLeft <= 15 ? '#B91C1C' : 'var(--accent-text)',
+                            color: quizSecondsLeft <= 15 ? 'var(--red-text)' : 'var(--accent-text)',
                           }}
                         >
                           <Timer className="w-3 h-3" />
@@ -661,13 +661,13 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                           let textColor = 'var(--text)';
                           if (isAnswered) {
                             if (isThisCorrect) {
-                              bg = 'rgba(22,163,74,0.12)';
-                              border = 'rgba(22,163,74,0.45)';
-                              textColor = '#15803D';
+                              bg = 'var(--green-soft)';
+                              border = 'var(--green-border)';
+                              textColor = 'var(--green-text)';
                             } else if (isThisPicked) {
-                              bg = 'rgba(220,38,38,0.1)';
-                              border = 'rgba(220,38,38,0.4)';
-                              textColor = '#B91C1C';
+                              bg = 'var(--red-soft)';
+                              border = 'var(--red-border)';
+                              textColor = 'var(--red-text)';
                             }
                           }
                           return (
@@ -694,7 +694,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                           <div className="text-xs space-y-0.5 flex-1 min-w-[200px]">
                             <p
                               className="font-bold"
-                              style={{ color: isRight ? '#15803D' : '#B91C1C' }}
+                              style={{ color: isRight ? 'var(--green-text)' : 'var(--red-text)' }}
                             >
                               {isRight ? '✓ Chính xác!' : '✗ Chưa đúng — xem câu ví dụ:'}
                             </p>

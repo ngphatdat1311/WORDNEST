@@ -130,7 +130,7 @@ export default async function OpenGraphImage() {
               fontWeight: 700,
             }}
           >
-            {`${APP_NAME} v3.2 · Web & Mobile`}
+            {`${APP_NAME} v3.4 · Web & Mobile`}
           </div>
         </div>
 
