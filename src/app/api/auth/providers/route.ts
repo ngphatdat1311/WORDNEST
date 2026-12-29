@@ -1,4 +1,4 @@
-import { APP_ORIGIN } from '@/lib/app-config';
+import { getPublicAppOrigin } from '@/lib/app-config';
 import { isCloudGatewayMode } from '@/lib/auth-db.server';
 import { createCachedJsonResponse } from '@/lib/http-cache.server';
 
@@ -14,8 +14,7 @@ export async function GET(request: Request) {
     );
   const resendConfigured = Boolean((process.env.RESEND_API_KEY || '').trim());
   const isProd = process.env.NODE_ENV === 'production';
-  const rawAppUrl = (process.env.NEXT_PUBLIC_APP_URL || '').trim();
-  const webOrigin = (rawAppUrl || APP_ORIGIN).replace(/\/+$/, '');
+  const webOrigin = getPublicAppOrigin();
 
   return createCachedJsonResponse(
     request,

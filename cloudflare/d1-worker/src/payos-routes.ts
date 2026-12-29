@@ -892,9 +892,13 @@ export async function fulfillPaidOrderAtomicD1(
 
       // BE-04: If the batch rolled back solely because another concurrent order mutated `users.plan_tier`
       // or `users.plan_expires_at`, retry ONCE with fresh user state so days stack cleanly.
+      const retryableOrderStatus =
+        freshOrder?.status === 'pending' ||
+        (params.allowRescueFromExpired === true &&
+          (freshOrder?.status === 'expired' || freshOrder?.status === 'cancelled'));
       if (
         attempt < MAX_USER_CAS_ATTEMPTS - 1 &&
-        freshOrder?.status === 'pending' &&
+        retryableOrderStatus &&
         /CHECK constraint failed/i.test(msg)
       ) {
         const freshUserRow = await db

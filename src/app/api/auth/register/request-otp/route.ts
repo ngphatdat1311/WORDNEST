@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { APP_ORIGIN } from '@/lib/app-config';
+import { getPublicAppOrigin } from '@/lib/app-config';
 import { dbFindUserByEmail, isCloudGatewayMode, normalizeEmail } from '@/lib/auth-db.server';
 import { isValidEmailAddress } from '@/lib/auth-self-signup.server';
 import {
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   if (csrfErr) return csrfErr;
 
   if (isCloudGatewayMode()) {
-    const webOrigin = (process.env.NEXT_PUBLIC_APP_URL || APP_ORIGIN).trim().replace(/\/+$/, '');
+    const webOrigin = getPublicAppOrigin();
     return NextResponse.json(
       {
         code: 'DESKTOP_USE_WEB_AUTH',
@@ -38,7 +38,15 @@ export async function POST(req: NextRequest) {
         { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    const body = JSON.parse(raw.text) as { email?: string; displayName?: string };
+    let body: { email?: string; displayName?: string };
+    try {
+      body = JSON.parse(raw.text) as { email?: string; displayName?: string };
+    } catch {
+      return NextResponse.json(
+        { error: 'Dữ liệu yêu cầu không hợp lệ.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
     const email = normalizeEmail(body?.email || '');
     if (!isValidEmailAddress(email)) {
       return NextResponse.json(
@@ -96,7 +104,7 @@ export async function POST(req: NextRequest) {
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
-    console.error('[POST /api/auth/register/request-otp]', err);
+    console.error('[POST /api/auth/register/request-otp]', err instanceof Error ? err.name : 'UnknownError');
     return NextResponse.json(
       { error: 'Lỗi hệ thống khi gửi mã xác thực.' },
       { status: 500, headers: PRIVATE_NO_STORE_HEADERS }

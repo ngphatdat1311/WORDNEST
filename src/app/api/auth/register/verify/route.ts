@@ -1,10 +1,12 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { getPublicAppOrigin } from '@/lib/app-config';
 import {
   createSessionToken,
   dbTouchUserDevice,
   DEVICE_COOKIE_NAME,
   getStorageMode,
+  isCloudGatewayMode,
   isValidPassword,
   normalizeEmail,
   SESSION_COOKIE_NAME,
@@ -39,6 +41,18 @@ const REGISTER_VERIFY_EMAIL_LIMIT = {
 export async function POST(req: NextRequest) {
   const csrfErr = verifySameOriginRequest(req);
   if (csrfErr) return csrfErr;
+
+  if (isCloudGatewayMode()) {
+    return NextResponse.json(
+      {
+        code: 'DESKTOP_USE_WEB_AUTH',
+        webAuthUrl: `${getPublicAppOrigin()}/?login=1`,
+        error:
+          'Ứng dụng Desktop không hỗ trợ đăng ký OTP trực tiếp. Vui lòng tạo tài khoản trên cổng web chính thức của WordNest rồi quay lại đăng nhập.',
+      },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
 
   try {
     const raw = await readRequestTextWithByteLimit(req, 12 * 1024);

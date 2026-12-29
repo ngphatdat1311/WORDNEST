@@ -1028,17 +1028,28 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  const { payload, cacheStatus } = await resolveYoutubeTranscript({
-    videoId,
-    forceAi,
-    geminiKey,
-    geminiKeyId: keyInfo.keyId,
-    cloudBearerToken: keyInfo.cloudBearerToken,
-    usedPersonalKey: keyInfo.fromClientHeader,
-    actor: { id: auth.user.id, username: auth.user.username },
-    reqSignal: request.signal,
-    consumeAiQuota: consumeAiQuotaForLayer3,
-  });
+  let resolved: Awaited<ReturnType<typeof resolveYoutubeTranscript>>;
+  try {
+    resolved = await resolveYoutubeTranscript({
+      videoId,
+      forceAi,
+      geminiKey,
+      geminiKeyId: keyInfo.keyId,
+      cloudBearerToken: keyInfo.cloudBearerToken,
+      usedPersonalKey: keyInfo.fromClientHeader,
+      actor: { id: auth.user.id, username: auth.user.username },
+      reqSignal: request.signal,
+      consumeAiQuota: consumeAiQuotaForLayer3,
+    });
+  } catch (err) {
+    await refundQuotaIfConsumed(consumedYtReceipt);
+    throw err;
+  }
+  const { payload, cacheStatus } = resolved;
+
+  if (payload.transcriptSource !== 'ai-audio') {
+    await refundQuotaIfConsumed(consumedYtReceipt);
+  }
 
   if (cacheStatus === 'NONE') {
     if (!payload.segments || payload.segments.length === 0) {

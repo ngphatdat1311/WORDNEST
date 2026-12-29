@@ -56,6 +56,7 @@ export const R2_PRIVATE_ASSET_DIRS = [
 export const R2_ALLOWED_CORS_ORIGINS = [
   'https://wordnest.io.vn',
   'https://www.wordnest.io.vn',
+  'https://staging.wordnest.io.vn',
   'https://wordnest.vn',
   'https://app.wordnest.vn',
   'http://localhost:3000',

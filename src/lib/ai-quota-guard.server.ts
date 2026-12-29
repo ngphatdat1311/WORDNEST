@@ -732,6 +732,7 @@ export interface VoiceQuotaPolicyDecision {
   aoedeUsed: number;
   aoedeLimit: number;
   deduplicatedByTurnId?: boolean;
+  consumptionReceipt?: QuotaConsumptionReceipt;
 }
 
 /**
@@ -924,12 +925,24 @@ export async function evaluateAndConsumeAoedePolicy(
       pruneExpiredAoedeTurnIds(nowMs);
     }
 
+    const consumptionReceipt: QuotaConsumptionReceipt | undefined =
+      !isCloudGatewayMode() && !consumedRes.deduplicated
+        ? {
+            userId: user.id,
+            periodKey,
+            metric: 'aoede_turns',
+            delta: 1,
+            refundId: crypto.randomUUID(),
+          }
+        : undefined;
+
     return {
       allowAoede: true,
       voicePolicyHeader: 'aoede_quota_ok',
       aoedeUsed: consumedRes.usedCount,
       aoedeLimit: spec.aoedeQuotaLimit,
       ...(consumedRes.deduplicated ? { deduplicatedByTurnId: true } : {}),
+      ...(consumptionReceipt ? { consumptionReceipt } : {}),
     };
   };
 

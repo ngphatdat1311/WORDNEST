@@ -284,7 +284,7 @@ export async function POST(req: NextRequest) {
       path: '/',
       ...(challenge.rememberMe ? { maxAge: tokenTtl } : {}),
     });
-    if (!existingDeviceId) {
+    if (!existingDeviceId || existingDeviceId !== deviceId) {
       res.cookies.set(DEVICE_COOKIE_NAME, deviceId, {
         httpOnly: true,
         sameSite: 'lax',

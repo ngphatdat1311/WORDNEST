@@ -533,6 +533,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!keyInfo.apiKey) {
+      await refundQuotaIfConsumed(genQuota.consumptionReceipt);
       return NextResponse.json({
         provider: 'offline-coach',
         mentorReplyVi: `Rồi nhìn kỹ câu "${targetSentence}" nha bạn! Khi người bản xứ nói nhanh, các từ chức năng như giới từ/mạo từ hay bị đọc lướt (weak form) và nối phụ âm cuối sang nguyên âm đầu từ sau. Bạn nghe chậm 0.75x ở cụm vừa gõ lệch rồi nhẩm lại 2 lần là bắt nhịp liền!`,
@@ -573,6 +574,7 @@ Trả về DUY NHẤT JSON:
     });
 
     if (ai && 'authStatus' in ai) {
+      await refundQuotaIfConsumed(genQuota.consumptionReceipt);
       return NextResponse.json({ error: 'Gemini API Key không hợp lệ hoặc bị từ chối.' }, { status: ai.authStatus });
     }
     if (ai && 'text' in ai) {
@@ -593,6 +595,7 @@ Trả về DUY NHẤT JSON:
       }
     }
 
+    await refundQuotaIfConsumed(genQuota.consumptionReceipt);
     return NextResponse.json(
       {
         provider: 'offline-coach',
@@ -628,6 +631,7 @@ Trả về DUY NHẤT JSON:
       );
     }
     if (!keyInfo.apiKey) {
+      await refundQuotaIfConsumed(genQuota.consumptionReceipt);
       const spoken = String(payload.spokenTranscript || '').trim();
       const localScore =
         typeof payload.localScore === 'number' && Number.isFinite(payload.localScore)
@@ -678,6 +682,7 @@ Trả về DUY NHẤT JSON:
       );
     }
     if (!audioInline) {
+      await refundQuotaIfConsumed(genQuota.consumptionReceipt);
       return NextResponse.json({ error: 'Chưa có đoạn thu âm Shadowing để Cô My nghe.' }, { status: 400 });
     }
 
@@ -774,6 +779,7 @@ Trả về DUY NHẤT JSON:
     }
 
     if (!keyInfo.apiKey) {
+      await refundQuotaIfConsumed(genQuota.consumptionReceipt);
       return NextResponse.json(
         {
           provider: 'offline-coach',
@@ -817,6 +823,7 @@ Trả về DUY NHẤT JSON:
     });
 
     if (ai && 'authStatus' in ai) {
+      await refundQuotaIfConsumed(genQuota.consumptionReceipt);
       return NextResponse.json({ error: 'Gemini API Key không hợp lệ.' }, { status: ai.authStatus });
     }
     if (ai && 'text' in ai) {
@@ -841,6 +848,7 @@ Trả về DUY NHẤT JSON:
         });
       }
     }
+    await refundQuotaIfConsumed(genQuota.consumptionReceipt);
     return NextResponse.json(
       {
         provider: 'offline-coach',

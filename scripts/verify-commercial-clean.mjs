@@ -258,8 +258,10 @@ if (isMain) {
   const scrubIdx = process.argv.indexOf('--scrub-dir');
   if (scrubIdx >= 0 && process.argv[scrubIdx + 1]) {
     const targetDir = path.resolve(process.argv[scrubIdx + 1]);
-    if (targetDir === PUBLIC_DIR) {
-      console.error('Refusing to scrub source public/ directly — pass a staged build output dir (e.g. .next/standalone/public).');
+    const allowVercelPublicScrub =
+      process.env.VERCEL === '1' && process.argv.includes('--allow-vercel-public-scrub');
+    if (targetDir === PUBLIC_DIR && !allowVercelPublicScrub) {
+      console.error('Refusing to scrub source public/ directly — pass a staged build output dir (e.g. .next/standalone/public), or run inside Vercel with --allow-vercel-public-scrub.');
       process.exit(1);
     }
     if (!fs.existsSync(targetDir)) {

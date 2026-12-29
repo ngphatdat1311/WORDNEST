@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ok: true, ...stats }, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
-    console.error('[POST /api/billing/reconcile]', err);
+    console.error('[POST /api/billing/reconcile]', err instanceof Error ? err.name : 'UnknownError');
     return NextResponse.json(
       { ok: false, error: 'Lỗi khi đối soát đơn hàng treo.' },
       { status: 500, headers: PRIVATE_NO_STORE_HEADERS }

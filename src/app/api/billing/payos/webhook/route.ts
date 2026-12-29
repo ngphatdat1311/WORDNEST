@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
     );
   } catch (err) {
     captureServerError(err, { route: 'POST /api/billing/payos/webhook' });
-    console.error('[POST /api/billing/payos/webhook]', err);
+    console.error('[POST /api/billing/payos/webhook]', err instanceof Error ? err.name : 'UnknownError');
     return NextResponse.json(
       { error: 'Webhook processing error' },
       { status: 500, headers: PRIVATE_NO_STORE_HEADERS }

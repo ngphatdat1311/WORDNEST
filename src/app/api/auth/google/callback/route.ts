@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   createSessionToken,
+  dbIsDeviceActive,
   dbTouchUserDevice,
   DEVICE_COOKIE_NAME,
   SESSION_COOKIE_NAME,
@@ -47,7 +48,11 @@ export async function GET(req: NextRequest) {
   const returnedState = (req.nextUrl.searchParams.get('state') || '').trim();
   const expectedState = (req.cookies.get(GOOGLE_OAUTH_STATE_COOKIE)?.value || '').trim();
 
-  if (!code || !returnedState || !expectedState || returnedState !== expectedState) {
+  const stateMatches =
+    Boolean(returnedState && expectedState) &&
+    returnedState.length === expectedState.length &&
+    crypto.timingSafeEqual(Buffer.from(returnedState), Buffer.from(expectedState));
+  if (!code || !stateMatches) {
     return redirectWithAuthError(req, 'google_state_mismatch');
   }
 
@@ -103,7 +108,13 @@ export async function GET(req: NextRequest) {
     }
 
     const existingDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim();
-    const deviceId = existingDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
+    const canReuseDeviceId = existingDeviceId
+      ? await dbIsDeviceActive(user.id, existingDeviceId).catch(() => false)
+      : false;
+    const deviceId =
+      existingDeviceId && canReuseDeviceId
+        ? existingDeviceId
+        : `dev_${crypto.randomBytes(8).toString('hex')}`;
     await dbTouchUserDevice({
       userId: user.id,
       deviceId,
@@ -124,7 +135,7 @@ export async function GET(req: NextRequest) {
       path: '/',
       maxAge: SESSION_REMEMBER_TTL_SEC,
     });
-    if (!existingDeviceId) {
+    if (!existingDeviceId || existingDeviceId !== deviceId) {
       res.cookies.set(DEVICE_COOKIE_NAME, deviceId, {
         httpOnly: true,
         sameSite: 'lax',

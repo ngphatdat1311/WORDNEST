@@ -31,7 +31,7 @@ name = "wordnest-d1-api-staging"
 
 [env.staging.vars]
 APP_ORIGIN = "https://staging.wordnest.io.vn"
-PAYOS_RETURN_BASE_URL = "https://staging.wordnest.io.vn"
+PAYOS_RETURN_BASE_URL = "https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev"
 APP_RECONCILE_URL = "https://staging.wordnest.io.vn/api/billing/reconcile"
 WORDNEST_EMAIL_FROM = "WordNest Staging <no-reply@wordnest.io.vn>"
 WORDNEST_ENABLE_2K_TEST_SKU = "1"
