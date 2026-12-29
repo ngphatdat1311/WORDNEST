@@ -245,4 +245,11 @@ jobs:
             export GH_TOKEN="$DEFAULT_TOKEN"
             TARGET_REPO="$CURRENT_REPO"
           fi
+          # QA-03: Verify all required platform installers exist before publishing a Mandatory Update release
+          ASSETS=$(gh release view "$TAG_NAME" --repo "$TARGET_REPO" --json assets --jq '.assets[].name')
+          echo "Release assets found:"
+          echo "$ASSETS"
+          echo "$ASSETS" | grep -q '\.exe$' || { echo "::error::Missing Windows .exe installer — refusing to publish release!"; exit 1; }
+          echo "$ASSETS" | grep -qE '\.(AppImage|deb)$' || { echo "::error::Missing Linux installer — refusing to publish release!"; exit 1; }
+          echo "$ASSETS" | grep -qE '\.(dmg|zip)$' || { echo "::error::Missing macOS .dmg/.zip installer — refusing to publish release (would lock out macOS users under Mandatory Update Gate)!"; exit 1; }
           gh release edit "$TAG_NAME" --repo "$TARGET_REPO" --draft=false
