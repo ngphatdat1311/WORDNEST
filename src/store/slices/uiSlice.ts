@@ -10,11 +10,7 @@ export const createUiSlice: WordNestSliceCreator<UiSlice> = (set, get) => ({
   activePlanTier: 'free',
   toast: null,
 
-  setActiveTab: (tab) =>
-    set((s) => ({
-      activeTab: tab,
-      examStudioActive: tab === 'exam' ? s.examStudioActive : false,
-    })),
+  setActiveTab: (tab) => set({ activeTab: tab }),
   setExamStudioActive: (active) => set({ examStudioActive: active }),
   openDictationLesson: (lessonId) =>
     set({

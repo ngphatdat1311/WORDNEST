@@ -17,7 +17,7 @@ export default function robots(): MetadataRoute.Robots {
           '/dieu-khoan',
           '/chinh-sach-hoan-tien',
         ],
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/', '/admin/', '/giao-vien'],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

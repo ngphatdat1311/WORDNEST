@@ -3,8 +3,8 @@
   "name": "WordNest — Tự Học TOEIC Thực Chiến, Từ Vựng FSRS & Cô My",
   "short_name": "WordNest",
   "lang": "vi",
-  "description": "Nền tảng tự học TOEIC toàn diện cho sinh viên & người đi làm: 2.000+ từ vựng FSRS v5, 5 Bộ Đề Thực Chiến độc quyền 1.000 câu và Gia sư 1-1 Cô My.",
-  "start_url": "/",
+  "description": "Nền tảng tự học TOEIC toàn diện cho sinh viên & người đi làm: 2.000+ từ vựng FSRS v5, 12 Bộ Đề Thực Chiến độc quyền 2.400 câu và Gia sư 1-1 Cô My.",
+  "start_url": "/?app=1",
   "scope": "/",
   "display": "standalone",
   "background_color": "#F5F0E6",
@@ -15,7 +15,7 @@
     {
       "name": "Luyện Đề Thực Chiến TOEIC",
       "short_name": "Luyện đề",
-      "description": "Mở ngay 5 bộ đề TOEIC độc quyền và Đi chợ Tự lắp đề",
+      "description": "Mở ngay 12 bộ đề TOEIC độc quyền và Đi chợ Tự lắp đề",
       "url": "/?tab=exam",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },

@@ -833,14 +833,14 @@ export function FlashcardView() {
               style={
                 dragOffsetX > 0
                   ? {
-                      borderColor: '#16A34A',
-                      backgroundColor: 'rgba(22,163,74,0.14)',
-                      color: '#15803D',
+                      borderColor: 'var(--green-border)',
+                      backgroundColor: 'var(--green-soft)',
+                      color: 'var(--green-text)',
                     }
                   : {
-                      borderColor: '#DC2626',
-                      backgroundColor: 'rgba(220,38,38,0.14)',
-                      color: '#B91C1C',
+                      borderColor: 'var(--red-border)',
+                      backgroundColor: 'var(--red-soft)',
+                      color: 'var(--red-text)',
                     }
               }
             >

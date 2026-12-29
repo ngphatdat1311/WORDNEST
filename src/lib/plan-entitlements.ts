@@ -18,7 +18,7 @@ export interface PlanEntitlementSpec {
   staticExplanationFreeLimit: number; // 15 for free, Infinity for paid/admin
   tutorQuotaLimit: number;
   tutorQuotaPeriod: 'ngày' | 'tháng';
-  aoedeQuotaLimit: number; // monthly Aoede TTS quota (200 for pro/club)
+  aoedeQuotaLimit: number; // Aoede TTS quota per period (1/day free, 0 self_study, 80/month pro, 30/month club)
   swGradeLimit: number; // monthly Speaking/Writing grade quota
   maxFsrsWords: number;
   maxCustomLessons: number;

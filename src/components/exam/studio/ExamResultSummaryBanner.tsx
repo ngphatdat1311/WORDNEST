@@ -1,10 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { BookmarkPlus, RotateCcw, Save, Share2 } from 'lucide-react';
 import { ShareableResultCardModal } from '@/components/ShareableResultCardModal';
 import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
 import type { ExamDraftRecord } from '@/lib/exam-draft-storage';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import type { ExamAttemptSummary, ExamQuestion } from '@/types/exam';
 import { formatClock } from './studio-helpers';
 
@@ -69,8 +70,8 @@ export const ExamResultSummaryBanner = React.memo(function ExamResultSummaryBann
                     key={tag}
                     className="text-[11px] px-2 py-0.5 rounded-md font-medium"
                     style={{
-                      backgroundColor: ok ? 'rgba(22,163,74,0.1)' : 'rgba(220,38,38,0.08)',
-                      color: ok ? '#15803D' : '#B91C1C',
+                      backgroundColor: ok ? 'var(--green-soft)' : 'var(--red-soft)',
+                      color: ok ? 'var(--green-text)' : 'var(--red-text)',
                     }}
                   >
                     {SKILL_TAG_LABELS_VI[tag] || tag} {stat.correct}/{stat.total}
@@ -98,9 +99,9 @@ export const ExamResultSummaryBanner = React.memo(function ExamResultSummaryBann
               onClick={onPracticeMistakes}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer hover:opacity-90"
               style={{
-                borderColor: 'rgba(217,119,6,0.4)',
-                backgroundColor: 'rgba(217,119,6,0.09)',
-                color: '#B45309',
+                borderColor: 'var(--amber-border)',
+                backgroundColor: 'var(--amber-soft)',
+                color: 'var(--amber-text)',
               }}
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -114,9 +115,9 @@ export const ExamResultSummaryBanner = React.memo(function ExamResultSummaryBann
               onClick={onImportVocab}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors disabled:opacity-60 cursor-pointer"
               style={{
-                borderColor: vocabImported ? 'rgba(22,163,74,0.35)' : 'var(--accent)',
-                backgroundColor: vocabImported ? 'rgba(22,163,74,0.1)' : 'var(--accent-soft)',
-                color: vocabImported ? '#15803D' : 'var(--accent)',
+                borderColor: vocabImported ? 'var(--green-border)' : 'var(--accent)',
+                backgroundColor: vocabImported ? 'var(--green-soft)' : 'var(--accent-soft)',
+                color: vocabImported ? 'var(--green-text)' : 'var(--accent-text)',
               }}
             >
               <BookmarkPlus className="w-3.5 h-3.5" />
@@ -170,16 +171,20 @@ export const ExamDraftResumeModal = React.memo(function ExamDraftResumeModal({
 }) {
   const safeIdx = Math.min(pendingDraft.qIndex, Math.max(0, questions.length - 1));
   const resumeQNum = questions[safeIdx]?.number || pendingDraft.qIndex + 1;
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(true, dialogRef);
+  useModalEscape(true, onResume);
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
-      style={{ backgroundColor: 'rgba(15, 23, 42, 0.45)' }}
+      style={{ backgroundColor: 'var(--backdrop)' }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Khôi phục bài làm dở"
+        aria-labelledby="exam-draft-resume-title"
         data-testid="exam-draft-resume-modal"
         className="w-full max-w-md rounded-3xl border shadow-2xl p-6 space-y-4"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
@@ -192,7 +197,7 @@ export const ExamDraftResumeModal = React.memo(function ExamDraftResumeModal({
             <Save className="w-3.5 h-3.5" />
             Phát hiện bài làm dở tự động lưu
           </span>
-          <h2 className="font-serif-display text-lg font-bold leading-snug">
+          <h2 id="exam-draft-resume-title" className="font-serif-display text-lg font-bold leading-snug">
             Tiếp tục từ Câu {resumeQNum}?
           </h2>
           <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>

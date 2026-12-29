@@ -1526,13 +1526,13 @@ export function ListeningAudioBar({
           data-testid="listening-audio-error"
           className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium"
           style={{
-            borderColor: 'rgba(220, 38, 38, 0.35)',
-            backgroundColor: 'rgba(254, 226, 226, 0.9)',
-            color: '#991B1B',
+            borderColor: 'var(--red-border)',
+            backgroundColor: 'var(--red-soft)',
+            color: 'var(--red-text)',
           }}
         >
           <span className="inline-flex items-center gap-1.5 min-w-0">
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-rose-600" />
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--red-text)' }} />
             <span>{audioError}</span>
           </span>
           <button
@@ -1540,7 +1540,7 @@ export function ListeningAudioBar({
             data-testid="listening-audio-retry"
             onClick={handleRetryAudio}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold text-white shrink-0 cursor-pointer hover:opacity-90"
-            style={{ backgroundColor: '#DC2626' }}
+            style={{ backgroundColor: 'var(--red)' }}
           >
             <RotateCw className="w-3 h-3" />
             Thử lại
@@ -1554,9 +1554,9 @@ export function ListeningAudioBar({
           data-testid="listening-audio-notice"
           className="w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg border text-[11px] font-medium"
           style={{
-            borderColor: 'rgba(37, 99, 235, 0.3)',
-            backgroundColor: 'rgba(239, 246, 255, 0.92)',
-            color: '#1E40AF',
+            borderColor: 'var(--blue-border)',
+            backgroundColor: 'var(--blue-soft)',
+            color: 'var(--blue-text)',
           }}
         >
           <span>{playbackNotice}</span>
@@ -1735,9 +1735,9 @@ export function PdfInlineAnswerDock({
         {controls.mode === 'review' && hasKey && (
           <span className="text-xs font-bold ml-1">
             {isCorrect ? (
-              <span className="text-emerald-600">✓ Đúng</span>
+              <span style={{ color: 'var(--green-text)' }}>✓ Đúng</span>
             ) : (
-              <span className="text-rose-600">✗ Đáp án: {q.correctAnswer}</span>
+              <span style={{ color: 'var(--red-text)' }}>✗ Đáp án: {q.correctAnswer}</span>
             )}
           </span>
         )}

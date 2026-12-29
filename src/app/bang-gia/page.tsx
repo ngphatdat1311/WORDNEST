@@ -26,6 +26,21 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/bang-gia',
   },
+  openGraph: {
+    title: 'Bảng giá các gói học TOEIC — WordNest',
+    description:
+      `So sánh minh bạch 4 gói học WordNest: ${PLAN_ENTITLEMENTS.free.shortLabel} ${PLAN_ENTITLEMENTS.free.priceText}, ${PLAN_ENTITLEMENTS.self_study.shortLabel} ${PLAN_ENTITLEMENTS.self_study.priceText}, ${PLAN_ENTITLEMENTS.pro.shortLabel} kèm Cô My 1-1 và gói Lớp Học / CLB.`,
+    url: '/bang-gia',
+    type: 'website',
+    locale: 'vi_VN',
+    siteName: 'WordNest',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Bảng giá các gói học TOEIC — WordNest',
+    description:
+      `Trải Nghiệm ${PLAN_ENTITLEMENTS.free.priceText}, Tự Học ${PLAN_ENTITLEMENTS.self_study.priceText}, Gia Sư Pro và gói Lớp Học / CLB. Thanh toán VietQR kích hoạt sau 5 giây.`,
+  },
 };
 
 const PRICING_FAQS: FaqJsonLdItem[] = [
@@ -43,7 +58,7 @@ const PRICING_FAQS: FaqJsonLdItem[] = [
   },
   {
     question: 'Nhóm bạn, câu lạc bộ hoặc lớp ôn thi đại học đăng ký gói nhóm như thế nào?',
-    answer: `WordNest hỗ trợ gói nhóm linh hoạt từ 3 thành viên (Nhóm Bạn, Lớp Kèm Nhỏ, Gói Học Kỳ Đại Học) và gói CLB từ ${CLUB_MIN_MEMBERS} thành viên với chi phí chỉ từ ${formatVnd(CLUB_PRICE_PER_MEMBER_VND)}/học viên/tháng, đi kèm Cổng Giáo viên /giao-vien quản lý lớp & giao bài trực tuyến cùng tài khoản Gia Sư Pro cho từng thành viên. Ban Chủ Nhiệm hoặc trưởng nhóm có thể liên hệ trực tiếp qua ${SUPPORT_EMAIL} để tư vấn & kích hoạt nhanh trong ngày.`,
+    answer: `WordNest hỗ trợ gói nhóm linh hoạt từ 3 thành viên (Nhóm Bạn, Lớp Kèm Nhỏ, Gói Học Kỳ Đại Học) và gói CLB từ ${CLUB_MIN_MEMBERS} thành viên với chi phí chỉ từ ${formatVnd(CLUB_PRICE_PER_MEMBER_VND)}/học viên/tháng, đi kèm Cổng Giáo viên /giao-vien quản lý lớp & giao bài trực tuyến cùng tài khoản Lớp Học / CLB (${PLAN_ENTITLEMENTS.club.tutorQuotaLimit} lượt Cô My · ${PLAN_ENTITLEMENTS.club.aoedeQuotaLimit} giọng Aoede · ${PLAN_ENTITLEMENTS.club.swGradeLimit} chấm Nói/Viết/${PLAN_ENTITLEMENTS.club.tutorQuotaPeriod}) cho từng thành viên. Ban Chủ Nhiệm hoặc trưởng nhóm có thể liên hệ trực tiếp qua ${SUPPORT_EMAIL} để tư vấn & kích hoạt nhanh trong ngày.`,
   },
 ];
 

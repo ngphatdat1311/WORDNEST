@@ -1906,7 +1906,8 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
               <button
                 type="button"
                 onClick={handleClearAllFormats}
-                className="inline-flex items-center gap-1 text-[10px] font-medium text-rose-600 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-[10px] font-medium hover:underline cursor-pointer"
+                style={{ color: 'var(--red-text)' }}
               >
                 <Eraser className="w-3 h-3" />
                 Xóa hết
@@ -2113,7 +2114,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                 aria-label="Sao chép"
               >
                 {copiedSelection ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <Check className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
@@ -2135,7 +2136,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                     Đang dịch...
                   </span>
                 ) : quickTranslate.error ? (
-                  <span className="text-[11px] text-rose-600">{quickTranslate.error}</span>
+                  <span className="text-[11px]" style={{ color: 'var(--red-text)' }}>{quickTranslate.error}</span>
                 ) : (
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-medium">{quickTranslate.vi}</p>

@@ -338,7 +338,7 @@ export function LoginGate({
                   style={{
                     backgroundColor: 'var(--green-soft)',
                     borderColor: 'var(--green-border)',
-                    color: '#15803D',
+                    color: 'var(--green-text)',
                   }}
                 >
                   <strong>✓ Giữ nguyên dữ liệu bản cũ trên máy</strong> (

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -16,6 +16,7 @@ import {
   Settings2,
   Sparkles,
 } from 'lucide-react';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import type { ExamMode } from '@/types/exam';
 import { ExamCountdownTimer, type ListeningMockAudioGuardState } from './ExamCountdownTimer';
 
@@ -77,6 +78,10 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
   onSubmitExam,
 }: ExamHeaderBarProps) {
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const pauseDialogRef = useRef<HTMLDivElement | null>(null);
+  const pauseOverlayOpen = Boolean(isPaused && mode !== 'review' && onTogglePause);
+  useDialogA11y(pauseOverlayOpen, pauseDialogRef);
+  useModalEscape(pauseOverlayOpen, () => onTogglePause?.());
 
   return (
     <div
@@ -342,16 +347,17 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
       )}
 
       {/* Full-screen blurred Pause Curtain when timer is paused (UX-302) */}
-      {isPaused && mode !== 'review' && onTogglePause && (
+      {pauseOverlayOpen && (
         <div
           data-testid="exam-paused-overlay"
           role="dialog"
           aria-modal="true"
-          aria-label="Đang tạm dừng bài thi"
+          aria-labelledby="exam-paused-modal-title"
           className="fixed inset-0 z-50 backdrop-blur-md flex items-center justify-center p-4"
-          style={{ backgroundColor: 'rgba(20, 17, 13, 0.62)' }}
+          style={{ backgroundColor: 'var(--backdrop)' }}
         >
           <div
+            ref={pauseDialogRef}
             className="w-full max-w-sm rounded-3xl border p-6 text-center space-y-4 shadow-2xl"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
@@ -362,7 +368,7 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
               >
                 Đã tạm dừng đồng hồ
               </div>
-              <h2 className="font-serif-display text-xl font-bold pt-1">
+              <h2 id="exam-paused-modal-title" className="font-serif-display text-xl font-bold pt-1">
                 Đang tạm nghỉ giữa bài
               </h2>
               <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>

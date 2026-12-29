@@ -121,7 +121,7 @@ export const PdfToolbar = React.memo(function PdfToolbar({
         {currentPageHasOcr && (
           <span
             className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
-            style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#15803D' }}
+            style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
             title="AI đã quét & lưu toàn bộ nội dung chữ trang này"
           >
             <Check className="w-3 h-3" />

@@ -160,7 +160,7 @@ test('UX-106 — Vocab plan-limit flag, Flashcard SRS default, Arcade/Spelling d
   assert.ok(bossSrc.includes('Bạch Tuộc TOEIC 990'));
 
   const landingSrc = readSrc('src/app/gioi-thieu/page.tsx');
-  assert.ok(landingSrc.includes('WordNest v3.2'));
+  assert.ok(landingSrc.includes('WordNest v3.4'));
 
   if (!SHOW_IELTS_TRACK) {
     assert.ok(!DICTATION_CATEGORY_LABELS.custom.includes('IELTS'));

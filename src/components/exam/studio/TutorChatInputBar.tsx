@@ -487,7 +487,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
                 onShowToast('Đã hủy thu âm.', 'default');
               }}
               className="px-2 py-0.5 rounded-md border font-semibold cursor-pointer hover:opacity-80"
-              style={{ borderColor: 'rgba(220,38,38,0.35)', backgroundColor: 'var(--card)', color: '#DC2626' }}
+              style={{ borderColor: 'var(--red-border)', backgroundColor: 'var(--card)', color: 'var(--red-text)' }}
             >
               Hủy
             </button>
@@ -501,9 +501,9 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
           onClick={() => void handleVoiceMicInput()}
           className="inline-flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-xl border transition-colors shrink-0 cursor-pointer"
           style={{
-            borderColor: listeningMic ? '#DC2626' : 'var(--border)',
-            backgroundColor: listeningMic ? 'rgba(220,38,38,0.12)' : 'var(--card)',
-            color: listeningMic ? '#DC2626' : accentColor,
+            borderColor: listeningMic ? 'var(--red-border)' : 'var(--border)',
+            backgroundColor: listeningMic ? 'var(--red-soft)' : 'var(--card)',
+            color: listeningMic ? 'var(--red-text)' : accentColor,
           }}
           title={
             listeningMic
