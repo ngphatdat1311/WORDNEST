@@ -1,6 +1,6 @@
 # WORDNEST — PRODUCTION READINESS PROJECT STATUS
 
-> **Updated:** 2026-12-29 (Prompt 9/10 Controlled Production Go-Live Completed — `https://www.wordnest.io.vn` & Worker `0cedb0cb` LIVE)  
+> **Updated:** 2026-12-29 (Prompt 10/10 Final Production Acceptance & Operational Handover Completed — PROGRAM COMPLETE)  
 > **Production `main` Commit:** `377d1ea` (merged via Release PR #2)  
 > **Active Integration Branch:** `integration/wordnest-production-readiness`
 
@@ -23,12 +23,13 @@
 | **P6** | Staging Infrastructure Provisioning & Live Cloudflare Verification | **COMPLETED (Backend)** | `feature/staging-infrastructure-provisioning` merged: provisioned `wordnest-db-staging` (30 tables, 49 indexes), `wordnest-media-staging`, `wordnest-exam-assets-staging`, deployed `wordnest-d1-api-staging` (`GET /health` 200 `db: ok, r2Bound: true`, Private R2 ACL `401/403/200`, Direct-D1 refund verified live), **`789/789` PASS (`0` skipped)** |
 | **P7** | Full Staging Hardening, Worker Redeploy, R2 CORS & Smoke Verification | **COMPLETED (Full Staging Live)** | `feature/staging-full-deployment` merged + live Staging fully wired (`https://staging.wordnest.io.vn`, 9/9 secrets, Google OAuth, Resend, Gemini, PayOS Staging channel, 6/6 live web probes PASS) |
 | **P8** | Production Infrastructure, DR Drill, Migration/CI Guards & Launch Runbooks | **COMPLETED** | `feature/production-infrastructure-readiness` merged: read-only Prod inventory, live Staging DR drill, `db:migrate:safe`, `db:backup:verify`, `X-Request-Id`, `build.yml` `main`-ancestry guard, 7 Production runbooks, `801/801` PASS |
-| **P9** | Controlled Production Go-Live & Live Verification | **DEPLOYED & LIVE** | Release PR #2 merged to `main` (`377d1ea`); Prod D1 backup verified (`733 KB`, Time Travel `00000374-...`); additive migrations `0011`–`0014` applied (0 data loss, 49 indexes); Prod Worker `0cedb0cb-14d6-457b-992c-25b9645a4f11` deployed (`db: ok, r2Bound: true`); Vercel Production (`3hv95AiqU2bzEX5bK6rEzR98L86Q`) aliased to `https://www.wordnest.io.vn`; **10/10 live Prod smoke probes PASS** |
+| **P9** | Controlled Production Go-Live & Live Verification | **DEPLOYED & LIVE** | Release PR #2 merged to `main` (`377d1ea`); Prod D1 backup verified (`733 KB`, Time Travel `00000374-...`); additive migrations `0011`–`0014` applied (0 data loss, 49 indexes); Prod Worker `0cedb0cb-14d6-457b-992c-25b9645a4f11` deployed (`db: ok, r2Bound: true`); Vercel Production (`3hv95AiqU2bzEX5bK6rEzR98L86Q`) aliased to `https://www.wordnest.io.vn`; 10/10 live Prod smoke probes PASS |
+| **P10** | Final Production Acceptance & Operational Handover | **COMPLETED (PROGRAM CLOSED)** | 17/17 live Prod acceptance probes PASS, backup SHA-256 re-verified, all 11 fresh quality gates PASS (`801/801` tests, `11/11` E2E, `4/4` `smoke:staging`), full handover docs (`FINAL_PRODUCTION_ACCEPTANCE.md`, `FINAL_OPERATIONAL_HANDOVER.md`, `FINAL_INCIDENT_RESPONSE.md`, `FINAL_BACKUP_RECOVERY_STATUS.md`, `FINAL_SECURITY_STATUS.md`) |
 
 ---
 
 ## Current Readiness Verdict
 
-- **Production Web:** **LIVE** (`https://www.wordnest.io.vn`, `main` `377d1ea`, 10/10 live smoke probes PASS)
-- **Production Worker & D1/R2:** **LIVE** (`https://wordnest-d1-api.wordnest-phatdat.workers.dev`, Version `0cedb0cb-14d6-457b-992c-25b9645a4f11`, `db: "ok"`, `r2Bound: true`, 31 tables / 49 indexes)
-- **Prompt 9 Decision:** **`PRODUCTION DEPLOYED WITH LIMITED VERIFICATION`** *(Core Production Web/Worker/D1/R2/Security/SEO/Copyright/PayOS HMAC verified live; Production Google OAuth credentials, legal operator env vars, and optional live Production transactional smoke remain for Owner / Prompt 10).*
+- **Production Web:** **LIVE & ACCEPTED** (`https://www.wordnest.io.vn`, `main` `377d1ea`, 17/17 live probes PASS)
+- **Production Worker & D1/R2:** **LIVE & ACCEPTED** (`https://wordnest-d1-api.wordnest-phatdat.workers.dev`, Version `0cedb0cb-14d6-457b-992c-25b9645a4f11`, `db: "ok"`, `r2Bound: true`, 31 tables / 49 indexes)
+- **Final 10-Prompt Decision:** **`PRODUCTION LIVE — OPTIONAL FEATURES REMAIN`** *(Core platform is live, secure, backed up, and operationally handed over; optional Production Google OAuth, legal operator env vars, budget alerts, and external uptime monitors remain for Owner).*

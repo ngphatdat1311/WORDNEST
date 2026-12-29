@@ -6,6 +6,17 @@
 
 ---
 
+## Bàn giao 29/12/2026 (HOÀN TẤT CHƯƠNG TRÌNH 10/10 — Prompt 10/10: Nghiệm Thu Production Cuối Cùng & Bàn Giao Vận Hành · 17/17 Live Prod Probes PASS · 801/801 Test + 11/11 E2E PASS · Quyết Định: `PRODUCTION LIVE — OPTIONAL FEATURES REMAIN`)
+- **Trạng thái Git & Nhánh:** `main` (`377d1ea`, PR #2) đang chạy sống trên `https://www.wordnest.io.vn` (Vercel `3hv95AiqU2bzEX5bK6rEzR98L86Q`) & Worker `0cedb0cb-14d6-457b-992c-25b9645a4f11`. Tài liệu nghiệm thu Prompt 10 được commit trên `feature/final-production-acceptance` và gộp sạch vào `integration/wordnest-production-readiness`.
+- **Kiểm chứng sống Production (17/17 probes PASS — 0 lỗi):**
+  - Web: `/` (`200`, không dính URL Staging), 5 trang thương mại/pháp lý (`200`, `/bang-gia` không lộ `pro_test_2k`), `/sitemap.xml` (7 URLs), `/robots.txt` (`Allow: /`), `/api/health` (`200`, `commercialBuild: true`, `X-Request-Id`, HSTS, `X-Frame-Options: DENY`, không `noindex`), `/api/auth/providers` (`emailOtpEnabled: true, resendConfigured: true, googleEnabled: false`), copyright `404`, private R2 `401`, apex `308 → www`.
+  - Worker & D1: `/health` (`200`, `db: "ok", r2Bound: true, X-Request-Id`), `/public/billing/return` (`200`), `/api/assets/...` (`401`), fake PayOS HMAC (`401`), D1 `wordnest-db` (`0.32 ms`, `users: 4, orders: 1, subscriptions: 1, user_progress: 4`, 31 bảng · 49 index).
+  - Backup: `.backups/d1-production-prelaunch.sql` xác nhận lại khớp từng bit SHA-256 `09c3f934e0448656be79e23d0975e9242ed9c7e421330a81bfcdf25b2bd14b19` + Time Travel bookmark `00000374-00000002-00005150-423413da790b3f6c1556df0e6b792a50`.
+- **Bộ tài liệu bàn giao cuối cùng đã xuất bản:** `FINAL_PRODUCTION_ACCEPTANCE.md`, `FINAL_OPERATIONAL_HANDOVER.md`, `FINAL_INCIDENT_RESPONSE.md`, `FINAL_BACKUP_RECOVERY_STATUS.md`, `FINAL_SECURITY_STATUS.md`.
+- **4 việc tùy chọn sau ra mắt dành cho Chủ dự án:** (1) Thêm Google OAuth Client riêng cho Production nếu muốn bật nút Google Login; (2) Điền `NEXT_PUBLIC_OPERATOR_*` pháp lý thật trên Vercel Production; (3) Cài cảnh báo ngân sách Google Cloud Billing (`500k–1M VND/tháng`) trước `01/01/2027`; (4) Gắn 2 link `/api/health` & Worker `/health` vào UptimeRobot miễn phí.
+
+---
+
 ## Bàn giao 29/12/2026 (Hoàn tất Prompt 9/10 — TRIỂN KHAI PRODUCTION CHÍNH THỨC THÀNH CÔNG · `https://www.wordnest.io.vn` & Worker `0cedb0cb` LIVE · 10/10 Smoke Test Production PASS · Quyết Định: `PRODUCTION DEPLOYED WITH LIMITED VERIFICATION`)
 - **Git & Release PR:** Đã tạo và gộp sạch Release PR #2 (`https://github.com/ngphatdat1311/WORDNEST/pull/2`) từ `integration/wordnest-production-readiness` (`ad36918`) vào `main` (**commit `377d1ea`**).
 - **Sao lưu & Migration Production D1 (`wordnest-db` — `20dd9b84-efe0-415e-a7c5-df4c22466609`):**
