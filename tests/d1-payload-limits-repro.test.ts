@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
@@ -226,20 +227,111 @@ test('MR-15 Repro (Worker HTTP 413): accepts <= 900 KB and rejects > 900 KB (901
   }
 });
 
-test('MR-15 Repro (wrangler d1 export / d1 execute --file ~95 KB inline SQL hypothesis)', (t) => {
-  // Check ONLY whether a local `wrangler` binary is already installed.
-  // NEVER run `npx wrangler` (which auto-downloads packages from the network).
+function findLocalWranglerBinary(): string {
   const whichRes = spawnSync('which', ['wrangler'], { encoding: 'utf8' });
-  const wranglerPath = whichRes.status === 0 ? whichRes.stdout.trim() : '';
+  if (whichRes.status === 0 && whichRes.stdout.trim()) {
+    return whichRes.stdout.trim();
+  }
+  const localBin = path.join(REPO_ROOT, 'node_modules', '.bin', 'wrangler');
+  if (fs.existsSync(localBin)) return localBin;
+
+  const npxCacheRoot = path.join(os.homedir(), '.npm', '_npx');
+  if (fs.existsSync(npxCacheRoot)) {
+    for (const entry of fs.readdirSync(npxCacheRoot)) {
+      const candidate = path.join(npxCacheRoot, entry, 'node_modules', '.bin', 'wrangler');
+      if (fs.existsSync(candidate)) return candidate;
+    }
+  }
+  return '';
+}
+
+test('MR-15 Repro (wrangler d1 export / d1 execute --file 100 KB inline SQL limit)', (t) => {
+  // Check ONLY whether a local `wrangler` binary is already installed (PATH, node_modules, or local npx cache).
+  // NEVER auto-download packages from the network.
+  const wranglerPath = findLocalWranglerBinary();
 
   if (!wranglerPath) {
     t.skip(
-      'BLOCKED ON WRANGLER AVAILABILITY: local `wrangler` binary not installed (`which wrangler` returned non-zero); skipping live `wrangler d1 export` / `d1 execute --file` (~95 KB inline SQL hypothesis) repro.'
+      'BLOCKED ON WRANGLER AVAILABILITY: no local `wrangler` binary found; skipping live `wrangler d1 export` / `d1 execute --file` repro.'
     );
     return;
   }
 
-  // If wrangler IS locally installed in a future environment, verify binary version responds cleanly
-  const verRes = spawnSync(wranglerPath, ['--version'], { encoding: 'utf8', timeout: 10_000 });
-  assert.equal(verRes.status, 0, `Expected local wrangler --version to succeed: ${verRes.stderr}`);
+  const tmpSrc = fs.mkdtempSync(path.join(os.tmpdir(), 'wn-mr15-src-'));
+  const tmpDst = fs.mkdtempSync(path.join(os.tmpdir(), 'wn-mr15-dst-'));
+  try {
+    const cfg = [
+      'name = "mr15-repro"',
+      'compatibility_date = "2026-01-01"',
+      '[[d1_databases]]',
+      'binding = "DB"',
+      'database_name = "mr15-repro-db"',
+      'database_id = "00000000-0000-0000-0000-000000000000"',
+    ].join('\n');
+    fs.writeFileSync(path.join(tmpSrc, 'wrangler.toml'), cfg);
+    fs.writeFileSync(path.join(tmpDst, 'wrangler.toml'), cfg);
+
+    const schemaPath = path.join(REPO_ROOT, 'cloudflare', 'd1-worker', 'schema.sql');
+    const bootstrap = spawnSync(
+      wranglerPath,
+      ['d1', 'execute', 'mr15-repro-db', '--local', '--file', schemaPath],
+      { cwd: tmpSrc, encoding: 'utf8', timeout: 30_000 }
+    );
+    assert.equal(bootstrap.status, 0, `Schema bootstrap failed: ${bootstrap.stderr}`);
+
+    const now = new Date().toISOString();
+    const sqlEsc = (s: string) => `'${s.replace(/'/g, "''")}'`;
+
+    // 1. 80 KB inline SQL payload (< 100 KB D1 SQLite statement limit) MUST succeed & round-trip via export/restore
+    const payload80 = JSON.stringify({ pad: 'a'.repeat(80 * 1024) });
+    const sql80Path = path.join(tmpSrc, 'insert80.sql');
+    fs.writeFileSync(
+      sql80Path,
+      [
+        `INSERT INTO users (id, username, display_name, password_hash, role, plan_tier, created_at, updated_at) VALUES ('u_80', 'u_80', 'U80', 'h', 'learner', 'free', '${now}', '${now}');`,
+        `INSERT INTO user_progress (user_id, payload_json, words_count, lessons_count, exams_count, updated_at) VALUES ('u_80', ${sqlEsc(payload80)}, 10, 0, 0, '${now}');`,
+      ].join('\n')
+    );
+    const ins80 = spawnSync(
+      wranglerPath,
+      ['d1', 'execute', 'mr15-repro-db', '--local', '--file', sql80Path],
+      { cwd: tmpSrc, encoding: 'utf8', timeout: 30_000 }
+    );
+    assert.equal(ins80.status, 0, `Expected 80 KB inline SQL to succeed: ${ins80.stderr}`);
+
+    const exportPath = path.join(tmpSrc, 'export.sql');
+    const expRes = spawnSync(
+      wranglerPath,
+      ['d1', 'export', 'mr15-repro-db', '--local', '--output', exportPath],
+      { cwd: tmpSrc, encoding: 'utf8', timeout: 30_000 }
+    );
+    assert.equal(expRes.status, 0, `Expected wrangler d1 export --local to succeed: ${expRes.stderr}`);
+    assert.ok(fs.existsSync(exportPath) && fs.statSync(exportPath).size > 80 * 1024);
+
+    const restoreRes = spawnSync(
+      wranglerPath,
+      ['d1', 'execute', 'mr15-repro-db', '--local', '--file', exportPath],
+      { cwd: tmpDst, encoding: 'utf8', timeout: 30_000 }
+    );
+    assert.equal(restoreRes.status, 0, `Expected 80 KB export restore to succeed: ${restoreRes.stderr}`);
+
+    // 2. 105 KB inline SQL statement (> 100 KB D1 SQLite statement limit) confirms MR-15 SQLITE_TOOBIG hypothesis:
+    //    DR recovery for rows > 100 KB MUST use `wrangler d1 time-travel restore` (storage-level snapshot).
+    const payload105 = JSON.stringify({ pad: 'b'.repeat(105 * 1024) });
+    const sql105Path = path.join(tmpSrc, 'insert105.sql');
+    fs.writeFileSync(
+      sql105Path,
+      `INSERT OR REPLACE INTO user_progress (user_id, payload_json, words_count, lessons_count, exams_count, updated_at) VALUES ('u_80', ${sqlEsc(payload105)}, 10, 0, 0, '${now}');\n`
+    );
+    const ins105 = spawnSync(
+      wranglerPath,
+      ['d1', 'execute', 'mr15-repro-db', '--local', '--file', sql105Path],
+      { cwd: tmpSrc, encoding: 'utf8', timeout: 30_000 }
+    );
+    assert.notEqual(ins105.status, 0, 'Expected 105 KB inline SQL statement to hit D1 100 KB limit');
+    assert.match(ins105.stderr, /SQLITE_TOOBIG|statement too long/i);
+  } finally {
+    fs.rmSync(tmpSrc, { recursive: true, force: true });
+    fs.rmSync(tmpDst, { recursive: true, force: true });
+  }
 });

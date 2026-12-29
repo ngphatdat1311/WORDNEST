@@ -27,9 +27,9 @@ export async function POST(req: NextRequest) {
         { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    let body: { code?: string };
+    let body: { code?: string; confirmPlanSwitch?: boolean; acknowledgePlanSwitch?: boolean };
     try {
-      body = JSON.parse(raw.text) as { code?: string };
+      body = JSON.parse(raw.text) as typeof body;
     } catch {
       return NextResponse.json(
         { ok: false, error: 'Dữ liệu mã kích hoạt JSON không hợp lệ.' },
@@ -39,6 +39,7 @@ export async function POST(req: NextRequest) {
     const result = await redeemClubActivationCode({
       user: auth.user,
       code: String(body?.code || ''),
+      confirmPlanSwitch: body?.confirmPlanSwitch === true || body?.acknowledgePlanSwitch === true,
       bearerToken: auth.sessionToken,
     });
 

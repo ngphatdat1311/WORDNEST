@@ -23,6 +23,7 @@ import {
   verifyTwoFactorSetupTokenWithSecret,
 } from './auth/auth-crypto.server.ts';
 import {
+  ADMIN_SESSION_MAX_TTL_SEC,
   appendLocalAudit,
   callD1Worker,
   D1_USERS_CACHE_TTL_MS,
@@ -449,6 +450,7 @@ export async function dbUpdateUser(params: {
   clubName?: string | null;
   adminScopes?: readonly AdminScope[] | null;
   reason?: string;
+  deviceId?: string;
 }): Promise<AuthUserRecord & { _refreshedSessionToken?: string }> {
   const target = await dbFindUserById(params.userId);
   if (!target) {
@@ -604,9 +606,14 @@ export async function dbUpdateUser(params: {
       params.userId === params.actorId &&
       typeof patch.passwordHash === 'string'
     ) {
-      // Direct D1 mode (T8-09): mint refreshed session token with updated password version (`pv`)
-      // so self-password-change never immediately triggers a 401 session eviction.
-      merged._refreshedSessionToken = createSessionToken(merged, SESSION_REMEMBER_TTL_SEC);
+      // Direct D1 mode (T8-09 / VAL-SEC-01): mint refreshed session token with updated password version (`pv`),
+      // preserving `did` and capping Admin TTL at 24h (`ADMIN_SESSION_MAX_TTL_SEC`).
+      const refreshTtl =
+        merged.role === 'admin'
+          ? Math.min(SESSION_REMEMBER_TTL_SEC, ADMIN_SESSION_MAX_TTL_SEC)
+          : SESSION_REMEMBER_TTL_SEC;
+      const cleanDid = typeof params.deviceId === 'string' ? params.deviceId.trim() || undefined : undefined;
+      merged._refreshedSessionToken = createSessionToken(merged, refreshTtl, cleanDid);
     }
     return merged;
   }
@@ -628,9 +635,15 @@ export async function dbUpdateUser(params: {
       ...db.users[idx],
     };
     if (params.userId === params.actorId && typeof patch.passwordHash === 'string') {
+      const refreshTtl =
+        updatedLocal.role === 'admin'
+          ? Math.min(SESSION_REMEMBER_TTL_SEC, ADMIN_SESSION_MAX_TTL_SEC)
+          : SESSION_REMEMBER_TTL_SEC;
+      const cleanDid = typeof params.deviceId === 'string' ? params.deviceId.trim() || undefined : undefined;
       updatedLocal._refreshedSessionToken = createSessionToken(
         updatedLocal,
-        SESSION_REMEMBER_TTL_SEC
+        refreshTtl,
+        cleanDid
       );
     }
     return updatedLocal;
@@ -884,20 +897,25 @@ export async function dbSelfUpdateAccount(params: {
     return { user: toPublicUser(target), passwordChanged: false };
   }
 
+  const cleanDeviceId =
+    typeof params.deviceId === 'string' ? params.deviceId.trim() || undefined : undefined;
   const updated = await dbUpdateUser({
     userId: target.id,
     actor: target.username,
     actorId: target.id,
+    deviceId: cleanDeviceId,
     ...(trimmedName !== undefined ? { displayName: trimmedName } : {}),
     ...(wantsPasswordChange ? { newPassword: params.newPassword } : {}),
   });
 
-  const cleanDeviceId =
-    typeof params.deviceId === 'string' ? params.deviceId.trim() || undefined : undefined;
   let refreshedSessionToken = updated._refreshedSessionToken;
   if (wantsPasswordChange) {
-    // Always embed current deviceId so changing password never drops the `did` device-cap claim
-    refreshedSessionToken = createSessionToken(updated, SESSION_REMEMBER_TTL_SEC, cleanDeviceId);
+    // Always embed current deviceId & cap Admin TTL to 24h (VAL-SEC-01)
+    const selfRefreshTtl =
+      updated.role === 'admin'
+        ? Math.min(SESSION_REMEMBER_TTL_SEC, ADMIN_SESSION_MAX_TTL_SEC)
+        : SESSION_REMEMBER_TTL_SEC;
+    refreshedSessionToken = createSessionToken(updated, selfRefreshTtl, cleanDeviceId);
   }
 
   return {

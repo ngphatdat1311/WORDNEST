@@ -109,5 +109,14 @@ export async function POST(req: NextRequest) {
     path: '/',
     maxAge: 0,
   });
+  // VAL-SEC-02: Rotate device cookie on logout so re-login from the same browser
+  // mints a fresh `did` and NEVER resurrects previously revoked session tokens.
+  res.cookies.set(DEVICE_COOKIE_NAME, '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: shouldUseSecureCookie(req),
+    path: '/',
+    maxAge: 0,
+  });
   return res;
 }

@@ -1,6 +1,6 @@
 # WORDNEST — PRODUCTION READINESS PROJECT STATUS
 
-> **Updated:** 2026-12-29 (Phase S05 Complete)  
+> **Updated:** 2026-12-29 (Prompt 2 Independent Validation & Hardening Complete)  
 > **Active Integration Branch:** `integration/wordnest-production-readiness` (pushed to `origin`)  
 > **Base Commit on `main`:** `795005f` (v3.4.0 — untouched per RED restriction)
 
@@ -16,10 +16,11 @@
 | **S03** | QA, CI/CD, Release & Launch Playbook | **COMPLETED** | `feature/qa-release`, `feature/launch-readiness` pushed & merged |
 | **S04** | Integration Merge & Full Verification | **COMPLETED** | `tsc` + Worker `tsc` + `lint` + `verify:commercial` + `verify:toeic` + `preflight:prod` + `774/775` tests + `build:commercial` + `build:electron` + `11/11` Playwright E2E ALL PASS |
 | **S05** | Final Launch Readiness Assessment & Handoff | **COMPLETED** | `docs/launch-playbook/LAUNCH_READINESS_REPORT.md`, `SESSION_HANDOFF.md`, `AGENT_TASK_BOARD.md` updated |
+| **P2** | Independent Release Validation & Production Hardening | **COMPLETED** | `feature/release-validation` merged into `integration/wordnest-production-readiness`: closed `MR-15 Repro` (`780/780` PASS, `0` skipped), fixed 11 confirmed defects (`VAL-SEC-01..04`, `VAL-PAY-01..04`, `VAL-INFRA-01..02`, `VAL-OPS-01`), controlled load test `c10/c30/c50/c100` (`0%` error), `build:commercial` + `build:electron` + `11/11` Playwright E2E PASS (`RELEASE_VALIDATION_REPORT.md`, `LOAD_TEST_REPORT.md`, `PRODUCTION_BLOCKERS.md`) |
 
 ---
 
 ## Ready For Owner Review & External Go-Live
 
-All safe autonomous engineering work (GREEN) is complete, verified, and pushed to `origin/integration/wordnest-production-readiness`.  
-Remaining actions are strictly external Owner-only production/business steps (`BLOCKED-01`..`BLOCKED-08`), detailed in `docs/launch-playbook/LAUNCH_READINESS_REPORT.md`.
+All safe autonomous engineering work (GREEN) is complete, independently validated, and pushed to `origin/integration/wordnest-production-readiness`.  
+**Commercial Launch Classification: `NO-GO`** until Owner completes the external production configuration & live 2,000 VND PayOS smoke test detailed in `docs/launch-playbook/PRODUCTION_BLOCKERS.md`.

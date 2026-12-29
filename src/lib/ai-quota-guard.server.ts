@@ -43,7 +43,9 @@ async function precheckOrConsumeQuota(params: {
   metric: QuotaMetric;
   maxLimit: number;
   delta?: number;
-}): Promise<{ consumed: boolean; usedCount: number }> {
+  turnId?: string | null;
+  maxClausesPerTurn?: number;
+}): Promise<{ consumed: boolean; usedCount: number; deduplicated?: boolean }> {
   const delta = params.delta ?? 1;
   if (isCloudGatewayMode()) {
     const currentUsed = await commercialGetQuotaCount({
@@ -62,6 +64,8 @@ async function precheckOrConsumeQuota(params: {
     metric: params.metric,
     maxLimit: params.maxLimit,
     delta,
+    ...(params.turnId ? { turnId: params.turnId } : {}),
+    ...(params.maxClausesPerTurn ? { maxClausesPerTurn: params.maxClausesPerTurn } : {}),
   });
 }
 
@@ -812,6 +816,8 @@ export async function evaluateAndConsumeAoedePolicy(
           metric: 'aoede_turns',
           maxLimit: spec.aoedeQuotaLimit,
           delta: 1,
+          turnId: cleanTurnId,
+          maxClausesPerTurn: MAX_AOEDE_CLAUSES_PER_TURN,
         });
       }
     } else {
@@ -821,6 +827,8 @@ export async function evaluateAndConsumeAoedePolicy(
         metric: 'aoede_turns',
         maxLimit: spec.aoedeQuotaLimit,
         delta: 1,
+        turnId: cleanTurnId,
+        maxClausesPerTurn: MAX_AOEDE_CLAUSES_PER_TURN,
       });
     }
 

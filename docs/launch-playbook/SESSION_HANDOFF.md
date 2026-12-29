@@ -6,6 +6,26 @@
 
 ---
 
+## Bàn giao 29/12/2026 (Hoàn tất Prompt 2 — Kiểm Chứng Độc Lập, Vá 11 Lỗi Thực Tế, Đóng Bài Test Bị Bỏ Qua `MR-15 Repro` & Kiểm Thử Tải 100 Người Dùng Đồng Thời · 780/780 XANH · 0 Bỏ Qua)
+- **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`58cbf95`), triển khai trên nhánh `feature/release-validation`, sau đó gộp `--no-ff` vào `integration/wordnest-production-readiness` và đẩy lên `origin`. **`main` giữ nguyên tuyệt đối tại `795005f`**, `package-lock.json` giữ nguyên 100%.
+- **Đóng bài test bị bỏ qua `MR-15 Repro` (`tests/d1-payload-limits-repro.test.ts`):**
+  - Tự động phát hiện `wrangler 4.177.0` cục bộ đã cache (`~/.npm/_npx/*/node_modules/.bin/wrangler`), chạy thật `wrangler d1 execute --local --file` & `wrangler d1 export --local` trên D1 tạm: **3/3 ĐẠT, 0 bỏ qua** (80 KB & 95 KB đạt, 105 KB báo `SQLITE_TOOBIG` — khẳng định thực nghiệm giới hạn 100 KB SQL inline của Cloudflare D1).
+- **11 lỗi thực tế phát hiện độc lập & đã vá kèm test hồi quy (`tests/p2-release-validation.test.ts`):**
+  - **Bảo mật (`VAL-SEC-01`..`04`):** Khóa trần phiên làm mới 24h (`ADMIN_SESSION_MAX_TTL_SEC`) & giữ `deviceId` khi Admin đổi mật khẩu; xóa cookie `wn_device_id` khi đăng xuất; chuyển `/api/auth/register/request-otp` sang rate-limit phân tán D1; gửi đủ header `X-WordNest-User-Plan` khi Next.js đọc đề trả phí qua Worker `/api/assets/*`.
+  - **Thanh toán & Dữ liệu (`VAL-PAY-01`..`04`):** Nối trọn luồng cảnh báo chuyển gói chéo (`PLAN_SWITCH_CONFIRMATION_REQUIRED` / `confirmPlanSwitch`) từ Worker → Next.js API → `payos.server.ts` → `BillingCheckoutModal.tsx` (kiểm tra hạn dùng/hết lượt mã CLB trước khi hỏi xác nhận chuyển gói); gửi đủ `userId` khi đánh dấu dùng mã ưu đãi trên D1 và khi hoàn tất đơn trả phí; bổ sung route `GET /public/ai/aoede-turn-active` trên Worker & truyền `turnId` trong `precheckOrConsumeQuota`; nối hủy gói CLB trên D1 (`POST /api/commercial/subscriptions/cancel-club`) & lưu đủ cột `granted_club_entitlement` / `granted_by_class_id` ở `teacher-routes.ts`.
+  - **Hạ tầng & Tài liệu DR (`VAL-INFRA-01`, `VAL-INFRA-02`, `VAL-OPS-01`):** Thêm migration `0014_parity_indexes.sql` (`idx_orders_paid_at`), nâng `preflight-prod-check.mjs` kiểm tra đủ `0002`→`0014` & `0013` one-shot guard, sửa `system-health` đọc cả `GEMINI_API_KEYS`, và chuẩn hóa toàn bộ lệnh `wrangler -c cloudflare/d1-worker/wrangler.toml`, D1 Time Travel (7 ngày Free / 30 ngày Paid), cảnh báo MR-15 100 KB, khôi phục R2 (13.44 MB / 153.86 MB), rollback Desktop & RPO/RTO trong `FOUNDER_LAUNCH_HANDBOOK.md`.
+- **Kiểm thử tải có kiểm soát (10 / 30 / 50 / 100 người dùng giả lập đồng thời — `LOAD_TEST_REPORT.md`):**
+  - Toàn bộ 4 mức tải (`c10`/`c30`/`c50`/`c100`) đạt **0.00% lỗi** trên `/api/health`, `/api/auth/me` (p95 `140.42 ms` @ c100), `/api/auth/progress` (p95 `463.39 ms` @ c100), `/api/chat/conversations` (p95 `195.88 ms` @ c100) và Worker D1 kết hợp (p95 `35.49 ms` @ c100, `5,198.5 ops/s`). RAM RSS: `107.8 MB` → `211.0 MB`. Đủ sức gánh **300 tài khoản đăng ký & 300 DAU**; mốc **300 người dùng đồng thời cùng giây** chưa đo thực tế (giữ nguyên trạng thái UNVERIFIED).
+- **Kết quả toàn bộ cổng chất lượng sau Prompt 2 (100% XANH):**
+  - `npx tsc --noEmit` → `exit 0` | `npx tsc -p cloudflare/d1-worker/tsconfig.json --noEmit` → `exit 0` | `npm run lint` → `exit 0`
+  - `npm test` → **`780/780 PASS (0 fail, 0 skipped)`**
+  - `npm run verify:commercial` → PASS | `npm run verify:toeic` → 24/24 PASS | `npm run preflight:prod` → PASS (0 lỗi)
+  - `npm run build:commercial` → PASS (0 rò rỉ) | `npm run build:electron` → PASS (2.612 tệp sạch) | `npm run test:e2e` → **11/11 PASS**
+- **Kết luận phát hành:** `ENGINEERING: PASS` | `SECURITY: PASS` | `PAYMENT: PASS (local)` | `PERFORMANCE: PASS (<=100 concurrent local)` | `PRODUCTION CONFIGURATION: BLOCKED` | `COMMERCIAL LAUNCH: NO-GO` (chờ Chủ dự án cấu hình hạ tầng & test PayOS 2.000đ thật theo `PRODUCTION_BLOCKERS.md`).
+- **Tài liệu mới tạo:** `docs/launch-playbook/RELEASE_VALIDATION_REPORT.md`, `docs/launch-playbook/PRODUCTION_BLOCKERS.md`, `docs/launch-playbook/LOAD_TEST_REPORT.md`.
+
+---
+
 ## Bàn giao 29/12/2026 (Hoàn tất Chiến dịch Tự hành CTO S00–S05 trên nhánh `integration/wordnest-production-readiness` · 100% Kiểm thử XANH · Chưa gộp vào `main`)
 - **Trạng thái Git & Nhánh:** Xuất phát từ `main` (`795005f`, giữ nguyên `main` theo quy tắc RED). Đã tách, kiểm thử và đẩy đủ **6 nhánh tính năng** (`origin/feature/security-hardening`, `origin/feature/backend-commercial`, `origin/feature/learning-ai`, `origin/feature/frontend-ux`, `origin/feature/qa-release`, `origin/feature/launch-readiness`) và gộp sạch (0 xung đột) vào nhánh tích hợp **`origin/integration/wordnest-production-readiness`**.
 - **Tổng hợp các lỗi P0/P1/P2 đã sửa & xác minh:**

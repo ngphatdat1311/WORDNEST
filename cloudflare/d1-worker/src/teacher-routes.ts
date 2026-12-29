@@ -47,6 +47,8 @@ interface TeacherMemberRow {
   weekly_fsrs_cards: number;
   weekly_assignments_done: number;
   streak_days: number;
+  granted_club_entitlement?: number | null;
+  granted_by_class_id?: string | null;
 }
 
 interface TeacherAssignmentRow {
@@ -74,6 +76,8 @@ export interface D1TeacherClassMember {
   weeklyFsrsCards: number;
   weeklyAssignmentsDone: number;
   streakDays: number;
+  grantedClubEntitlement?: boolean;
+  grantedByClassId?: string;
 }
 
 export interface D1TeacherAssignment {
@@ -115,6 +119,8 @@ function mapMemberRow(r: TeacherMemberRow): D1TeacherClassMember {
     weeklyFsrsCards: Number(r.weekly_fsrs_cards || 0),
     weeklyAssignmentsDone: Number(r.weekly_assignments_done || 0),
     streakDays: Number(r.streak_days || 0),
+    ...(Number(r.granted_club_entitlement || 0) === 1 ? { grantedClubEntitlement: true } : {}),
+    ...(r.granted_by_class_id ? { grantedByClassId: String(r.granted_by_class_id) } : {}),
   };
 }
 
@@ -656,9 +662,10 @@ export async function handleTeacherAdminRoutes(
               `INSERT INTO teacher_class_members (
                  id, class_id, student_code, display_name, email, username, user_id,
                  status, seat_assigned_at, reallocated_from,
-                 predicted_toeic_score, weekly_fsrs_cards, weekly_assignments_done, streak_days
+                 predicted_toeic_score, weekly_fsrs_cards, weekly_assignments_done, streak_days,
+                 granted_club_entitlement, granted_by_class_id
                )
-               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
                WHERE EXISTS (SELECT 1 FROM teacher_classes WHERE id = ? AND updated_at = ?)`
             )
             .bind(
@@ -676,6 +683,8 @@ export async function handleTeacherAdminRoutes(
               Math.floor(m.weeklyFsrsCards || 0),
               Math.floor(m.weeklyAssignmentsDone || 0),
               Math.floor(m.streakDays || 0),
+              m.grantedClubEntitlement ? 1 : 0,
+              m.grantedByClassId || null,
               nextCls.id,
               nextUpdatedAt
             )
@@ -757,8 +766,9 @@ export async function handleTeacherAdminRoutes(
             `INSERT INTO teacher_class_members (
                id, class_id, student_code, display_name, email, username, user_id,
                status, seat_assigned_at, reallocated_from,
-               predicted_toeic_score, weekly_fsrs_cards, weekly_assignments_done, streak_days
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+               predicted_toeic_score, weekly_fsrs_cards, weekly_assignments_done, streak_days,
+               granted_club_entitlement, granted_by_class_id
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
           )
           .bind(
             m.id,
@@ -774,7 +784,9 @@ export async function handleTeacherAdminRoutes(
             Math.floor(m.predictedToeicScore || 450),
             Math.floor(m.weeklyFsrsCards || 0),
             Math.floor(m.weeklyAssignmentsDone || 0),
-            Math.floor(m.streakDays || 0)
+            Math.floor(m.streakDays || 0),
+            m.grantedClubEntitlement ? 1 : 0,
+            m.grantedByClassId || null
           )
       );
     }

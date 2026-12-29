@@ -18,12 +18,14 @@ import {
   dbFindUserById,
   dbRecordAuditEvent,
   dbUpdateUser,
+  DEVICE_COOKIE_NAME,
   getStorageMode,
   SESSION_COOKIE_NAME,
   SESSION_REMEMBER_TTL_SEC,
   toPublicUser,
   UserRole,
 } from '@/lib/auth-db.server';
+import { ADMIN_SESSION_MAX_TTL_SEC } from '@/lib/auth/auth-storage.server';
 import {
   PRIVATE_NO_STORE_HEADERS,
   requireAdminScope,
@@ -131,6 +133,7 @@ export async function PATCH(
       );
     }
 
+    const currentDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim() || undefined;
     const updated = await dbUpdateUser({
       userId: id,
       actor: auth.user.username,
@@ -142,15 +145,20 @@ export async function PATCH(
       newPassword: body?.newPassword,
       adminScopes: body?.adminScopes,
       reason: auditReason || undefined,
+      deviceId: currentDeviceId,
     });
     const res = NextResponse.json({ ok: true, user: toPublicUser(updated) }, { headers: PRIVATE_NO_STORE_HEADERS });
     if (updated._refreshedSessionToken) {
+      const cookieMaxAge =
+        updated.role === 'admin'
+          ? Math.min(SESSION_REMEMBER_TTL_SEC, ADMIN_SESSION_MAX_TTL_SEC)
+          : SESSION_REMEMBER_TTL_SEC;
       res.cookies.set(SESSION_COOKIE_NAME, updated._refreshedSessionToken, {
         httpOnly: true,
         sameSite: 'lax',
         secure: shouldUseSecureCookie(req),
         path: '/',
-        maxAge: SESSION_REMEMBER_TTL_SEC,
+        maxAge: cookieMaxAge,
       });
     }
     return res;
