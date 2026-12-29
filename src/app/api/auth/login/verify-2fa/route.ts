@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   checkIpLoginRateLimit,
@@ -9,7 +10,9 @@ import {
   createSessionToken,
   dbFindUserById,
   dbMarkUserLogin,
+  dbTouchUserDevice,
   dbUpdateAdminRecoveryHashes,
+  DEVICE_COOKIE_NAME,
   ensureLocalSessionSecretLoaded,
   getStorageMode,
   isCloudGatewayMode,
@@ -21,6 +24,13 @@ import {
   toPublicUser,
   verifyTwoFactorChallengeToken,
 } from '@/lib/auth-db.server';
+import {
+  ADMIN_MAX_ACTIVE_DEVICES,
+  ADMIN_SESSION_MAX_TTL_SEC,
+  distributedRateLimitCheck,
+  distributedRateLimitClear,
+  distributedRateLimitRecord,
+} from '@/lib/auth/auth-storage.server';
 import {
   verifyAndConsumeRecoveryCode,
   verifyAndConsumeTotpCodeDistributed,
@@ -68,7 +78,14 @@ export async function POST(req: NextRequest) {
 
     // Zero-Secret Cloud Gateway mode: verify Admin 2FA directly on Cloudflare Worker
     if (isCloudGatewayMode()) {
-      const cloudRes = await cloudGatewayVerify2fa({ challengeToken, code });
+      const existingDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim();
+      const deviceId = existingDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
+      const cloudRes = await cloudGatewayVerify2fa({
+        challengeToken,
+        code,
+        deviceId,
+        userAgent: req.headers.get('user-agent') || '',
+      });
       const res = NextResponse.json(
         {
           ok: true,
@@ -80,13 +97,24 @@ export async function POST(req: NextRequest) {
         },
         { headers: PRIVATE_NO_STORE_HEADERS }
       );
+      const adminMaxAge = Math.min(SESSION_REMEMBER_TTL_SEC, ADMIN_SESSION_MAX_TTL_SEC);
       res.cookies.set(SESSION_COOKIE_NAME, cloudRes.sessionToken, {
         httpOnly: true,
         sameSite: 'lax',
         secure: shouldUseSecureCookie(req),
         path: '/',
-        ...(cloudRes.rememberMe ? { maxAge: SESSION_REMEMBER_TTL_SEC } : {}),
+        ...(cloudRes.rememberMe ? { maxAge: adminMaxAge } : {}),
       });
+      const resolvedDeviceId = cloudRes.deviceId || deviceId;
+      if (!existingDeviceId || existingDeviceId !== resolvedDeviceId) {
+        res.cookies.set(DEVICE_COOKIE_NAME, resolvedDeviceId, {
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: shouldUseSecureCookie(req),
+          path: '/',
+          maxAge: SESSION_REMEMBER_TTL_SEC,
+        });
+      }
       return res;
     }
 
@@ -105,11 +133,30 @@ export async function POST(req: NextRequest) {
     const rate = checkLoginRateLimit(rateKey, MAX_2FA_FAILURES);
     const userRate = checkLoginRateLimit(user2faRateKey, MAX_2FA_FAILURES * 2);
     const ipRate = checkIpLoginRateLimit(clientIp);
-    if (!rate.allowed || !userRate.allowed || !ipRate.allowed) {
+    const isDirectD1 = getStorageMode() === 'cloudflare_d1';
+    const [distPair, distUser, distIp] = isDirectD1
+      ? await Promise.all([
+          distributedRateLimitCheck({ scope: '2fa_ip_user', key: rateKey, limit: MAX_2FA_FAILURES, windowSec: 300 }),
+          distributedRateLimitCheck({ scope: '2fa_user', key: user2faRateKey, limit: MAX_2FA_FAILURES * 2, windowSec: 300 }),
+          distributedRateLimitCheck({ scope: 'login_ip', key: clientIp, limit: 24, windowSec: 300 }),
+        ])
+      : [{ allowed: true }, { allowed: true }, { allowed: true }];
+    if (
+      !rate.allowed ||
+      !userRate.allowed ||
+      !ipRate.allowed ||
+      !distPair.allowed ||
+      !distUser.allowed ||
+      !distIp.allowed
+    ) {
       const waitSec = Math.max(
         rate.retryAfterSec || 0,
         userRate.retryAfterSec || 0,
-        ipRate.retryAfterSec || 0
+        ipRate.retryAfterSec || 0,
+        distPair.retryAfterSec || 0,
+        distUser.retryAfterSec || 0,
+        distIp.retryAfterSec || 0,
+        1
       );
       return NextResponse.json(
         { error: `Nhập sai mã 2FA quá nhiều lần. Vui lòng thử lại sau ${waitSec} giây.` },
@@ -153,6 +200,13 @@ export async function POST(req: NextRequest) {
         recordLoginFailure(rateKey);
         recordLoginFailure(user2faRateKey);
         recordIpLoginFailure(clientIp);
+        if (isDirectD1) {
+          await Promise.all([
+            distributedRateLimitRecord({ scope: '2fa_ip_user', key: rateKey, limit: MAX_2FA_FAILURES, windowSec: 300 }),
+            distributedRateLimitRecord({ scope: '2fa_user', key: user2faRateKey, limit: MAX_2FA_FAILURES * 2, windowSec: 300 }),
+            distributedRateLimitRecord({ scope: 'login_ip', key: clientIp, limit: 24, windowSec: 300 }),
+          ]);
+        }
         return NextResponse.json(
           { error: 'Mã Authenticator hoặc mã dự phòng không đúng. Kiểm tra lại đồng hồ thiết bị và thử lại.' },
           { status: 401, headers: PRIVATE_NO_STORE_HEADERS }
@@ -171,6 +225,12 @@ export async function POST(req: NextRequest) {
 
     clearLoginFailures(rateKey);
     clearLoginFailures(user2faRateKey);
+    if (isDirectD1) {
+      await Promise.all([
+        distributedRateLimitClear({ scope: '2fa_ip_user', key: rateKey }),
+        distributedRateLimitClear({ scope: '2fa_user', key: user2faRateKey }),
+      ]);
+    }
 
     await dbMarkUserLogin(
       user.id,
@@ -181,8 +241,18 @@ export async function POST(req: NextRequest) {
       usedRecoveryCode ? 'login_2fa_recovery' : 'login_2fa'
     );
 
-    const tokenTtl = challenge.rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
-    const token = createSessionToken(user, tokenTtl);
+    const existingDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim();
+    const deviceId = existingDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
+    await dbTouchUserDevice({
+      userId: user.id,
+      deviceId,
+      userAgent: req.headers.get('user-agent') || '',
+      maxDevices: ADMIN_MAX_ACTIVE_DEVICES,
+    }).catch(() => {});
+
+    const rawTtl = challenge.rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
+    const tokenTtl = Math.min(rawTtl, ADMIN_SESSION_MAX_TTL_SEC);
+    const token = createSessionToken(user, tokenTtl, deviceId);
     const updatedUser = toPublicUser({
       ...user,
       totpRecoveryHashes: usedRecoveryCode
@@ -207,8 +277,17 @@ export async function POST(req: NextRequest) {
       sameSite: 'lax',
       secure: shouldUseSecureCookie(req),
       path: '/',
-      ...(challenge.rememberMe ? { maxAge: SESSION_REMEMBER_TTL_SEC } : {}),
+      ...(challenge.rememberMe ? { maxAge: tokenTtl } : {}),
     });
+    if (!existingDeviceId) {
+      res.cookies.set(DEVICE_COOKIE_NAME, deviceId, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: shouldUseSecureCookie(req),
+        path: '/',
+        maxAge: SESSION_REMEMBER_TTL_SEC,
+      });
+    }
     return res;
   } catch (err) {
     if (err instanceof CloudGatewayHttpError) {

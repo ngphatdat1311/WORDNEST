@@ -335,20 +335,43 @@ export async function dbGetAdminOverview(): Promise<{
   };
 }
 
-export async function dbExportFullSnapshot(actor: string): Promise<Record<string, unknown>> {
+export const SNAPSHOT_BACKUP_SCOPE = 'learner_snapshot_not_full_dr' as const;
+export const SNAPSHOT_BACKUP_WARNING =
+  'This snapshot covers users/progress/devices/settings only. For full DR backup including orders, subscriptions, classes, chat, and auth hashes, use wrangler d1 export and D1 Time Travel.';
+
+export async function dbExportFullSnapshot(
+  actor: string,
+  opts?: { limit?: number; offset?: number }
+): Promise<Record<string, unknown>> {
   const now = new Date().toISOString();
+  const limit =
+    typeof opts?.limit === 'number' && Number.isFinite(opts.limit) && opts.limit >= 1
+      ? Math.max(1, Math.min(200, Math.floor(opts.limit)))
+      : 100;
+  const offset =
+    typeof opts?.offset === 'number' && Number.isFinite(opts.offset) && opts.offset >= 0
+      ? Math.floor(opts.offset)
+      : 0;
 
   if (getStorageMode() === 'cloudflare_d1') {
     try {
       await ensureD1Seeded();
-      // Single-request D1 batch export (T9-05: eliminates N+1 HTTP/D1 queries & timeout risk)
+      // Paginated single-request D1 batch export (SEC-04 / BE-06: bounds memory & CPU per page)
       const batchRes = await callD1Worker<{
         ok?: boolean;
+        backupScope?: string;
+        warning?: string;
+        pagination?: {
+          limit: number;
+          offset: number;
+          totalUsers: number;
+          hasMore: boolean;
+        };
         users?: PublicAuthUser[];
         progress?: UserProgressRecord[];
         devices?: Array<Record<string, unknown>>;
         settings?: Record<string, unknown>;
-      }>('/api/admin/export-snapshot', { method: 'GET' });
+      }>(`/api/admin/export-snapshot?limit=${limit}&offset=${offset}`, { method: 'GET' });
 
       if (Array.isArray(batchRes.users) && Array.isArray(batchRes.progress)) {
         const progressByUserId = new Map<string, UserProgressRecord>();
@@ -390,12 +413,22 @@ export async function dbExportFullSnapshot(actor: string): Promise<Record<string
           actor,
           'export_db',
           'database',
-          `Xuất bản sao lưu toàn bộ DB (${enrichedUsers.length} tài khoản).`,
+          `Xuất bản sao lưu snapshot học viên (${enrichedUsers.length} tài khoản, offset=${offset}, limit=${limit}).`,
           now
         );
 
+        const pagination = batchRes.pagination ?? {
+          limit,
+          offset,
+          totalUsers: offset + enrichedUsers.length,
+          hasMore: false,
+        };
+
         return {
           schema: 'wordnest-admin-db-snapshot-v1',
+          backupScope: SNAPSHOT_BACKUP_SCOPE,
+          warning: batchRes.warning || SNAPSHOT_BACKUP_WARNING,
+          pagination,
           exportedAt: now,
           exportedBy: actor,
           storageMode: 'cloudflare_d1' as StorageBackendMode,
@@ -423,10 +456,12 @@ export async function dbExportFullSnapshot(actor: string): Promise<Record<string
   }
 
   const overview = await dbGetAdminOverview();
+  const totalUsersCount = overview.users.length;
+  const pageUsers = overview.users.slice(offset, offset + limit);
   const progressByUsername: Record<string, unknown> = {};
   const BATCH_SIZE = 5;
-  for (let i = 0; i < overview.users.length; i += BATCH_SIZE) {
-    const batch = overview.users.slice(i, i + BATCH_SIZE);
+  for (let i = 0; i < pageUsers.length; i += BATCH_SIZE) {
+    const batch = pageUsers.slice(i, i + BATCH_SIZE);
     const records = await Promise.all(
       batch.map((u) => dbGetUserProgress(u.id, { isAdminRead: true }))
     );
@@ -447,7 +482,7 @@ export async function dbExportFullSnapshot(actor: string): Promise<Record<string
       actor,
       'export_db',
       'database',
-      `Xuất bản sao lưu toàn bộ DB (${overview.users.length} tài khoản).`,
+      `Xuất bản sao lưu snapshot học viên (${pageUsers.length} tài khoản, offset=${offset}, limit=${limit}).`,
       now
     );
   } else {
@@ -458,19 +493,45 @@ export async function dbExportFullSnapshot(actor: string): Promise<Record<string
         actor,
         'export_db',
         'database',
-        `Xuất bản sao lưu toàn bộ DB (${overview.users.length} tài khoản).`
+        `Xuất bản sao lưu snapshot học viên (${pageUsers.length} tài khoản, offset=${offset}, limit=${limit}).`
       );
       await writeLocalDb(db);
     });
   }
 
+  let pageWords = 0;
+  let pageExams = 0;
+  let pageLessons = 0;
+  let pageBytes = 0;
+  for (const u of pageUsers) {
+    pageWords += u.stats.wordsCount;
+    pageExams += u.stats.examsCount;
+    pageLessons += u.stats.lessonsCount;
+    pageBytes += u.stats.payloadBytes;
+  }
+
   return {
     schema: 'wordnest-admin-db-snapshot-v1',
+    backupScope: SNAPSHOT_BACKUP_SCOPE,
+    warning: SNAPSHOT_BACKUP_WARNING,
+    pagination: {
+      limit,
+      offset,
+      totalUsers: totalUsersCount,
+      hasMore: offset + pageUsers.length < totalUsersCount,
+    },
     exportedAt: now,
     exportedBy: actor,
     storageMode: overview.storageMode,
-    totals: overview.totals,
-    users: overview.users,
+    totals: {
+      totalUsers: pageUsers.length,
+      activeUsers: pageUsers.filter((u) => !u.disabled).length,
+      totalWords: pageWords,
+      totalExams: pageExams,
+      totalLessons: pageLessons,
+      totalBytes: pageBytes,
+    },
+    users: pageUsers,
     progressByUsername,
   };
 }

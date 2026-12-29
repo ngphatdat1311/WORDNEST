@@ -584,9 +584,9 @@ test('Fix03 (T7-12): POST /api/admin/d1-config blocks Web Prod (403), newline in
       assert.ok(admin);
       const adminCookie = `${SESSION_COOKIE_NAME}=${createSessionToken(admin, 3600)}`;
 
-      // 1. Web Production (no WORDNEST_DATA_DIR) MUST return 403
-      const prevDataDir = process.env.WORDNEST_DATA_DIR;
-      delete process.env.WORDNEST_DATA_DIR;
+      // 1. Web Production (even if WORDNEST_DATA_DIR is set, without WORDNEST_ELECTRON_APP='1') MUST return 403
+      const prevElectronApp = process.env.WORDNEST_ELECTRON_APP;
+      delete process.env.WORDNEST_ELECTRON_APP;
       try {
         const webProdRes = await adminD1ConfigRoute.POST(
           makeNextPost(
@@ -597,43 +597,49 @@ test('Fix03 (T7-12): POST /api/admin/d1-config blocks Web Prod (403), newline in
         );
         assert.equal(webProdRes.status, 403);
       } finally {
-        if (prevDataDir !== undefined) process.env.WORDNEST_DATA_DIR = prevDataDir;
+        if (prevElectronApp !== undefined) process.env.WORDNEST_ELECTRON_APP = prevElectronApp;
       }
 
-      // 2. Desktop mode: block \r / \n / \0 newline injection into wordnest.env
-      for (const badPayload of [
-        { workerUrl: 'https://wordnest.workers.dev\nWORDNEST_ADMIN_PASSWORD=hacked', workerSecret: 'secret123456' },
-        { workerUrl: 'https://wordnest.workers.dev', workerSecret: 'abc\r\nWORDNEST_DEV_AUTO_LOGIN=1' },
-        { workerUrl: 'https://wordnest.workers.dev', workerSecret: 'abc\0def' },
-      ]) {
-        const injRes = await adminD1ConfigRoute.POST(
-          makeNextPost('https://app.wordnest.vn/api/admin/d1-config', badPayload, {
-            cookie: adminCookie,
-          })
-        );
-        assert.equal(injRes.status, 400);
-      }
+      // 2. Desktop mode (explicit WORDNEST_ELECTRON_APP='1'): block \r / \n / \0 newline injection into wordnest.env
+      process.env.WORDNEST_ELECTRON_APP = '1';
+      try {
+        for (const badPayload of [
+          { workerUrl: 'https://wordnest.workers.dev\nWORDNEST_ADMIN_PASSWORD=hacked', workerSecret: 'secret123456' },
+          { workerUrl: 'https://wordnest.workers.dev', workerSecret: 'abc\r\nWORDNEST_DEV_AUTO_LOGIN=1' },
+          { workerUrl: 'https://wordnest.workers.dev', workerSecret: 'abc\0def' },
+        ]) {
+          const injRes = await adminD1ConfigRoute.POST(
+            makeNextPost('https://app.wordnest.vn/api/admin/d1-config', badPayload, {
+              cookie: adminCookie,
+            })
+          );
+          assert.equal(injRes.status, 400);
+        }
 
-      // 3. Desktop mode: block SSRF against metadata, private IPs, localhost, HTTP, arbitrary external domains
-      for (const badUrl of [
-        'https://169.254.169.254/latest/meta-data',
-        'https://10.0.0.1',
-        'https://192.168.1.1',
-        'http://127.0.0.1:8787',
-        'https://localhost',
-        'https://[::1]',
-        'https://evil.example.com',
-        'http://wordnest.workers.dev',
-        'https://wordnest.workers.dev:8443',
-      ]) {
-        const ssrfRes = await adminD1ConfigRoute.POST(
-          makeNextPost(
-            'https://app.wordnest.vn/api/admin/d1-config',
-            { workerUrl: badUrl, workerSecret: 'secret1234567890' },
-            { cookie: adminCookie }
-          )
-        );
-        assert.equal(ssrfRes.status, 400, `Expected 400 for SSRF URL: ${badUrl}`);
+        // 3. Desktop mode: block SSRF against metadata, private IPs, localhost, HTTP, arbitrary external domains
+        for (const badUrl of [
+          'https://169.254.169.254/latest/meta-data',
+          'https://10.0.0.1',
+          'https://192.168.1.1',
+          'http://127.0.0.1:8787',
+          'https://localhost',
+          'https://[::1]',
+          'https://evil.example.com',
+          'http://wordnest.workers.dev',
+          'https://wordnest.workers.dev:8443',
+        ]) {
+          const ssrfRes = await adminD1ConfigRoute.POST(
+            makeNextPost(
+              'https://app.wordnest.vn/api/admin/d1-config',
+              { workerUrl: badUrl, workerSecret: 'secret1234567890' },
+              { cookie: adminCookie }
+            )
+          );
+          assert.equal(ssrfRes.status, 400, `Expected 400 for SSRF URL: ${badUrl}`);
+        }
+      } finally {
+        if (prevElectronApp === undefined) delete process.env.WORDNEST_ELECTRON_APP;
+        else process.env.WORDNEST_ELECTRON_APP = prevElectronApp;
       }
     }
   );

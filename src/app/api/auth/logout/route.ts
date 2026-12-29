@@ -63,8 +63,8 @@ export async function POST(req: NextRequest) {
 
   // 2. Server-side device/session revocation:
   // - Cloud Gateway mode: bounded remote Worker revocation (<= 700 ms) with RAM-only retry.
-  // - Direct D1 / local_file mode: revoke the token's `did` directly in DB so stolen/copied
-  //   non-admin cookies are immediately rejected on subsequent requests.
+  // - Direct D1 / local_file mode: revoke the token's `did` directly in DB for ALL roles
+  //   (including Admins, SEC-01) so logged-out cookies are immediately rejected on subsequent requests.
   let remoteRevoked: boolean | 'pending' = false;
   if (isCloudGatewayMode()) {
     const remoteOutcome = await revokeRemoteCloudSessionBounded({
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
     });
     remoteRevoked =
       remoteOutcome === 'revoked' ? true : remoteOutcome === 'pending' ? 'pending' : false;
-  } else if (verifiedSession?.uid && verifiedSession.role !== 'admin') {
+  } else if (verifiedSession?.uid) {
     const targetDeviceId = (verifiedSession.did || deviceCookie || '').trim();
     if (targetDeviceId) {
       try {

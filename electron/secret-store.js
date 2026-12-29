@@ -194,14 +194,16 @@ function createDesktopSecretStore({
   /**
    * Extracts sensitive fields from a persisted Zustand JSON payload, seals them in
    * safeStorage, and returns a scrubbed JSON string safe to write to disk/backups.
-   * Falls back to returning rawJson unchanged if strong OS encryption is unavailable.
+   * Fail-closed (SEC-06): if strong OS encryption is unavailable or sealing fails,
+   * still scrubs all sensitive keys from the returned JSON so plaintext credentials
+   * are NEVER written to disk/backups.
    */
   function stripAndSealFromStorageJson(rawJson) {
-    if (isLocked()) {
-      return scrubSecretsOnly(rawJson);
-    }
-    if (typeof rawJson !== 'string' || !canEncrypt()) {
+    if (typeof rawJson !== 'string') {
       return rawJson;
+    }
+    if (isLocked() || !canEncrypt()) {
+      return scrubSecretsOnly(rawJson);
     }
     try {
       const parsed = JSON.parse(rawJson);
@@ -220,7 +222,7 @@ function createDesktopSecretStore({
       }
 
       if (!writeSealedSecrets(extracted)) {
-        return rawJson;
+        return scrubSecretsOnly(rawJson);
       }
 
       if (!hadSecretInPayload) {

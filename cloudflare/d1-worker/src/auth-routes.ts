@@ -9,6 +9,8 @@ import {
 } from '../../../src/lib/shared-auth-core.ts';
 import { getMaxActiveDevicesForTier } from '../../../src/lib/shared-entitlements-core.ts';
 import {
+  ADMIN_MAX_ACTIVE_DEVICES,
+  ADMIN_SESSION_MAX_TTL_SEC,
   authenticateBearerUser,
   authErrorResponse,
   checkRateLimitPersistent,
@@ -140,7 +142,8 @@ export async function handlePublicAuthRoutes(
     }
 
     const now = new Date().toISOString();
-    const tokenTtl = rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
+    const rawTtl = rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
+    const tokenTtl = user.role === 'admin' ? Math.min(rawTtl, ADMIN_SESSION_MAX_TTL_SEC) : rawTtl;
 
     const rawDeviceId = typeof body?.deviceId === 'string' ? body.deviceId.trim().slice(0, 64) : '';
     const rawUserAgent =
@@ -148,24 +151,23 @@ export async function handlePublicAuthRoutes(
         ? body.userAgent.trim()
         : request.headers.get('User-Agent') || '';
     let sessionDeviceId: string | undefined;
-    if (user.role !== 'admin') {
-      await ensureCommercialTables(env.DB);
-      const candidateDeviceId = rawDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
-      const info = parseUserAgentDeviceInfo(rawUserAgent);
-      const effectiveTier = resolveEffectivePlanTierWorker(user);
-      const maxDevices = getMaxActiveDevicesForTier(effectiveTier);
-      const devRes = await upsertUserDeviceD1(env.DB, {
-        userId: user.id,
-        deviceId: candidateDeviceId,
-        deviceLabel: info.deviceLabel,
-        browser: info.browser,
-        os: info.os,
-        maxDevices,
-      });
-      const persisted = devRes.devices.some((d) => d.id === candidateDeviceId);
-      if (rawDeviceId || persisted) {
-        sessionDeviceId = candidateDeviceId;
-      }
+    await ensureCommercialTables(env.DB);
+    const candidateDeviceId = rawDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
+    const info = parseUserAgentDeviceInfo(rawUserAgent);
+    const effectiveTier = resolveEffectivePlanTierWorker(user);
+    const maxDevices =
+      user.role === 'admin' ? ADMIN_MAX_ACTIVE_DEVICES : getMaxActiveDevicesForTier(effectiveTier);
+    const devRes = await upsertUserDeviceD1(env.DB, {
+      userId: user.id,
+      deviceId: candidateDeviceId,
+      deviceLabel: info.deviceLabel,
+      browser: info.browser,
+      os: info.os,
+      maxDevices,
+    });
+    const persisted = devRes.devices.some((d) => d.id === candidateDeviceId);
+    if (rawDeviceId || persisted) {
+      sessionDeviceId = candidateDeviceId;
     }
 
     const sessionToken = await createSessionToken(user, tokenTtl, env, sessionDeviceId);
@@ -198,6 +200,8 @@ export async function handlePublicAuthRoutes(
     const body = (await request.json().catch(() => null)) as {
       challengeToken?: string;
       code?: string;
+      deviceId?: string;
+      userAgent?: string;
     } | null;
     const challengeToken = typeof body?.challengeToken === 'string' ? body.challengeToken.trim() : '';
     const code = typeof body?.code === 'string' ? body.code.trim() : '';
@@ -293,8 +297,32 @@ export async function handlePublicAuthRoutes(
     ]);
 
     const now = new Date().toISOString();
-    const tokenTtl = challenge.rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
-    const sessionToken = await createSessionToken(user, tokenTtl, env);
+    const rawTtl = challenge.rememberMe ? SESSION_REMEMBER_TTL_SEC : SESSION_SHORT_TTL_SEC;
+    const tokenTtl = Math.min(rawTtl, ADMIN_SESSION_MAX_TTL_SEC);
+
+    // Track Admin 2FA session in `user_devices` (up to 10 active sessions) and bind `did` (SEC-01)
+    await ensureCommercialTables(env.DB);
+    const rawDeviceId = typeof body?.deviceId === 'string' ? body.deviceId.trim().slice(0, 64) : '';
+    const rawUserAgent =
+      typeof body?.userAgent === 'string' && body.userAgent.trim()
+        ? body.userAgent.trim()
+        : request.headers.get('User-Agent') || '';
+    const candidateDeviceId = rawDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
+    const info = parseUserAgentDeviceInfo(rawUserAgent);
+    const devRes = await upsertUserDeviceD1(env.DB, {
+      userId: user.id,
+      deviceId: candidateDeviceId,
+      deviceLabel: info.deviceLabel,
+      browser: info.browser,
+      os: info.os,
+      maxDevices: ADMIN_MAX_ACTIVE_DEVICES,
+    });
+    const sessionDeviceId =
+      rawDeviceId || devRes.devices.some((d) => d.id === candidateDeviceId)
+        ? candidateDeviceId
+        : undefined;
+
+    const sessionToken = await createSessionToken(user, tokenTtl, env, sessionDeviceId);
 
     ctx.waitUntil(
       Promise.all([
@@ -319,6 +347,7 @@ export async function handlePublicAuthRoutes(
         lastLoginAt: now,
       }),
       sessionToken,
+      ...(sessionDeviceId ? { deviceId: sessionDeviceId } : {}),
       rememberMe: challenge.rememberMe,
       usedRecoveryCode,
       remainingRecoveryCodes: remainingRecoveryHashes.length,
@@ -410,8 +439,12 @@ export async function handlePublicAuthRoutes(
           updatedAt: now,
         };
 
+    const refreshedTtl =
+      updatedUser.role === 'admin'
+        ? Math.min(SESSION_REMEMBER_TTL_SEC, ADMIN_SESSION_MAX_TTL_SEC)
+        : SESSION_REMEMBER_TTL_SEC;
     const refreshedSessionToken = wantsPasswordChange
-      ? await createSessionToken(updatedUser, SESSION_REMEMBER_TTL_SEC, env, auth.payload.did)
+      ? await createSessionToken(updatedUser, refreshedTtl, env, auth.payload.did)
       : undefined;
 
     ctx.waitUntil(
