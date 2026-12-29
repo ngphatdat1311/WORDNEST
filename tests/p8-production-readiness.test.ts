@@ -37,18 +37,17 @@ test('P8: d1-safe-migrate enforces explicit env, matching UUID, and production c
       ]),
     /requires explicit --confirm-production-migration/i
   );
-  // Production with placeholder in wrangler.toml must fail closed even with confirmation flag
-  assert.throws(
-    () =>
-      validateMigrationArgs([
-        '--env',
-        'production',
-        '--database-id',
-        '20dd9b84-efe0-415e-a7c5-df4c22466609',
-        '--confirm-production-migration',
-      ]),
-    /placeholder or missing database_id/i
-  );
+  // Production with matching UUID AND explicit --confirm-production-migration passes dry-run validation
+  const validProd = validateMigrationArgs([
+    '--env',
+    'production',
+    '--database-id',
+    '20dd9b84-efe0-415e-a7c5-df4c22466609',
+    '--confirm-production-migration',
+  ]);
+  assert.equal(validProd.envName, 'production');
+  assert.equal(validProd.dbName, 'wordnest-db');
+  assert.equal(validProd.apply, false);
 
   const validStaging = validateMigrationArgs([
     '--env',

@@ -39,7 +39,11 @@ export function verifySqlDumpInDisposableSqlite(sqlText) {
 
   const db = new DatabaseSync(':memory:');
   try {
+    // wrangler d1 export emits tables in sqlite_master order (child tables can precede rebuilt parent tables);
+    // disable FK enforcement during dump load, then re-enable and run full PRAGMA foreign_key_check afterward.
+    db.exec('PRAGMA foreign_keys = OFF;');
     db.exec(sqlText);
+    db.exec('PRAGMA foreign_keys = ON;');
     const integrityRow = db.prepare('PRAGMA integrity_check;').get();
     const integrity = String(integrityRow?.integrity_check || '');
     assert.equal(integrity.toLowerCase(), 'ok', `Restored SQLite integrity_check failed: ${integrity}`);

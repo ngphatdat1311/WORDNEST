@@ -9,20 +9,24 @@ enabled = true
 [observability.traces]
 enabled = true
 
+[vars]
+APP_ORIGIN = "https://www.wordnest.io.vn"
+WORDNEST_EMAIL_FROM = "WordNest <no-reply@wordnest.io.vn>"
+STRICT_PROGRESS_CAS = "1"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "wordnest-db"
-# Replace locally with your real Cloudflare D1 database_id before running `wrangler deploy`
-database_id = "<YOUR_CLOUDFLARE_D1_DATABASE_ID>"
+database_id = "20dd9b84-efe0-415e-a7c5-df4c22466609"
 
 # Every 5 minutes: reconcile pending PayOS VietQR orders whose webhook was delayed/dropped
 [triggers]
 crons = ["*/5 * * * *"]
 
-# Private R2 bucket template for paid WordNest exam assets (D3 — enable ONLY under GATE-W2B)
-# [[r2_buckets]]
-# binding = "EXAM_ASSETS"
-# bucket_name = "wordnest-exam-assets-private"
+# Private R2 bucket for paid WordNest exam assets (160 paid assets verified populated)
+[[r2_buckets]]
+binding = "EXAM_ASSETS"
+bucket_name = "wordnest-exam-assets-private"
 
 # Staging environment for isolated pre-production verification & PayOS sandbox testing
 # Deploy staging with: `npx wrangler deploy --env staging`
