@@ -495,8 +495,12 @@ export function WordScrambleGame({
           <div className="text-center space-y-1.5">
             <div className="inline-flex items-center gap-2">
               <span
-                className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-lg"
-                style={{ backgroundColor: '#E0F2FE', color: '#0369A1' }}
+                className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-lg border"
+                style={{
+                  backgroundColor: 'var(--sky-soft)',
+                  borderColor: 'var(--sky-border)',
+                  color: 'var(--sky-text)',
+                }}
               >
                 {currentWord.type || 'vocab'} · {targetUpper.length} chữ cái
               </span>

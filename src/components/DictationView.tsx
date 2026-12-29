@@ -51,7 +51,6 @@ import {
 import { getLocalAudioBlob } from '@/lib/storage-adapter';
 import { fetchYoutubeTranscriptWithProgress } from '@/lib/transcript-stream';
 import { isGibberishOrSparseTranscript } from '@/lib/vietsub-align';
-import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { canAddCustomLesson } from '@/lib/plan-entitlements';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { DictationLesson, TranscriptSegment } from '@/types/wordnest';
@@ -577,7 +576,7 @@ export function DictationView() {
               leftIcon={<FileAudio className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />}
               style={{ backgroundColor: 'var(--bg)' }}
             >
-              {SHOW_IELTS_TRACK ? 'Nạp MP3 + SRT' : 'Nạp MP3 + SRT'}
+              Nạp MP3 + SRT
             </Button>
           </div>
         }

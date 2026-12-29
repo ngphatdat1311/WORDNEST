@@ -335,15 +335,15 @@ export function VocabHubView() {
           {currentSection === 'decks' && (
             <VocabDeckLibrary onStartReview={() => selectSection('review')} />
           )}
-          {currentSection === 'wordlist' && <WordlistView />}
+          {currentSection === 'wordlist' && <WordlistView embeddedInHub />}
           {currentSection === 'practice' && (
             <>
-              {effectivePracticeMode === 'quiz' && <QuizView />}
-              {effectivePracticeMode === 'spelling' && <SpellingView />}
+              {effectivePracticeMode === 'quiz' && <QuizView embeddedInHub />}
+              {effectivePracticeMode === 'spelling' && <SpellingView embeddedInHub />}
               {effectivePracticeMode === 'game' && <VocabArcadeView />}
             </>
           )}
-          {currentSection === 'add' && <AddWordView />}
+          {currentSection === 'add' && <AddWordView embeddedInHub />}
         </ErrorBoundary>
       </div>
     </div>

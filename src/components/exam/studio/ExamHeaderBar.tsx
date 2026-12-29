@@ -205,50 +205,53 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
             <span className="hidden md:inline">Ôn từ vựng</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onToggleExpandedWorkspace}
-            className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl border hover:opacity-85 transition-opacity cursor-pointer"
-            style={{
-              borderColor: expandedWorkspace ? 'var(--accent)' : 'var(--border)',
-              backgroundColor: expandedWorkspace ? 'var(--accent-soft)' : 'var(--bg)',
-              color: expandedWorkspace ? 'var(--accent)' : 'var(--text2)',
-            }}
-            title={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên trái'}
-            aria-label={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên trái'}
-          >
-            {expandedWorkspace ? (
-              <PanelLeft className="w-4 h-4" />
-            ) : (
-              <PanelLeftClose className="w-4 h-4" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleFullscreen}
-            className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-xl border hover:opacity-85 transition-opacity cursor-pointer"
-            style={{
-              borderColor: isFullscreen ? 'var(--accent)' : 'var(--border)',
-              backgroundColor: isFullscreen ? 'var(--accent-soft)' : 'var(--bg)',
-              color: isFullscreen ? 'var(--accent)' : 'var(--text2)',
-            }}
-            title={isFullscreen ? 'Thoát toàn màn hình (Esc)' : 'Mở toàn màn hình'}
-            aria-label="Toàn màn hình"
-          >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-xl border hover:opacity-80 transition-opacity cursor-pointer"
+          <div
+            className="hidden sm:inline-flex items-center gap-1 rounded-xl border p-0.5"
             style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-            title="Cài đặt Cô My"
-            aria-label="Cài đặt Cô My"
           >
-            <Settings2 className="w-4 h-4" />
-          </button>
+            <button
+              type="button"
+              onClick={onToggleExpandedWorkspace}
+              className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg hover:opacity-85 transition-opacity cursor-pointer"
+              style={{
+                backgroundColor: expandedWorkspace ? 'var(--accent-soft)' : 'transparent',
+                color: expandedWorkspace ? 'var(--accent-text)' : 'var(--text2)',
+              }}
+              title={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên trái'}
+              aria-label={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên trái'}
+            >
+              {expandedWorkspace ? (
+                <PanelLeft className="w-4 h-4" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              className="inline-flex items-center justify-center w-8 h-8 rounded-lg hover:opacity-85 transition-opacity cursor-pointer"
+              style={{
+                backgroundColor: isFullscreen ? 'var(--accent-soft)' : 'transparent',
+                color: isFullscreen ? 'var(--accent-text)' : 'var(--text2)',
+              }}
+              title={isFullscreen ? 'Thoát toàn màn hình (Esc)' : 'Mở toàn màn hình'}
+              aria-label="Toàn màn hình"
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="inline-flex items-center justify-center w-8 h-8 rounded-lg hover:opacity-80 transition-opacity cursor-pointer"
+              style={{ color: 'var(--text2)' }}
+              title="Cài đặt Cô My"
+              aria-label="Cài đặt Cô My"
+            >
+              <Settings2 className="w-4 h-4" />
+            </button>
+          </div>
 
           {mode !== 'review' ? (
             <button
@@ -258,8 +261,7 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
               className="min-h-[40px] sm:min-h-[36px] px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-white shadow-sm hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
               style={{ backgroundColor: 'var(--accent)' }}
             >
-              <span className="sm:hidden">Nộp bài ({answeredCount}/{totalQuestions})</span>
-              <span className="hidden sm:inline">Nộp bài ({answeredCount}/{totalQuestions})</span>
+              <span>Nộp bài ({answeredCount}/{totalQuestions})</span>
             </button>
           ) : (
             <span
@@ -411,18 +413,26 @@ export const ExamWelcomeSplash = React.memo(function ExamWelcomeSplash({
   onDismiss: () => void;
   onOpenWarmup: () => void;
 }) {
+  const welcomeDialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(!fading, welcomeDialogRef);
+  useModalEscape(!fading, onDismiss);
+
   return (
     <div
       data-exam-welcome="true"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="exam-welcome-title"
       onClick={onDismiss}
       className={`fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-200 cursor-pointer ${
         fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
-      style={{ backgroundColor: 'rgba(15, 23, 42, 0.42)' }}
+      style={{ backgroundColor: 'var(--backdrop)' }}
     >
       <div
+        ref={welcomeDialogRef}
         onClick={(e) => e.stopPropagation()}
-        className="wn-splash-card w-full max-w-sm rounded-3xl border p-6 text-center shadow-2xl space-y-4"
+        className="wn-splash-card w-full max-w-sm rounded-3xl border p-6 text-center shadow-2xl space-y-4 cursor-default"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
         <div
@@ -433,7 +443,7 @@ export const ExamWelcomeSplash = React.memo(function ExamWelcomeSplash({
           {badge}
         </div>
         <div className="space-y-1">
-          <h2 className="font-serif-display text-xl font-bold leading-snug" style={{ color: 'var(--text)' }}>
+          <h2 id="exam-welcome-title" className="font-serif-display text-xl font-bold leading-snug" style={{ color: 'var(--text)' }}>
             Chúc bạn làm bài thật tốt!
           </h2>
           <p className="text-sm font-medium" style={{ color: 'var(--text2)' }}>
@@ -448,7 +458,7 @@ export const ExamWelcomeSplash = React.memo(function ExamWelcomeSplash({
           <button
             type="button"
             onClick={onDismiss}
-            className="w-full py-2.5 px-4 rounded-xl text-sm font-bold text-white cursor-pointer hover:opacity-90 transition-opacity"
+            className="w-full min-h-[42px] py-2.5 px-4 rounded-xl text-sm font-bold text-white cursor-pointer hover:opacity-90 transition-opacity"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             Bắt đầu ngay
@@ -459,7 +469,7 @@ export const ExamWelcomeSplash = React.memo(function ExamWelcomeSplash({
               onDismiss();
               onOpenWarmup();
             }}
-            className="w-full py-2 px-4 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
+            className="w-full min-h-[40px] py-2 px-4 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
             style={{
               borderColor: 'var(--accent)',
               backgroundColor: 'var(--accent-soft)',
@@ -491,7 +501,8 @@ export const ExamLockedGate = React.memo(function ExamLockedGate({
   return (
     <div
       data-testid="exam-studio-locked-gate"
-      className="fixed top-14 bottom-0 lg:top-0 lg:bottom-0 left-0 lg:left-64 right-0 z-30 flex items-center justify-center p-4"
+      data-zone="exam"
+      className="fixed top-[var(--shell-header-h)] bottom-0 lg:top-0 lg:bottom-0 left-0 lg:left-[var(--shell-sidebar-w)] right-0 z-30 flex items-center justify-center p-4"
       style={{ backgroundColor: 'var(--bg)' }}
     >
       <div

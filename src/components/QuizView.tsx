@@ -56,7 +56,7 @@ function buildQuizQuestions(
     .filter((q) => q.options.length >= 2);
 }
 
-export function QuizView() {
+export function QuizView({ embeddedInHub = false }: { embeddedInHub?: boolean } = {}) {
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
   const recordQuizSession = useWordNestStore((s) => s.recordQuizSession);
@@ -188,18 +188,20 @@ export function QuizView() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-serif-display text-lg sm:text-xl font-semibold">Quiz Trắc Nghiệm</h2>
-        <button
-          type="button"
-          onClick={() => startQuiz(level, effectiveFolderId, count)}
-          className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          Đề mới
-        </button>
-      </div>
+      {!embeddedInHub && (
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-serif-display text-lg sm:text-xl font-semibold">Quiz Trắc Nghiệm</h2>
+          <button
+            type="button"
+            onClick={() => startQuiz(level, effectiveFolderId, count)}
+            className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Đề mới
+          </button>
+        </div>
+      )}
 
       {/* Auto-applying filter row */}
       <div className="flex flex-wrap items-center gap-2">
@@ -257,6 +259,18 @@ export function QuizView() {
               </option>
             ))}
           </select>
+        )}
+
+        {embeddedInHub && (
+          <button
+            type="button"
+            onClick={() => startQuiz(level, effectiveFolderId, count)}
+            className="ml-auto px-3 py-1.5 min-h-[34px] rounded-full border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Đề mới
+          </button>
         )}
       </div>
 
@@ -351,8 +365,8 @@ export function QuizView() {
       ) : (
         current && (
           <div className="bg-warm-card rounded-3xl p-5 sm:p-7 space-y-5">
-            {/* Progress */}
-            <div className="flex items-center gap-3">
+            {/* Progress + live score/accuracy pill */}
+            <div className="flex items-center gap-2.5">
               <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg3)' }}>
                 <div
                   className="h-full rounded-full transition-all"
@@ -362,7 +376,20 @@ export function QuizView() {
                   }}
                 />
               </div>
-              <span className="text-xs tabular-nums" style={{ color: 'var(--text3)' }}>
+              <span
+                className="text-[11px] font-semibold px-2 py-0.5 rounded-full border tabular-nums shrink-0"
+                style={{
+                  backgroundColor: 'var(--green-soft)',
+                  borderColor: 'var(--green-border)',
+                  color: 'var(--green-text)',
+                }}
+              >
+                Đúng {correctCount}
+                {qIndex + (selectedId ? 1 : 0) > 0
+                  ? ` · ${Math.round((correctCount / (qIndex + (selectedId ? 1 : 0))) * 100)}%`
+                  : ''}
+              </span>
+              <span className="text-xs tabular-nums shrink-0" style={{ color: 'var(--text3)' }}>
                 {qIndex + 1} / {questions.length}
               </span>
             </div>

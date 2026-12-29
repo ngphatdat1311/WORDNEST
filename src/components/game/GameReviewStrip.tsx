@@ -80,7 +80,7 @@ export function GameReviewStrip({
           style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-extrabold" style={{ color: isMistakeMode ? '#DC2626' : 'var(--accent-text)' }}>
+            <span className="text-xs font-extrabold" style={{ color: isMistakeMode ? 'var(--red-text)' : 'var(--accent-text)' }}>
               {isMistakeMode
                 ? `Ôn nhanh ${missed.length} từ vừa vấp để nhớ sâu`
                 : `Từ vừa luyện xong (${reviewList.length})`}
@@ -141,8 +141,8 @@ export function GameReviewStrip({
                         className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold cursor-pointer disabled:opacity-60"
                         style={{
                           backgroundColor: isSaved ? 'var(--green-soft)' : 'var(--card)',
-                          borderColor: isSaved ? '#16A34A' : 'var(--border)',
-                          color: isSaved ? '#15803D' : 'var(--text2)',
+                          borderColor: isSaved ? 'var(--green-border)' : 'var(--border)',
+                          color: isSaved ? 'var(--green-text)' : 'var(--text2)',
                         }}
                       >
                         {isSaved ? <Check className="w-3 h-3" /> : <BookmarkPlus className="w-3 h-3" />}

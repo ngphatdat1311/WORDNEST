@@ -471,7 +471,7 @@ export function WordleVocabGame({
       onWordResult(targetWord, true);
       onGameComplete(nextTotal, nextStreak);
       try {
-        confetti({ particleCount: 65, spread: 68, origin: { y: 0.65 } });
+        confetti({ particleCount: 65, spread: 68, origin: { y: 0.65 }, disableForReducedMotion: true });
       } catch {
         // ignore
       }

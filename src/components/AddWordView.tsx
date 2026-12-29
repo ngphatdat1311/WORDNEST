@@ -20,7 +20,7 @@ import {
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { LookupResult, WordLevel, WordType } from '@/types/wordnest';
 
-export function AddWordView() {
+export function AddWordView({ embeddedInHub = false }: { embeddedInHub?: boolean } = {}) {
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
   const addWord = useWordNestStore((s) => s.addWord);
@@ -185,13 +185,19 @@ export function AddWordView() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <div>
-        <h2 className="font-serif-display text-lg sm:text-xl font-semibold">Thêm Từ Mới</h2>
-        <p className="text-sm mt-1" style={{ color: 'var(--text3)' }}>
-          Chỉ cần gõ từ tiếng Anh — WordNest tự động tra phiên âm IPA, nghĩa tiếng Việt và ví dụ.
+    <div className="max-w-2xl mx-auto space-y-5 sm:space-y-6">
+      {!embeddedInHub ? (
+        <div>
+          <h2 className="font-serif-display text-lg sm:text-xl font-semibold">Thêm Từ Mới</h2>
+          <p className="text-sm mt-1" style={{ color: 'var(--text3)' }}>
+            Chỉ cần gõ từ tiếng Anh — WordNest tự động tra phiên âm IPA, nghĩa tiếng Việt và ví dụ.
+          </p>
+        </div>
+      ) : (
+        <p className="text-xs sm:text-sm" style={{ color: 'var(--text3)' }}>
+          Gõ từ tiếng Anh — WordNest tự động tra phiên âm IPA, nghĩa tiếng Việt và ví dụ.
         </p>
-      </div>
+      )}
 
       {/* Single Word Form (FIXED alignment: badge stays inline with label!) */}
       <form onSubmit={handleSubmit} className="bg-warm-card rounded-2xl p-5 sm:p-7 space-y-4">

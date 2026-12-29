@@ -241,16 +241,18 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
               <button
                 key={s.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 data-testid={`vocab-shelf-filter-${s.id}`}
                 onClick={() => {
                   setShelfFilter(s.id);
                   setVisibleDecksLimit(8);
                 }}
-                className="px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="px-3 py-1.5 min-h-[34px] rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--accent)' : 'var(--card)',
                   borderColor: active ? 'var(--accent)' : 'var(--border)',
-                  color: active ? '#fff' : 'var(--text2)',
+                  color: active ? 'var(--accent-fg)' : 'var(--text2)',
                 }}
               >
                 <span>{s.label}</span>
@@ -321,6 +323,14 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
             const isImporting = importingDeckId === deck.id;
             const progressPct = Math.round((haveCount / Math.max(1, deck.wordCount)) * 100);
             const roadmapLink = roadmapWeekByDeckId.get(deck.id);
+            const shelfSpineColor =
+              deck.shelf === 'toeic'
+                ? 'var(--indigo)'
+                : deck.shelf === 'phrasal'
+                  ? 'var(--amber)'
+                  : deck.shelf === 'ielts'
+                    ? 'var(--rose)'
+                    : 'var(--teal)';
 
             return (
               <article
@@ -330,6 +340,8 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
                 style={{
                   backgroundColor: 'var(--card)',
                   borderColor: roadmapLink?.isCurrent ? 'var(--accent)' : 'var(--border)',
+                  borderLeftWidth: 4,
+                  borderLeftColor: shelfSpineColor,
                 }}
               >
                 <div className="space-y-2.5">
@@ -338,12 +350,15 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
                       {roadmapLink && (
                         <span
                           data-testid={`vocab-deck-roadmap-badge-${deck.id}`}
-                          className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+                          className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border"
                           style={{
                             backgroundColor: roadmapLink.isCurrent
                               ? 'var(--accent)'
-                              : 'rgba(22, 163, 74, 0.12)',
-                            color: roadmapLink.isCurrent ? '#fff' : '#15803D',
+                              : 'var(--green-soft)',
+                            borderColor: roadmapLink.isCurrent
+                              ? 'var(--accent)'
+                              : 'var(--green-border)',
+                            color: roadmapLink.isCurrent ? 'var(--accent-fg)' : 'var(--green-text)',
                           }}
                         >
                           {roadmapLink.isCurrent

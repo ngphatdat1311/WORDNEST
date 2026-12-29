@@ -3,6 +3,7 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ChevronDown,
   Download,
   FileText,
   GitBranch,
@@ -283,6 +284,26 @@ export function XMindCanvas({
   autoCollapseThreshold = XMIND_AUTO_COLLAPSE_THRESHOLD,
 }: XMindCanvasProps) {
   const totalNodeCount = useMemo(() => countXMindNodes(root), [root]);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExportMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [exportMenuOpen]);
   const collapsibleIds = useMemo(() => collectCollapsibleXMindIds(root), [root]);
   const isLargeTree = totalNodeCount > autoCollapseThreshold;
 
@@ -717,38 +738,72 @@ export function XMindCanvas({
             <span className="hidden sm:inline">{anyMainCollapsed ? 'Mở rộng hết' : 'Thu gọn'}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleExportPng}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
-            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-            title="Tải ảnh PNG độ nét cao"
-          >
-            <ImageIcon className="w-3.5 h-3.5" />
-            PNG
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportSvg}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
-            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-            title="Tải file vector SVG"
-          >
-            <Download className="w-3.5 h-3.5" />
-            SVG
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportMarkdown}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
-            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-            title="Xuất dàn ý Markdown (.md) nhập thẳng vào XMind"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            .MD
-          </button>
+          <div ref={exportMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setExportMenuOpen((v) => !v)}
+              aria-expanded={exportMenuOpen}
+              aria-haspopup="menu"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
+              style={{
+                backgroundColor: exportMenuOpen ? 'var(--accent-soft)' : 'var(--bg)',
+                borderColor: exportMenuOpen ? 'var(--accent)' : 'var(--border)',
+                color: exportMenuOpen ? 'var(--accent-text)' : 'var(--text2)',
+              }}
+              title="Xuất sơ đồ tư duy (PNG, SVG, Markdown)"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Xuất</span>
+              <ChevronDown className="w-3 h-3 opacity-80" />
+            </button>
+            {exportMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-1.5 w-44 rounded-xl border p-1 shadow-lg z-30 space-y-0.5"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    handleExportPng();
+                  }}
+                  className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-2 text-left cursor-pointer hover:opacity-85"
+                  style={{ color: 'var(--text)' }}
+                >
+                  <ImageIcon className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                  <span>Tải ảnh PNG</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    handleExportSvg();
+                  }}
+                  className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-2 text-left cursor-pointer hover:opacity-85"
+                  style={{ color: 'var(--text)' }}
+                >
+                  <Download className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                  <span>Tải vector SVG</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    handleExportMarkdown();
+                  }}
+                  className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-2 text-left cursor-pointer hover:opacity-85"
+                  style={{ color: 'var(--text)' }}
+                >
+                  <FileText className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                  <span>Xuất dàn ý .MD</span>
+                </button>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"

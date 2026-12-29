@@ -48,7 +48,7 @@ const VocabMindMap = dynamic(
 
 const PAGE_SIZE = 30;
 
-export function WordlistView() {
+export function WordlistView({ embeddedInHub = false }: { embeddedInHub?: boolean } = {}) {
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
   const trash = useWordNestStore((s) => s.trash);
@@ -234,35 +234,37 @@ export function WordlistView() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
-        <div>
-          <h2 className="font-serif-display text-lg sm:text-xl font-semibold">Sổ từ của tôi</h2>
-          <p className="text-sm mt-1" style={{ color: 'var(--text3)' }}>
-            {words.length} từ vựng · {masteryStats.masteredCount} đã thuộc · {masteryStats.dueCount} đến hạn ôn hôm nay
-          </p>
+    <div className="space-y-4 sm:space-y-5">
+      {!embeddedInHub && (
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
+          <div>
+            <h2 className="font-serif-display text-lg sm:text-xl font-semibold">Sổ từ của tôi</h2>
+            <p className="text-sm mt-1" style={{ color: 'var(--text3)' }}>
+              {words.length} từ vựng · {masteryStats.masteredCount} đã thuộc · {masteryStats.dueCount} đến hạn ôn hôm nay
+            </p>
+          </div>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setActiveTab('flashcard')}
+              className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--accent-text)' }}
+            >
+              <Layers className="w-4 h-4" />
+              Ôn thẻ từ
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('add')}
+              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              <Plus className="w-4 h-4" />
+              Thêm từ mới
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => setActiveTab('flashcard')}
-            className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--accent-text)' }}
-          >
-            <Layers className="w-4 h-4" />
-            Ôn thẻ từ
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('add')}
-            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            <Plus className="w-4 h-4" />
-            Thêm từ mới
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* Sub-tabs */}
       <div className="flex items-center gap-1 border-b" style={{ borderColor: 'var(--border)' }}>
@@ -1078,7 +1080,7 @@ export function WordlistView() {
                 return (
                   <div
                     key={f.id}
-                    className="bg-warm-card rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-md relative group"
+                    className="bg-warm-card rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-md relative group overflow-hidden flex flex-col"
                   >
                     <button
                       type="button"
@@ -1086,15 +1088,18 @@ export function WordlistView() {
                         setSelectedFolderId(f.id);
                         setPage(1);
                       }}
-                      className="w-full text-left p-5 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                      className="w-full text-left p-4 sm:p-5 cursor-pointer rounded-t-2xl sm:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] flex-1"
                     >
-                      <Folder className="w-8 h-8 mb-3" style={{ color: 'var(--accent-text)' }} />
-                      <div className="font-serif-display font-semibold text-base truncate pr-12">{f.name}</div>
+                      <Folder className="w-7 h-7 sm:w-8 sm:h-8 mb-2.5 sm:mb-3" style={{ color: 'var(--accent-text)' }} />
+                      <div className="font-serif-display font-semibold text-base truncate sm:pr-24">{f.name}</div>
                       <div className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
                         {count} từ vựng
                       </div>
                     </button>
-                    <div className="absolute top-3 right-3 z-10 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity">
+                    <div
+                      className="flex sm:absolute sm:top-3 sm:right-3 z-10 items-center justify-end gap-1 px-3 py-1.5 sm:p-0 border-t sm:border-t-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
+                      style={{ borderColor: 'var(--border)' }}
+                    >
                       <button
                         type="button"
                         onClick={() => {
@@ -1102,7 +1107,7 @@ export function WordlistView() {
                           setViewMode('mindmap');
                           setPage(1);
                         }}
-                        className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
+                        className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center rounded-lg hover:bg-black/5 cursor-pointer"
                         style={{ color: 'var(--accent-text)' }}
                         title="Xem Sơ đồ tư duy thư mục này"
                         aria-label={`Xem Sơ đồ tư duy thư mục ${f.name}`}
@@ -1115,7 +1120,7 @@ export function WordlistView() {
                           setRenamingFolder(f);
                           setRenameInput(f.name);
                         }}
-                        className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
+                        className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center rounded-lg hover:bg-black/5 cursor-pointer"
                         style={{ color: 'var(--text3)' }}
                         title="Đổi tên thư mục"
                         aria-label={`Đổi tên thư mục ${f.name}`}
@@ -1126,7 +1131,7 @@ export function WordlistView() {
                         type="button"
                         data-testid={`wordlist-delete-folder-${f.id}`}
                         onClick={() => setDeletingFolder(f)}
-                        className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
+                        className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center rounded-lg hover:bg-black/5 cursor-pointer"
                         style={{ color: 'var(--red-text)' }}
                         title="Xóa thư mục"
                         aria-label={`Xóa thư mục ${f.name}`}
