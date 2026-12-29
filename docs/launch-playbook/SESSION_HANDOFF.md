@@ -6,6 +6,26 @@
 
 ---
 
+## Bàn giao 29/12/2026 (HOÀN TẤT Prompt 11 — ADMIN SUPER CONTROL CENTER & FULL PLATFORM AUTHORITY · 802/802 Unit/Integration Tests + 11/11 E2E + 6/6 Live Browser P11 Probes PASS · Zero Schema Migration Required)
+- **Trạng thái Git & Nhánh:** Triển khai trọn gói trên `feature/admin-super-control-center`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và push lên `origin`. **`main` giữ nguyên an toàn tại `377d1ea`** (Production live không bị chạm).
+- **Nâng cấp Bảo mật & Phân quyền (RBAC Backend-Enforced):**
+  - Đóng lỗ hổng edge-case `adminScopes: null` ở chế độ `local_file` trong `src/lib/auth-db.server.ts` (đồng bộ 100% với Worker D1 — không bao giờ tự nâng quyền Admin có scope lên `owner`).
+  - Mở rộng `AdminPortalSectionId` & `ADMIN_SECTION_SCOPES` trong `src/lib/admin-rbac.ts` thêm phân khu `config` (`['sys_ops', 'owner']`); riêng bật/tắt **Chế độ bảo trì (Maintenance Mode)** và **Khôi phục phiên bản cấu hình (Rollback)** khóa cứng chỉ **Super Admin (`owner`)**.
+- **Hệ thống Backend & API mới (không cần migration D1 — dùng bảng `app_settings` sẵn có):**
+  - `src/lib/system-config.server.ts`: Lưu cấu hình vận hành (`system_config_v1`) + lịch sử 10 phiên bản (`system_config_history_v1`) hỗ trợ rollback 1 chạm & kiểm tra URL an toàn cho CTA banner.
+  - `GET/PUT /api/admin/system-config`: Kiểm tra CSRF, RBAC (`sys_ops` / `owner`), lý do bắt buộc (`validateAdminReason`), idempotency phân tán (`claimAdminIdempotencyDistributed`), và ghi Audit Log.
+  - `GET /api/system-status`: Endpoint công khai siêu nhẹ (chỉ trả trạng thái bảo trì, banner, feature flags — không lộ secret).
+  - `GET /api/admin/audit-logs` (Next.js + Cloudflare Worker): Tra cứu, lọc (`q`, `actor`, `action`, `result=ok|denied|failed`), phân trang nhật ký kiểm toán.
+  - `GET /api/admin/export-csv`: Xuất CSV chuẩn RFC-4180 có UTF-8 BOM, chống tiêm công thức Excel/Sheets (CWE-1236) cho 6 tài nguyên (`users`, `orders`, `audit_logs`, `coupons`, `waitlist`, `feedback`), phân quyền theo từng tài nguyên & tự ghi Audit Log.
+- **Giao diện Admin Super Control Center:**
+  - Thêm tab **`Cấu hình & Thông báo`** (`src/components/admin/tabs/AdminSystemConfigTab.tsx`): Bật/tắt Chế độ bảo trì (khóa Owner), soạn Banner thông báo toàn hệ thống có **Xem trước trực tiếp**, bật/tắt Feature Flags & Giới hạn nghiệp vụ, và Lịch sử thay đổi + nút Khôi phục 1 chạm.
+  - Thêm **Tìm nhanh toàn cục `Ctrl+K`** (`src/components/admin/AdminGlobalSearchModal.tsx`) và tách modal tài khoản (`src/components/admin/AdminUserAccountModals.tsx`) giữ `AdminPortalShell.tsx` gọn 1.179 dòng (< 1.200 dòng chuẩn kiến trúc).
+  - Thêm nút **Xuất CSV** vào `AdminUsersTab.tsx` & `AdminSystemTab.tsx`; tích hợp Banner thông báo + cổng Chế độ bảo trì (Admin luôn đi qua được) vào `src/components/AppShell.tsx` tự làm mới ngay khi chuyển giữa chế độ Admin/Học viên.
+- **Kết quả kiểm định:** `tsc` + Worker `tsc` (`0` lỗi), `eslint` (`0` lỗi, `0` cảnh báo), **`npm test`: 802/802 PASS (`0` fail, `0` skipped)** (bao gồm `tests/p11-admin-super-control.test.ts`), `verify:commercial` PASS, `verify:toeic` 24/24 PASS, `preflight:prod --strict` PASS, `build:commercial` PASS, `build:electron` PASS, **`test:e2e`: 11/11 PASS**, và **6/6 Live Browser Playwright P11 Checks PASS** (Desktop `1440×900` + Mobile `390×844`, `0px` tràn ngang, `0` lỗi console/page).
+- **Để đưa lên Production (`www.wordnest.io.vn`):** Chỉ cần tạo PR gộp `integration/wordnest-production-readiness` vào `main` + deploy lại Worker Production (`wrangler deploy` — không cần migration D1).
+
+---
+
 ## Bàn giao 29/12/2026 (HOÀN TẤT CHƯƠNG TRÌNH 10/10 — Prompt 10/10: Nghiệm Thu Production Cuối Cùng & Bàn Giao Vận Hành · 17/17 Live Prod Probes PASS · 801/801 Test + 11/11 E2E PASS · Quyết Định: `PRODUCTION LIVE — OPTIONAL FEATURES REMAIN`)
 - **Trạng thái Git & Nhánh:** `main` (`377d1ea`, PR #2) đang chạy sống trên `https://www.wordnest.io.vn` (Vercel `3hv95AiqU2bzEX5bK6rEzR98L86Q`) & Worker `0cedb0cb-14d6-457b-992c-25b9645a4f11`. Tài liệu nghiệm thu Prompt 10 được commit trên `feature/final-production-acceptance` và gộp sạch vào `integration/wordnest-production-readiness`.
 - **Kiểm chứng sống Production (17/17 probes PASS — 0 lỗi):**

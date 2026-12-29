@@ -426,6 +426,21 @@ export function AdminSystemTab({
               <option value="moderation">Kiểm duyệt &amp; Báo cáo</option>
               <option value="data">Dữ liệu &amp; DB</option>
             </select>
+            {canViewAuditLogs && (
+              <a
+                href="/api/admin/export-csv?resource=audit_logs"
+                download
+                data-testid="admin-audit-export-csv"
+                className="h-8 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--accent-text)',
+                }}
+              >
+                Xuất CSV
+              </a>
+            )}
           </div>
         </div>
 
