@@ -101,7 +101,9 @@ export function JourneyMapCard({ compact = false, embeddedInPage = false }: Jour
 
   const [selectedStageId, setSelectedStageId] = useState<string | null>(null);
   const [lockNoticeVi, setLockNoticeVi] = useState<string | null>(null);
-  const [lessonExpanded, setLessonExpanded] = useState<boolean>(true);
+  const [lessonExpanded, setLessonExpanded] = useState<boolean>(
+    () => !getStageRecord(journey, summary.activeStage.id).lessonDone
+  );
   const [loadingVocab, setLoadingVocab] = useState<boolean>(false);
   const [bossStage, setBossStage] = useState<GameJourneyStage | null>(null);
   const [visitedNodes, setVisitedNodes] = useState<Record<string, true>>(() =>
@@ -306,7 +308,7 @@ export function JourneyMapCard({ compact = false, embeddedInPage = false }: Jour
       {/* Top Journey HUD (compact single bar when embedded inside JourneyView to avoid repeating page header) */}
       <div
         className="px-4 py-3 sm:px-5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+        style={{ backgroundColor: 'var(--zone-tint)', borderColor: 'var(--zone-border)' }}
       >
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
@@ -378,26 +380,28 @@ export function JourneyMapCard({ compact = false, embeddedInPage = false }: Jour
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
-            <select
-              aria-label="Chọn mục tiêu điểm xuất phát hành trình"
-              data-testid="journey-goal-select"
-              value={studyGoalTrack}
-              onChange={(e) => handleGoalChange(e.target.value as StudyGoalTrack)}
-              className="min-h-[36px] px-2.5 py-1 rounded-lg border text-xs font-semibold outline-none cursor-pointer"
-              style={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border2)',
-                color: 'var(--text)',
-              }}
-            >
-              {STUDY_GOAL_TRACKS.filter(
-                (t) => SHOW_IELTS_TRACK || t.id !== 'ielts_65' || t.id === studyGoalTrack
-              ).map((t) => (
-                <option key={t.id} value={t.id}>
-                  Mục tiêu: {t.shortTitle}
-                </option>
-              ))}
-            </select>
+            {!embeddedInPage && (
+              <select
+                aria-label="Chọn mục tiêu điểm xuất phát hành trình"
+                data-testid="journey-goal-select"
+                value={studyGoalTrack}
+                onChange={(e) => handleGoalChange(e.target.value as StudyGoalTrack)}
+                className="min-h-[36px] px-2.5 py-1 rounded-lg border text-xs font-semibold outline-none cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border2)',
+                  color: 'var(--text)',
+                }}
+              >
+                {STUDY_GOAL_TRACKS.filter(
+                  (t) => SHOW_IELTS_TRACK || t.id !== 'ielts_65' || t.id === studyGoalTrack
+                ).map((t) => (
+                  <option key={t.id} value={t.id}>
+                    Mục tiêu: {t.shortTitle}
+                  </option>
+                ))}
+              </select>
+            )}
             <button
               type="button"
               data-testid="btn-journey-placement-test"
@@ -405,7 +409,7 @@ export function JourneyMapCard({ compact = false, embeddedInPage = false }: Jour
               className="min-h-[36px] px-2.5 py-1 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
               style={{
                 backgroundColor: 'var(--accent-soft)',
-                borderColor: 'var(--border2)',
+                borderColor: 'var(--zone-border)',
                 color: 'var(--accent-text)',
               }}
             >
@@ -423,8 +427,8 @@ export function JourneyMapCard({ compact = false, embeddedInPage = false }: Jour
             data-testid="journey-lock-notice"
             className="rounded-xl border px-3.5 py-2.5 flex items-start justify-between gap-2.5 text-xs"
             style={{
-              backgroundColor: 'rgba(245,158,11,0.08)',
-              borderColor: 'rgba(217,119,6,0.35)',
+              backgroundColor: 'var(--amber-soft)',
+              borderColor: 'var(--amber-border)',
               color: 'var(--text)',
             }}
           >
@@ -443,115 +447,161 @@ export function JourneyMapCard({ compact = false, embeddedInPage = false }: Jour
           </div>
         )}
 
-        {/* Visual 6-Stage Stepping Map */}
-        <div
-          data-testid="journey-stage-map"
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"
-        >
-          {GAME_JOURNEY_STAGES.map((stage) => {
-            const rec = getStageRecord(journey, stage.id);
-            const status = getJourneyStageStatus(stage.id, journey, studyGoalTrack, placementProfile);
-            const isSelected = stage.id === activeStage.id;
-            const isCleared = status === 'cleared';
-            const isLocked = status === 'locked';
-            const isSkipped = status === 'skipped_entry';
-            const stars = rec.bossStars || 0;
-            const statusBadgeLabel = isCleared
-              ? JOURNEY_STAGE_STATUS_LABELS_VI.cleared
-              : isLocked
-                ? JOURNEY_STAGE_STATUS_LABELS_VI.locked
-                : isSelected
-                  ? 'Đang học'
-                  : isSkipped
-                    ? JOURNEY_STAGE_STATUS_LABELS_VI.skipped_entry
-                    : JOURNEY_STAGE_STATUS_LABELS_VI.unlocked;
-            return (
-              <button
-                key={stage.id}
-                type="button"
-                data-testid={`journey-stage-node-${stage.order}`}
-                data-stage-status={status}
-                aria-current={isSelected ? 'step' : undefined}
-                aria-label={
-                  isLocked
-                    ? `${stage.shortName}: ${stage.title} (${JOURNEY_STAGE_STATUS_LABELS_VI.locked} — vượt Boss Chặng ${stage.order - 1} để mở)`
-                    : `${stage.shortName}: ${stage.title} (${statusBadgeLabel})`
-                }
-                onClick={() => handleSelectStage(stage)}
-                className={`min-h-[84px] rounded-xl border p-2.5 text-left flex flex-col justify-between gap-2 transition-all cursor-pointer ${
-                  isLocked ? 'opacity-65 hover:opacity-80' : 'hover:shadow-xs'
-                }`}
-                style={{
-                  backgroundColor: isSelected
-                    ? 'var(--accent-soft)'
-                    : isCleared
-                      ? 'var(--green-soft)'
-                      : isLocked
-                        ? 'var(--bg2)'
-                        : 'var(--bg)',
-                  borderColor: isSelected
-                    ? 'var(--accent)'
-                    : isCleared
-                      ? 'var(--green)'
-                      : 'var(--border)',
-                }}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span
-                    className="w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0"
-                    style={{
-                      backgroundColor: isCleared
-                        ? 'var(--green)'
-                        : isSelected
-                          ? 'var(--accent)'
+        {/* Visual 6-Stage Expedition Progression Trail */}
+        <div className="relative">
+          {/* Connecting progress track behind milestone cards on desktop */}
+          <div
+            aria-hidden="true"
+            className="hidden lg:block absolute left-8 right-8 top-6 h-1 rounded-full overflow-hidden pointer-events-none"
+            style={{ backgroundColor: 'var(--bg3)' }}
+          >
+            <div
+              className="h-full rounded-full transition-all duration-500"
+              style={{
+                width: `${Math.min(100, Math.round((summary.clearedCount / Math.max(1, summary.totalStages - 1)) * 100))}%`,
+                backgroundColor: 'var(--accent)',
+              }}
+            />
+          </div>
+
+          <div
+            data-testid="journey-stage-map"
+            className="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"
+          >
+            {GAME_JOURNEY_STAGES.map((stage) => {
+              const rec = getStageRecord(journey, stage.id);
+              const status = getJourneyStageStatus(stage.id, journey, studyGoalTrack, placementProfile);
+              const isSelected = stage.id === activeStage.id;
+              const isCleared = status === 'cleared';
+              const isLocked = status === 'locked';
+              const isSkipped = status === 'skipped_entry';
+              const stars = rec.bossStars || 0;
+              const statusBadgeLabel = isCleared
+                ? JOURNEY_STAGE_STATUS_LABELS_VI.cleared
+                : isLocked
+                  ? JOURNEY_STAGE_STATUS_LABELS_VI.locked
+                  : isSelected
+                    ? 'Đang học'
+                    : isSkipped
+                      ? JOURNEY_STAGE_STATUS_LABELS_VI.skipped_entry
+                      : JOURNEY_STAGE_STATUS_LABELS_VI.unlocked;
+              return (
+                <button
+                  key={stage.id}
+                  type="button"
+                  data-testid={`journey-stage-node-${stage.order}`}
+                  data-stage-status={status}
+                  aria-current={isSelected ? 'step' : undefined}
+                  aria-label={
+                    isLocked
+                      ? `${stage.shortName}: ${stage.title} (${JOURNEY_STAGE_STATUS_LABELS_VI.locked} — vượt Boss Chặng ${stage.order - 1} để mở)`
+                      : `${stage.shortName}: ${stage.title} (${statusBadgeLabel})`
+                  }
+                  onClick={() => handleSelectStage(stage)}
+                  className={`relative min-h-[96px] rounded-2xl border p-2.5 text-left flex flex-col justify-between gap-2 transition-all cursor-pointer ${
+                    isLocked
+                      ? 'border-dashed opacity-70 hover:opacity-85'
+                      : isSelected
+                        ? 'shadow-sm -translate-y-0.5'
+                        : 'hover:shadow-xs'
+                  }`}
+                  style={{
+                    backgroundColor: isSelected
+                      ? 'var(--zone-tint)'
+                      : isCleared
+                        ? 'var(--green-soft)'
+                        : isLocked
+                          ? 'var(--locked-bg)'
                           : 'var(--card)',
-                      color: isCleared || isSelected ? '#fff' : isLocked ? 'var(--text3)' : 'var(--text2)',
-                      border: isCleared || isSelected ? 'none' : '1px solid var(--border2)',
-                    }}
-                  >
-                    {isCleared ? (
-                      <Check className="w-3.5 h-3.5" />
-                    ) : isLocked ? (
-                      <Lock className="w-3 h-3" />
-                    ) : (
-                      stage.order
-                    )}
-                  </span>
-                  <span
-                    className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md tabular-nums"
-                    style={{ backgroundColor: 'var(--card)', color: 'var(--text2)' }}
-                  >
-                    {stage.targetExamLevel}
-                  </span>
-                </div>
-
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold truncate" style={{ color: 'var(--text)' }}>
-                    {stage.shortName}
-                  </div>
-                  <div className="text-[10.5px] line-clamp-1" style={{ color: 'var(--text2)' }}>
-                    {stage.title}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-0.5">
-                  {[1, 2, 3].map((n) => (
-                    <Star
-                      key={n}
-                      className="w-3 h-3"
+                    borderColor: isSelected
+                      ? 'var(--accent)'
+                      : isCleared
+                        ? 'var(--green-border)'
+                        : isLocked
+                          ? 'var(--locked-border)'
+                          : 'var(--border)',
+                    boxShadow: isSelected
+                      ? '0 0 0 1px var(--accent), var(--shadow-sm)'
+                      : undefined,
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span
+                      className="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 shadow-2xs"
                       style={{
-                        color: n <= stars ? '#D97706' : 'var(--border2)',
-                        fill: n <= stars ? '#F59E0B' : 'transparent',
+                        backgroundColor: isCleared
+                          ? 'var(--green)'
+                          : isSelected
+                            ? 'var(--accent)'
+                            : isLocked
+                              ? 'var(--bg2)'
+                              : 'var(--accent-soft)',
+                        color:
+                          isCleared || isSelected
+                            ? '#fff'
+                            : isLocked
+                              ? 'var(--locked-text)'
+                              : 'var(--accent-text)',
+                        border: isCleared || isSelected ? 'none' : '1px solid var(--border2)',
                       }}
-                    />
-                  ))}
-                  <span className="ml-auto text-[10px] font-semibold" style={{ color: 'var(--text3)' }}>
-                    {statusBadgeLabel}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
+                    >
+                      {isCleared ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : isLocked ? (
+                        <Lock className="w-3 h-3" />
+                      ) : (
+                        stage.order
+                      )}
+                    </span>
+                    <span
+                      className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md tabular-nums border"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
+                        color: isSelected ? 'var(--accent-text)' : 'var(--text2)',
+                      }}
+                    >
+                      {stage.targetExamLevel}
+                    </span>
+                  </div>
+
+                  <div className="min-w-0">
+                    <div className="text-[11.5px] font-bold truncate" style={{ color: 'var(--text)' }}>
+                      {stage.shortName}
+                    </div>
+                    <div className="text-[10.5px] line-clamp-1" style={{ color: 'var(--text2)' }}>
+                      {stage.title}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-0.5 pt-0.5">
+                    {[1, 2, 3].map((n) => (
+                      <Star
+                        key={n}
+                        className="w-3 h-3"
+                        style={{
+                          color: n <= stars ? 'var(--amber)' : 'var(--border2)',
+                          fill: n <= stars ? 'var(--gold)' : 'transparent',
+                        }}
+                      />
+                    ))}
+                    <span
+                      className="ml-auto text-[10px] font-semibold"
+                      style={{
+                        color: isSelected
+                          ? 'var(--accent-text)'
+                          : isCleared
+                            ? 'var(--green-text)'
+                            : 'var(--text3)',
+                      }}
+                    >
+                      {statusBadgeLabel}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Selected Stage Detail Panel (4 Clear Sequential Nodes) */}
@@ -601,8 +651,11 @@ export function JourneyMapCard({ compact = false, embeddedInPage = false }: Jour
             </span>
           </div>
 
-          {/* 4 Nodes List */}
-          <div className="space-y-2">
+          {/* 4 Nodes Step-Rail (reduces nested heavy boxes) */}
+          <div
+            className="space-y-2.5 pl-3 border-l-2"
+            style={{ borderColor: 'var(--zone-border)' }}
+          >
             {/* NODE 1: Micro-lesson + Vocab Pack */}
             <div
               data-testid="journey-node-lesson"
@@ -1040,44 +1093,46 @@ export function JourneyMapCard({ compact = false, embeddedInPage = false }: Jour
             </div>
           </div>
 
-          {/* Standard TOEIC Exam Independent Milestone Bridge */}
-          <div
-            data-testid="journey-standard-exam-bridge"
-            className="rounded-xl border px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <div className="min-w-0 space-y-0.5">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span
-                  className="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
-                  style={{ backgroundColor: 'var(--bg2)', color: 'var(--text)' }}
-                >
-                  Đề TOEIC chuẩn · Mức {activeStage.targetExamLevel}
-                </span>
-                <span className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
-                  {activeStage.standardExamLabel}
-                </span>
-              </div>
-              <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                Đề chuẩn giữ nguyên cấu trúc &amp; độ khó thi thật (độc lập với Ải Boss) để bạn tự kiểm tra năng lực bất cứ lúc nào.
-              </p>
-            </div>
-            <button
-              type="button"
-              data-testid="btn-stage-open-standard-exam"
-              onClick={() => handleOpenStandardExam(activeStage.standardExamId)}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer hover:opacity-90"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border2)',
-                color: 'var(--accent-text)',
-              }}
+          {/* Standard TOEIC Exam Independent Milestone Bridge (hidden when JourneyView already shows top-level CTA) */}
+          {!embeddedInPage && (
+            <div
+              data-testid="journey-standard-exam-bridge"
+              className="rounded-xl border px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             >
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span>Làm Đề chuẩn ngay</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span
+                    className="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
+                    style={{ backgroundColor: 'var(--bg2)', color: 'var(--text)' }}
+                  >
+                    Đề TOEIC chuẩn · Mức {activeStage.targetExamLevel}
+                  </span>
+                  <span className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
+                    {activeStage.standardExamLabel}
+                  </span>
+                </div>
+                <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                  Đề chuẩn giữ nguyên cấu trúc &amp; độ khó thi thật (độc lập với Ải Boss) để bạn tự kiểm tra năng lực bất cứ lúc nào.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="btn-stage-open-standard-exam"
+                onClick={() => handleOpenStandardExam(activeStage.standardExamId)}
+                className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer hover:opacity-90"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border2)',
+                  color: 'var(--accent-text)',
+                }}
+              >
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>Làm Đề chuẩn ngay</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

@@ -128,6 +128,18 @@ const AccountProfileModal = dynamic(
 
 const VOCAB_TABS: readonly NavTab[] = VOCAB_HUB_MATCH_TABS;
 
+type AppZone = 'dashboard' | 'journey' | 'vocab' | 'listening' | 'exam' | 'analytics' | 'tutor';
+
+function resolveZoneForTab(tab: NavTab): AppZone {
+  if (tab === 'home' || tab === 'admin') return 'dashboard';
+  if (tab === 'journey') return 'journey';
+  if (tab === 'dictation') return 'listening';
+  if (tab === 'exam') return 'exam';
+  if (tab === 'progress') return 'analytics';
+  if (tab === 'messages') return 'tutor';
+  return 'vocab';
+}
+
 export function AppShell() {
   const activeTab = useWordNestStore((s) => s.activeTab);
   const activeDictationLessonId = useWordNestStore((s) => s.activeDictationLessonId);
@@ -368,6 +380,7 @@ export function AppShell() {
       (!onboardingCompleted && !onboardingDismissed && !hasStarterActivity));
 
   const isVocabTab = VOCAB_TABS.includes(activeTab);
+  const activeZone = resolveZoneForTab(activeTab);
   useEffect(() => {
     if (examStudioActive && activeTab !== 'exam') {
       stopAllAudioChannels();
@@ -618,6 +631,7 @@ export function AppShell() {
 
         {/* ═══ MAIN CONTENT CANVAS ═══ */}
         <main
+          data-zone={activeZone}
           className={`flex-1 min-w-0 lg:pl-64 ${
             shouldHideMobileBottomNav
               ? 'pb-0 lg:pb-6'
@@ -862,8 +876,11 @@ export function AppShell() {
                 activeTab={activeTab}
                 chatUnreadCount={chatUnreadCount}
                 journeyBadge={journeyBadge}
+                theme={theme}
                 onSelectTab={setActiveTab}
                 onOpenAccountModal={() => setAccountModalOpen(true)}
+                onOpenQuickHelp={() => setQuickHelpOpen(true)}
+                onToggleTheme={toggleTheme}
               />
             )}
           </>

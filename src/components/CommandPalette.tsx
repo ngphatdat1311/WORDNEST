@@ -5,10 +5,12 @@ import {
   BarChart3,
   BookOpen,
   Brain,
+  Flag,
   GraduationCap,
   Headphones,
   Home,
   Layers,
+  MessageCircle,
   Moon,
   PenLine,
   PlusCircle,
@@ -45,6 +47,15 @@ interface PaletteEntry {
   onSelect: () => void;
 }
 
+const GROUP_LABELS: Record<PaletteEntry['group'], string> = {
+  lookup: 'Tra từ nhanh',
+  word: 'Sổ từ của bạn',
+  exam: 'Đề TOEIC',
+  deck: 'Bộ từ vựng',
+  lesson: 'Nghe chép',
+  action: 'Điều hướng',
+};
+
 export function CommandPalette({ open, onClose, onLookupWord }: CommandPaletteProps) {
   const words = useWordNestStore((s) => s.words);
   const customLessons = useWordNestStore((s) => s.customLessons);
@@ -76,10 +87,12 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
 
     const navActions: Array<{ id: NavTab; title: string; subtitle: string; icon: React.ReactNode }> = [
       { id: 'home', title: 'Hôm nay', subtitle: 'Bàn học hôm nay, mục tiêu & nhiệm vụ', icon: <Home className="w-4 h-4" /> },
+      { id: 'journey', title: 'Hành trình 6 Chặng', subtitle: 'Lộ trình học từng bước & vượt Boss 10 câu', icon: <Flag className="w-4 h-4" /> },
       { id: 'flashcard', title: 'Từ vựng · Ôn thẻ thông minh', subtitle: 'Ôn thẻ đến hạn, bộ từ có sẵn & sổ từ', icon: <Layers className="w-4 h-4" /> },
       { id: 'exam', title: 'Luyện đề', subtitle: 'Đề TOEIC chuẩn, Luyện theo chủ đề & Cô My 1-1', icon: <GraduationCap className="w-4 h-4" /> },
-      { id: 'dictation', title: 'Nghe video', subtitle: 'Nghe chép chính tả video & luyện nói nhại', icon: <Headphones className="w-4 h-4" /> },
-      { id: 'progress', title: 'Tiến độ', subtitle: 'Kết quả học, nhịp 7 ngày & khóa Gemini cá nhân', icon: <BarChart3 className="w-4 h-4" /> },
+      { id: 'dictation', title: 'Nghe chép', subtitle: 'Nghe chép chính tả & luyện nói nhại', icon: <Headphones className="w-4 h-4" /> },
+      { id: 'messages', title: 'Tin nhắn', subtitle: 'Hộp thư lớp học, giáo viên & bạn học', icon: <MessageCircle className="w-4 h-4" /> },
+      { id: 'progress', title: 'Kết quả học', subtitle: 'Tiến độ, dự báo TOEIC & lịch theo tuần', icon: <BarChart3 className="w-4 h-4" /> },
       { id: 'wordlist', title: 'Từ vựng · Sổ từ của tôi', subtitle: `Quản lý ${words.length} từ & thư mục cá nhân`, icon: <BookOpen className="w-4 h-4" /> },
       { id: 'quiz', title: 'Từ vựng · Trắc nghiệm nhanh', subtitle: 'Kiểm tra phản xạ nghĩa 4 đáp án', icon: <Brain className="w-4 h-4" /> },
       { id: 'spelling', title: 'Từ vựng · Luyện chính tả', subtitle: 'Nghe phát âm & gõ lại chính xác từng chữ', icon: <PenLine className="w-4 h-4" /> },
@@ -366,52 +379,67 @@ export function CommandPalette({ open, onClose, onLookupWord }: CommandPalettePr
           ) : (
             entries.map((item, idx) => {
               const active = idx === safeIdx;
+              const showGroupHeader = idx === 0 || entries[idx - 1].group !== item.group;
               return (
-                <div
-                  key={item.id}
-                  id={`wordnest-palette-opt-${idx}`}
-                  role="option"
-                  aria-selected={active}
-                  data-palette-idx={idx}
-                  onMouseEnter={() => setSelectedIdx(idx)}
-                  onClick={item.onSelect}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                  }}
-                >
-                  <div className="shrink-0" style={{ color: 'var(--text2)' }}>
-                    {item.icon}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium truncate" style={{ color: 'var(--text)' }}>
-                      {item.title}
+                <React.Fragment key={item.id}>
+                  {showGroupHeader && (
+                    <div
+                      className={`px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-wider select-none ${
+                        idx === 0 ? 'pt-1' : 'pt-2.5 mt-1 border-t'
+                      }`}
+                      style={{
+                        color: 'var(--text3)',
+                        borderColor: 'var(--border)',
+                      }}
+                    >
+                      {GROUP_LABELS[item.group]}
                     </div>
-                    {item.subtitle && (
-                      <div className="text-xs truncate" style={{ color: 'var(--text3)' }}>
-                        {item.subtitle}
+                  )}
+                  <div
+                    id={`wordnest-palette-opt-${idx}`}
+                    role="option"
+                    aria-selected={active}
+                    data-palette-idx={idx}
+                    onMouseEnter={() => setSelectedIdx(idx)}
+                    onClick={item.onSelect}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                    }}
+                  >
+                    <div className="shrink-0" style={{ color: 'var(--text2)' }}>
+                      {item.icon}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium truncate" style={{ color: 'var(--text)' }}>
+                        {item.title}
                       </div>
+                      {item.subtitle && (
+                        <div className="text-xs truncate" style={{ color: 'var(--text3)' }}>
+                          {item.subtitle}
+                        </div>
+                      )}
+                    </div>
+                    {item.pronounceText && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          speakEnglish(item.pronounceText!);
+                        }}
+                        className="p-1.5 rounded-lg border shrink-0 cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--card)',
+                          borderColor: 'var(--border)',
+                          color: 'var(--accent-text)',
+                        }}
+                        aria-label="Phát âm"
+                      >
+                        <Volume2 className="w-3.5 h-3.5" />
+                      </button>
                     )}
                   </div>
-                  {item.pronounceText && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        speakEnglish(item.pronounceText!);
-                      }}
-                      className="p-1.5 rounded-lg border shrink-0 cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--card)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--accent-text)',
-                      }}
-                      aria-label="Phát âm"
-                    >
-                      <Volume2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
+                </React.Fragment>
               );
             })
           )}

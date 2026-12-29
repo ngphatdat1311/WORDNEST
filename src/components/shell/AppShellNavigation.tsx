@@ -25,6 +25,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { BrandLogo } from '@/components/ui';
 import {
   getMobileMoreActiveLabel,
   getMobileMoreNavEntriesByGroup,
@@ -63,6 +64,16 @@ const NAV_ICON_MAP: Record<
   dictation: Headphones,
   messages: MessageCircle,
   progress: BarChart3,
+};
+
+const NAV_ZONE_COLOR_MAP: Record<LearnerNavEntry['iconKey'], string> = {
+  home: 'var(--amber)',
+  journey: 'var(--teal)',
+  exam: 'var(--indigo)',
+  vocab: 'var(--green)',
+  dictation: 'var(--sky)',
+  messages: 'var(--rose)',
+  progress: 'var(--blue)',
 };
 
 const SIDEBAR_GROUPS_STORAGE_KEY = 'wn_sidebar_groups_v1';
@@ -212,11 +223,13 @@ export function DesktopSidebar({
     testId: string;
     label: string;
     icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+    iconKey?: LearnerNavEntry['iconKey'];
     active: boolean;
     badge?: string;
     badgeAccent?: boolean;
   }) => {
     const Icon = item.icon;
+    const zoneDotColor = item.iconKey ? NAV_ZONE_COLOR_MAP[item.iconKey] : 'var(--accent)';
     return (
       <button
         key={item.testId}
@@ -237,18 +250,18 @@ export function DesktopSidebar({
         {item.active && (
           <span
             aria-hidden="true"
-            className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full"
-            style={{ backgroundColor: 'var(--accent)' }}
+            className="absolute left-0 top-1/2 -translate-y-1/2 w-[3.5px] h-5 rounded-r-full"
+            style={{ backgroundColor: zoneDotColor }}
           />
         )}
         <span className="flex items-center gap-2.5 min-w-0">
           <Icon
             className="w-[17px] h-[17px] shrink-0"
-            style={{ color: item.active ? 'var(--accent-text)' : 'var(--text3)' }}
+            style={{ color: item.active ? zoneDotColor : 'var(--text3)' }}
           />
           <span className="text-[13.5px] leading-tight truncate">{item.label}</span>
         </span>
-        {item.badge && (
+        {item.badge ? (
           <span
             data-testid={item.testId === 'nav-messages' ? 'desktop-chat-unread-badge' : undefined}
             className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full shrink-0 tabular-nums"
@@ -263,7 +276,13 @@ export function DesktopSidebar({
           >
             {item.badge}
           </span>
-        )}
+        ) : item.active ? (
+          <span
+            aria-hidden="true"
+            className="w-2 h-2 rounded-full shrink-0"
+            style={{ backgroundColor: zoneDotColor }}
+          />
+        ) : null}
       </button>
     );
   };
@@ -306,21 +325,10 @@ export function DesktopSidebar({
         type="button"
         onClick={() => onSelectTab('home')}
         title="Quay lại trang Hôm nay"
-        className="w-full h-15 px-4 flex items-center gap-3 border-b cursor-pointer text-left hover:bg-black/[0.015] transition-colors shrink-0"
+        className="w-full h-15 px-4 flex items-center border-b cursor-pointer text-left hover:bg-black/[0.015] transition-colors shrink-0"
         style={{ borderColor: 'var(--border)' }}
       >
-        <WordNestLogo size={32} />
-        <div className="min-w-0">
-          <div
-            className="font-serif-display font-semibold text-[17px] leading-none"
-            style={{ color: 'var(--accent-text)' }}
-          >
-            WordNest
-          </div>
-          <div className="text-[11px] mt-0.5 truncate" style={{ color: 'var(--text3)' }}>
-            Học tiếng Anh mỗi ngày
-          </div>
-        </div>
+        <BrandLogo size="sm" subtitle="Học tiếng Anh mỗi ngày" />
       </button>
 
       {/* Admin Return-to-Console Switcher */}
@@ -387,6 +395,7 @@ export function DesktopSidebar({
                       testId: entry.testId,
                       label: entry.label,
                       icon: NAV_ICON_MAP[entry.iconKey],
+                      iconKey: entry.iconKey,
                       active: isNavEntryActive(entry, activeTab),
                       badge: badgeMeta?.value,
                       badgeAccent: badgeMeta?.accent,
@@ -405,19 +414,6 @@ export function DesktopSidebar({
                         <span className="text-[13.5px] leading-tight truncate">Lớp học</span>
                       </span>
                     </Link>
-                  )}
-
-                  {group.key === 'personal' && (
-                    <button
-                      type="button"
-                      data-testid="nav-profile-settings"
-                      onClick={onOpenAccountModal}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left font-medium transition-colors cursor-pointer hover:bg-black/[0.03]"
-                      style={{ color: 'var(--text2)' }}
-                    >
-                      <Settings className="w-[17px] h-[17px] shrink-0" style={{ color: 'var(--text3)' }} />
-                      <span className="text-[13.5px] leading-tight truncate">Hồ sơ &amp; Cài đặt</span>
-                    </button>
                   )}
                 </>
               )}
@@ -492,7 +488,7 @@ export function DesktopSidebar({
               type="button"
               data-testid="desktop-quick-help-btn"
               onClick={onOpenQuickHelp}
-              className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
+              className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
               style={{
                 backgroundColor: 'var(--bg)',
                 borderColor: 'var(--border)',
@@ -501,12 +497,12 @@ export function DesktopSidebar({
               title="Hướng dẫn nhanh"
               aria-label="Mở hướng dẫn nhanh"
             >
-              <HelpCircle className="w-3.5 h-3.5" />
+              <HelpCircle className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={onToggleTheme}
-              className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
+              className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
               style={{
                 backgroundColor: 'var(--bg)',
                 borderColor: 'var(--border)',
@@ -515,12 +511,12 @@ export function DesktopSidebar({
               title={theme === 'light' ? 'Chuyển sang giao diện tối' : 'Chuyển sang giao diện sáng'}
               aria-label="Đổi giao diện sáng/tối"
             >
-              {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
             </button>
             <button
               type="button"
               onClick={onLogout}
-              className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
+              className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
               style={{
                 backgroundColor: 'var(--bg)',
                 borderColor: 'var(--border)',
@@ -529,7 +525,7 @@ export function DesktopSidebar({
               title="Đăng xuất"
               aria-label="Đăng xuất"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -577,7 +573,6 @@ export function MobileTopHeader({
   activeTab,
   chatUnreadCount,
   effectiveStreak,
-  theme,
   hasAvailableUpdate,
   updateModalOpen,
   latestVersion,
@@ -585,10 +580,8 @@ export function MobileTopHeader({
   onOpenMessages,
   onBackToAdmin,
   onOpenUpdateModal,
-  onOpenQuickHelp,
   onOpenPalette,
   onOpenAccountModal,
-  onToggleTheme,
 }: MobileTopHeaderProps) {
   return (
     <header
@@ -601,19 +594,10 @@ export function MobileTopHeader({
       <button
         type="button"
         onClick={onSelectHome}
-        className="flex items-center gap-2 min-h-[40px] cursor-pointer shrink-0"
+        className="flex items-center min-h-[40px] cursor-pointer shrink-0"
+        aria-label="WordNest - Trang Hôm nay"
       >
-        <WordNestLogo size={30} />
-        <span
-          className={`font-serif-display font-semibold text-base sm:text-lg ${
-            currentUser.role === 'admin' || (hasAvailableUpdate && !updateModalOpen)
-              ? 'hidden sm:inline'
-              : ''
-          }`}
-          style={{ color: 'var(--accent-text)' }}
-        >
-          WordNest
-        </span>
+        <BrandLogo size="sm" />
       </button>
 
       <div className="flex items-center gap-1.5">
@@ -648,6 +632,21 @@ export function MobileTopHeader({
 
         <button
           type="button"
+          onClick={onOpenPalette}
+          className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
+          style={{
+            backgroundColor: 'var(--bg2)',
+            borderColor: 'var(--border)',
+            color: 'var(--text2)',
+          }}
+          aria-label="Tìm nhanh từ và bài nghe"
+          title="Tìm nhanh"
+        >
+          <Search className="w-4 h-4" />
+        </button>
+
+        <button
+          type="button"
           data-testid="mobile-nav-messages"
           aria-current={activeTab === 'messages' ? 'page' : undefined}
           onPointerEnter={() => prefetchTabView('messages')}
@@ -674,36 +673,6 @@ export function MobileTopHeader({
               {chatUnreadCount > 99 ? '99+' : chatUnreadCount}
             </span>
           )}
-        </button>
-
-        <button
-          type="button"
-          data-testid="mobile-quick-help-btn"
-          onClick={onOpenQuickHelp}
-          className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
-          style={{
-            backgroundColor: 'var(--bg2)',
-            borderColor: 'var(--border)',
-            color: 'var(--accent-text)',
-          }}
-          aria-label="Mở hướng dẫn nhanh"
-          title="Hướng dẫn nhanh"
-        >
-          <HelpCircle className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenPalette}
-          className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
-          style={{
-            backgroundColor: 'var(--bg2)',
-            borderColor: 'var(--border)',
-            color: 'var(--text2)',
-          }}
-          aria-label="Tìm nhanh từ và bài nghe"
-        >
-          <Search className="w-4 h-4" />
         </button>
 
         {activeTab !== 'home' && (
@@ -738,20 +707,6 @@ export function MobileTopHeader({
             .charAt(0)
             .toUpperCase()}
         </button>
-
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
-          style={{
-            backgroundColor: 'var(--bg2)',
-            borderColor: 'var(--border)',
-            color: 'var(--accent-text)',
-          }}
-          aria-label="Đổi chế độ sáng tối"
-        >
-          {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-        </button>
       </div>
     </header>
   );
@@ -762,8 +717,11 @@ interface MobileBottomNavProps {
   activeTab: NavTab;
   chatUnreadCount: number;
   journeyBadge?: string;
+  theme?: 'light' | 'dark';
   onSelectTab: (tab: NavTab) => void;
   onOpenAccountModal: () => void;
+  onOpenQuickHelp?: () => void;
+  onToggleTheme?: () => void;
 }
 
 export function MobileBottomNav({
@@ -771,8 +729,11 @@ export function MobileBottomNav({
   activeTab,
   chatUnreadCount,
   journeyBadge,
+  theme = 'light',
   onSelectTab,
   onOpenAccountModal,
+  onOpenQuickHelp,
+  onToggleTheme,
 }: MobileBottomNavProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const moreSheetRef = useRef<HTMLDivElement | null>(null);
@@ -826,27 +787,65 @@ export function MobileBottomNav({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--border)' }}>
-              <div>
+              <div className="min-w-0">
                 <h2 id="mobile-more-nav-title" className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
                   Thêm mục học &amp; Cá nhân
                 </h2>
-                <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                  Chọn nhanh kỹ năng luyện thêm, tin nhắn hoặc tiến độ học
+                <p className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
+                  Chọn nhanh kỹ năng, hướng dẫn hoặc giao diện
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setMoreOpen(false)}
-                aria-label="Đóng bảng mục thêm"
-                className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--bg)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--text2)',
-                }}
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {onOpenQuickHelp && (
+                  <button
+                    type="button"
+                    data-testid="mobile-quick-help-btn"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      onOpenQuickHelp();
+                    }}
+                    className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
+                    style={{
+                      backgroundColor: 'var(--bg)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--accent-text)',
+                    }}
+                    aria-label="Mở hướng dẫn nhanh"
+                    title="Hướng dẫn nhanh"
+                  >
+                    <HelpCircle className="w-4 h-4" />
+                  </button>
+                )}
+                {onToggleTheme && (
+                  <button
+                    type="button"
+                    onClick={onToggleTheme}
+                    className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
+                    style={{
+                      backgroundColor: 'var(--bg)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text2)',
+                    }}
+                    aria-label="Đổi chế độ sáng tối"
+                    title={theme === 'light' ? 'Chuyển sang giao diện tối' : 'Chuyển sang giao diện sáng'}
+                  >
+                    {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(false)}
+                  aria-label="Đóng bảng mục thêm"
+                  className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text2)',
+                  }}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             <div className="space-y-3">

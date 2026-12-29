@@ -73,7 +73,14 @@ export function ProgressView() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showVocabBreakdown, setShowVocabBreakdown] = useState(false);
+  const [showStudySettings, setShowStudySettings] = useState(false);
   const [showAdvancedSettings, setShowAdvancedSettings] = useState(false);
+  const [activeTrendIdx, setActiveTrendIdx] = useState<number | null>(null);
+  const [selectedHeatmapDay, setSelectedHeatmapDay] = useState<{
+    key: string;
+    count: number;
+    frozen: boolean;
+  } | null>(null);
   const [geminiDraft, setGeminiDraft] = useState<string | null>(null);
   const [showGeminiKey, setShowGeminiKey] = useState(false);
   const [testingGemini, setTestingGemini] = useState(false);
@@ -341,12 +348,20 @@ export function ProgressView() {
         }
       />
 
-      {/* 4 Clean Summary Cards */}
+      {/* 4 Clean Summary KPI Cards with Semantic Accent Indicators */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-warm-card rounded-2xl p-4 space-y-1">
+        <div
+          className="bg-warm-card rounded-2xl p-4 space-y-1.5 border-t-[3px]"
+          style={{ borderTopColor: 'var(--blue)' }}
+        >
           <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text3)' }}>
-            <span>Sổ từ vựng</span>
-            <BookOpen className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+            <span className="font-medium">Sổ từ vựng</span>
+            <span
+              className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'var(--blue-soft)', color: 'var(--blue-text)' }}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+            </span>
           </div>
           <div className="font-serif-display text-2xl font-semibold tabular-nums">{words.length}</div>
           <div className="text-xs" style={{ color: 'var(--text3)' }}>
@@ -354,10 +369,18 @@ export function ProgressView() {
           </div>
         </div>
 
-        <div className="bg-warm-card rounded-2xl p-4 space-y-1">
+        <div
+          className="bg-warm-card rounded-2xl p-4 space-y-1.5 border-t-[3px]"
+          style={{ borderTopColor: 'var(--indigo)' }}
+        >
           <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text3)' }}>
-            <span>Đề đã luyện</span>
-            <GraduationCap className="w-4 h-4" style={{ color: 'var(--teal-text)' }} />
+            <span className="font-medium">Đề đã luyện</span>
+            <span
+              className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'var(--indigo-soft)', color: 'var(--indigo-text)' }}
+            >
+              <GraduationCap className="w-3.5 h-3.5" />
+            </span>
           </div>
           <div className="font-serif-display text-2xl font-semibold tabular-nums">{examHistory.length}</div>
           <div className="text-xs" style={{ color: 'var(--text3)' }}>
@@ -367,10 +390,18 @@ export function ProgressView() {
           </div>
         </div>
 
-        <div className="bg-warm-card rounded-2xl p-4 space-y-1">
+        <div
+          className="bg-warm-card rounded-2xl p-4 space-y-1.5 border-t-[3px]"
+          style={{ borderTopColor: 'var(--green)' }}
+        >
           <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text3)' }}>
-            <span>Nghe chép video</span>
-            <Headphones className="w-4 h-4" style={{ color: 'var(--green-text)' }} />
+            <span className="font-medium">Nghe chép video</span>
+            <span
+              className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
+            >
+              <Headphones className="w-3.5 h-3.5" />
+            </span>
           </div>
           <div className="font-serif-display text-2xl font-semibold tabular-nums">{totalDictationSentences}</div>
           <div className="text-xs" style={{ color: 'var(--text3)' }}>
@@ -378,10 +409,18 @@ export function ProgressView() {
           </div>
         </div>
 
-        <div className="bg-warm-card rounded-2xl p-4 space-y-1">
+        <div
+          className="bg-warm-card rounded-2xl p-4 space-y-1.5 border-t-[3px]"
+          style={{ borderTopColor: 'var(--amber)' }}
+        >
           <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text3)' }}>
-            <span>Chuỗi ngày học</span>
-            <Flame className="w-4 h-4" style={{ color: 'var(--gold)' }} />
+            <span className="font-medium">Chuỗi ngày học</span>
+            <span
+              className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'var(--amber-soft)', color: 'var(--amber-text)' }}
+            >
+              <Flame className="w-3.5 h-3.5" />
+            </span>
           </div>
           <div className="font-serif-display text-2xl font-semibold tabular-nums">
             {effectiveStreakCount} ngày
@@ -444,11 +483,11 @@ export function ProgressView() {
                   style={{
                     backgroundColor:
                       toeicAnalytics.gapToTarget === 0 && toeicAnalytics.predictedTotal > 0
-                        ? 'rgba(22, 163, 74, 0.12)'
+                        ? 'var(--green-soft)'
                         : 'var(--bg2)',
                     color:
                       toeicAnalytics.gapToTarget === 0 && toeicAnalytics.predictedTotal > 0
-                        ? '#15803D'
+                        ? 'var(--green-text)'
                         : 'var(--text2)',
                   }}
                 >
@@ -476,115 +515,179 @@ export function ProgressView() {
               />
             </div>
 
-            {/* Responsive SVG Score Trend Chart */}
+            {/* Responsive SVG Score Trend Chart with Soft Area Gradient & Interactive Point Readout */}
             {toeicAnalytics.trendPoints.length > 0 ? (
               <div
-                className="rounded-xl border p-3"
+                className="rounded-xl border p-3 space-y-2"
                 style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
               >
                 {(() => {
                   const pts = toeicAnalytics.trendPoints;
+                  const inspectedIdx =
+                    activeTrendIdx !== null && activeTrendIdx < pts.length
+                      ? activeTrendIdx
+                      : pts.length - 1;
+                  const inspectedPt = pts[inspectedIdx];
                   const W = 420;
-                  const H = 132;
+                  const H = 136;
                   const padL = 34;
                   const padR = 14;
                   const padT = 14;
                   const padB = 24;
                   const plotW = W - padL - padR;
                   const plotH = H - padT - padB;
+                  const baselineY = padT + plotH;
                   const yFor = (score: number) =>
                     padT + plotH - (Math.max(0, Math.min(990, score)) / 990) * plotH;
                   const xFor = (i: number) =>
                     pts.length === 1 ? padL + plotW / 2 : padL + (i / (pts.length - 1)) * plotW;
                   const targetY = yFor(toeicAnalytics.targetScore);
-                  const polyPoints = pts.map((p, i) => `${xFor(i).toFixed(1)},${yFor(p.estimated990).toFixed(1)}`).join(' ');
+                  const polyPoints = pts
+                    .map((p, i) => `${xFor(i).toFixed(1)},${yFor(p.estimated990).toFixed(1)}`)
+                    .join(' ');
+                  const areaPath =
+                    pts.length > 1
+                      ? `M ${xFor(0).toFixed(1)} ${baselineY.toFixed(1)} ` +
+                        pts
+                          .map((p, i) => `L ${xFor(i).toFixed(1)} ${yFor(p.estimated990).toFixed(1)}`)
+                          .join(' ') +
+                        ` L ${xFor(pts.length - 1).toFixed(1)} ${baselineY.toFixed(1)} Z`
+                      : '';
                   return (
-                    <svg
-                      viewBox={`0 0 ${W} ${H}`}
-                      className="w-full h-32 overflow-visible"
-                      role="img"
-                      aria-label="Biểu đồ dự báo điểm TOEIC qua các lần thi"
-                    >
-                      {[300, 600, 900].map((tick) => {
-                        const y = yFor(tick);
-                        return (
-                          <g key={tick}>
-                            <line
-                              x1={padL}
-                              x2={W - padR}
-                              y1={y}
-                              y2={y}
-                              stroke="var(--border)"
-                              strokeWidth="1"
-                            />
-                            <text
-                              x={padL - 6}
-                              y={y + 3}
-                              textAnchor="end"
-                              fontSize="9"
-                              fill="var(--text3)"
-                            >
-                              {tick}
-                            </text>
-                          </g>
-                        );
-                      })}
-
-                      {/* Target score dashed line */}
-                      <line
-                        x1={padL}
-                        x2={W - padR}
-                        y1={targetY}
-                        y2={targetY}
-                        stroke="#16A34A"
-                        strokeWidth="1.25"
-                        strokeDasharray="4 4"
-                      />
-                      <text
-                        x={W - padR}
-                        y={Math.max(10, targetY - 4)}
-                        textAnchor="end"
-                        fontSize="9"
-                        fontWeight="600"
-                        fill="#15803D"
-                      >
-                        Mục tiêu {toeicAnalytics.targetScore}
-                      </text>
-
-                      {/* Trend polyline */}
-                      {pts.length > 1 && (
-                        <polyline
-                          fill="none"
-                          stroke="var(--accent)"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          points={polyPoints}
-                        />
+                    <>
+                      {inspectedPt && (
+                        <div className="flex items-center justify-between gap-2 text-[11px] flex-wrap">
+                          <span className="font-semibold" style={{ color: 'var(--text2)' }}>
+                            {inspectedPt.dateShort} ·{' '}
+                            <strong style={{ color: 'var(--accent-text)' }}>
+                              ~{inspectedPt.estimated990}/990
+                            </strong>
+                          </span>
+                          <span className="truncate max-w-[220px]" style={{ color: 'var(--text3)' }}>
+                            {inspectedPt.rawLabel}
+                          </span>
+                        </div>
                       )}
+                      <svg
+                        viewBox={`0 0 ${W} ${H}`}
+                        className="w-full h-32 overflow-visible"
+                        role="img"
+                        aria-label="Biểu đồ dự báo điểm TOEIC qua các lần thi"
+                      >
+                        <defs>
+                          <linearGradient id="wnToeicTrendArea" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.24" />
+                            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.02" />
+                          </linearGradient>
+                        </defs>
 
-                      {/* Data points */}
-                      {pts.map((p, i) => {
-                        const cx = xFor(i);
-                        const cy = yFor(p.estimated990);
-                        return (
-                          <g key={p.attemptId}>
-                            <circle cx={cx} cy={cy} r="4.2" fill="var(--accent)" stroke="var(--card)" strokeWidth="1.8">
-                              <title>{`${p.dateShort}: ~${p.estimated990}/990 (${p.rawLabel})`}</title>
-                            </circle>
-                            <text
-                              x={cx}
-                              y={H - 6}
-                              textAnchor="middle"
-                              fontSize="9"
-                              fill="var(--text3)"
+                        {[300, 600, 900].map((tick) => {
+                          const y = yFor(tick);
+                          return (
+                            <g key={tick}>
+                              <line
+                                x1={padL}
+                                x2={W - padR}
+                                y1={y}
+                                y2={y}
+                                stroke="var(--border)"
+                                strokeWidth="1"
+                              />
+                              <text
+                                x={padL - 6}
+                                y={y + 3}
+                                textAnchor="end"
+                                fontSize="9"
+                                fill="var(--text3)"
+                              >
+                                {tick}
+                              </text>
+                            </g>
+                          );
+                        })}
+
+                        {/* Target score dashed line */}
+                        <line
+                          x1={padL}
+                          x2={W - padR}
+                          y1={targetY}
+                          y2={targetY}
+                          stroke="var(--green)"
+                          strokeWidth="1.25"
+                          strokeDasharray="4 4"
+                        />
+                        <text
+                          x={W - padR}
+                          y={Math.max(10, targetY - 4)}
+                          textAnchor="end"
+                          fontSize="9"
+                          fontWeight="600"
+                          fill="var(--green-text)"
+                        >
+                          Mục tiêu {toeicAnalytics.targetScore}
+                        </text>
+
+                        {/* Soft Area Gradient Fill */}
+                        {areaPath && <path d={areaPath} fill="url(#wnToeicTrendArea)" />}
+
+                        {/* Trend polyline */}
+                        {pts.length > 1 && (
+                          <polyline
+                            fill="none"
+                            stroke="var(--accent)"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            points={polyPoints}
+                          />
+                        )}
+
+                        {/* Interactive Data points (hover or tap) */}
+                        {pts.map((p, i) => {
+                          const cx = xFor(i);
+                          const cy = yFor(p.estimated990);
+                          const isSelectedPt = i === inspectedIdx;
+                          return (
+                            <g
+                              key={p.attemptId}
+                              className="cursor-pointer"
+                              onMouseEnter={() => setActiveTrendIdx(i)}
+                              onClick={() => setActiveTrendIdx(i)}
                             >
-                              {p.dateShort}
-                            </text>
-                          </g>
-                        );
-                      })}
-                    </svg>
+                              {isSelectedPt && (
+                                <circle
+                                  cx={cx}
+                                  cy={cy}
+                                  r="8"
+                                  fill="var(--accent)"
+                                  fillOpacity="0.18"
+                                />
+                              )}
+                              <circle
+                                cx={cx}
+                                cy={cy}
+                                r={isSelectedPt ? 5 : 4}
+                                fill="var(--accent)"
+                                stroke="var(--card)"
+                                strokeWidth="1.8"
+                              >
+                                <title>{`${p.dateShort}: ~${p.estimated990}/990 (${p.rawLabel})`}</title>
+                              </circle>
+                              <text
+                                x={cx}
+                                y={H - 6}
+                                textAnchor="middle"
+                                fontSize="9"
+                                fontWeight={isSelectedPt ? '700' : '400'}
+                                fill={isSelectedPt ? 'var(--accent-text)' : 'var(--text3)'}
+                              >
+                                {p.dateShort}
+                              </text>
+                            </g>
+                          );
+                        })}
+                      </svg>
+                    </>
                   );
                 })()}
               </div>
@@ -658,7 +761,7 @@ export function ProgressView() {
                           {isWeakest && (
                             <span
                               className="text-[10px] font-bold px-1.5 py-0.2 rounded-md shrink-0"
-                              style={{ backgroundColor: 'rgba(220,38,38,0.14)', color: 'var(--red-text)' }}
+                              style={{ backgroundColor: 'var(--red-soft)', color: 'var(--red-text)' }}
                             >
                               Cần kéo điểm
                             </span>
@@ -690,8 +793,8 @@ export function ProgressView() {
             <div
               className="rounded-xl border px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
               style={{
-                backgroundColor: 'rgba(217, 119, 6, 0.08)',
-                borderColor: 'rgba(217, 119, 6, 0.35)',
+                backgroundColor: 'var(--amber-soft)',
+                borderColor: 'var(--amber-border)',
               }}
             >
               <div className="space-y-0.5 min-w-0">
@@ -783,16 +886,47 @@ export function ProgressView() {
         <RoadmapStepperCard />
       </section>
 
-      {/* Activity Heatmap */}
+      {/* Activity Heatmap — 5-Step Emerald Scale + Mobile Tap-to-Inspect Date Pill */}
       <div className="bg-warm-card rounded-2xl p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold text-sm">Lịch học 20 tuần gần nhất</h2>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="font-semibold text-sm">Lịch học 20 tuần gần nhất</h2>
+            {selectedHeatmapDay && (
+              <span
+                data-testid="heatmap-inspected-pill"
+                className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border tabular-nums"
+                style={{
+                  backgroundColor: 'var(--zone-tint)',
+                  borderColor: 'var(--zone-border)',
+                  color: 'var(--accent-text)',
+                }}
+              >
+                {selectedHeatmapDay.key}:{' '}
+                {selectedHeatmapDay.frozen && selectedHeatmapDay.count === 0
+                  ? 'Đã được giữ chuỗi'
+                  : `${selectedHeatmapDay.count} lượt học`}
+              </span>
+            )}
+          </div>
           <div className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text3)' }}>
             <span>Ít</span>
             <span className="w-3 h-3 rounded-[3px]" style={{ backgroundColor: 'var(--bg3)' }} title="0 lượt" />
-            <span className="w-3 h-3 rounded-[3px]" style={{ backgroundColor: 'var(--border2)' }} title="1–2 lượt" />
-            <span className="w-3 h-3 rounded-[3px]" style={{ backgroundColor: 'var(--gold)' }} title="3–7 lượt" />
-            <span className="w-3 h-3 rounded-[3px]" style={{ backgroundColor: 'var(--accent)' }} title="8+ lượt" />
+            <span
+              className="w-3 h-3 rounded-[3px]"
+              style={{ backgroundColor: 'color-mix(in srgb, var(--green) 26%, var(--bg3))' }}
+              title="1–2 lượt"
+            />
+            <span
+              className="w-3 h-3 rounded-[3px]"
+              style={{ backgroundColor: 'color-mix(in srgb, var(--green) 52%, var(--bg3))' }}
+              title="3–5 lượt"
+            />
+            <span
+              className="w-3 h-3 rounded-[3px]"
+              style={{ backgroundColor: 'color-mix(in srgb, var(--green) 78%, var(--bg3))' }}
+              title="6–9 lượt"
+            />
+            <span className="w-3 h-3 rounded-[3px]" style={{ backgroundColor: 'var(--green)' }} title="10+ lượt" />
             <span>Nhiều</span>
           </div>
         </div>
@@ -813,24 +947,31 @@ export function ProgressView() {
             </div>
             <div
               className="grid grid-flow-col grid-rows-7 gap-1 sm:gap-1.5 w-max"
-              role="img"
+              role="group"
               aria-label="Lịch học 20 tuần gần nhất"
             >
               {heatmapDays.map((d) => {
                 let bg = 'var(--bg3)';
-                if (d.count >= 8) bg = 'var(--accent)';
-                else if (d.count >= 3) bg = 'var(--gold)';
-                else if (d.count >= 1) bg = 'var(--border2)';
+                if (d.count >= 10) bg = 'var(--green)';
+                else if (d.count >= 6) bg = 'color-mix(in srgb, var(--green) 78%, var(--bg3))';
+                else if (d.count >= 3) bg = 'color-mix(in srgb, var(--green) 52%, var(--bg3))';
+                else if (d.count >= 1) bg = 'color-mix(in srgb, var(--green) 26%, var(--bg3))';
                 else if (d.frozen) bg = 'var(--blue)';
+                const isSelectedDay = selectedHeatmapDay?.key === d.key;
+                const label =
+                  d.frozen && d.count === 0
+                    ? `${d.key}: Đã được giữ chuỗi`
+                    : `${d.key}: ${d.count} lượt học`;
                 return (
-                  <div
+                  <button
                     key={d.key}
-                    title={
-                      d.frozen && d.count === 0
-                        ? `${d.key}: Đã được giữ chuỗi`
-                        : `${d.key}: ${d.count} lượt học`
-                    }
-                    className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-[3px] transition-transform hover:scale-125"
+                    type="button"
+                    title={label}
+                    aria-label={label}
+                    onClick={() => setSelectedHeatmapDay(d)}
+                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-[3px] transition-transform hover:scale-125 cursor-pointer ${
+                      isSelectedDay ? 'ring-2 ring-offset-1 ring-[var(--accent)] scale-110' : ''
+                    }`}
                     style={{ backgroundColor: bg }}
                   />
                 );
@@ -973,150 +1114,173 @@ export function ProgressView() {
         )}
       </div>
 
-      {/* Unified Study Settings Card (Placement + Daily Goal + Onboarding + Optional Auto-Phonetics) */}
-      <section className="bg-warm-card rounded-2xl divide-y" style={{ borderColor: 'var(--border)' }}>
-        {/* Placement Profile Row */}
-        <div
-          data-testid="progress-placement-card"
-          className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          style={{ borderColor: 'var(--border)' }}
+      {/* Collapsible Unified Study Settings Card (Collapsed by default so Analytics stays front-and-center) */}
+      <section className="bg-warm-card rounded-2xl overflow-hidden">
+        <button
+          type="button"
+          data-testid="toggle-study-settings-btn"
+          onClick={() => setShowStudySettings((v) => !v)}
+          aria-expanded={showStudySettings}
+          className="w-full min-h-[48px] px-5 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-black/[0.015] transition-colors"
         >
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Target className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-              <h2 className="text-sm font-semibold">Trình độ đầu vào &amp; Mục tiêu</h2>
-              {placementProfile && (
-                <span
-                  className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-                >
-                  {placementProfile.estimatedCefr} · {placementProfile.score}/{placementProfile.total}
-                </span>
-              )}
-            </div>
-            {placementProfile ? (
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
-                {placementProfile.estimatedBandLabel} · Lộ trình:{' '}
-                <strong style={{ color: 'var(--text)' }}>
-                  {STUDY_GOAL_TRACK_MAP[studyGoalTrack]?.title || 'TOEIC 550+'}
-                </strong>
-              </p>
-            ) : (
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
-                Làm nhanh 10 câu (3 phút) để đo đúng năng lực Nghe – Từ vựng – Ngữ pháp.
-              </p>
-            )}
+          <div className="flex items-center gap-2 min-w-0">
+            <Target className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+            <span className="font-semibold text-sm truncate" style={{ color: 'var(--text)' }}>
+              Cài đặt học tập (Trình độ · Mục tiêu {dailyGoal} lượt/ngày · Phiên âm)
+            </span>
           </div>
-          <button
-            type="button"
-            data-testid="progress-retake-placement-btn"
-            onClick={() => {
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(
-                  new CustomEvent('wordnest:open-onboarding', { detail: { startAtTest: true } })
-                );
-              }
-            }}
-            className="self-start sm:self-auto px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer shrink-0 hover:opacity-90"
-            style={{
-              backgroundColor: placementProfile ? 'var(--bg)' : 'var(--accent-soft)',
-              borderColor: placementProfile ? 'var(--border2)' : 'var(--accent)',
-              color: placementProfile ? 'var(--text)' : 'var(--accent-text)',
-            }}
-          >
-            {placementProfile ? 'Đo lại trình độ (3p)' : 'Làm bài test 3 phút'}
-          </button>
-        </div>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold shrink-0" style={{ color: 'var(--accent-text)' }}>
+            <span>{showStudySettings ? 'Thu gọn' : 'Tùy chỉnh'}</span>
+            {showStudySettings ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </span>
+        </button>
 
-        {/* Daily Goal Row */}
-        <div
-          className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          style={{ borderColor: 'var(--border)' }}
-        >
-          <div className="space-y-0.5">
-            <h2 className="font-semibold text-sm">
-              Mục tiêu mỗi ngày ({todayCount}/{dailyGoal} lượt · {goalPct}%)
-            </h2>
-            <p className="text-xs" style={{ color: 'var(--text3)' }}>
-              Mỗi câu nghe chép, thẻ từ hoặc câu trắc nghiệm đều tính vào mục tiêu ngày.
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
-            {[10, 15, 25, 40].map((g) => (
+        {showStudySettings && (
+          <div className="border-t divide-y" style={{ borderColor: 'var(--border)' }}>
+            {/* Placement Profile Row */}
+            <div
+              data-testid="progress-placement-card"
+              className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Target className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                  <h2 className="text-sm font-semibold">Trình độ đầu vào &amp; Mục tiêu</h2>
+                  {placementProfile && (
+                    <span
+                      className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                      style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                    >
+                      {placementProfile.estimatedCefr} · {placementProfile.score}/{placementProfile.total}
+                    </span>
+                  )}
+                </div>
+                {placementProfile ? (
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                    {placementProfile.estimatedBandLabel} · Lộ trình:{' '}
+                    <strong style={{ color: 'var(--text)' }}>
+                      {STUDY_GOAL_TRACK_MAP[studyGoalTrack]?.title || 'TOEIC 550+'}
+                    </strong>
+                  </p>
+                ) : (
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
+                    Làm nhanh 10 câu (3 phút) để đo đúng năng lực Nghe – Từ vựng – Ngữ pháp.
+                  </p>
+                )}
+              </div>
               <button
-                key={g}
                 type="button"
-                onClick={() => setDailyGoal(g)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors"
+                data-testid="progress-retake-placement-btn"
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(
+                      new CustomEvent('wordnest:open-onboarding', { detail: { startAtTest: true } })
+                    );
+                  }
+                }}
+                className="self-start sm:self-auto px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer shrink-0 hover:opacity-90"
                 style={{
-                  backgroundColor: dailyGoal === g ? 'var(--accent)' : 'var(--bg)',
-                  borderColor: dailyGoal === g ? 'var(--accent)' : 'var(--border)',
-                  color: dailyGoal === g ? '#fff' : 'var(--text2)',
+                  backgroundColor: placementProfile ? 'var(--bg)' : 'var(--accent-soft)',
+                  borderColor: placementProfile ? 'var(--border2)' : 'var(--accent)',
+                  color: placementProfile ? 'var(--text)' : 'var(--accent-text)',
                 }}
               >
-                {g} lượt
+                {placementProfile ? 'Đo lại trình độ (3p)' : 'Làm bài test 3 phút'}
               </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Optional Auto-Fill Phonetics Row */}
-        {missingPhoneticWords.length > 0 && (
-          <div
-            className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            style={{ borderColor: 'var(--border)' }}
-          >
-            <div>
-              <h2 className="font-semibold text-sm inline-flex items-center gap-1.5">
-                <Wand2 className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-                Bổ sung phiên âm còn thiếu ({missingPhoneticWords.length} từ)
-              </h2>
-              <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-                Tự động tra và điền phiên âm IPA cho các từ chưa có cách đọc.
-              </p>
             </div>
-            <button
-              type="button"
-              disabled={Boolean(batchProgress)}
-              onClick={handleBatchAutoPhonetic}
-              className="self-start sm:self-auto px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer shrink-0"
-              style={{ borderColor: 'var(--border2)', color: 'var(--accent-text)', backgroundColor: 'var(--bg)' }}
+
+            {/* Daily Goal Row */}
+            <div
+              className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              style={{ borderColor: 'var(--border)' }}
             >
-              {batchProgress ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Đang điền {batchProgress.done}/{batchProgress.total}...
-                </>
-              ) : (
-                <>
-                  <Wand2 className="w-3.5 h-3.5" />
-                  Điền tự động
-                </>
-              )}
-            </button>
+              <div className="space-y-0.5">
+                <h2 className="font-semibold text-sm">
+                  Mục tiêu mỗi ngày ({todayCount}/{dailyGoal} lượt · {goalPct}%)
+                </h2>
+                <p className="text-xs" style={{ color: 'var(--text3)' }}>
+                  Mỗi câu nghe chép, thẻ từ hoặc câu trắc nghiệm đều tính vào mục tiêu ngày.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                {[10, 15, 25, 40].map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setDailyGoal(g)}
+                    className="px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor: dailyGoal === g ? 'var(--accent)' : 'var(--bg)',
+                      borderColor: dailyGoal === g ? 'var(--accent)' : 'var(--border)',
+                      color: dailyGoal === g ? '#fff' : 'var(--text2)',
+                    }}
+                  >
+                    {g} lượt
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Optional Auto-Fill Phonetics Row */}
+            {missingPhoneticWords.length > 0 && (
+              <div
+                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <div>
+                  <h2 className="font-semibold text-sm inline-flex items-center gap-1.5">
+                    <Wand2 className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+                    Bổ sung phiên âm còn thiếu ({missingPhoneticWords.length} từ)
+                  </h2>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                    Tự động tra và điền phiên âm IPA cho các từ chưa có cách đọc.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={Boolean(batchProgress)}
+                  onClick={handleBatchAutoPhonetic}
+                  className="self-start sm:self-auto px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer shrink-0"
+                  style={{ borderColor: 'var(--border2)', color: 'var(--accent-text)', backgroundColor: 'var(--bg)' }}
+                >
+                  {batchProgress ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Đang điền {batchProgress.done}/{batchProgress.total}...
+                    </>
+                  ) : (
+                    <>
+                      <Wand2 className="w-3.5 h-3.5" />
+                      Điền tự động
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            {/* Onboarding Setup Row */}
+            <div
+              className="p-4 sm:p-5 flex items-center justify-between gap-3"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <div>
+                <h3 className="font-semibold text-sm">Lộ trình học khởi đầu</h3>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                  Chọn lại mục tiêu ngày và bộ từ vựng gợi ý ban đầu.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event('wordnest:open-onboarding'))}
+                className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer shrink-0 hover:opacity-85"
+                style={{ borderColor: 'var(--border2)', color: 'var(--text)', backgroundColor: 'var(--bg)' }}
+              >
+                Thiết lập lại
+              </button>
+            </div>
           </div>
         )}
-
-        {/* Onboarding Setup Row */}
-        <div
-          className="p-4 sm:p-5 flex items-center justify-between gap-3"
-          style={{ borderColor: 'var(--border)' }}
-        >
-          <div>
-            <h3 className="font-semibold text-sm">Lộ trình học khởi đầu</h3>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-              Chọn lại mục tiêu ngày và bộ từ vựng gợi ý ban đầu.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event('wordnest:open-onboarding'))}
-            className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer shrink-0 hover:opacity-85"
-            style={{ borderColor: 'var(--border2)', color: 'var(--text)', backgroundColor: 'var(--bg)' }}
-          >
-            Thiết lập lại
-          </button>
-        </div>
       </section>
 
       {/* Collapsible Advanced / Technical & Destructive Settings (BYOK Key + Reset Progress) */}

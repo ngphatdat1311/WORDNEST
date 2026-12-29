@@ -398,8 +398,8 @@ export function RoadmapStepperCard({ compact = false }: RoadmapStepperCardProps)
                                 className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums"
                                 style={{
                                   backgroundColor:
-                                    haveInFolder > 0 ? 'rgba(22,163,74,0.12)' : 'var(--accent-soft)',
-                                  color: haveInFolder > 0 ? '#15803D' : 'var(--accent-text)',
+                                    haveInFolder > 0 ? 'var(--green-soft)' : 'var(--accent-soft)',
+                                  color: haveInFolder > 0 ? 'var(--green-text)' : 'var(--accent-text)',
                                 }}
                               >
                                 {haveInFolder > 0
