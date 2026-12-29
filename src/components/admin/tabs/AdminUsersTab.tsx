@@ -198,6 +198,19 @@ export function AdminUsersTab({
               </button>
             ))}
           </div>
+          <a
+            href="/api/admin/export-csv?resource=users"
+            download
+            data-testid="admin-users-export-csv"
+            className="h-8 px-2.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 hover:opacity-85 shrink-0"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              color: 'var(--accent-text)',
+            }}
+          >
+            Xuất CSV
+          </a>
           <select
             value={userPlanFilter}
             onChange={(e) =>

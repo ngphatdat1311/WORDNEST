@@ -183,6 +183,18 @@ export function AppShell() {
   const [onboardingInitialMode, setOnboardingInitialMode] = useState<'welcome' | 'test'>('welcome');
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
   const [chatThreadActive, setChatThreadActive] = useState(false);
+  const [systemStatus, setSystemStatus] = useState<{
+    maintenanceMode?: { enabled?: boolean; message?: string };
+    systemBanner?: {
+      enabled?: boolean;
+      level?: 'info' | 'warning' | 'critical';
+      title?: string;
+      message?: string;
+      ctaLabel?: string;
+      ctaUrl?: string;
+    };
+  } | null>(null);
+  const [bannerDismissedKey, setBannerDismissedKey] = useState('');
   const lastStudyTabRef = useRef<NavTab>('home');
 
   const updater = useAppUpdater(hydrated);
@@ -314,6 +326,19 @@ export function AppShell() {
     setOnboardingDismissed(false);
     setOnboardingForcedOpen(true);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/system-status', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (active && d && d.ok) setSystemStatus(d);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [adminWorkspaceMode]);
 
   const allowAdminTab = Boolean(
     authState.user?.role === 'admin' && adminWorkspaceMode === 'admin'
@@ -509,6 +534,43 @@ export function AppShell() {
     );
   }
 
+  // Maintenance Mode Gate for non-admin users (Admins always bypass)
+  if (currentUser.role !== 'admin' && systemStatus?.maintenanceMode?.enabled) {
+    return (
+      <div
+        className="min-h-dvh flex items-center justify-center p-6"
+        style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
+      >
+        <div
+          className="max-w-md w-full rounded-3xl border p-6 sm:p-8 text-center space-y-4 shadow-lg"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
+          <div className="text-3xl">🛠️</div>
+          <h1 className="font-serif-display font-bold text-xl">
+            WordNest đang bảo trì nhanh
+          </h1>
+          <p className="text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+            {systemStatus.maintenanceMode.message ||
+              'Hệ thống đang được nâng cấp. Vui lòng quay lại sau ít phút nhé!'}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-5 h-10 rounded-xl text-sm font-semibold text-white cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            Tải lại trang
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const activeSysBanner = systemStatus?.systemBanner?.enabled ? systemStatus.systemBanner : null;
+  const sysBannerKey = activeSysBanner
+    ? `${activeSysBanner.level}:${activeSysBanner.title}:${activeSysBanner.message}`
+    : '';
+
   return (
     <>
       <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
@@ -565,6 +627,58 @@ export function AppShell() {
           }`}
         >
           <div className={resolveCanvasContainerClass(activeTab)}>
+            {/* System-wide Admin Announcement Banner */}
+            {activeSysBanner && activeSysBanner.message && bannerDismissedKey !== sysBannerKey && (
+              <div
+                role="status"
+                data-testid="system-announcement-banner"
+                className="mb-3 rounded-2xl border px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
+                style={{
+                  backgroundColor:
+                    activeSysBanner.level === 'critical'
+                      ? 'var(--red-soft)'
+                      : activeSysBanner.level === 'warning'
+                        ? 'var(--amber-soft)'
+                        : 'var(--blue-soft)',
+                  borderColor:
+                    activeSysBanner.level === 'critical'
+                      ? 'rgba(220,38,38,0.35)'
+                      : activeSysBanner.level === 'warning'
+                        ? 'rgba(217,119,6,0.35)'
+                        : 'rgba(37,99,235,0.28)',
+                  color:
+                    activeSysBanner.level === 'critical'
+                      ? 'var(--red-text)'
+                      : activeSysBanner.level === 'warning'
+                        ? 'var(--amber-text)'
+                        : 'var(--blue-text)',
+                }}
+              >
+                <div className="min-w-0 leading-relaxed">
+                  {activeSysBanner.title && <strong className="mr-1.5">{activeSysBanner.title}:</strong>}
+                  <span>{activeSysBanner.message}</span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {activeSysBanner.ctaLabel && activeSysBanner.ctaUrl && (
+                    <a
+                      href={activeSysBanner.ctaUrl}
+                      className="px-2.5 py-1 rounded-lg border font-semibold hover:opacity-85"
+                    >
+                      {activeSysBanner.ctaLabel}
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setBannerDismissedKey(sysBannerKey)}
+                    className="px-1.5 py-0.5 rounded-lg font-bold opacity-75 hover:opacity-100 cursor-pointer"
+                    aria-label="Đóng thông báo"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Offline-First Resilience & Reconnect Sync Status Banner (ChatView renders its own single compact offline notice to avoid stacking 2 banners on Mobile) */}
             {activeTab !== 'messages' && (
               <OfflineStatusBanner

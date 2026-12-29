@@ -524,9 +524,14 @@ export async function dbUpdateUser(params: {
     }
   }
   if (nextAdminScopesCandidate !== undefined && (patch.role ?? target.role) === 'admin') {
-    patch.adminScopes = nextAdminScopesCandidate;
+    // Parity with Worker: NEVER allow explicit `null` to escalate a scoped admin back to legacy `owner`.
+    const safeScopes =
+      nextAdminScopesCandidate === null
+        ? target.adminScopes ?? ['support']
+        : nextAdminScopesCandidate;
+    patch.adminScopes = safeScopes;
     changes.push(
-      `nhóm quyền=${nextAdminScopesCandidate ? nextAdminScopesCandidate.join('+') || 'none' : 'owner'}`
+      `nhóm quyền=${safeScopes.join('+') || 'none'}`
     );
   }
   if (typeof params.disabled === 'boolean') {

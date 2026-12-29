@@ -88,6 +88,7 @@ export type AdminSection =
   | 'ai_keys'
   | 'prompts'
   | 'database'
+  | 'config'
   | 'system';
 
 export interface AdminPortalShellProps {
@@ -125,6 +126,11 @@ export const SECTION_META: Record<AdminSection, { title: string; subtitle: strin
   database: {
     title: 'Dữ liệu & Sao lưu JSON',
     subtitle: 'Xem trực tiếp, chỉnh sửa JSON, nhập/xuất hoặc đặt lại dữ liệu của từng tài khoản',
+  },
+  config: {
+    title: 'Cấu hình & Thông báo toàn sàn',
+    subtitle:
+      'Quản lý Chế độ bảo trì, Thông báo toàn hệ thống (có xem trước), Cờ tính năng và khôi phục lịch sử cấu hình',
   },
   ai_keys: {
     title: 'Khóa Gemini dùng chung',
