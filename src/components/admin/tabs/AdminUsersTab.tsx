@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import {
+  ChevronLeft,
+  ChevronRight,
   Database,
   Eye,
   KeyRound,
@@ -76,8 +78,13 @@ export function AdminUsersTab({
   const [userStatusFilter, setUserStatusFilter] = useState<'all' | 'active' | 'disabled'>(
     initialStatusFilter
   );
+  const [page, setPage] = useState(1);
+  const [pendingToggleDisableUser, setPendingToggleDisableUser] = useState<AdminUserRow | null>(null);
+  const [togglingDisable, setTogglingDisable] = useState(false);
   const [pendingDeleteUser, setPendingDeleteUser] = useState<AdminUserRow | null>(null);
   const [deletingUser, setDeletingUser] = useState(false);
+
+  const USERS_PER_PAGE = 25;
 
   const teachersCount = useMemo(
     () => allUsers.filter((u) => u.role === 'teacher').length,
@@ -103,12 +110,25 @@ export function AdminUsersTab({
     });
   }, [allUsers, userPlanFilter, userRoleFilter, userSearch, userStatusFilter]);
 
-  const handleToggleDisable = async (u: AdminUserRow) => {
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / USERS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedUsers = useMemo(() => {
+    const start = (safePage - 1) * USERS_PER_PAGE;
+    return filteredUsers.slice(start, start + USERS_PER_PAGE);
+  }, [filteredUsers, safePage]);
+
+  const executeToggleDisable = async (reason: string, idempotencyKey: string) => {
+    if (!pendingToggleDisableUser) return;
+    const u = pendingToggleDisableUser;
+    setTogglingDisable(true);
     try {
       const res = await fetch(`/api/admin/users/${encodeURIComponent(u.id)}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ disabled: !u.disabled }),
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey,
+        },
+        body: JSON.stringify({ disabled: !u.disabled, reason }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error || 'Không thể cập nhật trạng thái.');
@@ -116,9 +136,12 @@ export function AdminUsersTab({
         u.disabled ? `Đã mở khóa tài khoản ${u.username}.` : `Đã khóa tài khoản ${u.username}.`,
         'success'
       );
+      setPendingToggleDisableUser(null);
       await onRefreshAll();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Lỗi cập nhật trạng thái.', 'error');
+    } finally {
+      setTogglingDisable(false);
     }
   };
 
@@ -164,7 +187,10 @@ export function AdminUsersTab({
             type="search"
             data-testid="admin-user-search"
             value={userSearch}
-            onChange={(e) => setUserSearch(e.target.value)}
+            onChange={(e) => {
+              setUserSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Tìm theo tên, @username, email hoặc tên CLB..."
             className="w-full h-9 pl-9 pr-3 rounded-xl border text-xs outline-none"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
@@ -172,7 +198,7 @@ export function AdminUsersTab({
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div
-            className="inline-flex flex-wrap rounded-xl border p-0.5"
+            className="inline-flex flex-wrap rounded-xl border p-0.5 min-h-[36px] items-center"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
           >
             {(
@@ -187,7 +213,10 @@ export function AdminUsersTab({
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => setUserRoleFilter(opt.id)}
+                onClick={() => {
+                  setUserRoleFilter(opt.id);
+                  setPage(1);
+                }}
                 className="px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer"
                 style={{
                   backgroundColor: userRoleFilter === opt.id ? 'var(--accent)' : 'transparent',
@@ -202,7 +231,7 @@ export function AdminUsersTab({
             href="/api/admin/export-csv?resource=users"
             download
             data-testid="admin-users-export-csv"
-            className="h-8 px-2.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 hover:opacity-85 shrink-0"
+            className="h-9 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 hover:opacity-85 shrink-0"
             style={{
               backgroundColor: 'var(--bg)',
               borderColor: 'var(--border)',
@@ -213,11 +242,12 @@ export function AdminUsersTab({
           </a>
           <select
             value={userPlanFilter}
-            onChange={(e) =>
+            onChange={(e) => {
               setUserPlanFilter(
                 e.target.value as 'all' | 'free' | 'self_study' | 'pro' | 'club'
-              )
-            }
+              );
+              setPage(1);
+            }}
             className="h-9 px-2.5 rounded-xl border text-xs font-medium outline-none"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
             aria-label="Lọc theo gói dịch vụ"
@@ -230,7 +260,10 @@ export function AdminUsersTab({
           </select>
           <select
             value={userStatusFilter}
-            onChange={(e) => setUserStatusFilter(e.target.value as 'all' | 'active' | 'disabled')}
+            onChange={(e) => {
+              setUserStatusFilter(e.target.value as 'all' | 'active' | 'disabled');
+              setPage(1);
+            }}
             className="h-9 px-2.5 rounded-xl border text-xs font-medium outline-none"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
             aria-label="Lọc trạng thái tài khoản"
@@ -257,7 +290,7 @@ export function AdminUsersTab({
           </div>
         ) : (
           <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-            {filteredUsers.map((u) => {
+            {paginatedUsers.map((u) => {
               const isSelf = u.id === currentUserId;
               return (
                 <div
@@ -423,12 +456,17 @@ export function AdminUsersTab({
                     {!isSelf && canSupportUsers && (isOwner || u.role !== 'admin') && (
                       <button
                         type="button"
-                        onClick={() => void handleToggleDisable(u)}
+                        data-testid={`admin-toggle-disable-${u.username}`}
+                        onClick={() => setPendingToggleDisableUser(u)}
                         className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                        style={{
+                          backgroundColor: 'var(--bg)',
+                          borderColor: 'var(--border)',
+                          color: u.disabled ? 'var(--green-text)' : 'var(--amber-text)',
+                        }}
                       >
                         {u.disabled ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-                        {u.disabled ? 'Mở' : 'Khóa'}
+                        {u.disabled ? 'Mở khóa' : 'Khóa'}
                       </button>
                     )}
                     {!isSelf && isOwner && (
@@ -453,7 +491,69 @@ export function AdminUsersTab({
             })}
           </div>
         )}
+        {filteredUsers.length > USERS_PER_PAGE && (
+          <div
+            data-testid="admin-users-pagination"
+            className="px-4 py-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface-subtle)' }}
+          >
+            <span style={{ color: 'var(--text3)' }} className="tabular-nums">
+              Hiển thị {(safePage - 1) * USERS_PER_PAGE + 1}–
+              {Math.min(safePage * USERS_PER_PAGE, filteredUsers.length)} / {filteredUsers.length} tài khoản
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                Trước
+              </button>
+              <span className="px-2 font-semibold tabular-nums" style={{ color: 'var(--text2)' }}>
+                Trang {safePage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              >
+                Sau
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
+
+      <AdminReasonConfirmDialog
+        open={Boolean(pendingToggleDisableUser)}
+        variant={pendingToggleDisableUser?.disabled ? 'primary' : 'warning'}
+        title={
+          pendingToggleDisableUser?.disabled
+            ? `Mở khóa tài khoản @${pendingToggleDisableUser?.username || ''}?`
+            : `Khóa đăng nhập tài khoản @${pendingToggleDisableUser?.username || ''}?`
+        }
+        description={
+          pendingToggleDisableUser?.disabled
+            ? 'Tài khoản này sẽ được phép đăng nhập và tiếp tục sử dụng WordNest bình thường.'
+            : 'Tài khoản này sẽ bị chặn đăng nhập ngay lập tức cho tới khi Quản trị viên mở khóa lại.'
+        }
+        confirmLabel={pendingToggleDisableUser?.disabled ? 'Xác nhận mở khóa' : 'Xác nhận khóa'}
+        reasonPlaceholder={
+          pendingToggleDisableUser?.disabled
+            ? 'Ví dụ: Đã xác minh danh tính và mở khóa theo yêu cầu hỗ trợ...'
+            : 'Ví dụ: Vi phạm nội quy cộng đồng / tạm khóa theo yêu cầu bảo mật...'
+        }
+        loading={togglingDisable}
+        testId="admin-toggle-disable-user-confirm"
+        onCancel={() => setPendingToggleDisableUser(null)}
+        onConfirm={executeToggleDisable}
+      />
 
       <AdminReasonConfirmDialog
         open={Boolean(pendingDeleteUser)}

@@ -48,7 +48,7 @@ function buildSpellingSessionIds(
   return copy.map((w) => w.id);
 }
 
-export function SpellingView({ embeddedInHub = false }: { embeddedInHub?: boolean } = {}) {
+export function SpellingView({ embeddedInHub = true }: { embeddedInHub?: boolean } = {}) {
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
   const recordSpellingResult = useWordNestStore((s) => s.recordSpellingResult);

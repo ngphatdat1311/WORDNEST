@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { Download, Loader2, RotateCcw, Save, Upload } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Download, Loader2, RotateCcw, Save, Search, Upload } from 'lucide-react';
 import { formatBytes } from '@/lib/format';
 import { AdminReasonConfirmDialog } from '../AdminReasonConfirmDialog';
 import {
@@ -36,9 +36,22 @@ export function AdminDatabaseTab({
   } | null>(null);
   const [pendingDbAction, setPendingDbAction] = useState<'save' | 'reset' | null>(null);
   const [pendingParsedJson, setPendingParsedJson] = useState<unknown>(null);
+  const [userFilterQuery, setUserFilterQuery] = useState('');
   const fileImportRef = useRef<HTMLInputElement | null>(null);
 
   const selectedUser = allUsers.find((u) => u.id === selectedUserId) || null;
+  const filteredDbUsers = useMemo(() => {
+    const q = userFilterQuery.trim().toLowerCase();
+    if (!q) return allUsers;
+    const matched = allUsers.filter((u) => {
+      const hay = `${u.displayName} ${u.username} ${u.email || ''} ${u.id}`.toLowerCase();
+      return hay.includes(q);
+    });
+    if (selectedUser && !matched.some((u) => u.id === selectedUser.id)) {
+      return [selectedUser, ...matched];
+    }
+    return matched;
+  }, [allUsers, selectedUser, userFilterQuery]);
 
   useEffect(() => {
     if (!selectedUserId) return;
@@ -187,32 +200,59 @@ export function AdminDatabaseTab({
         className="rounded-2xl border p-4 sm:p-5 space-y-4"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <label
-              htmlFor="admin-db-user-select"
-              className="text-xs font-semibold"
-              style={{ color: 'var(--text2)' }}
-            >
-              Tài khoản đang xem:
-            </label>
-            <select
-              id="admin-db-user-select"
-              value={selectedUserId}
-              onChange={(e) => {
-                setJsonLoading(true);
-                onSelectUserId(e.target.value);
-              }}
-              className="h-9 px-3 rounded-xl border text-xs font-semibold outline-none"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-            >
-              {allUsers.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.displayName} (@{u.username} · {u.role === 'admin' ? 'Admin' : 'Học viên'}) —{' '}
-                  {u.stats.wordsCount} từ, {u.stats.examsCount} đề
-                </option>
-              ))}
-            </select>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-2.5 flex-1 min-w-[260px]">
+            <div className="space-y-1 sm:w-56">
+              <label
+                htmlFor="admin-db-user-search"
+                className="block text-[11px] font-semibold"
+                style={{ color: 'var(--text3)' }}
+              >
+                Lọc nhanh tài khoản ({filteredDbUsers.length}/{allUsers.length})
+              </label>
+              <div className="relative">
+                <Search
+                  className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  style={{ color: 'var(--text3)' }}
+                />
+                <input
+                  id="admin-db-user-search"
+                  data-testid="admin-db-user-search"
+                  type="search"
+                  value={userFilterQuery}
+                  onChange={(e) => setUserFilterQuery(e.target.value)}
+                  placeholder="Tên, @username, email..."
+                  className="w-full h-9 pl-8 pr-2.5 rounded-xl border text-xs outline-none"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                />
+              </div>
+            </div>
+            <div className="space-y-1 flex-1 min-w-[220px]">
+              <label
+                htmlFor="admin-db-user-select"
+                className="block text-[11px] font-semibold"
+                style={{ color: 'var(--text3)' }}
+              >
+                Tài khoản đang xem
+              </label>
+              <select
+                id="admin-db-user-select"
+                value={selectedUserId}
+                onChange={(e) => {
+                  setJsonLoading(true);
+                  onSelectUserId(e.target.value);
+                }}
+                className="w-full h-9 px-3 rounded-xl border text-xs font-semibold outline-none"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              >
+                {filteredDbUsers.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.displayName} (@{u.username} · {u.role === 'admin' ? 'Admin' : 'Học viên'}) —{' '}
+                    {u.stats.wordsCount} từ, {u.stats.examsCount} đề
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">

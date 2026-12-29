@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Loader2, RefreshCw, UserCheck } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight, Loader2, RefreshCw, Search, UserCheck } from 'lucide-react';
 import type { AdminCommercialDashboard } from '@/lib/admin-commercial.server';
 import type { PlanTier } from '@/lib/auth-db.server';
 import { formatVnd } from '@/lib/format';
@@ -34,6 +34,9 @@ export function CommercialRevenueTab({
   onRefreshOverview,
 }: CommercialRevenueTabProps) {
   const [orderFilter, setOrderFilter] = useState<'all' | 'paid' | 'pending'>(initialOrderFilter);
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderPage, setOrderPage] = useState(1);
+  const ORDERS_PER_PAGE = 25;
 
   const learnerUsers = useMemo(() => users.filter((u) => u.role !== 'admin'), [users]);
   const [grantUserId, setGrantUserId] = useState<string>(() => learnerUsers[0]?.id || '');
@@ -67,9 +70,24 @@ export function CommercialRevenueTab({
   const effectiveGrantUserId = grantUserId || learnerUsers[0]?.id || '';
 
   const filteredOrders = useMemo(() => {
-    if (orderFilter === 'all') return orders;
-    return orders.filter((o) => o.status === orderFilter);
-  }, [orders, orderFilter]);
+    const q = orderSearch.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (orderFilter !== 'all' && o.status !== orderFilter) return false;
+      if (q) {
+        const planLabel = TIER_LABELS_VI[o.planTier] || o.planTier;
+        const hay = `${o.orderCode} ${o.username} ${o.displayName} ${o.planTier} ${planLabel}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [orders, orderFilter, orderSearch]);
+
+  const totalOrderPages = Math.max(1, Math.ceil(filteredOrders.length / ORDERS_PER_PAGE));
+  const safeOrderPage = Math.min(orderPage, totalOrderPages);
+  const paginatedOrders = useMemo(() => {
+    const start = (safeOrderPage - 1) * ORDERS_PER_PAGE;
+    return filteredOrders.slice(start, start + ORDERS_PER_PAGE);
+  }, [filteredOrders, safeOrderPage]);
 
   const executeApproveOrder = async (
     orderCode: string,
@@ -217,8 +235,11 @@ export function CommercialRevenueTab({
               <button
                 key={f}
                 type="button"
-                onClick={() => setOrderFilter(f)}
-                className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer"
+                onClick={() => {
+                  setOrderFilter(f);
+                  setOrderPage(1);
+                }}
+                className="px-2.5 h-8 rounded-lg border text-[11px] font-semibold cursor-pointer"
                 style={{
                   backgroundColor: orderFilter === f ? 'var(--accent-soft)' : 'var(--bg)',
                   borderColor: orderFilter === f ? 'var(--accent)' : 'var(--border)',
@@ -232,7 +253,7 @@ export function CommercialRevenueTab({
               type="button"
               disabled={busyAction === 'reconcile'}
               onClick={() => void handleReconcilePending()}
-              className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              className="px-2.5 h-8 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
               style={{
                 backgroundColor: 'var(--bg)',
                 borderColor: 'var(--border2)',
@@ -247,78 +268,200 @@ export function CommercialRevenueTab({
           </div>
         </div>
 
+        {/* Orders Search Bar */}
+        <div className="relative">
+          <Search
+            className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            style={{ color: 'var(--text3)' }}
+          />
+          <input
+            type="search"
+            data-testid="admin-orders-search"
+            value={orderSearch}
+            onChange={(e) => {
+              setOrderSearch(e.target.value);
+              setOrderPage(1);
+            }}
+            placeholder="Tìm theo mã đơn, @username, tên học viên hoặc gói..."
+            className="w-full h-9 pl-9 pr-3 rounded-xl border text-xs outline-none"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+          />
+        </div>
+
         {filteredOrders.length === 0 ? (
           <div className="py-10 text-center text-xs" style={{ color: 'var(--text3)' }}>
             Chưa có đơn hàng nào ở bộ lọc này.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>
-                  <th className="py-2 pr-3 font-semibold">Mã đơn</th>
-                  <th className="py-2 pr-3 font-semibold">Học viên</th>
-                  <th className="py-2 pr-3 font-semibold">Gói</th>
-                  <th className="py-2 pr-3 font-semibold">Số tiền</th>
-                  <th className="py-2 pr-3 font-semibold">Trạng thái</th>
-                  <th className="py-2 font-semibold text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
-                {filteredOrders.slice(0, 40).map((ord) => (
-                  <tr key={ord.id}>
-                    <td className="py-2.5 pr-3 font-mono font-semibold">#{ord.orderCode}</td>
-                    <td className="py-2.5 pr-3">
-                      <div className="font-semibold">{ord.displayName}</div>
-                      <div className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
-                        @{ord.username} · {formatShortTime(ord.createdAt)}
+          <>
+            {/* Mobile Card Fallback (< md) */}
+            <div className="md:hidden space-y-2.5">
+              {paginatedOrders.map((ord) => (
+                <div
+                  key={ord.id}
+                  className="rounded-xl border p-3.5 space-y-2 text-xs"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-bold">#{ord.orderCode}</span>
+                    <span
+                      className="inline-block px-2 py-0.5 rounded-full text-[10.5px] font-bold"
+                      style={{
+                        backgroundColor:
+                          ord.status === 'paid' ? 'var(--green-soft)' : 'var(--accent-soft)',
+                        color:
+                          ord.status === 'paid' ? 'var(--green-text)' : 'var(--accent-text)',
+                      }}
+                    >
+                      {ord.status === 'paid'
+                        ? 'Đã thanh toán'
+                        : ord.status === 'pending'
+                          ? 'Chờ CK'
+                          : ord.status}
+                    </span>
+                  </div>
+                  <div>
+                    <div className="font-semibold">{ord.displayName}</div>
+                    <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                      @{ord.username} · {formatShortTime(ord.createdAt)}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t" style={{ borderColor: 'var(--border)' }}>
+                    <div>
+                      <div className="text-[11px]" style={{ color: 'var(--text2)' }}>
+                        {TIER_LABELS_VI[ord.planTier] || ord.planTier} ({ord.durationDays} ngày)
                       </div>
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      {TIER_LABELS_VI[ord.planTier] || ord.planTier} ({ord.durationDays} ngày)
-                    </td>
-                    <td className="py-2.5 pr-3 font-bold tabular-nums">
-                      {formatVnd(ord.finalAmountVnd)}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <span
-                        className="inline-block px-2 py-0.5 rounded-full text-[10.5px] font-bold"
-                        style={{
-                          backgroundColor:
-                            ord.status === 'paid' ? 'var(--green-soft)' : 'var(--accent-soft)',
-                          color:
-                            ord.status === 'paid' ? 'var(--green-text)' : 'var(--accent-text)',
-                        }}
+                      <div className="font-bold tabular-nums wn-metric">
+                        {formatVnd(ord.finalAmountVnd)}
+                      </div>
+                    </div>
+                    {ord.status === 'pending' ? (
+                      <button
+                        type="button"
+                        disabled={busyAction === `approve:${ord.orderCode}`}
+                        onClick={() => openReasonDialog(() => setPendingApproveOrder(ord))}
+                        className="min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
+                        style={{ backgroundColor: 'var(--green)' }}
                       >
-                        {ord.status === 'paid'
-                          ? 'Đã thanh toán'
-                          : ord.status === 'pending'
-                            ? 'Chờ CK'
-                            : ord.status}
+                        Duyệt mở gói
+                      </button>
+                    ) : (
+                      <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                        {formatShortTime(ord.paidAt)}
                       </span>
-                    </td>
-                    <td className="py-2.5 text-right">
-                      {ord.status === 'pending' ? (
-                        <button
-                          type="button"
-                          disabled={busyAction === `approve:${ord.orderCode}`}
-                          onClick={() => openReasonDialog(() => setPendingApproveOrder(ord))}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
-                          style={{ backgroundColor: 'var(--green)' }}
-                        >
-                          Duyệt mở gói
-                        </button>
-                      ) : (
-                        <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                          {formatShortTime(ord.paidAt)}
-                        </span>
-                      )}
-                    </td>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table (>= md) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>
+                    <th className="py-2 pr-3 font-semibold">Mã đơn</th>
+                    <th className="py-2 pr-3 font-semibold">Học viên</th>
+                    <th className="py-2 pr-3 font-semibold">Gói</th>
+                    <th className="py-2 pr-3 font-semibold">Số tiền</th>
+                    <th className="py-2 pr-3 font-semibold">Trạng thái</th>
+                    <th className="py-2 font-semibold text-right">Thao tác</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                  {paginatedOrders.map((ord) => (
+                    <tr key={ord.id}>
+                      <td className="py-2.5 pr-3 font-mono font-semibold">#{ord.orderCode}</td>
+                      <td className="py-2.5 pr-3">
+                        <div className="font-semibold">{ord.displayName}</div>
+                        <div className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
+                          @{ord.username} · {formatShortTime(ord.createdAt)}
+                        </div>
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        {TIER_LABELS_VI[ord.planTier] || ord.planTier} ({ord.durationDays} ngày)
+                      </td>
+                      <td className="py-2.5 pr-3 font-bold tabular-nums wn-metric">
+                        {formatVnd(ord.finalAmountVnd)}
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <span
+                          className="inline-block px-2 py-0.5 rounded-full text-[10.5px] font-bold"
+                          style={{
+                            backgroundColor:
+                              ord.status === 'paid' ? 'var(--green-soft)' : 'var(--accent-soft)',
+                            color:
+                              ord.status === 'paid' ? 'var(--green-text)' : 'var(--accent-text)',
+                          }}
+                        >
+                          {ord.status === 'paid'
+                            ? 'Đã thanh toán'
+                            : ord.status === 'pending'
+                              ? 'Chờ CK'
+                              : ord.status}
+                        </span>
+                      </td>
+                      <td className="py-2.5 text-right">
+                        {ord.status === 'pending' ? (
+                          <button
+                            type="button"
+                            disabled={busyAction === `approve:${ord.orderCode}`}
+                            onClick={() => openReasonDialog(() => setPendingApproveOrder(ord))}
+                            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
+                            style={{ backgroundColor: 'var(--green)' }}
+                          >
+                            Duyệt mở gói
+                          </button>
+                        ) : (
+                          <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                            {formatShortTime(ord.paidAt)}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {filteredOrders.length > ORDERS_PER_PAGE && (
+              <div
+                data-testid="admin-orders-pagination"
+                className="pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <span style={{ color: 'var(--text3)' }} className="tabular-nums">
+                  Hiển thị {(safeOrderPage - 1) * ORDERS_PER_PAGE + 1}–
+                  {Math.min(safeOrderPage * ORDERS_PER_PAGE, filteredOrders.length)} / {filteredOrders.length} đơn
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={safeOrderPage <= 1}
+                    onClick={() => setOrderPage((p) => Math.max(1, p - 1))}
+                    className="h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    Trước
+                  </button>
+                  <span className="px-2 font-semibold tabular-nums" style={{ color: 'var(--text2)' }}>
+                    Trang {safeOrderPage} / {totalOrderPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safeOrderPage >= totalOrderPages}
+                    onClick={() => setOrderPage((p) => Math.min(totalOrderPages, p + 1))}
+                    className="h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  >
+                    Sau
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
 

@@ -48,7 +48,7 @@ const VocabMindMap = dynamic(
 
 const PAGE_SIZE = 30;
 
-export function WordlistView({ embeddedInHub = false }: { embeddedInHub?: boolean } = {}) {
+export function WordlistView({ embeddedInHub = true }: { embeddedInHub?: boolean } = {}) {
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
   const trash = useWordNestStore((s) => s.trash);

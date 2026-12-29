@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Plus, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
 import type { PublicAiKey } from '@/lib/gemini-key-pool.server';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
+import { AdminReasonConfirmDialog } from '../AdminReasonConfirmDialog';
 import { formatDateTime, type AdminShowToast } from './admin-types';
 
 interface AdminAiKeysTabProps {
@@ -25,6 +27,8 @@ export function AdminAiKeysTab({
   const [newKeyLabel, setNewKeyLabel] = useState('');
   const [newKeySecret, setNewKeySecret] = useState('');
   const [addingKey, setAddingKey] = useState(false);
+  const [pendingDeleteKey, setPendingDeleteKey] = useState<PublicAiKey | null>(null);
+  const [deletingKey, setDeletingKey] = useState(false);
   const addKeyDialogRef = useRef<HTMLDivElement | null>(null);
 
   useDialogA11y(showAddKeyModal, addKeyDialogRef);
@@ -124,18 +128,27 @@ export function AdminAiKeysTab({
     }
   };
 
-  const handleDeleteAiKey = async (k: PublicAiKey) => {
-    if (!window.confirm(`Xóa key "${k.label}" (${k.maskedKey}) khỏi kho dùng chung?`)) return;
+  const executeDeleteAiKey = async (reason: string, idempotencyKey: string) => {
+    if (!pendingDeleteKey) return;
+    const k = pendingDeleteKey;
+    setDeletingKey(true);
     try {
       const res = await fetch(`/api/admin/ai-keys/${encodeURIComponent(k.id)}`, {
         method: 'DELETE',
+        headers: {
+          'Idempotency-Key': idempotencyKey,
+          'X-Admin-Reason': reason,
+        },
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error || 'Không thể xóa Key.');
       showToast(`Đã xóa ${k.label}.`, 'success');
+      setPendingDeleteKey(null);
       await onRefreshAll();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Lỗi xóa Key.', 'error');
+    } finally {
+      setDeletingKey(false);
     }
   };
 
@@ -275,7 +288,7 @@ export function AdminAiKeysTab({
                         </button>
                         <button
                           type="button"
-                          onClick={() => void handleDeleteAiKey(k)}
+                          onClick={() => setPendingDeleteKey(k)}
                           className="p-1.5 rounded-lg border cursor-pointer hover:opacity-85"
                           style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--red)' }}
                           aria-label={`Xóa ${k.label}`}
@@ -292,83 +305,101 @@ export function AdminAiKeysTab({
         )}
       </div>
 
-      {/* Add Gemini AI Key Modal */}
-      {showAddKeyModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="admin-add-key-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
-          onClick={() => setShowAddKeyModal(false)}
-        >
+      {/* Add Gemini AI Key Modal (Portaled with Admin Console Zone) */}
+      {showAddKeyModal &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            ref={addKeyDialogRef}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border p-5 shadow-2xl space-y-4"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            data-zone="admin"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-add-key-modal-title"
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4 backdrop-blur-xs"
+            style={{ backgroundColor: 'var(--backdrop)', color: 'var(--text)' }}
+            onClick={() => setShowAddKeyModal(false)}
           >
-            <div className="flex items-center justify-between">
-              <h2 id="admin-add-key-modal-title" className="font-serif-display text-lg font-bold">
-                Thêm Gemini Pro API Key
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowAddKeyModal(false)}
-                className="p-1.5 rounded-lg cursor-pointer hover:opacity-75"
-                style={{ color: 'var(--text3)' }}
-                aria-label="Đóng"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleAddAiKey} className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold mb-1">Tên gợi nhớ</label>
-                <input
-                  type="text"
-                  value={newKeyLabel}
-                  onChange={(e) => setNewKeyLabel(e.target.value)}
-                  placeholder={`Ví dụ: Gemini Pro #${aiKeys.length + 1}`}
-                  className="w-full h-10 px-3 rounded-xl border text-sm outline-none"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">
-                  Gemini API Key (AQ.... hoặc AIza...)
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={newKeySecret}
-                  onChange={(e) => setNewKeySecret(e.target.value)}
-                  placeholder="Dán API Key từ Google AI Studio"
-                  className="w-full h-10 px-3 rounded-xl border text-sm font-mono outline-none"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
+            <div
+              ref={addKeyDialogRef}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl border p-5 shadow-2xl space-y-4"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="admin-add-key-modal-title" className="font-sans tracking-tight text-lg font-bold">
+                  Thêm Gemini Pro API Key
+                </h2>
                 <button
                   type="button"
                   onClick={() => setShowAddKeyModal(false)}
-                  className="px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
-                  style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
+                  className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center cursor-pointer hover:opacity-75"
+                  style={{ color: 'var(--text3)', backgroundColor: 'var(--bg)' }}
+                  aria-label="Đóng"
                 >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={addingKey}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  {addingKey ? 'Đang lưu & kiểm tra...' : 'Lưu & Kiểm tra ngay'}
+                  <X className="w-4 h-4" />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+              <form onSubmit={handleAddAiKey} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Tên gợi nhớ</label>
+                  <input
+                    type="text"
+                    value={newKeyLabel}
+                    onChange={(e) => setNewKeyLabel(e.target.value)}
+                    placeholder={`Ví dụ: Gemini Pro #${aiKeys.length + 1}`}
+                    className="w-full h-10 px-3 rounded-xl border text-sm outline-none"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    Gemini API Key (AQ.... hoặc AIza...)
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={newKeySecret}
+                    onChange={(e) => setNewKeySecret(e.target.value)}
+                    placeholder="Dán API Key từ Google AI Studio"
+                    className="w-full h-10 px-3 rounded-xl border text-sm font-mono outline-none"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddKeyModal(false)}
+                    className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
+                    style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={addingKey}
+                    className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
+                    {addingKey ? 'Đang lưu & kiểm tra...' : 'Lưu & Kiểm tra ngay'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      <AdminReasonConfirmDialog
+        open={Boolean(pendingDeleteKey)}
+        variant="danger"
+        title={`Xóa khóa "${pendingDeleteKey?.label || ''}" khỏi kho dùng chung?`}
+        description={`Khóa ${pendingDeleteKey?.maskedKey || ''} sẽ bị gỡ khỏi vòng xoay Cô My ngay lập tức và không thể hoàn tác.`}
+        confirmLabel="Xác nhận xóa khóa"
+        reasonPlaceholder="Ví dụ: Khóa hết hạn mức / thu hồi key cũ sau khi xoay vòng..."
+        loading={deletingKey}
+        testId="admin-delete-ai-key-confirm"
+        onCancel={() => setPendingDeleteKey(null)}
+        onConfirm={executeDeleteAiKey}
+      />
     </>
   );
 }

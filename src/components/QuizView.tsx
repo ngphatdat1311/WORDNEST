@@ -56,7 +56,7 @@ function buildQuizQuestions(
     .filter((q) => q.options.length >= 2);
 }
 
-export function QuizView({ embeddedInHub = false }: { embeddedInHub?: boolean } = {}) {
+export function QuizView({ embeddedInHub = true }: { embeddedInHub?: boolean } = {}) {
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
   const recordQuizSession = useWordNestStore((s) => s.recordQuizSession);

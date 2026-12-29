@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Check, Copy, Download, Gift, Plus, Tag, Ticket } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Check, ChevronLeft, ChevronRight, Copy, Download, Gift, Plus, Search, Tag, Ticket } from 'lucide-react';
 import type { CouponRecord } from '@/lib/commercial-db.server';
 import { formatVnd } from '@/lib/format';
 import {
@@ -44,8 +44,27 @@ export function CommercialCouponsTab({
   const [affDiscountPct, setAffDiscountPct] = useState<number>(10);
   const [affCommissionPct, setAffCommissionPct] = useState<number>(25);
   const [affMaxUses, setAffMaxUses] = useState<number>(200);
+  const [couponSearch, setCouponSearch] = useState('');
+  const [couponPage, setCouponPage] = useState(1);
+  const COUPONS_PER_PAGE = 25;
 
   const affiliateCoupons = coupons.filter((c) => c.code.startsWith('AFF-'));
+  const filteredCoupons = useMemo(() => {
+    const q = couponSearch.trim().toLowerCase();
+    if (!q) return coupons;
+    return coupons.filter((c) => {
+      const kindLabel =
+        c.kind === 'club_activation' ? 'mã clb' : c.kind === 'percent' ? 'giảm %' : 'giảm tiền mặt';
+      const hay = `${c.code} ${c.clubName || ''} ${c.kind} ${kindLabel}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [coupons, couponSearch]);
+  const totalCouponPages = Math.max(1, Math.ceil(filteredCoupons.length / COUPONS_PER_PAGE));
+  const safeCouponPage = Math.min(couponPage, totalCouponPages);
+  const paginatedCoupons = useMemo(() => {
+    const start = (safeCouponPage - 1) * COUPONS_PER_PAGE;
+    return filteredCoupons.slice(start, start + COUPONS_PER_PAGE);
+  }, [filteredCoupons, safeCouponPage]);
 
   const handleCreateAffiliateCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -477,52 +496,116 @@ export function CommercialCouponsTab({
         className="rounded-2xl border p-4 sm:p-5 space-y-3"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
-        <h3 className="text-sm font-bold">Danh sách mã hiện có ({coupons.length})</h3>
-        {coupons.length === 0 ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <h3 className="text-sm font-bold">
+            Danh sách mã hiện có ({filteredCoupons.length}
+            {couponSearch.trim() ? ` / ${coupons.length}` : ''})
+          </h3>
+          <div className="relative w-full sm:w-72">
+            <Search
+              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: 'var(--text3)' }}
+            />
+            <input
+              type="search"
+              data-testid="admin-coupons-search"
+              value={couponSearch}
+              onChange={(e) => {
+                setCouponSearch(e.target.value);
+                setCouponPage(1);
+              }}
+              placeholder="Tìm mã coupon, tên CLB..."
+              className="w-full h-9 pl-9 pr-3 rounded-xl border text-xs outline-none"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+            />
+          </div>
+        </div>
+        {filteredCoupons.length === 0 ? (
           <p className="text-xs py-4 text-center" style={{ color: 'var(--text3)' }}>
-            Chưa có mã giảm giá hay mã CLB nào.
+            {coupons.length === 0
+              ? 'Chưa có mã giảm giá hay mã CLB nào.'
+              : 'Không tìm thấy mã nào khớp từ khóa tìm kiếm.'}
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>
-                  <th className="py-2 pr-3 font-semibold">Mã</th>
-                  <th className="py-2 pr-3 font-semibold">Loại</th>
-                  <th className="py-2 pr-3 font-semibold">Giá trị / Quyền lợi</th>
-                  <th className="py-2 pr-3 font-semibold">Đã dùng</th>
-                  <th className="py-2 font-semibold">Ngày tạo</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
-                {coupons.slice(0, 50).map((c) => (
-                  <tr key={c.code}>
-                    <td className="py-2 pr-3 font-mono font-bold">{c.code}</td>
-                    <td className="py-2 pr-3">
-                      {c.kind === 'club_activation'
-                        ? 'Mã CLB'
-                        : c.kind === 'percent'
-                          ? 'Giảm %'
-                          : 'Giảm tiền mặt'}
-                    </td>
-                    <td className="py-2 pr-3">
-                      {c.kind === 'club_activation'
-                        ? `${c.clubName || 'CLB'} (${c.grantDurationDays || 30} ngày)`
-                        : c.kind === 'percent'
-                          ? `Giảm ${c.discountValue}%`
-                          : `Giảm ${formatVnd(c.discountValue)}`}
-                    </td>
-                    <td className="py-2 pr-3 font-semibold tabular-nums">
-                      {c.usedCount} / {c.maxUses}
-                    </td>
-                    <td className="py-2" style={{ color: 'var(--text3)' }}>
-                      {formatShortTime(c.createdAt)}
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>
+                    <th className="py-2 pr-3 font-semibold">Mã</th>
+                    <th className="py-2 pr-3 font-semibold">Loại</th>
+                    <th className="py-2 pr-3 font-semibold">Giá trị / Quyền lợi</th>
+                    <th className="py-2 pr-3 font-semibold">Đã dùng</th>
+                    <th className="py-2 font-semibold">Ngày tạo</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                  {paginatedCoupons.map((c) => (
+                    <tr key={c.code}>
+                      <td className="py-2 pr-3 font-mono font-bold">{c.code}</td>
+                      <td className="py-2 pr-3">
+                        {c.kind === 'club_activation'
+                          ? 'Mã CLB'
+                          : c.kind === 'percent'
+                            ? 'Giảm %'
+                            : 'Giảm tiền mặt'}
+                      </td>
+                      <td className="py-2 pr-3">
+                        {c.kind === 'club_activation'
+                          ? `${c.clubName || 'CLB'} (${c.grantDurationDays || 30} ngày)`
+                          : c.kind === 'percent'
+                            ? `Giảm ${c.discountValue}%`
+                            : `Giảm ${formatVnd(c.discountValue)}`}
+                      </td>
+                      <td className="py-2 pr-3 font-semibold tabular-nums wn-metric">
+                        {c.usedCount} / {c.maxUses}
+                      </td>
+                      <td className="py-2" style={{ color: 'var(--text3)' }}>
+                        {formatShortTime(c.createdAt)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {filteredCoupons.length > COUPONS_PER_PAGE && (
+              <div
+                data-testid="admin-coupons-pagination"
+                className="pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <span style={{ color: 'var(--text3)' }} className="tabular-nums">
+                  Hiển thị {(safeCouponPage - 1) * COUPONS_PER_PAGE + 1}–
+                  {Math.min(safeCouponPage * COUPONS_PER_PAGE, filteredCoupons.length)} / {filteredCoupons.length} mã
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={safeCouponPage <= 1}
+                    onClick={() => setCouponPage((p) => Math.max(1, p - 1))}
+                    className="h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    Trước
+                  </button>
+                  <span className="px-2 font-semibold tabular-nums" style={{ color: 'var(--text2)' }}>
+                    Trang {safeCouponPage} / {totalCouponPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safeCouponPage >= totalCouponPages}
+                    onClick={() => setCouponPage((p) => Math.min(totalCouponPages, p + 1))}
+                    className="h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  >
+                    Sau
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

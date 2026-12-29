@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -133,7 +134,7 @@ export function AdminOverviewTab({
   ];
   return (
     <div className="space-y-6">
-      {/* Top 4 Calm Metric Cards */}
+      {/* Top 4 Operational Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {[
           {
@@ -143,6 +144,7 @@ export function AdminOverviewTab({
               : '—',
             sub: `${learners.length} HV · ${educatorsCount} GV/CLB · ${admins.length} Admin`,
             icon: Users,
+            accent: 'var(--accent)',
             onClick: canViewUsers ? () => onSelectSection('users') : undefined,
           },
           {
@@ -152,6 +154,7 @@ export function AdminOverviewTab({
               ? 'Đang tự động xoay vòng'
               : 'Chưa có khóa hoạt động',
             icon: KeyRound,
+            accent: 'var(--green)',
             onClick: canViewAiKeys ? () => onSelectSection('ai_keys') : undefined,
           },
           {
@@ -161,6 +164,7 @@ export function AdminOverviewTab({
               ? `${overview.totals.totalWords.toLocaleString('vi-VN')} từ đã lưu · ${overview.totals.totalExams} lượt thi`
               : 'Đang tải...',
             icon: GraduationCap,
+            accent: 'var(--indigo)',
             onClick: canOpenUserData ? () => onSelectSection('database') : undefined,
           },
           {
@@ -171,6 +175,7 @@ export function AdminOverviewTab({
                 ? 'Đồng bộ đám mây'
                 : 'Lưu trữ trên máy',
             icon: Database,
+            accent: 'var(--amber)',
             onClick: canViewTelemetry ? () => onSelectSection('telemetry') : undefined,
           },
         ].map((card) => {
@@ -181,20 +186,21 @@ export function AdminOverviewTab({
               type="button"
               disabled={!card.onClick}
               onClick={card.onClick}
-              className={`rounded-2xl border p-4 sm:p-5 text-left transition-all ${card.onClick ? 'hover:shadow-sm cursor-pointer' : 'cursor-default opacity-90'}`}
+              className={`rounded-2xl border border-l-[3px] p-4 sm:p-5 text-left transition-all ${card.onClick ? 'hover:shadow-sm cursor-pointer' : 'cursor-default opacity-90'}`}
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: 'var(--border)',
+                borderLeftColor: card.accent,
                 boxShadow: 'var(--shadow-sm)',
               }}
             >
               <div className="flex items-center justify-between gap-2 mb-2.5">
-                <span className="text-xs font-medium" style={{ color: 'var(--text2)' }}>
+                <span className="text-xs font-semibold" style={{ color: 'var(--text2)' }}>
                   {card.label}
                 </span>
-                <Icon className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                <Icon className="w-4 h-4 shrink-0" style={{ color: card.accent }} />
               </div>
-              <div className="font-serif-display text-2xl sm:text-[28px] font-bold tabular-nums leading-tight">
+              <div className="font-sans text-2xl sm:text-[28px] font-bold tabular-nums wn-metric leading-tight">
                 {card.value}
               </div>
               <div className="text-[11px] mt-1.5 truncate" style={{ color: 'var(--text3)' }}>
@@ -213,7 +219,7 @@ export function AdminOverviewTab({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-serif-display font-semibold text-sm sm:text-base">
+            <h2 className="font-sans tracking-tight font-bold text-sm sm:text-base">
               Hàng đợi cần chú ý hôm nay
             </h2>
             <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
@@ -221,7 +227,7 @@ export function AdminOverviewTab({
             </p>
           </div>
           {opsSnapshot && (
-            <a
+            <Link
               href="/giao-vien"
               className="text-xs font-semibold px-3 py-1.5 rounded-xl border inline-flex items-center gap-1.5 hover:opacity-85"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--accent-text)' }}
@@ -230,7 +236,7 @@ export function AdminOverviewTab({
               <span>
                 {opsSnapshot.totalClassesCount} lớp · {opsSnapshot.activeClassSeatsCount} học viên
               </span>
-            </a>
+            </Link>
           )}
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -245,7 +251,7 @@ export function AdminOverviewTab({
                 className="rounded-xl border px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer transition-colors hover:bg-black/[0.02]"
                 style={{
                   backgroundColor: hasPending ? 'var(--accent-soft)' : 'var(--bg)',
-                  borderColor: hasPending ? 'var(--border2)' : 'var(--border)',
+                  borderColor: hasPending ? 'var(--zone-border)' : 'var(--border)',
                 }}
               >
                 <div className="min-w-0">
@@ -253,7 +259,7 @@ export function AdminOverviewTab({
                     {item.label}
                   </div>
                   <div
-                    className="font-serif-display text-lg font-bold tabular-nums mt-0.5"
+                    className="font-sans text-lg font-bold tabular-nums wn-metric mt-0.5"
                     style={{ color: hasPending ? 'var(--accent-text)' : 'var(--text)' }}
                   >
                     {item.count}
@@ -281,7 +287,7 @@ export function AdminOverviewTab({
           }}
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h2 className="font-serif-display font-semibold text-base">
+            <h2 className="font-sans tracking-tight font-bold text-base">
               Trạng thái vận hành
             </h2>
             <span
@@ -377,7 +383,7 @@ export function AdminOverviewTab({
           }}
         >
           <div className="flex items-center justify-between">
-            <h2 className="font-serif-display font-semibold text-base">Thao tác nhanh</h2>
+            <h2 className="font-sans tracking-tight font-bold text-base">Thao tác nhanh</h2>
             <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
               {formatDateTime(health?.checkedAt || null)}
             </span>
@@ -445,7 +451,7 @@ export function AdminOverviewTab({
           style={{ borderColor: 'var(--border)' }}
         >
           <div>
-            <h2 className="font-serif-display font-semibold text-base">Danh sách học viên gần đây</h2>
+            <h2 className="font-sans tracking-tight font-bold text-base">Danh sách học viên gần đây</h2>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
               Theo dõi tiến độ học và mở nhanh thông tin hoặc dữ liệu của từng bạn
             </p>

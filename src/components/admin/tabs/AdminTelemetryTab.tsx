@@ -178,14 +178,14 @@ export function AdminTelemetryTab({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-serif-display font-bold text-base">
+                <h3 className="font-sans tracking-tight font-bold text-base">
                   Hạn mức Token &amp; Lượt AI trong ngày
                 </h3>
                 <span
                   className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
                   style={{
-                    backgroundColor: 'rgba(22,163,74,0.12)',
-                    color: '#15803D',
+                    backgroundColor: 'var(--green-soft)',
+                    color: 'var(--green-text)',
                   }}
                 >
                   Chỉ cảnh báo · Không tự chặn
@@ -235,7 +235,7 @@ export function AdminTelemetryTab({
                 </span>
               </div>
               <div className="flex items-baseline gap-1.5 flex-wrap tabular-nums">
-                <span className="font-serif-display text-xl sm:text-2xl font-bold">
+                <span className="font-sans text-xl sm:text-2xl font-bold wn-metric">
                   {telemetry.dailyQuota.system.tokensUsed.toLocaleString('vi-VN')}
                 </span>
                 <span className="text-xs font-medium" style={{ color: 'var(--text3)' }}>
@@ -301,7 +301,7 @@ export function AdminTelemetryTab({
                 </span>
               </div>
               <div className="flex items-baseline gap-1.5 flex-wrap tabular-nums">
-                <span className="font-serif-display text-xl sm:text-2xl font-bold">
+                <span className="font-sans text-xl sm:text-2xl font-bold wn-metric">
                   {telemetry.dailyQuota.system.requestsUsed.toLocaleString('vi-VN')}
                 </span>
                 <span className="text-xs font-medium" style={{ color: 'var(--text3)' }}>
@@ -559,13 +559,18 @@ export function AdminTelemetryTab({
       {/* 4 Summary Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div
-          className="rounded-2xl border p-4 space-y-1"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          className="rounded-2xl border border-l-[3px] p-4 space-y-1"
+          style={{
+            backgroundColor: 'var(--card)',
+            borderColor: 'var(--border)',
+            borderLeftColor: 'var(--accent)',
+            boxShadow: 'var(--shadow-sm)',
+          }}
         >
           <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
             Tổng Token AI toàn hệ thống
           </div>
-          <div className="font-serif-display text-2xl font-bold tabular-nums">
+          <div className="font-sans text-2xl font-bold tabular-nums wn-metric">
             {(telemetry?.tokens.allTime.totalTokens || 0).toLocaleString('vi-VN')}
           </div>
           <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
@@ -575,13 +580,18 @@ export function AdminTelemetryTab({
         </div>
 
         <div
-          className="rounded-2xl border p-4 space-y-1"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          className="rounded-2xl border border-l-[3px] p-4 space-y-1"
+          style={{
+            backgroundColor: 'var(--card)',
+            borderColor: 'var(--border)',
+            borderLeftColor: 'var(--indigo)',
+            boxShadow: 'var(--shadow-sm)',
+          }}
         >
           <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
             Input / Output · Lượt gọi AI
           </div>
-          <div className="font-serif-display text-2xl font-bold tabular-nums">
+          <div className="font-sans text-2xl font-bold tabular-nums wn-metric">
             {(telemetry?.tokens.allTime.requests || 0).toLocaleString('vi-VN')} lượt
           </div>
           <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
@@ -594,13 +604,18 @@ export function AdminTelemetryTab({
         </div>
 
         <div
-          className="rounded-2xl border p-4 space-y-1.5"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          className="rounded-2xl border border-l-[3px] p-4 space-y-1.5"
+          style={{
+            backgroundColor: 'var(--card)',
+            borderColor: 'var(--border)',
+            borderLeftColor: 'var(--green)',
+            boxShadow: 'var(--shadow-sm)',
+          }}
         >
           <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
             Tổng kích thước Database
           </div>
-          <div className="font-serif-display text-2xl font-bold tabular-nums">
+          <div className="font-sans text-2xl font-bold tabular-nums wn-metric">
             {formatBytes(telemetry?.database.totalBytes || 0)}
           </div>
           <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
@@ -618,14 +633,24 @@ export function AdminTelemetryTab({
         </div>
 
         <div
-          className="rounded-2xl border p-4 space-y-1"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          className="rounded-2xl border border-l-[3px] p-4 space-y-1"
+          style={{
+            backgroundColor: 'var(--card)',
+            borderColor: 'var(--border)',
+            borderLeftColor:
+              telemetry?.database.growthStatus === 'high'
+                ? 'var(--red)'
+                : telemetry?.database.growthStatus === 'growing'
+                  ? 'var(--amber)'
+                  : 'var(--green)',
+            boxShadow: 'var(--shadow-sm)',
+          }}
         >
           <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
             Biến động dung lượng (24h)
           </div>
           <div
-            className="font-serif-display text-2xl font-bold tabular-nums"
+            className="font-sans text-2xl font-bold tabular-nums wn-metric"
             style={{
               color:
                 telemetry?.database.growthStatus === 'high'
@@ -658,7 +683,7 @@ export function AdminTelemetryTab({
       >
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div>
-            <h3 className="font-serif-display font-bold text-base">
+            <h3 className="font-sans tracking-tight font-bold text-base">
               Đo Token &amp; Mức sử dụng ngày theo từng tài khoản
             </h3>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
@@ -698,9 +723,9 @@ export function AdminTelemetryTab({
                 const barColor = getQuotaBarColor(row.todayQuotaStatus);
                 const statusPill =
                   row.todayQuotaStatus === 'exceeded'
-                    ? { label: 'Vượt mức · Không chặn', bg: 'rgba(220,38,38,0.12)', color: 'var(--red)' }
+                    ? { label: 'Vượt mức · Không chặn', bg: 'var(--red-soft)', color: 'var(--red-text)' }
                     : row.todayQuotaStatus === 'warning'
-                      ? { label: 'Sắp chạm mức', bg: 'rgba(217,119,6,0.14)', color: '#B45309' }
+                      ? { label: 'Sắp chạm mức', bg: 'var(--amber-soft)', color: 'var(--amber-text)' }
                       : null;
                 return (
                   <tr

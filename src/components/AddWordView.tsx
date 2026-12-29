@@ -20,7 +20,7 @@ import {
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { LookupResult, WordLevel, WordType } from '@/types/wordnest';
 
-export function AddWordView({ embeddedInHub = false }: { embeddedInHub?: boolean } = {}) {
+export function AddWordView({ embeddedInHub = true }: { embeddedInHub?: boolean } = {}) {
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
   const addWord = useWordNestStore((s) => s.addWord);
