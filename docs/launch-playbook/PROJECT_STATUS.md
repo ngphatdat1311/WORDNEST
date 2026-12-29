@@ -1,6 +1,6 @@
 # WORDNEST — PRODUCTION READINESS PROJECT STATUS
 
-> **Updated:** 2026-12-29 (Prompt 5 Final Release Certification Complete)  
+> **Updated:** 2026-12-29 (Prompt 6/10 Staging Cloudflare Infrastructure Provisioned & Live-Verified)  
 > **Active Integration Branch:** `integration/wordnest-production-readiness` (pushed to `origin`)  
 > **Base Commit on `main`:** `795005f` (v3.4.0 — untouched per RED restriction)
 
@@ -19,12 +19,12 @@
 | **P2** | Independent Release Validation & Production Hardening | **COMPLETED** | `feature/release-validation` merged: closed `MR-15 Repro` (`780/780` PASS, `0` skipped), fixed 11 defects, controlled load test `c10/c30/c50/c100` (`0%` error) |
 | **P3** | Staging Readiness & Real-World Integration Hardening | **COMPLETED** | `feature/staging-readiness` merged: fixed 12 real-world outage/staging/payment/security defects (`tests/p3-staging-hardening.test.ts`), `784/784` PASS |
 | **P4** | Final Code Closures (Direct-D1 Refund & Electron OTP) & Staging Deployment Prep | **COMPLETED** | `feature/staging-deployment` merged: closed Direct-D1 atomic quota refund (`3A`), Electron Desktop OTP Web redirect (`3B`), Staging D1 isolation guard (`3C`), `787/787` PASS |
-| **P5** | Final Release Certification & Go/No-Go Decision | **COMPLETED** | `feature/final-release-certification` merged: wired Direct-D1 quota refund across all 7/7 AI routes, completed legal/privacy disclosures, CI `build.yml` parity, UX/A11y polish, **`787/787` PASS (`0` skipped)** + `11/11` E2E (`FINAL_RELEASE_CERTIFICATION.md`, `FINAL_SECURITY_REVIEW.md`, `FINAL_RELEASE_BLOCKERS.md`, `FINAL_TEST_EVIDENCE.md`) |
+| **P5** | Final Release Certification & Go/No-Go Decision | **COMPLETED** | `feature/final-release-certification` merged: wired Direct-D1 quota refund across all 7/7 AI routes, legal disclosures, CI parity, a11y polish |
+| **P6** | Staging Infrastructure Provisioning & Live Cloudflare Verification | **COMPLETED (Backend)** | `feature/staging-infrastructure-provisioning` merged: provisioned `wordnest-db-staging` (30 tables, 49 indexes), `wordnest-media-staging`, `wordnest-exam-assets-staging`, deployed `wordnest-d1-api-staging` (`GET /health` 200 `db: ok, r2Bound: true`, Private R2 ACL `401/403/200`, Direct-D1 refund verified live), **`789/789` PASS (`0` skipped)** |
 
 ---
 
-## Final Certification Decision
+## Current Readiness Verdict
 
-- **Decision:** **`A. ENGINEERING READY — READY FOR STAGING`**
-- **Code-Level Blockers:** **0** (all 10 feature branches integrated cleanly; `main` untouched at `795005f`).
-- **Next Gate:** Owner provisions isolated Staging D1/R2/Worker per `docs/launch-playbook/STAGING_ENVIRONMENT_SETUP.md` and executes Staging smoke tests before moving to `B` (`STAGING VERIFIED`) / `C` (`PRODUCTION RELEASE CANDIDATE`).
+- **Cloudflare Staging Backend:** **DEPLOYED & LIVE-VERIFIED** (`https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev`)
+- **Overall Prompt 6 Decision:** **`PARTIALLY READY — OWNER ACTION REQUIRED`** (Staging Frontend on Vercel + 5 external provider staging secrets `PAYOS_*`, `RESEND_API_KEY`, `GEMINI_API_KEY` + Google OAuth Staging URI await Owner).

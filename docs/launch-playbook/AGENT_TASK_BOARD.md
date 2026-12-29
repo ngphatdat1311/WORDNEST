@@ -1,6 +1,6 @@
 # WORDNEST — AUTONOMOUS AGENT TASK BOARD
 
-> **Last Updated:** 2026-12-29 (Prompt 5 Final Release Certification Complete)  
+> **Last Updated:** 2026-12-29 (Prompt 6/10 Staging Cloudflare Provisioning Complete)  
 > **Orchestrator:** AGENT 00 (CTO)  
 > **Integration Branch:** `integration/wordnest-production-readiness` (branched from `main` @ `795005f`)
 
@@ -20,6 +20,7 @@
 | **P3** | Staging Readiness & Real-World Integration Hardening | **COMPLETED** | `origin/feature/staging-readiness` → `origin/integration/wordnest-production-readiness` |
 | **P4** | Direct-D1 Quota Refund, Electron OTP & Staging Deployment Setup | **COMPLETED** | `origin/feature/staging-deployment` → `origin/integration/wordnest-production-readiness` |
 | **P5** | Final Release Certification & Go/No-Go Decision | **COMPLETED** | `origin/feature/final-release-certification` → `origin/integration/wordnest-production-readiness` |
+| **P6** | Staging Cloudflare Provisioning & Live Smoke Verification | **COMPLETED (Backend)** | `origin/feature/staging-infrastructure-provisioning` → `origin/integration/wordnest-production-readiness` |
 
 ---
 
@@ -39,7 +40,8 @@
 - [x] `P2-LOAD`: Controlled local multi-user load test (`10`/`30`/`50`/`100` concurrent synthetic users, 0% error rate, p50/p95/p99 + RSS measured in `LOAD_TEST_REPORT.md`).
 - [x] `P3-SEC/REL/PAY/UX`: Fixed 12 real-world staging & outage-resilience defects (`P3-SEC-01..04`, `P3-REL-01..04`, `P3-PAY-01..03`, `P3-UX-01`), added `tests/p3-staging-hardening.test.ts` (`784/784` PASS, `0` skipped), and delivered `STAGING_READINESS_REPORT.md` & `STAGING_TEST_EVIDENCE.md`.
 - [x] `P4-3A/3B/3C`: Closed Direct-D1 atomic idempotent AI quota refund (`POST /api/commercial/quota/refund` + `refundQuotaIfConsumed`), Electron Desktop `cloud_gateway` OTP Web redirect UX (`emailOtpEnabled: false` + `DESKTOP_USE_WEB_AUTH` + `LoginGate.tsx`), Staging D1 isolation guard in `preflight-prod-check.mjs`, added `tests/p4-staging-deployment-hardening.test.ts` (`787/787` PASS, `0` skipped), and delivered `STAGING_ENVIRONMENT_SETUP.md` & `STAGING_DEPLOYMENT_REPORT.md`.
-- [x] `P5-CERT`: Wired Direct-D1 `refundQuotaIfConsumed` across all 7/7 AI routes, completed cookie/sub-processor/AI-disclaimer legal disclosures, added `preflight:prod` to `build.yml`, fixed `redeem` strict `confirmPlanSwitch`, polished Desktop OTP URL/copy & `TranscriptOutlineDrawer` Escape, triaged `npm audit` (0 crit/high), and delivered `FINAL_RELEASE_CERTIFICATION.md`, `FINAL_SECURITY_REVIEW.md`, `FINAL_RELEASE_BLOCKERS.md`, `FINAL_TEST_EVIDENCE.md`. Decision: **`A. ENGINEERING READY — READY FOR STAGING`**.
+- [x] `P5-CERT`: Wired Direct-D1 `refundQuotaIfConsumed` across all 7/7 AI routes, completed cookie/sub-processor/AI-disclaimer legal disclosures, added `preflight:prod` to `build.yml`, fixed `redeem` strict `confirmPlanSwitch`, polished Desktop OTP URL/copy & `TranscriptOutlineDrawer` Escape, triaged `npm audit` (0 crit/high), and delivered `FINAL_RELEASE_CERTIFICATION.md`, `FINAL_SECURITY_REVIEW.md`, `FINAL_RELEASE_BLOCKERS.md`, `FINAL_TEST_EVIDENCE.md`.
+- [x] `P6-STAGING`: Provisioned isolated Cloudflare Staging D1 (`wordnest-db-staging` / `db1873b6-8fab-49bc-9717-81c20d449872`, 30 tables, 49 indexes), R2 (`wordnest-media-staging`, `wordnest-exam-assets-staging`), deployed `wordnest-d1-api-staging` (`GET /health` 200 `db: ok, r2Bound: true`, Private R2 ACL `401/403/200`, live D1 quota refund idempotency verified), configured 4 core staging secrets, added Staging R2/URL isolation checks to `preflight-prod-check.mjs`, and added `tests/p6-staging-isolation.test.ts` (**789/789 PASS, 0 skipped**).
 
 ---
 

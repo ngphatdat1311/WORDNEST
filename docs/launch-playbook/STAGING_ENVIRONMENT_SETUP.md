@@ -1,13 +1,26 @@
 # WordNest v3.4.0 — Isolated Staging Environment Setup & Rollback Runbook
 
-**Date:** 2026-12-29  
-**Purpose:** Step-by-step commands for the Owner to provision a 100% isolated Staging environment (`staging.wordnest.io.vn`) that **never touches** production D1 (`wordnest-db`), production R2 (`wordnest-media` / `wordnest-exam-assets-private`), or live customer payments.
+**Date:** 2026-12-29 (Updated Prompt 6 — Cloudflare Staging Provisioned & Verified Live)  
+**Purpose:** Isolated Staging environment (`staging.wordnest.io.vn`) that **never touches** production D1 (`wordnest-db`), production R2 (`wordnest-media` / `wordnest-exam-assets-private`), or live customer payments.
 
-> **Hard Isolation Rule:** `scripts/preflight-prod-check.mjs` automatically fails if `[env.staging]` in `cloudflare/d1-worker/wrangler.toml` shares `database_id` or `database_name = "wordnest-db"` with production.
+> **Hard Isolation Rule:** `scripts/preflight-prod-check.mjs` automatically fails if `[env.staging]` in `cloudflare/d1-worker/wrangler.toml` shares `database_id`, `database_name`, R2 buckets, or Production URLs with production.
 
 ---
 
-## 1. Create Dedicated Cloudflare Staging Resources (Run Once by Owner)
+## 0. Provisioned Live Cloudflare STAGING Resources (Verified 2026-12-29)
+
+| Resource | Name | Identifier / URL | Status |
+| :--- | :--- | :--- | :---: |
+| **Staging D1 Database** | `wordnest-db-staging` | `db1873b6-8fab-49bc-9717-81c20d449872` (APAC) | **PROVISIONED & MIGRATED** (`schema.sql`: 30 tables, 49 indexes) |
+| **Staging R2 Public** | `wordnest-media-staging` | R2 bucket (Standard) | **PROVISIONED** (smoke fixture verified) |
+| **Staging R2 Private** | `wordnest-exam-assets-staging` | Bound as `EXAM_ASSETS` | **PROVISIONED & ACL VERIFIED** (`unauth=401, free=403, pro=200`) |
+| **Staging Worker** | `wordnest-d1-api-staging` | `https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev` (Version `1c3b370c-f9da-44eb-856c-2af705d624ef`) | **DEPLOYED & HEALTHY** (`GET /health` -> `200`, `db: "ok"`, `r2Bound: true`) |
+| **Core Staging Secrets** | `WORKER_SECRET`, `SESSION_SECRET`, `SECRETS_ENC_KEY`, `CRON_SECRET` | Stored in Cloudflare Worker secrets (`--env staging`, values never logged) | **CONFIGURED** |
+| **External Provider Staging Secrets** | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`, `RESEND_API_KEY`, `GEMINI_API_KEY` | Awaiting Owner staging/sandbox credentials | **PENDING OWNER** |
+
+---
+
+## 1. Create Dedicated Cloudflare Staging Resources (Already Completed in Prompt 6)
 
 ```bash
 # 1. Create isolated Staging D1 database (NEVER reuse `wordnest-db`)

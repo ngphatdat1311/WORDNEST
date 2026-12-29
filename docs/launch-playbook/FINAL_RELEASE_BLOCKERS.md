@@ -1,22 +1,26 @@
 # WordNest v3.4.0 — Final Release Blockers & Owner Action Checklist (Prompt 5)
 
-**Date:** 2026-12-29  
-**Current Decision:** **`A. ENGINEERING READY — READY FOR STAGING`**  
+**Date:** 2026-12-29 (Updated Prompt 6 — Cloudflare Staging Backend Provisioned & Live-Verified)  
+**Current Decision:** **`PARTIALLY READY — OWNER ACTION REQUIRED`** *(Cloudflare Staging D1, R2, and Worker are live & smoke-tested; Staging Web Frontend + External Provider Sandbox Credentials await Owner)*  
 **Code-Level Blockers Remaining:** **ZERO (0)**  
-**External / Owner-Controlled Blockers Remaining:** **6 Gate Groups** (must be completed before Staging verification and Production Go-Live)
 
 ---
 
-## 1. Staging Deployment Blockers (Required to Move from `A` → `B: STAGING VERIFIED`)
+## 1. Remaining Staging Completion Blockers (Owner Action Required)
 
-1. **Provision Isolated Staging Cloudflare Resources (Owner Action):**
-   - Create `wordnest-db-staging` D1 database, `wordnest-media-staging` & `wordnest-exam-assets-staging` R2 buckets (read-only check confirmed only production resources exist today).
-   - Fill staging `database_id` & uncomment `[[env.staging.r2_buckets]]` locally in `cloudflare/d1-worker/wrangler.toml`.
-   - Apply `schema.sql` to `wordnest-db-staging` and upload R2 staging assets (`STAGING_ENVIRONMENT_SETUP.md`).
-2. **Set 13 Staging Worker Secrets & Deploy (`--env staging`) (Owner Action):**
-   - Distinct random 64-char `WORKER_SECRET`, `SESSION_SECRET`, `SECRETS_ENC_KEY`, `CRON_SECRET`, plus Staging `APP_ORIGIN`, `PAYOS_*` (sandbox/test), `RESEND_API_KEY`, `GEMINI_API_KEY`.
-3. **Execute Live Staging Smoke Tests (Owner + AI):**
-   - Verify `GET /health` (`db: "ok", r2Bound: true`), Auth/OTP/OAuth, Private R2 paid exam gating, 1 PayOS sandbox/2,000 VND checkout + webhook + receipt, Direct-D1 AI quota refund, and 1 `wrangler rollback --env staging` + D1 Time Travel check.
+- [x] **COMPLETED (Prompt 6):** Dedicated Cloudflare Staging D1 (`wordnest-db-staging` / `db1873b6-8fab-49bc-9717-81c20d449872`, 30 tables, 49 indexes), R2 buckets (`wordnest-media-staging`, `wordnest-exam-assets-staging`), Staging Worker (`https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev`), and 4 core cryptographic secrets (`WORKER_SECRET`, `SESSION_SECRET`, `SECRETS_ENC_KEY`, `CRON_SECRET`) are **LIVE & SMOKE-VERIFIED** (`GET /health` 200 `db: "ok", r2Bound: true`, Private R2 ACL `401/403/200`, Direct-D1 AI Quota Refund idempotency verified).
+
+1. **Set External Provider Staging Secrets on `wordnest-d1-api-staging` (Owner Action):**
+   - `npx wrangler secret put PAYOS_CLIENT_ID --env staging` *(PayOS Sandbox / Test Channel ONLY)*
+   - `npx wrangler secret put PAYOS_API_KEY --env staging`
+   - `npx wrangler secret put PAYOS_CHECKSUM_KEY --env staging`
+   - `npx wrangler secret put RESEND_API_KEY --env staging` *(controlled test addresses only)*
+   - `npx wrangler secret put GEMINI_API_KEY --env staging`
+2. **Deploy Staging Frontend (`staging.wordnest.io.vn`) on Vercel Preview / Staging Project (Owner Action):**
+   - Configure `WORDNEST_D1_WORKER_URL=https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev` and rotate/sync the 4 staging secrets (`WORKER_SECRET`, `SESSION_SECRET`, `SECRETS_ENC_KEY`, `CRON_SECRET`) between Worker `--env staging` and Vercel Staging project.
+   - Add `https://staging.wordnest.io.vn/api/auth/google/callback` to Google OAuth Authorized Redirect URIs.
+3. **Execute Full Staging E2E Smoke Tests (PayOS Sandbox + OAuth + Resend):**
+   - Run 1 PayOS sandbox/2,000 VND test checkout + webhook + receipt email + Google OAuth login on `staging.wordnest.io.vn`.
 
 ---
 

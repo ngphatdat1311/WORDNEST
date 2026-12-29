@@ -6,6 +6,22 @@
 
 ---
 
+## Bàn giao 29/12/2026 (Hoàn tất Prompt 6/10 — Cấp Phát & Xác Minh Trực Tiếp Hạ Tầng Cloudflare STAGING Biệt Lập · D1/R2/Worker Staging LIVE & XANH · 789/789 Test PASS · Quyết Định: `PARTIALLY READY — OWNER ACTION REQUIRED`)
+- **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`acdb40b`), triển khai trên nhánh `feature/staging-infrastructure-provisioning`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và đẩy lên `origin`. **`main` giữ nguyên tuyệt đối tại `795005f`**; toàn bộ tài nguyên Production (`wordnest-db`, `wordnest-media`, `wordnest-exam-assets-private`, `wordnest-d1-api`) không bị chạm tới.
+- **Hạ tầng Cloudflare STAGING đã cấp phát & kiểm chứng trực tiếp (live):**
+  1. **D1 Staging:** `wordnest-db-staging` (`db1873b6-8fab-49bc-9717-81c20d449872`, APAC) — đã áp `schema.sql` (80 câu lệnh / 13.75 ms, **30 bảng · 49 chỉ mục**).
+  2. **R2 Staging:** `wordnest-media-staging` (public) & `wordnest-exam-assets-staging` (private, gắn `EXAM_ASSETS`).
+  3. **Worker Staging:** `https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev` (Version ID `1c3b370c-f9da-44eb-856c-2af705d624ef`), đã nạp 4 bí mật mật mã riêng cho Staging qua stdin (`WORKER_SECRET`, `SESSION_SECRET`, `SECRETS_ENC_KEY`, `CRON_SECRET` — không lộ giá trị) + `[env.staging.vars]` tách biệt hoàn toàn với Production.
+  4. **Smoke test trực tiếp trên Staging:**
+     - `GET /health` → HTTP `200` `{"ok":true,"engine":"cloudflare-d1","db":"ok","r2Bound":true,"cloudGateway":true,"maxActiveDevices":2}`
+     - Private R2 ACL → `unauth=401`, `free=403`, `pro=200` + `Cache-Control: private, no-store, max-age=0`
+     - Direct-D1 AI Quota Refund trên D1 Staging thật → `1 → 0`, gọi lặp cùng `refundId` trả `duplicate: true, refunded: false` (đã dọn sạch dữ liệu giả lập).
+- **Gia cố tự động:** Nâng cấp `scripts/preflight-prod-check.mjs` chặn R2/URL Production trong `[env.staging]` + thêm bộ test `tests/p6-staging-isolation.test.ts` (2/2 PASS).
+- **Kết quả kiểm định:** `tsc` + Worker `tsc` (`exit 0`), `eslint` (`exit 0`), **`npm test`: 789/789 PASS (0 fail, 0 skipped)**, `verify:commercial` PASS, `verify:toeic` 24/24 PASS, `preflight:prod` 5/5 PASS, `build:commercial` PASS, `build:electron` PASS, **`test:e2e`: 11/11 PASS**.
+- **Việc còn lại cần Chủ dự án (để hoàn tất 100% Staging Frontend + Tích hợp ngoài):** Nạp 5 bí mật nhà cung cấp ngoài cho Staging (`PAYOS_*` sandbox, `RESEND_API_KEY`, `GEMINI_API_KEY`), deploy Frontend Staging (`staging.wordnest.io.vn`) trên Vercel Preview/Staging và thêm Google OAuth redirect URI Staging.
+
+---
+
 ## Bàn giao 29/12/2026 (Hoàn tất Prompt 5 — Chứng Nhận Phát Hành Cuối Cùng & Quyết Định GO/NO-GO · Vá Nốt 6/7 Route AI Quota Refund, Minh Bạch Pháp Lý, CI Parity & A11y · 787/787 XANH · Quyết Định: `A. ENGINEERING READY — READY FOR STAGING`)
 - **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`c7671cb`), triển khai trên nhánh `feature/final-release-certification`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và đẩy lên `origin`. Toàn bộ **10 nhánh tính năng** đã được tích hợp sạch (0 xung đột). **`main` giữ nguyên tuyệt đối tại `795005f`**, `package-lock.json` giữ nguyên 100%.
 - **Các điểm vá cuối cùng hoàn tất trong Prompt 5 (từ 4 đặc vụ chứng nhận độc lập A/B/C/D):**
