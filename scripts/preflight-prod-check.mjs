@@ -232,6 +232,10 @@ check('.vercelignore excludes all third-party publisher prefixes in public/', ()
   assert.ok(fs.existsSync(ignorePath), 'Missing .vercelignore');
   const content = fs.readFileSync(ignorePath, 'utf8');
   for (const pattern of [
+    '.env*',
+    '!.env.example',
+    '/src/server-data/exam-assets/',
+    'public/exams-manifest.json',
     'public/exams-latex/toeic-ets-*',
     'public/exams-latex/toeic-hackers-*',
     'public/exams-latex/ielts-*',
@@ -255,13 +259,18 @@ check('Placement audio (3 files) and TOEIC Office Dictation audio (10 files) exi
   }
 });
 
-// 5. wrangler.toml readiness reminders (warnings, not hard local failures)
+// 5. wrangler.toml readiness reminders (warnings in default mode; hard errors in --strict mode)
+const strictPreflight = process.argv.includes('--strict');
 const wranglerText = fs.readFileSync(path.join(ROOT, 'cloudflare/d1-worker/wrangler.toml'), 'utf8');
 if (wranglerText.includes('<YOUR_CLOUDFLARE_D1_DATABASE_ID>')) {
-  warnings.push('wrangler.toml: chưa điền `database_id` thật cho production (bắt buộc điền cục bộ trước khi `wrangler deploy`).');
+  const msg = 'wrangler.toml: chưa điền `database_id` thật cho production (bắt buộc điền cục bộ trước khi `wrangler deploy`).';
+  if (strictPreflight) errors.push(msg);
+  else warnings.push(msg);
 }
 if (wranglerText.includes('# binding = "EXAM_ASSETS"')) {
-  warnings.push('wrangler.toml: `EXAM_ASSETS` (Private R2) đang comment — nhớ bỏ dấu `#` trước khi mở bán đề trả phí.');
+  const msg = 'wrangler.toml: `EXAM_ASSETS` (Private R2) đang comment — nhớ bỏ dấu `#` trước khi mở bán đề trả phí.';
+  if (strictPreflight) errors.push(msg);
+  else warnings.push(msg);
 }
 if (!wranglerText.includes('[env.staging]')) {
   errors.push('wrangler.toml: thiếu cấu hình `[env.staging]`.');

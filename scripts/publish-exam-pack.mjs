@@ -64,12 +64,20 @@ export function buildPublicOtaMetadataPack(rootDir = ROOT) {
 
   const assets = Array.from(assetRelSet).sort();
   const assetChecksums = {};
+  const missingAssets = [];
   for (const rel of assets) {
     const fullPath = path.join(publicDir, rel);
-    if (fs.existsSync(fullPath)) {
-      const digest = crypto.createHash('sha256').update(fs.readFileSync(fullPath)).digest('hex');
-      assetChecksums[rel] = digest;
+    if (!fs.existsSync(fullPath)) {
+      missingAssets.push(rel);
+      continue;
     }
+    const digest = crypto.createHash('sha256').update(fs.readFileSync(fullPath)).digest('hex');
+    assetChecksums[rel] = digest;
+  }
+  if (missingAssets.length > 0) {
+    throw new Error(
+      `[publish-exam-pack] Refusing to publish OTA pack with ${missingAssets.length} missing public asset(s): ${missingAssets.slice(0, 5).join(', ')}`
+    );
   }
 
   // Strictly ZERO `answerKeys` in OTA catalog (MR-03); include SHA-256 checksums for OTA integrity

@@ -1,7 +1,13 @@
 'use strict';
 
 const { app, BrowserWindow, Menu, dialog, ipcMain, safeStorage, session, shell } = require('electron');
-const { autoUpdater } = require('electron-updater');
+// QA-08: Guard optional electron-updater dependency so missing optional installs never crash app startup
+let autoUpdater = null;
+try {
+  ({ autoUpdater } = require('electron-updater'));
+} catch (err) {
+  console.warn('[WordNest] Optional electron-updater unavailable — falling back to GitHub metadata updater:', err?.message || err);
+}
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
