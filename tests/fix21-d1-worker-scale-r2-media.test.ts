@@ -853,6 +853,8 @@ describe('Đợt Fix 21 — D1 Worker Modularization, Scale/Drift Fixes & R2 Med
     const cors = buildR2CorsConfig();
     assert.equal(cors.rules.length, 1);
     assert.deepEqual(cors.rules[0].allowed.origins, [
+      'https://wordnest.io.vn',
+      'https://www.wordnest.io.vn',
       'https://wordnest.vn',
       'https://app.wordnest.vn',
       'http://localhost:3000',

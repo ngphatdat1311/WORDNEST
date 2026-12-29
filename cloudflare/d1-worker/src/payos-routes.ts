@@ -147,7 +147,7 @@ export function resolvePayosReturnOrigin(request: Request, env: Env): string {
   } catch {
     // Defensive fallback
   }
-  return 'https://wordnest.vn';
+  return 'https://wordnest.io.vn';
 }
 
 export function mapD1OrderRowToPublic(r: Record<string, unknown>): PublicOrderRecord {
@@ -1504,7 +1504,7 @@ export async function sendWorkerReceiptEmail(
     return { sent: false, skipped: true };
   }
   const fromEmail =
-    String(env.WORDNEST_EMAIL_FROM || '').trim() || 'WordNest <no-reply@wordnest.vn>';
+    String(env.WORDNEST_EMAIL_FROM || '').trim() || 'WordNest <no-reply@wordnest.io.vn>';
   const planLabel =
     PAYOS_PLAN_LABELS_VI[params.planTier as PaidPlanTier] || params.planTier || 'WordNest';
   const amountText = `${Math.max(0, Math.round(params.amountVnd)).toLocaleString('vi-VN')}đ`;
@@ -1512,7 +1512,7 @@ export async function sendWorkerReceiptEmail(
     ? new Date(params.expiresAt).toLocaleDateString('vi-VN')
     : 'Theo gói kích hoạt';
   const appUrl =
-    String(env.APP_ORIGIN || '').trim().replace(/\/+$/, '') || 'https://app.wordnest.vn';
+    String(env.APP_ORIGIN || '').trim().replace(/\/+$/, '') || 'https://wordnest.io.vn';
 
   const html = `
     <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#FDFBF7;color:#1F1A14;border:1px solid #E8DFD1;border-radius:16px">
@@ -1525,7 +1525,7 @@ export async function sendWorkerReceiptEmail(
         <tr><td style="padding:8px 0;color:#6B5E4E">Hạn sử dụng</td><td style="padding:8px 0;text-align:right;font-weight:600">${escapeHtml(expiryText)}</td></tr>
       </table>
       <a href="${escapeHtml(appUrl)}" style="display:inline-block;padding:10px 18px;background:#134E4A;color:#fff;text-decoration:none;border-radius:10px;font-weight:600">Vào học trên WordNest ngay</a>
-      <p style="margin:16px 0 0;font-size:12px;color:#6B5E4E">Cần hỗ trợ? Nhắn trực tiếp trong mục Tin nhắn hỗ trợ hoặc gửi email về support@wordnest.vn.</p>
+      <p style="margin:16px 0 0;font-size:12px;color:#6B5E4E">Cần hỗ trợ? Nhắn trực tiếp trong mục Tin nhắn hỗ trợ hoặc gửi email về support@wordnest.io.vn.</p>
     </div>
   `.trim();
 

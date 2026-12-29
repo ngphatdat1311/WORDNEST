@@ -62,7 +62,7 @@ export function PricingInteractive() {
         setQuoteOrg('');
         setQuoteEmail('');
       } else {
-        setQuoteDoneMsg('Không gửi được ngay lúc này — bạn vui lòng nhắn trực tiếp về support@wordnest.vn nhé!');
+        setQuoteDoneMsg('Không gửi được ngay lúc này — bạn vui lòng nhắn trực tiếp về support@wordnest.io.vn nhé!');
       }
     } finally {
       setQuoteSending(false);

@@ -307,7 +307,7 @@ async function joinClassroomAtomicD1(
   const memberId = `mem_${randomHexWeb(5)}`;
   const studentCode = (params.studentCode || params.username).trim().toUpperCase().slice(0, 24);
   const safeDisplayName = String(params.displayName || params.username).trim().slice(0, 60);
-  const safeEmail = (normalizedEmail || `${params.username}@student.wordnest.vn`).toLowerCase();
+  const safeEmail = (normalizedEmail || `${params.username}@student.wordnest.io.vn`).toLowerCase();
 
   await db.batch([
     db

@@ -7,7 +7,9 @@ const isElectronBuild =
   Boolean(process.env.ELECTRON_RUN_AS_NODE);
 const rawMediaBase = (process.env.NEXT_PUBLIC_MEDIA_BASE_URL || '').trim().replace(/\/+$/, '');
 const mediaOrigin = /^https?:\/\/[^\s/]+/i.test(rawMediaBase) ? rawMediaBase : '';
-const mediaHosts = Array.from(new Set(['https://media.wordnest.vn', mediaOrigin].filter(Boolean))).join(' ');
+const mediaHosts = Array.from(
+  new Set(['https://media.wordnest.io.vn', 'https://media.wordnest.vn', mediaOrigin].filter(Boolean))
+).join(' ');
 
 const CSP_DIRECTIVES = [
   "default-src 'self'",
@@ -32,6 +34,7 @@ if (mediaOrigin) {
     const protocol = parsedMedia.protocol === 'http:' ? 'http' : 'https';
     if (
       parsedMedia.hostname &&
+      parsedMedia.hostname !== 'media.wordnest.io.vn' &&
       parsedMedia.hostname !== 'media.wordnest.vn' &&
       !parsedMedia.hostname.endsWith('.r2.dev')
     ) {
@@ -68,6 +71,7 @@ const nextConfig: NextConfig = {
     unoptimized: isElectronBuild,
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
+      { protocol: 'https', hostname: 'media.wordnest.io.vn' },
       { protocol: 'https', hostname: 'media.wordnest.vn' },
       { protocol: 'https', hostname: '**.r2.dev' },
       ...extraMediaRemotePatterns,

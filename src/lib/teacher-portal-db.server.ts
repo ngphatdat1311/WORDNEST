@@ -761,7 +761,7 @@ export async function joinClassByCode(params: {
       id: `mem_${crypto.randomBytes(5).toString('hex')}`,
       studentCode: (params.studentCode || params.username).trim().toUpperCase().slice(0, 24),
       displayName: params.displayName,
-      email: (normalizedEmail || `${params.username}@student.wordnest.vn`).toLowerCase(),
+      email: (normalizedEmail || `${params.username}@student.wordnest.io.vn`).toLowerCase(),
       username: params.username,
       userId: params.userId,
       status: 'active',

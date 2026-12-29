@@ -140,11 +140,11 @@ test('T1-05 & T1-07: useWordNestStore, ExamView, AdminAiPromptPanel, and exam-ca
 test('T1-08: src/lib/app-config.ts is canonical, uses 2026 copyright, and honors env overrides', () => {
   assert.equal(APP_NAME, 'WordNest');
   assert.equal(COPYRIGHT_YEAR, 2026);
-  assert.equal(SITE_DOMAIN, 'wordnest.vn');
-  assert.equal(MARKETING_ORIGIN, 'https://wordnest.vn');
-  assert.equal(APP_ORIGIN, 'https://app.wordnest.vn');
-  assert.equal(SUPPORT_EMAIL, 'support@wordnest.vn');
-  assert.equal(DEFAULT_EMAIL_FROM, 'WordNest <no-reply@wordnest.vn>');
+  assert.equal(SITE_DOMAIN, 'wordnest.io.vn');
+  assert.equal(MARKETING_ORIGIN, 'https://wordnest.io.vn');
+  assert.equal(APP_ORIGIN, 'https://wordnest.io.vn');
+  assert.equal(SUPPORT_EMAIL, 'support@wordnest.io.vn');
+  assert.equal(DEFAULT_EMAIL_FROM, 'WordNest <no-reply@wordnest.io.vn>');
   assert.equal(GITHUB_OWNER, 'ngphatdat1311');
   assert.equal(WORDNEST_RELEASES_REPO, 'WORDNEST-releases');
   assert.equal(

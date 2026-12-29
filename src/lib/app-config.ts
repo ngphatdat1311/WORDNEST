@@ -12,17 +12,17 @@ export const COPYRIGHT_YEAR = 2026;
 /** Canonical effective date across all legal & policy pages (DD/MM/YYYY). */
 export const POLICY_EFFECTIVE_DATE = '26/12/2026';
 
-export const SITE_DOMAIN = 'wordnest.vn';
-export const MARKETING_ORIGIN = 'https://wordnest.vn';
-export const APP_ORIGIN = 'https://app.wordnest.vn';
+export const SITE_DOMAIN = 'wordnest.io.vn';
+export const MARKETING_ORIGIN = 'https://wordnest.io.vn';
+export const APP_ORIGIN = 'https://wordnest.io.vn';
 
 export const SUPPORT_EMAIL =
   (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim()) ||
-  'support@wordnest.vn';
+  'support@wordnest.io.vn';
 export const SUPPORT_ZALO_OA =
   (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_SUPPORT_ZALO_OA?.trim()) ||
   'Zalo OA: WordNest Học Tiếng Anh (phản hồi 08:00–21:00)';
-export const DEFAULT_EMAIL_FROM = 'WordNest <no-reply@wordnest.vn>';
+export const DEFAULT_EMAIL_FROM = 'WordNest <no-reply@wordnest.io.vn>';
 
 /**
  * Legal operator & data-controller identification (Nghị định 52/2013/NĐ-CP & Nghị định 13/2023/NĐ-CP).

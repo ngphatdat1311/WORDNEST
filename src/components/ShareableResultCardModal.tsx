@@ -227,7 +227,7 @@ function renderCertificateCanvas(
     }
     ctx.fillStyle = 'rgba(251, 247, 238, 0.78)';
     ctx.font = 'italic 18px Georgia, "Times New Roman", serif';
-    ctx.fillText('wordnest.vn · Luyện TOEIC cùng Cô My', cardX + cardW / 2, cardY + 356);
+    ctx.fillText('wordnest.io.vn · Luyện TOEIC cùng Cô My', cardX + cardW / 2, cardY + 356);
 
     ctx.textAlign = 'left';
     ctx.fillStyle = isDark ? '#A5B2AE' : '#5D5348';
@@ -236,7 +236,7 @@ function renderCertificateCanvas(
     ctx.textAlign = 'right';
     ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
     ctx.font = '700 20px system-ui, -apple-system, sans-serif';
-    ctx.fillText('wordnest.vn', W - 72, 560);
+    ctx.fillText('wordnest.io.vn', W - 72, 560);
     return;
   }
 
@@ -368,7 +368,7 @@ function renderCertificateCanvas(
   ctx.textAlign = 'right';
   ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
   ctx.font = '700 24px system-ui, -apple-system, sans-serif';
-  ctx.fillText('wordnest.vn · Luyện TOEIC cùng Cô My', cardX + cardW, footerY);
+  ctx.fillText('wordnest.io.vn · Luyện TOEIC cùng Cô My', cardX + cardW, footerY);
 
   // 9. Club Co-Branding (Name & Logo) + Referral QR Code (UX-603)
   const clubLabel = (brand?.clubName || '').trim();
@@ -454,7 +454,7 @@ export function ShareableResultCardModal({
       .replace(/[^a-z0-9]/g, '')
       .slice(0, 14) ||
     'wordnest';
-  const referralUrl = `https://wordnest.vn/?ref=${encodeURIComponent(refSlug)}`;
+  const referralUrl = `https://wordnest.io.vn/?ref=${encodeURIComponent(refSlug)}`;
 
   useEffect(() => {
     if (!open || !data || !canvasRef.current) return;
@@ -533,7 +533,7 @@ export function ShareableResultCardModal({
   };
 
   const handleCopyCaption = async () => {
-    const caption = `Hôm nay mình đạt ${data.scoreBig}${data.scoreUnit ? ` (${data.scoreUnit})` : ''} trên WordNest! ${data.subtitle} — Luyện TOEIC mỗi ngày cùng Cô My tại wordnest.vn`;
+    const caption = `Hôm nay mình đạt ${data.scoreBig}${data.scoreUnit ? ` (${data.scoreUnit})` : ''} trên WordNest! ${data.subtitle} — Luyện TOEIC mỗi ngày cùng Cô My tại wordnest.io.vn`;
     try {
       await navigator.clipboard.writeText(caption);
       setCopiedCaption(true);
