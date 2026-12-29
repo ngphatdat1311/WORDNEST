@@ -9,6 +9,27 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
 
+## [3.4.0] - 2026-12-29
+
+Phiên bản **WordNest v3.4.0 (Design System, Public Funnel, Sustainable Plan 1 & Security Hardened Edition)** — chuẩn hóa toàn diện nền giao diện dài hạn, tối ưu trải nghiệm người mới từ trang công khai vào phòng học, đồng bộ mô hình giá & hạn mức AI bền vững (Phương án 1) và gia cố bảo mật/hiệu năng hệ thống:
+
+- **Chuẩn Hóa Nền Giao Diện & Quy Tắc Mở Rộng Dài Hạn (`UI Design System`):**
+  - Hợp nhất toàn bộ hệ màu Sáng/Tối (`--amber*`, `--surface-*`, `--locked-*`, `--focus-ring`, `--z-*`) trong `globals.css`, bổ sung thư viện thành phần dùng chung (`src/components/ui/`), và chuẩn hóa **Navigation Registry** (`src/lib/app-navigation.ts`) với 4 nhóm Desktop ổn định cùng thanh đáy Mobile 5 mục gọn gàng (`Hôm nay · Hành trình · Luyện đề · Từ vựng · Thêm`).
+  - Nâng cấp toàn diện độ tương phản WCAG AA trên cả nền Sáng & Tối, bao gồm vùng giấy đề trắng khi bật Dark Mode, Cổng Giáo viên/CLB, thẻ Hành trình, Lời giải phòng thi và trạng thái Offline trong Chat.
+  - Tinh gọn trải nghiệm người mới (Onboarding ngắn gọn, lộ trình 15 phút/ngày phù hợp, giữ thứ tự kho đề ổn định `450–550 → 850–990` kèm dấu nổi bật `★ Phù hợp mục tiêu`, phân biệt rõ `Học kèm Cô My` và `Thi thử`).
+- **Tối Ưu Trang Công Khai & Hành Trình Vào Học (`/gioi-thieu`, `/bang-gia`, `/huong-dan`, Pháp lý):**
+  - Khắc phục triệt để lỗi trắng màn hình Hero và ẩn thẻ trên lần tải đầu tiên (First Paint) cùng 0 lỗi hydration; bổ sung nút chuyển **Sáng / Tối** ngay trên thanh đầu trang công khai.
+  - Trình bày rõ 2 hướng học song song (**Hành trình 6 Chặng** vs **Luyện đề trực tiếp**), lược bỏ thuật ngữ kỹ thuật gây rối khi bắt đầu và bổ sung dải chọn gói nhanh 5 giây trên `/bang-gia`.
+- **Áp Dụng Đồng Bộ Bảng Giá & Hạn Mức AI Bền Vững (Phương án 1 · SSOT 100%):**
+  - Đồng bộ xuyên suốt Frontend, Next.js API, Cloudflare D1 Worker và trang pháp lý (`wordnest.io.vn`):
+    - **Trải Nghiệm (`0đ`):** 3 lượt Cô My/ngày · 1 lượt giọng Aoede/ngày (sau đó dùng giọng Hoài My 0đ) · 2 thiết bị.
+    - **Tự Học (`149.000đ/năm`):** 3 lượt Cô My/ngày · giọng Hoài My 0đ hoặc khóa Gemini cá nhân (BYOK) · 3 thiết bị.
+    - **Gia Sư Pro (`69.000đ/tháng` · `179.000đ/3 tháng` tiết kiệm 14%):** 300 lượt Cô My/tháng · 80 lượt giọng Aoede/tháng · 10 lượt chấm TOEIC Nói & Viết/tháng · 3 thiết bị.
+    - **Lớp Học / CLB (`39.000đ/HV/tháng` · Học kỳ `149.000đ/4 tháng`):** 150 lượt Cô My/tháng · 30 lượt giọng Aoede/tháng · 5 lượt chấm Nói & Viết/tháng · 3 thiết bị.
+- **Gia Cố Bảo Mật Backend, Cloudflare D1 Worker & Hiệu Năng Vận Hành:**
+  - Tăng cường bảo mật xác thực, quản trị thiết bị, RBAC 6 scope, audit log, phòng chống IDOR/rate-limit và đồng bộ dữ liệu học an toàn (CAS merge).
+  - Bổ sung chỉ mục vận hành D1 (`0011_operational_indexes.sql`) và kiểm định toàn tập: `741/742` unit tests, `verify:commercial`, `verify:toeic`, `preflight:prod`, `build:commercial`, `build:electron` và `11/11` Playwright E2E pass.
+
 ## [3.3.1] - 2026-12-29
 
 Phiên bản **WordNest v3.3.1 (Mandatory Update Security Gate Edition)** — bổ sung cơ chế **Bắt buộc cập nhật** cho ứng dụng Desktop và tự động phát hiện bản mới theo thời gian thực:
