@@ -10,6 +10,7 @@ import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-s
 import {
   getServerBankQuestionById,
   GRAMMAR_PATTERN_MAP,
+  remapOptionLettersInText,
   VOCAB_TOPIC_MAP,
 } from '@/lib/custom-question-bank.server';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
@@ -137,20 +138,26 @@ function buildKeyedCustomPaper(
     if (!bankItem) continue;
     if (!allowMiniListening && bankItem.format === 'mini_listening') continue;
 
-    // Resolve shuffled option letter by matching canonical correct option text when client sent shuffled options
-    const canonicalCorrectOpt = bankItem.options.find(
-      (o) => o.id === bankItem.correctAnswer || o.label === bankItem.correctAnswer
-    );
-    let resolvedCorrectLetter: string = bankItem.correctAnswer;
-    if (canonicalCorrectOpt && Array.isArray(desc.options) && desc.options.length > 0) {
-      const normCanonical = canonicalCorrectOpt.text.trim().toLowerCase();
-      const matched = desc.options.find(
-        (o) => String(o.text || '').trim().toLowerCase() === normCanonical
-      );
-      if (matched) {
-        resolvedCorrectLetter = matched.id;
+    // Resolve shuffled option letters & remap explanation/trap/hint letter references (AI-09)
+    const oldToNew = new Map<string, string>();
+    if (Array.isArray(desc.options) && desc.options.length > 0) {
+      for (const origOpt of bankItem.options) {
+        const normOrig = origOpt.text.trim().toLowerCase();
+        const matched = desc.options.find(
+          (o) => String(o.text || '').trim().toLowerCase() === normOrig
+        );
+        if (matched) {
+          oldToNew.set(origOpt.id, matched.id);
+        }
       }
     }
+    const resolvedCorrectLetter: string = oldToNew.get(bankItem.correctAnswer) || bankItem.correctAnswer;
+    const remappedExplanationVi =
+      remapOptionLettersInText(bankItem.explanationVi, oldToNew) || bankItem.explanationVi;
+    const remappedTrapNoteVi =
+      remapOptionLettersInText(bankItem.trapNoteVi, oldToNew) || bankItem.trapNoteVi;
+    const remappedSocraticHintVi =
+      remapOptionLettersInText(bankItem.socraticHintVi, oldToNew) || bankItem.socraticHintVi;
 
     const qNum = Number.isFinite(desc.number) && desc.number > 0 ? desc.number : i + 1;
     answerKeys[String(qNum)] = resolvedCorrectLetter;
@@ -179,11 +186,11 @@ function buildKeyedCustomPaper(
       skillTags: [bankItem.grammar, bankItem.topic],
       topicTag: VOCAB_TOPIC_MAP[bankItem.topic].shortLabel,
       grammarTag: GRAMMAR_PATTERN_MAP[bankItem.grammar].shortLabel,
-      explanationVi: bankItem.explanationVi,
-      trapNoteVi: bankItem.trapNoteVi,
+      explanationVi: remappedExplanationVi,
+      trapNoteVi: remappedTrapNoteVi,
       theoryTitle: bankItem.theoryTitle,
       theoryFormula: bankItem.theoryFormula,
-      socraticHintVi: bankItem.socraticHintVi,
+      socraticHintVi: remappedSocraticHintVi,
     });
   }
 

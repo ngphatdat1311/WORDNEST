@@ -126,7 +126,7 @@ export function convertRatioToToeicScaled(ratio: number): number {
  */
 export const MISTAKE_RESOLVE_TARGET_COUNT = 2;
 
-function extractCanonicalBankQuestionId(rawId: string): string | null {
+export function extractCanonicalBankQuestionId(rawId: string): string | null {
   const trimmed = String(rawId || '').trim();
   if (!trimmed) return null;
   const sepIdx = trimmed.lastIndexOf('__');

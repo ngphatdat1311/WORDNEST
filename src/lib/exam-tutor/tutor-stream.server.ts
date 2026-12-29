@@ -78,6 +78,7 @@ export function createGeminiTutorStreamResponse(params: {
   suppressAnswerReveal: boolean;
   authUser: { id: string; username: string };
   requestSignal: AbortSignal;
+  onFailureRefund?: () => Promise<unknown>;
   offlineFallbackParams: {
     exam: ExamPaper;
     question: ExamQuestion;
@@ -107,6 +108,7 @@ export function createGeminiTutorStreamResponse(params: {
     suppressAnswerReveal,
     authUser,
     requestSignal,
+    onFailureRefund,
     offlineFallbackParams,
   } = params;
 
@@ -130,6 +132,14 @@ export function createGeminiTutorStreamResponse(params: {
       let hasStreamedAnyChunk = false;
       let localFallbackReason = 'gemini-stream-failed';
       let byokAuthStatus: number | null = null;
+      let quotaExceededPayload: {
+        message: string;
+        tier?: string;
+        used?: number;
+        limit?: number;
+        scope?: string;
+        requiredPlanUpgrade?: boolean;
+      } | null = null;
       let currentKey = initialKey;
       const isSharedPool = !currentKey.fromClientHeader && !currentKey.viaCloudProxy;
       const triedKeyIds = new Set<string>(currentKey.keyId ? [currentKey.keyId] : []);
@@ -175,6 +185,31 @@ export function createGeminiTutorStreamResponse(params: {
               ]),
             });
 
+            if (res.status === 403 && currentKey.viaCloudProxy) {
+              const errJson = (await res.json().catch(() => null)) as {
+                quotaExceeded?: boolean;
+                requiredPlanUpgrade?: boolean;
+                error?: string;
+                tier?: string;
+                used?: number;
+                limit?: number;
+                scope?: string;
+              } | null;
+              if (errJson?.quotaExceeded || errJson?.requiredPlanUpgrade) {
+                quotaExceededPayload = {
+                  message:
+                    errJson.error ||
+                    'Gói hiện tại chưa bao gồm tính năng AI này. Nâng cấp để tiếp tục nhé!',
+                  tier: errJson.tier,
+                  used: errJson.used,
+                  limit: errJson.limit,
+                  scope: errJson.scope,
+                  requiredPlanUpgrade: Boolean(errJson.requiredPlanUpgrade),
+                };
+                localFallbackReason = 'quota-exceeded-403';
+                break streamModelLoop;
+              }
+            }
             if (isNonRetryableGeminiStatus(res.status)) {
               markGeminiKeyCooldown(currentKey.keyId, res.status);
               if (currentKey.fromClientHeader) {
@@ -206,8 +241,24 @@ export function createGeminiTutorStreamResponse(params: {
               if (currentKey.viaCloudProxy) {
                 const errJson = (await res.json().catch(() => null)) as {
                   quotaExceeded?: boolean;
+                  error?: string;
+                  tier?: string;
+                  used?: number;
+                  limit?: number;
+                  scope?: string;
+                  requiredPlanUpgrade?: boolean;
                 } | null;
                 if (errJson?.quotaExceeded) {
+                  quotaExceededPayload = {
+                    message:
+                      errJson.error ||
+                      'Bạn đã dùng hết lượt hỏi Cô My trong chu kỳ này.',
+                    tier: errJson.tier,
+                    used: errJson.used,
+                    limit: errJson.limit,
+                    scope: errJson.scope,
+                    requiredPlanUpgrade: Boolean(errJson.requiredPlanUpgrade),
+                  };
                   localFallbackReason = 'quota-exceeded-429';
                   break streamModelLoop;
                 }
@@ -352,6 +403,9 @@ export function createGeminiTutorStreamResponse(params: {
       }
 
       if (!succeeded && !requestSignal.aborted && !streamAbort.signal.aborted) {
+        if (!hasStreamedAnyChunk && onFailureRefund) {
+          await onFailureRefund().catch(() => {});
+        }
         if (hasStreamedAnyChunk) {
           // T5-07: Never stitch Offline Coach text onto an already-started Gemini stream.
           // Emit a structured interruption event so the client preserves partial text & offers Retry.
@@ -360,6 +414,23 @@ export function createGeminiTutorStreamResponse(params: {
             interrupted: true,
             message:
               'Kết nối tới Cô My bị gián đoạn giữa chừng. Nội dung phía trên có thể chưa đủ ý — bạn bấm "Thử lại" nhé.',
+            reason: localFallbackReason,
+            latencyMs: Math.max(1, Date.now() - startedAt),
+          });
+        } else if (quotaExceededPayload) {
+          // AI-08: Propagate structured quotaExceeded error to streaming clients instead of
+          // silently falling back to HTTP 200 offline coach!
+          sendEvent({
+            type: 'error',
+            quotaExceeded: true,
+            requiredPlanUpgrade: Boolean(quotaExceededPayload.requiredPlanUpgrade),
+            message: quotaExceededPayload.message,
+            error: quotaExceededPayload.message,
+            tier: quotaExceededPayload.tier,
+            used: quotaExceededPayload.used,
+            limit: quotaExceededPayload.limit,
+            scope: quotaExceededPayload.scope,
+            upgradeUrl: '/bang-gia',
             reason: localFallbackReason,
             latencyMs: Math.max(1, Date.now() - startedAt),
           });

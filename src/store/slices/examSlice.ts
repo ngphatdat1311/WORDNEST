@@ -1,4 +1,4 @@
-import { applyMistakeResolution } from '@/lib/exam-catalog';
+import { applyMistakeResolution, extractCanonicalBankQuestionId } from '@/lib/exam-catalog';
 import { dedupeExamHistoryByAttemptId } from '@/lib/offline-pending-grades';
 import { DEFAULT_TEACHER_SETTINGS } from '@/lib/teacher-defaults';
 import type { DeletedTombstone } from '@/types/wordnest';
@@ -18,12 +18,20 @@ export const createExamSlice: WordNestSliceCreator<ExamSlice> = (set, get) => ({
   recordExamAttempt: (summary, mistakes) => {
     set((s) => {
       const nextHistory = dedupeExamHistoryByAttemptId(s.examHistory, summary).slice(0, 60);
-      // Deduplicate mistakes by (examId, questionId) keeping newest entry, cap at 120
+      // Deduplicate mistakes by (examId, questionId) AND canonical bank question ID (AI-10)
       const incomingKeys = new Set(mistakes.map((m) => `${m.examId}:${m.questionId}`));
-      const incomingIds = new Set(mistakes.map((m) => m.id));
-      const keptOld = s.examMistakes.filter(
-        (m) => !incomingKeys.has(`${m.examId}:${m.questionId}`)
+      const incomingBankIds = new Set(
+        mistakes
+          .map((m) => extractCanonicalBankQuestionId(m.questionId))
+          .filter((id): id is string => Boolean(id))
       );
+      const incomingIds = new Set(mistakes.map((m) => m.id));
+      const keptOld = s.examMistakes.filter((m) => {
+        if (incomingKeys.has(`${m.examId}:${m.questionId}`)) return false;
+        const bankId = extractCanonicalBankQuestionId(m.questionId);
+        if (bankId && incomingBankIds.has(bankId)) return false;
+        return true;
+      });
       const freshIncoming = mistakes.map((m) => ({
         ...m,
         resolvedCorrectCount: 0,
@@ -50,10 +58,18 @@ export const createExamSlice: WordNestSliceCreator<ExamSlice> = (set, get) => ({
     if (!mistakes || mistakes.length === 0) return;
     set((s) => {
       const incomingKeys = new Set(mistakes.map((m) => `${m.examId}:${m.questionId}`));
-      const incomingIds = new Set(mistakes.map((m) => m.id));
-      const keptOld = s.examMistakes.filter(
-        (m) => !incomingKeys.has(`${m.examId}:${m.questionId}`)
+      const incomingBankIds = new Set(
+        mistakes
+          .map((m) => extractCanonicalBankQuestionId(m.questionId))
+          .filter((id): id is string => Boolean(id))
       );
+      const incomingIds = new Set(mistakes.map((m) => m.id));
+      const keptOld = s.examMistakes.filter((m) => {
+        if (incomingKeys.has(`${m.examId}:${m.questionId}`)) return false;
+        const bankId = extractCanonicalBankQuestionId(m.questionId);
+        if (bankId && incomingBankIds.has(bankId)) return false;
+        return true;
+      });
       const freshIncoming = mistakes.map((m) => ({
         ...m,
         resolvedCorrectCount: 0,

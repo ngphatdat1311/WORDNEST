@@ -411,8 +411,8 @@ async function transcribeYoutubeWithGemini(
   knownDurationSec: number | undefined,
   reqSignal?: AbortSignal,
   deadlineMs = Date.now() + 52_000,
-  opts?: { keyId?: string; actor?: { id: string; username: string } }
-): Promise<{ segments: TranscriptSegment[]; truncatedTo15m: boolean; authError?: boolean }> {
+  opts?: { keyId?: string; bearerToken?: string; actor?: { id: string; username: string } }
+): Promise<{ segments: TranscriptSegment[]; truncatedTo15m: boolean; authError?: boolean; quotaExceeded?: boolean }> {
   if (!apiKey || reqSignal?.aborted) {
     return { segments: [], truncatedTo15m: false };
   }
@@ -463,6 +463,7 @@ Rules:
       const res = await fetchGeminiApi({
         model,
         apiKey,
+        bearerToken: opts?.bearerToken,
         quotaScope: 'youtube',
         body: {
           systemInstruction: { parts: [{ text: systemInstruction }] },
@@ -522,6 +523,10 @@ Rules:
         continue;
       }
       if (res.status === 429) {
+        const errJson = (await res.json().catch(() => null)) as { quotaExceeded?: boolean } | null;
+        if (errJson?.quotaExceeded) {
+          return { segments: [], truncatedTo15m, quotaExceeded: true };
+        }
         markGeminiKeyCooldown(opts?.keyId, 429);
         // Rate limited on this model — try next fallback alias
         continue;
@@ -572,6 +577,7 @@ async function resolveYoutubeTranscript({
   forceAi,
   geminiKey,
   geminiKeyId,
+  cloudBearerToken,
   usedPersonalKey = false,
   actor,
   reqSignal,
@@ -582,6 +588,7 @@ async function resolveYoutubeTranscript({
   forceAi: boolean;
   geminiKey: string;
   geminiKeyId?: string;
+  cloudBearerToken?: string;
   usedPersonalKey?: boolean;
   actor?: { id: string; username: string };
   reqSignal?: AbortSignal;
@@ -767,7 +774,7 @@ async function resolveYoutubeTranscript({
         knownDurationSec,
         reqSignal,
         deadlineMs,
-        { keyId: geminiKeyId, actor }
+        { keyId: geminiKeyId, bearerToken: cloudBearerToken, actor }
       );
       if (aiRes.segments.length > 0) {
         emit(96, 'Đang hoàn thiện câu thoại & mốc thời gian...');
@@ -967,6 +974,7 @@ export async function GET(request: NextRequest) {
             forceAi,
             geminiKey,
             geminiKeyId: keyInfo.keyId,
+            cloudBearerToken: keyInfo.cloudBearerToken,
             usedPersonalKey: keyInfo.fromClientHeader,
             actor: { id: auth.user.id, username: auth.user.username },
             reqSignal: linkedSignal,
@@ -1012,6 +1020,7 @@ export async function GET(request: NextRequest) {
     forceAi,
     geminiKey,
     geminiKeyId: keyInfo.keyId,
+    cloudBearerToken: keyInfo.cloudBearerToken,
     usedPersonalKey: keyInfo.fromClientHeader,
     actor: { id: auth.user.id, username: auth.user.username },
     reqSignal: request.signal,
