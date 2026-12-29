@@ -6,6 +6,22 @@
 
 ---
 
+## Bàn giao 29/12/2026 (Hoàn tất Prompt 9/10 — TRIỂN KHAI PRODUCTION CHÍNH THỨC THÀNH CÔNG · `https://www.wordnest.io.vn` & Worker `0cedb0cb` LIVE · 10/10 Smoke Test Production PASS · Quyết Định: `PRODUCTION DEPLOYED WITH LIMITED VERIFICATION`)
+- **Git & Release PR:** Đã tạo và gộp sạch Release PR #2 (`https://github.com/ngphatdat1311/WORDNEST/pull/2`) từ `integration/wordnest-production-readiness` (`ad36918`) vào `main` (**commit `377d1ea`**).
+- **Sao lưu & Migration Production D1 (`wordnest-db` — `20dd9b84-efe0-415e-a7c5-df4c22466609`):**
+  - Pre-migration Time Travel Bookmark: `00000374-00000002-00005150-423413da790b3f6c1556df0e6b792a50`.
+  - Pre-launch SQL backup: `.backups/d1-production-prelaunch.sql` (`733,421 bytes`, SHA-256 `09c3f934e0448656be79e23d0975e9242ed9c7e421330a81bfcdf25b2bd14b19`, kiểm chứng khôi phục SQLite tạm `PRAGMA integrity_check = ok`, `0` lỗi khóa ngoại).
+  - Áp dụng 4 migration bổ sung an toàn (`0011` → `0014`), bỏ qua `0005`/`0009` do `admin_scopes` đã tồn tại. Sau migration: **`users: 4`, `orders: 1`, `subscriptions: 1`, `user_progress: 4`** (0 mất dữ liệu), **31 bảng · 49 chỉ mục**, bookmark `00000375-00000014-00005150-ee57b1013527deeff4f108784d572256`.
+- **Triển khai Production Cloudflare Worker (`wordnest-d1-api`):**
+  - **Version ID:** `0cedb0cb-14d6-457b-992c-25b9645a4f11` (Startup `11 ms`, Cron `*/5 * * * *`), gắn `DB` (`wordnest-db`) + `EXAM_ASSETS` (`wordnest-exam-assets-private` đã xác nhận có dữ liệu) + `[vars]` (`APP_ORIGIN = https://www.wordnest.io.vn`, `WORDNEST_EMAIL_FROM`, `STRICT_PROGRESS_CAS = 1`).
+  - Live `/health` → HTTP `200`, `db: "ok"`, `r2Bound: true`, `X-Request-Id`.
+- **Triển khai Vercel Production (`https://www.wordnest.io.vn`):**
+  - Deploy trực tiếp từ `main` (`377d1ea`), Inspect `https://vercel.com/dat-fc7b/wordnest/3hv95AiqU2bzEX5bK6rEzR98L86Q`, Aliased `https://www.wordnest.io.vn`.
+  - **10/10 Live Production Smoke Tests PASS:** `/api/health` (`200`, `commercialBuild: true`, `X-Request-Id`, không `noindex`), apex `wordnest.io.vn` `308 → www.wordnest.io.vn`, `/robots.txt` (`Allow: /` + `Sitemap:`), `/exams-latex/toeic-ets-2024-rc-t1.tex` (`404`), `/api/auth/providers` (`emailOtpEnabled: true`, `resendConfigured: true`, `webAuthUrl: https://wordnest.io.vn/?login=1`, `googleEnabled: false`), `/api/exam-pack-asset` (`401`), 6 trang thương mại/pháp lý (`200`), Worker PayOS invalid HMAC (`401`), Worker Private R2 unauth (`401`).
+- **Hạng mục tùy chọn/chủ dự án còn lại sau Go-Live (không chặn hoạt động lõi):** Thêm `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` riêng cho Production (nếu muốn bật nút Đăng nhập Google trên `www.wordnest.io.vn`), điền `NEXT_PUBLIC_OPERATOR_*` pháp lý, thêm `NEXT_PUBLIC_MEDIA_BASE_URL` nếu muốn gắn custom domain R2 CDN, xác nhận tắt `WORDNEST_ENABLE_2K_TEST_SKU=0` sau 1 lượt test sống, và đặt trần chi phí Google Cloud Billing trước `01/01/2027`.
+
+---
+
 ## Bàn giao 29/12/2026 (Hoàn tất Prompt 8/10 — Chuẩn Bị Hạ Tầng Production, Diễn Tập Backup/Restore Thật, Guard Migration/CI/CD & `X-Request-Id` · 801/801 Test PASS · Quyết Định: `PRODUCTION PREPARATION COMPLETE WITH OWNER ACTIONS`)
 - **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`d56343a`), triển khai trên `feature/production-infrastructure-readiness`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và push lên `origin`. **`main` nguyên vẹn tại `795005f`**, **KHÔNG** chạm/sửa/deploy bất kỳ tài nguyên Production nào.
 - **Các hạng mục kỹ thuật & diễn tập hoàn tất trong Prompt 8:**

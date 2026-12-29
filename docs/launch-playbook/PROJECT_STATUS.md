@@ -1,8 +1,8 @@
 # WORDNEST — PRODUCTION READINESS PROJECT STATUS
 
-> **Updated:** 2026-12-29 (Prompt 8/10 Production Infrastructure Prep, Live DR Drill, Safe-Migrate & CI/CD Guards Completed)  
-> **Active Integration Branch:** `integration/wordnest-production-readiness` (pushed to `origin`)  
-> **Base Commit on `main`:** `795005f` (v3.4.0 — untouched per RED restriction)
+> **Updated:** 2026-12-29 (Prompt 9/10 Controlled Production Go-Live Completed — `https://www.wordnest.io.vn` & Worker `0cedb0cb` LIVE)  
+> **Production `main` Commit:** `377d1ea` (merged via Release PR #2)  
+> **Active Integration Branch:** `integration/wordnest-production-readiness`
 
 ---
 
@@ -22,12 +22,13 @@
 | **P5** | Final Release Certification & Go/No-Go Decision | **COMPLETED** | `feature/final-release-certification` merged: wired Direct-D1 quota refund across all 7/7 AI routes, legal disclosures, CI parity, a11y polish |
 | **P6** | Staging Infrastructure Provisioning & Live Cloudflare Verification | **COMPLETED (Backend)** | `feature/staging-infrastructure-provisioning` merged: provisioned `wordnest-db-staging` (30 tables, 49 indexes), `wordnest-media-staging`, `wordnest-exam-assets-staging`, deployed `wordnest-d1-api-staging` (`GET /health` 200 `db: ok, r2Bound: true`, Private R2 ACL `401/403/200`, Direct-D1 refund verified live), **`789/789` PASS (`0` skipped)** |
 | **P7** | Full Staging Hardening, Worker Redeploy, R2 CORS & Smoke Verification | **COMPLETED (Full Staging Live)** | `feature/staging-full-deployment` merged + live Staging fully wired (`https://staging.wordnest.io.vn`, 9/9 secrets, Google OAuth, Resend, Gemini, PayOS Staging channel, 6/6 live web probes PASS) |
-| **P8** | Production Infrastructure, DR Drill, Migration/CI Guards & Launch Runbooks | **COMPLETED (Prep Only — Prod Untouched)** | `feature/production-infrastructure-readiness` merged: read-only Prod inventory, live Staging D1 backup & disposable restore drill (`PRAGMA integrity_check=ok`, 30 tables/49 indexes), `db:migrate:safe`, `db:backup:verify`, `X-Request-Id`, `build.yml` `main`-ancestry guard, 7 Production runbooks, **`801/801` PASS (`0` skipped)** |
+| **P8** | Production Infrastructure, DR Drill, Migration/CI Guards & Launch Runbooks | **COMPLETED** | `feature/production-infrastructure-readiness` merged: read-only Prod inventory, live Staging DR drill, `db:migrate:safe`, `db:backup:verify`, `X-Request-Id`, `build.yml` `main`-ancestry guard, 7 Production runbooks, `801/801` PASS |
+| **P9** | Controlled Production Go-Live & Live Verification | **DEPLOYED & LIVE** | Release PR #2 merged to `main` (`377d1ea`); Prod D1 backup verified (`733 KB`, Time Travel `00000374-...`); additive migrations `0011`–`0014` applied (0 data loss, 49 indexes); Prod Worker `0cedb0cb-14d6-457b-992c-25b9645a4f11` deployed (`db: ok, r2Bound: true`); Vercel Production (`3hv95AiqU2bzEX5bK6rEzR98L86Q`) aliased to `https://www.wordnest.io.vn`; **10/10 live Prod smoke probes PASS** |
 
 ---
 
 ## Current Readiness Verdict
 
-- **Cloudflare Staging Backend:** **DEPLOYED & LIVE-VERIFIED** (`https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev`, Version `bb710d9b-287d-4285-a1d7-09a1a7b4e354`, 9/9 secrets, R2 CORS live, `smoke:staging` 4/4 PASS)
-- **Vercel Staging Frontend:** **DEPLOYED & LIVE-VERIFIED** (`https://staging.wordnest.io.vn`, branch `integration/wordnest-production-readiness`, HTTPS Valid, `noindex`, 0 copyright leaks, `googleEnabled: true`, `resendConfigured: true`, Gemini & PayOS Staging channel wired)
-- **Prompt 8 Decision:** **`PRODUCTION PREPARATION COMPLETE WITH OWNER ACTIONS`** *(Production untouched; ready for Prompt 9 controlled Production launch once Owner fills remaining Prod env vars and gives explicit Go-Live approval).*
+- **Production Web:** **LIVE** (`https://www.wordnest.io.vn`, `main` `377d1ea`, 10/10 live smoke probes PASS)
+- **Production Worker & D1/R2:** **LIVE** (`https://wordnest-d1-api.wordnest-phatdat.workers.dev`, Version `0cedb0cb-14d6-457b-992c-25b9645a4f11`, `db: "ok"`, `r2Bound: true`, 31 tables / 49 indexes)
+- **Prompt 9 Decision:** **`PRODUCTION DEPLOYED WITH LIMITED VERIFICATION`** *(Core Production Web/Worker/D1/R2/Security/SEO/Copyright/PayOS HMAC verified live; Production Google OAuth credentials, legal operator env vars, and optional live Production transactional smoke remain for Owner / Prompt 10).*

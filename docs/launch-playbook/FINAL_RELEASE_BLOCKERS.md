@@ -1,8 +1,8 @@
-# WordNest v3.4.0 — Final Release Blockers & Owner Action Checklist (Prompt 7/10 — Staging Live)
+# WordNest v3.4.0 — Final Release Blockers & Post-Launch Checklist (Prompt 9/10 — PRODUCTION LIVE)
 
-**Date:** 2026-12-29 (Updated — Full Staging Deployed & Wired: Vercel `staging.wordnest.io.vn` + Cloudflare Worker + All 9 Secrets + Google OAuth + Resend + Gemini + PayOS Staging Channel)  
-**Current Decision:** **`STAGING FULLY DEPLOYED & WIRED — READY FOR PROMPT 8 FULL E2E VERIFICATION`**  
-**Staging Setup Blockers Remaining:** **ZERO (0)**  
+**Date:** 2026-12-29 (Updated Prompt 9 — Controlled Production Go-Live Completed: `https://www.wordnest.io.vn` & Worker `0cedb0cb` LIVE)  
+**Current Decision:** **`PRODUCTION DEPLOYED WITH LIMITED VERIFICATION`**  
+**Critical Launch Blockers Remaining:** **ZERO (0)**  
 
 ---
 
