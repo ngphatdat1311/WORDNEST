@@ -66,7 +66,10 @@ export async function GET(req: NextRequest) {
       d1Status = {
         reachable: false,
         latencyMs: Date.now() - t0,
-        detail: err instanceof Error ? err.message : 'Không kết nối được Worker',
+        detail:
+          err instanceof Error
+            ? `Không kết nối được Worker (${err.name})`
+            : 'Không kết nối được Worker',
       };
     }
   }

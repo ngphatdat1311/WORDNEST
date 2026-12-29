@@ -6,6 +6,18 @@
 
 ---
 
+## Bàn giao 29/12/2026 (Hoàn tất Prompt 8/10 — Chuẩn Bị Hạ Tầng Production, Diễn Tập Backup/Restore Thật, Guard Migration/CI/CD & `X-Request-Id` · 801/801 Test PASS · Quyết Định: `PRODUCTION PREPARATION COMPLETE WITH OWNER ACTIONS`)
+- **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`d56343a`), triển khai trên `feature/production-infrastructure-readiness`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và push lên `origin`. **`main` nguyên vẹn tại `795005f`**, **KHÔNG** chạm/sửa/deploy bất kỳ tài nguyên Production nào.
+- **Các hạng mục kỹ thuật & diễn tập hoàn tất trong Prompt 8:**
+  1. **Kiểm kê chỉ-đọc Production (Cloudflare & Vercel):** Xác nhận tách biệt 100% giữa Production (`wordnest-db` `20dd9b84-efe0-415e-a7c5-df4c22466609`, `wordnest-media`, `wordnest-exam-assets-private`, 11 secret Worker Prod, 20 biến Vercel Prod) và Staging (`wordnest-db-staging`, `staging.wordnest.io.vn`). Phát hiện thiếu `APP_ORIGIN`/`WORDNEST_EMAIL_FROM` trên Worker Prod và thiếu `NEXT_PUBLIC_MEDIA_BASE_URL`, `GOOGLE_CLIENT_ID`/`SECRET` (Prod), `NEXT_PUBLIC_OPERATOR_*` trên Vercel Prod (đã ghi rõ vào checklist Prompt 9).
+  2. **Diễn tập Sao lưu & Khôi phục Dữ liệu thật (`scripts/d1-backup-verify.mjs` / `npm run db:backup:verify`):** Export live `wordnest-db-staging` (`15,846 bytes`, SHA-256 `02975e60d4620f27097b1bd2594fedb2ed7b5489d39127c8c8428c7d45f065c7`, max stmt `231 bytes`, `mr15Warn: false`), khôi phục vào SQLite tạm đạt `PRAGMA integrity_check = ok`, `0` lỗi khóa ngoại, đủ **30 bảng · 49 chỉ mục**.
+  3. **Script Migration có khóa an toàn (`scripts/d1-safe-migrate.mjs` / `npm run db:migrate:safe`):** Bắt buộc `--env` + `--database-id` khớp `wrangler.toml`, khóa `--confirm-production-migration`, mặc định `--dry-run`, tự chặn `0005` nếu `admin_scopes` đã tồn tại.
+  4. **Observability & CI/CD Hardening:** Truyền `X-Request-Id` trên Worker & `/api/health`, bọc `try/catch` toàn bộ `/public/*` Worker, thêm `testSkuEnabled` vào `/api/admin/internal-health`, che lỗi thô `d1Status.detail`, thêm `otp|phone` vào redaction, thêm `timeout-minutes` vào `ci.yml`/`build.yml` và khóa kiểm tra tổ tiên nhánh `main` cho tag `v*` trong `build.yml`.
+  5. **Bộ 7 tài liệu vận hành Production:** `PRODUCTION_INFRASTRUCTURE_READINESS.md`, `PRODUCTION_DATABASE_MIGRATION_PLAN.md`, `PRODUCTION_BACKUP_RECOVERY.md`, `PRODUCTION_MONITORING_RUNBOOK.md`, `PRODUCTION_INCIDENT_RESPONSE.md`, `PRODUCTION_ROLLBACK_PLAN.md`, `PRODUCTION_LAUNCH_CHECKLIST.md`.
+- **Kết quả kiểm định:** `tsc` + Worker `tsc` (`exit 0`), `eslint` (`exit 0`), **`npm test`: 801/801 PASS (0 fail, 0 skipped)**, `verify:commercial` PASS, `verify:toeic` 24/24 PASS, `preflight:prod` 5/5 PASS, `build:commercial` PASS, `build:electron` PASS, **`test:e2e`: 11/11 PASS**, **`smoke:staging`: 4/4 PASS**.
+
+---
+
 ## Bàn giao 29/12/2026 (Hoàn tất 100% Thiết Lập Staging Thực Tế — `https://staging.wordnest.io.vn` LIVE · Đủ 9/9 Secret Worker + Google OAuth + Resend + Gemini + PayOS Staging · Sẵn Sàng Cho Prompt 8/10)
 - **ĐÃ LÀM XONG HOÀN TOÀN (các phiên sau TUYỆT ĐỐI KHÔNG làm lại):**
   1. **Tên miền & Frontend Vercel Staging (`https://staging.wordnest.io.vn`):** Đã gắn nhánh `integration/wordnest-production-readiness`, trỏ CNAME Cloudflare (`DNS only`), chứng chỉ HTTPS xanh, deploy thành công (Inspect `6cSw9UbuU8Ttyv7D5ggsGsff4oEX`). Production `www.wordnest.io.vn` & `main` (`795005f`) nguyên vẹn 100%.
