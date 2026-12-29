@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Check, Copy, Download, Gift, Plus, Tag, Ticket } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Check, Copy, Download, Gift, Plus, Search, Tag, Ticket } from 'lucide-react';
+import { Button, PaginationBar } from '@/components/ui';
 import type { CouponRecord } from '@/lib/commercial-db.server';
 import { formatVnd } from '@/lib/format';
 import {
@@ -44,8 +45,27 @@ export function CommercialCouponsTab({
   const [affDiscountPct, setAffDiscountPct] = useState<number>(10);
   const [affCommissionPct, setAffCommissionPct] = useState<number>(25);
   const [affMaxUses, setAffMaxUses] = useState<number>(200);
+  const [couponSearch, setCouponSearch] = useState('');
+  const [couponPage, setCouponPage] = useState(1);
+  const COUPONS_PER_PAGE = 25;
 
   const affiliateCoupons = coupons.filter((c) => c.code.startsWith('AFF-'));
+  const filteredCoupons = useMemo(() => {
+    const q = couponSearch.trim().toLowerCase();
+    if (!q) return coupons;
+    return coupons.filter((c) => {
+      const kindLabel =
+        c.kind === 'club_activation' ? 'mã clb' : c.kind === 'percent' ? 'giảm %' : 'giảm tiền mặt';
+      const hay = `${c.code} ${c.clubName || ''} ${c.kind} ${kindLabel}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [coupons, couponSearch]);
+  const totalCouponPages = Math.max(1, Math.ceil(filteredCoupons.length / COUPONS_PER_PAGE));
+  const safeCouponPage = Math.min(couponPage, totalCouponPages);
+  const paginatedCoupons = useMemo(() => {
+    const start = (safeCouponPage - 1) * COUPONS_PER_PAGE;
+    return filteredCoupons.slice(start, start + COUPONS_PER_PAGE);
+  }, [filteredCoupons, safeCouponPage]);
 
   const handleCreateAffiliateCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -229,16 +249,17 @@ export function CommercialCouponsTab({
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
             />
           </div>
-          <button
+          <Button
             type="submit"
+            variant="primary"
+            size="md"
+            fullWidth
+            loading={busyAction === 'create_discount'}
             data-testid="admin-create-coupon-btn"
-            disabled={busyAction === 'create_discount'}
-            className="w-full h-10 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55"
-            style={{ backgroundColor: 'var(--accent)' }}
+            leftIcon={<Plus className="w-3.5 h-3.5" />}
           >
-            <Plus className="w-3.5 h-3.5" />
             Lưu mã giảm giá
-          </button>
+          </Button>
         </form>
 
         {/* Generate Bulk Club Activation Codes */}
@@ -290,16 +311,17 @@ export function CommercialCouponsTab({
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
             />
           </div>
-          <button
+          <Button
             type="submit"
+            variant="success"
+            size="md"
+            fullWidth
+            loading={busyAction === 'club_batch'}
             data-testid="admin-generate-club-btn"
-            disabled={busyAction === 'club_batch'}
-            className="w-full h-10 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55"
-            style={{ backgroundColor: 'var(--green)' }}
+            leftIcon={<Gift className="w-3.5 h-3.5" />}
           >
-            <Gift className="w-3.5 h-3.5" />
             Xuất nhanh {clubCount} mã CLB
-          </button>
+          </Button>
         </form>
       </div>
 
@@ -368,15 +390,16 @@ export function CommercialCouponsTab({
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
               title="Giới hạn lượt dùng"
             />
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              size="md"
+              loading={busyAction === 'create_affiliate'}
               data-testid="btn-create-affiliate-code"
-              disabled={busyAction === 'create_affiliate'}
-              className="flex-1 h-10 rounded-xl text-xs font-bold text-white cursor-pointer disabled:opacity-55"
-              style={{ backgroundColor: 'var(--accent)' }}
+              className="flex-1"
             >
               Cấp mã AFF
-            </button>
+            </Button>
           </div>
         </form>
 
@@ -428,8 +451,10 @@ export function CommercialCouponsTab({
               ✓ Vừa xuất {generatedBatch.length} mã cho {generatedBatch[0]?.clubName}:
             </span>
             <div className="flex items-center gap-2">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   void navigator.clipboard?.writeText(
                     generatedBatch.map((c) => c.code).join('\n')
@@ -437,25 +462,25 @@ export function CommercialCouponsTab({
                   setCopiedBatch(true);
                   window.setTimeout(() => setCopiedBatch(false), 1800);
                 }}
-                className="px-3 py-1.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                leftIcon={
+                  copiedBatch ? (
+                    <Check className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )
+                }
               >
-                {copiedBatch ? (
-                  <Check className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
                 {copiedBatch ? 'Đã sao chép' : 'Sao chép danh sách'}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="primary"
+                size="sm"
                 onClick={handleExportClubBatchCsv}
-                className="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer"
-                style={{ backgroundColor: 'var(--accent)' }}
+                leftIcon={<Download className="w-3.5 h-3.5" />}
               >
-                <Download className="w-3.5 h-3.5" />
                 Tải file CSV
-              </button>
+              </Button>
             </div>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -477,52 +502,88 @@ export function CommercialCouponsTab({
         className="rounded-2xl border p-4 sm:p-5 space-y-3"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
-        <h3 className="text-sm font-bold">Danh sách mã hiện có ({coupons.length})</h3>
-        {coupons.length === 0 ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <h3 className="text-sm font-bold">
+            Danh sách mã hiện có ({filteredCoupons.length}
+            {couponSearch.trim() ? ` / ${coupons.length}` : ''})
+          </h3>
+          <div className="relative w-full sm:w-72">
+            <Search
+              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: 'var(--text3)' }}
+            />
+            <input
+              type="search"
+              data-testid="admin-coupons-search"
+              value={couponSearch}
+              onChange={(e) => {
+                setCouponSearch(e.target.value);
+                setCouponPage(1);
+              }}
+              placeholder="Tìm mã coupon, tên CLB..."
+              className="w-full h-9 pl-9 pr-3 rounded-xl border text-xs outline-none"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+            />
+          </div>
+        </div>
+        {filteredCoupons.length === 0 ? (
           <p className="text-xs py-4 text-center" style={{ color: 'var(--text3)' }}>
-            Chưa có mã giảm giá hay mã CLB nào.
+            {coupons.length === 0
+              ? 'Chưa có mã giảm giá hay mã CLB nào.'
+              : 'Không tìm thấy mã nào khớp từ khóa tìm kiếm.'}
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>
-                  <th className="py-2 pr-3 font-semibold">Mã</th>
-                  <th className="py-2 pr-3 font-semibold">Loại</th>
-                  <th className="py-2 pr-3 font-semibold">Giá trị / Quyền lợi</th>
-                  <th className="py-2 pr-3 font-semibold">Đã dùng</th>
-                  <th className="py-2 font-semibold">Ngày tạo</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
-                {coupons.slice(0, 50).map((c) => (
-                  <tr key={c.code}>
-                    <td className="py-2 pr-3 font-mono font-bold">{c.code}</td>
-                    <td className="py-2 pr-3">
-                      {c.kind === 'club_activation'
-                        ? 'Mã CLB'
-                        : c.kind === 'percent'
-                          ? 'Giảm %'
-                          : 'Giảm tiền mặt'}
-                    </td>
-                    <td className="py-2 pr-3">
-                      {c.kind === 'club_activation'
-                        ? `${c.clubName || 'CLB'} (${c.grantDurationDays || 30} ngày)`
-                        : c.kind === 'percent'
-                          ? `Giảm ${c.discountValue}%`
-                          : `Giảm ${formatVnd(c.discountValue)}`}
-                    </td>
-                    <td className="py-2 pr-3 font-semibold tabular-nums">
-                      {c.usedCount} / {c.maxUses}
-                    </td>
-                    <td className="py-2" style={{ color: 'var(--text3)' }}>
-                      {formatShortTime(c.createdAt)}
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>
+                    <th className="py-2 pr-3 font-semibold">Mã</th>
+                    <th className="py-2 pr-3 font-semibold">Loại</th>
+                    <th className="py-2 pr-3 font-semibold">Giá trị / Quyền lợi</th>
+                    <th className="py-2 pr-3 font-semibold">Đã dùng</th>
+                    <th className="py-2 font-semibold">Ngày tạo</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                  {paginatedCoupons.map((c) => (
+                    <tr key={c.code}>
+                      <td className="py-2 pr-3 font-mono font-bold">{c.code}</td>
+                      <td className="py-2 pr-3">
+                        {c.kind === 'club_activation'
+                          ? 'Mã CLB'
+                          : c.kind === 'percent'
+                            ? 'Giảm %'
+                            : 'Giảm tiền mặt'}
+                      </td>
+                      <td className="py-2 pr-3">
+                        {c.kind === 'club_activation'
+                          ? `${c.clubName || 'CLB'} (${c.grantDurationDays || 30} ngày)`
+                          : c.kind === 'percent'
+                            ? `Giảm ${c.discountValue}%`
+                            : `Giảm ${formatVnd(c.discountValue)}`}
+                      </td>
+                      <td className="py-2 pr-3 font-semibold tabular-nums wn-metric">
+                        {c.usedCount} / {c.maxUses}
+                      </td>
+                      <td className="py-2" style={{ color: 'var(--text3)' }}>
+                        {formatShortTime(c.createdAt)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <PaginationBar
+              page={safeCouponPage}
+              totalPages={totalCouponPages}
+              totalItems={filteredCoupons.length}
+              pageSize={COUPONS_PER_PAGE}
+              itemLabel="mã"
+              onPageChange={setCouponPage}
+              testId="admin-coupons-pagination"
+            />
+          </>
         )}
       </div>
     </div>

@@ -119,7 +119,10 @@ export function StarterChecklistCard() {
     <section
       data-testid="starter-checklist-card"
       className="rounded-2xl border p-3.5 sm:p-4 space-y-3"
-      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+      style={{
+        backgroundColor: 'var(--card)',
+        borderColor: allDone ? 'var(--green-border)' : 'var(--zone-border)',
+      }}
     >
       {/* Compact 1-Row Collapsible Header (saves vertical scroll on 390px Mobile — UX-202) */}
       <div className="flex items-center justify-between gap-2.5">

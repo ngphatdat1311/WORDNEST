@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { ArrowRight, Check, MessageSquareText, QrCode, Send, Ticket, Users, X } from 'lucide-react';
+import { Button, ButtonLink } from '@/components/ui';
 import {
   BillingCheckoutModal,
   type CheckoutSkuOption,
@@ -151,8 +152,8 @@ export function PricingInteractive() {
               {/* Top contrast bar for Featured Plan */}
               {plan.featured && (
                 <div
-                  className="px-6 py-2 text-[11px] font-semibold text-white tracking-wide flex items-center justify-between"
-                  style={{ backgroundColor: 'var(--forest-dark)' }}
+                  className="px-6 py-2 text-[11px] font-semibold tracking-wide flex items-center justify-between"
+                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
                 >
                   <span>ĐƯỢC SINH VIÊN CHỌN NHIỀU NHẤT</span>
                 </div>
@@ -219,63 +220,65 @@ export function PricingInteractive() {
 
                 {plan.id === 'b2b' ? (
                   <div className="space-y-2">
-                    <button
+                    <Button
                       type="button"
+                      variant="soft"
+                      size="lg"
+                      fullWidth
                       data-testid="pricing-b2b-quote-btn"
                       onClick={() => {
                         setQuoteStatus(null);
                         setQuoteModalOpen(true);
                       }}
-                      className="w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 transition-opacity hover:opacity-95 cursor-pointer"
-                      style={{ backgroundColor: 'var(--accent)' }}
+                      leftIcon={<MessageSquareText className="w-3.5 h-3.5 shrink-0" />}
+                      className="min-h-[44px] text-xs"
+                      style={{ borderColor: 'var(--accent)' }}
                     >
-                      <MessageSquareText className="w-3.5 h-3.5 shrink-0" />
                       <span>Đăng ký báo giá lớp (30s)</span>
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="md"
+                      fullWidth
                       data-testid="pricing-cta-b2b"
                       onClick={() => openCheckout(plan.checkoutSku ?? 'pro_quarter', 'club')}
-                      className="w-full min-h-[40px] py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-90 cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--bg)',
-                        borderColor: 'var(--border2)',
-                        color: 'var(--text)',
-                      }}
+                      leftIcon={<Ticket className="w-3.5 h-3.5 shrink-0" />}
+                      className="min-h-[40px] text-xs font-medium"
+                      style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
                     >
-                      <Ticket className="w-3.5 h-3.5 shrink-0" />
                       <span>Đã có mã CLB? Nhập ngay</span>
-                    </button>
+                    </Button>
                   </div>
                 ) : plan.checkoutSku ? (
-                  <button
+                  <Button
                     type="button"
+                    variant={plan.featured ? 'primary' : 'secondary'}
+                    size="lg"
+                    fullWidth
                     data-testid={`pricing-cta-${plan.id}`}
                     onClick={() => openCheckout(plan.checkoutSku!, plan.checkoutTab ?? 'vietqr')}
-                    className="group w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95 cursor-pointer"
-                    style={{
-                      backgroundColor: plan.featured ? 'var(--accent)' : 'var(--bg)',
-                      borderColor: plan.featured ? 'var(--accent)' : 'var(--border2)',
-                      color: plan.featured ? '#FFFFFF' : 'var(--text)',
-                    }}
+                    leftIcon={<QrCode className="w-3.5 h-3.5 shrink-0" />}
+                    className="group min-h-[44px] text-xs"
+                    style={plan.featured ? undefined : { backgroundColor: 'var(--bg)' }}
                   >
-                    <QrCode className="w-3.5 h-3.5 shrink-0" />
                     <span>{plan.cta}</span>
-                  </button>
+                  </Button>
                 ) : (
-                  <Link
+                  <ButtonLink
                     href={plan.href}
+                    variant={plan.featured ? 'primary' : 'secondary'}
+                    size="lg"
+                    fullWidth
                     data-testid={`pricing-cta-${plan.id}`}
-                    className="group w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95"
-                    style={{
-                      backgroundColor: plan.featured ? 'var(--accent)' : 'var(--bg)',
-                      borderColor: plan.featured ? 'var(--accent)' : 'var(--border2)',
-                      color: plan.featured ? '#FFFFFF' : 'var(--text)',
-                    }}
+                    rightIcon={
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    }
+                    className="group min-h-[44px] text-xs"
+                    style={plan.featured ? undefined : { backgroundColor: 'var(--bg)' }}
                   >
                     <span>{plan.cta}</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </Link>
+                  </ButtonLink>
                 )}
               </div>
             </motion.div>
@@ -328,18 +331,20 @@ export function PricingInteractive() {
                     {tier.highlight}
                   </p>
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="md"
+                  fullWidth
                   onClick={() => {
                     setQuoteTierId(tier.id);
                     setQuoteStatus(null);
                     setQuoteModalOpen(true);
                   }}
-                  className="w-full py-2 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-85"
-                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  className="text-xs"
                 >
                   Nhận báo giá gói này
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -373,57 +378,102 @@ export function PricingInteractive() {
                       Hỗ trợ xuất Biên lai Đoàn–Hội / Hóa đơn VAT &amp; tặng Cổng Giáo viên /giao-vien.
                     </p>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="icon-sm"
                     aria-label="Đóng biểu mẫu báo giá"
                     onClick={() => setQuoteModalOpen(false)}
-                    className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] p-1.5 rounded-xl border inline-flex items-center justify-center cursor-pointer"
-                    style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
+                    className="shrink-0"
                   >
                     <X className="w-4 h-4" />
-                  </button>
+                  </Button>
                 </div>
-                <form onSubmit={handleSubmitB2bQuote} className="space-y-3">
-                  <select
-                    aria-label="Chọn gói nhóm hoặc lớp học"
-                    value={quoteTierId}
-                    onChange={(e) => setQuoteTierId(e.target.value)}
-                    className="w-full min-h-[40px] px-3 py-2.5 rounded-xl border text-sm sm:text-xs"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                  >
-                    {B2B_GROUP_PRICING_TIERS.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} ({t.sizeLabel}) — {t.priceText} {t.unitLabel}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    placeholder="Tên Nhóm / Lớp / CLB / Trung tâm"
-                    value={quoteOrg}
-                    onChange={(e) => setQuoteOrg(e.target.value)}
-                    className="w-full min-h-[40px] px-3 py-2.5 rounded-xl border text-sm sm:text-xs"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                  />
-                  <input
-                    type="email"
-                    required
-                    placeholder="Email liên hệ của bạn"
-                    value={quoteEmail}
-                    onChange={(e) => setQuoteEmail(e.target.value)}
-                    className="w-full min-h-[40px] px-3 py-2.5 rounded-xl border text-sm sm:text-xs"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                  />
-                  <input
-                    type="tel"
-                    placeholder="Số Zalo / Điện thoại (tùy chọn)"
-                    value={quoteZalo}
-                    onChange={(e) => setQuoteZalo(e.target.value)}
-                    className="w-full min-h-[40px] px-3 py-2.5 rounded-xl border text-sm sm:text-xs"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                  />
-                  <label className="flex items-center gap-2 text-xs cursor-pointer">
+                <form onSubmit={handleSubmitB2bQuote} className="space-y-3.5">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="b2b-quote-tier"
+                      className="block text-xs font-semibold"
+                      style={{ color: 'var(--text2)' }}
+                    >
+                      Gói nhóm / lớp học quan tâm
+                    </label>
+                    <select
+                      id="b2b-quote-tier"
+                      value={quoteTierId}
+                      onChange={(e) => setQuoteTierId(e.target.value)}
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border text-sm sm:text-xs"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                    >
+                      {B2B_GROUP_PRICING_TIERS.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name} ({t.sizeLabel}) — {t.priceText} {t.unitLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="b2b-quote-org"
+                      className="block text-xs font-semibold"
+                      style={{ color: 'var(--text2)' }}
+                    >
+                      Tên Nhóm / Lớp / CLB / Trung tâm
+                    </label>
                     <input
+                      id="b2b-quote-org"
+                      type="text"
+                      placeholder="VD: CLB Tiếng Anh ĐH Bách Khoa"
+                      value={quoteOrg}
+                      onChange={(e) => setQuoteOrg(e.target.value)}
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border text-sm sm:text-xs"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="b2b-quote-email"
+                      className="block text-xs font-semibold"
+                      style={{ color: 'var(--text2)' }}
+                    >
+                      Email liên hệ <span style={{ color: 'var(--red-text)' }} aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      id="b2b-quote-email"
+                      type="email"
+                      required
+                      placeholder="email@truonghoc.edu.vn"
+                      value={quoteEmail}
+                      onChange={(e) => setQuoteEmail(e.target.value)}
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border text-sm sm:text-xs"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="b2b-quote-zalo"
+                      className="block text-xs font-semibold"
+                      style={{ color: 'var(--text2)' }}
+                    >
+                      Số Zalo / Điện thoại (tùy chọn)
+                    </label>
+                    <input
+                      id="b2b-quote-zalo"
+                      type="tel"
+                      placeholder="09xx xxx xxx"
+                      value={quoteZalo}
+                      onChange={(e) => setQuoteZalo(e.target.value)}
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border text-sm sm:text-xs"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                    />
+                  </div>
+
+                  <label htmlFor="b2b-quote-vat" className="flex items-center gap-2 text-xs cursor-pointer pt-0.5">
+                    <input
+                      id="b2b-quote-vat"
                       type="checkbox"
                       checked={quoteNeedVat}
                       onChange={(e) => setQuoteNeedVat(e.target.checked)}
@@ -446,15 +496,25 @@ export function PricingInteractive() {
                       {quoteStatus.text}
                     </p>
                   )}
-                  <button
-                    type="submit"
-                    disabled={quoteSending}
-                    className="w-full py-2.5 rounded-xl text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    {quoteSending ? 'Đang gửi...' : 'Gửi yêu cầu báo giá (30s)'}
-                  </button>
+                  <div className="wn-modal-footer pt-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      onClick={() => setQuoteModalOpen(false)}
+                    >
+                      Hủy
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="md"
+                      loading={quoteSending}
+                      leftIcon={<Send className="w-3.5 h-3.5" />}
+                    >
+                      {quoteSending ? 'Đang gửi...' : 'Gửi yêu cầu báo giá (30s)'}
+                    </Button>
+                  </div>
                 </form>
               </div>
             </div>,

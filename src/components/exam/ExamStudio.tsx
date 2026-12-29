@@ -1250,10 +1250,11 @@ export function ExamStudio({
   return (
     <div
       data-testid="exam-studio-root"
+      data-zone="exam"
       className={
         expandedWorkspace
           ? 'fixed inset-0 z-40 flex flex-col gap-1.5 sm:gap-2.5 p-2 sm:p-3 overflow-hidden'
-          : 'fixed top-14 bottom-0 lg:top-0 lg:bottom-0 left-0 lg:left-64 right-0 z-30 flex flex-col gap-1.5 sm:gap-2.5 p-2 sm:p-3 overflow-hidden'
+          : 'fixed top-14 bottom-0 top-[var(--shell-header-h)] lg:top-0 lg:bottom-0 left-0 lg:left-[var(--shell-sidebar-w)] right-0 z-30 flex flex-col gap-1.5 sm:gap-2.5 p-2 sm:p-3 overflow-hidden'
       }
       style={{ backgroundColor: 'var(--bg)' }}
     >
@@ -1338,6 +1339,7 @@ export function ExamStudio({
       <ExamMobilePaneToggle
         mobilePane={mobilePane}
         paperMode={paperMode}
+        mode={mode}
         answeredCount={answeredCount}
         totalQuestions={exam.questions.length}
         onSelectPane={setMobilePane}

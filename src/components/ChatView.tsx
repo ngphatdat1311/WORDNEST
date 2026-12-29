@@ -1390,7 +1390,7 @@ export function ChatView({
             {/* Compact Left Pane Header */}
             <div
               className="px-3.5 py-2.5 border-b flex items-center justify-between gap-2 shrink-0"
-              style={{ borderColor: 'var(--border)' }}
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface-subtle)' }}
             >
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 {!embeddedInAdmin && onBackToStudy && (
@@ -1445,9 +1445,9 @@ export function ChatView({
                     }}
                     title="Báo cáo vi phạm"
                     aria-label="Báo cáo vi phạm"
-                    className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center cursor-pointer transition-colors"
                     style={{
-                      backgroundColor: showAdminReports ? 'var(--accent-soft)' : 'var(--bg)',
+                      backgroundColor: showAdminReports ? 'var(--accent-soft)' : 'var(--card)',
                       borderColor: showAdminReports ? 'var(--border2)' : 'var(--border)',
                       color: showAdminReports ? 'var(--accent-text)' : 'var(--text2)',
                     }}
@@ -1464,10 +1464,10 @@ export function ChatView({
                     setFriendsModalOpen(true);
                   }}
                   title="Bạn bè & lời mời kết bạn"
-                  className="relative h-8 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:opacity-90"
+                  className="relative h-10 sm:h-8 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:opacity-90"
                   style={{
                     backgroundColor:
-                      incomingFriendReqs.length > 0 ? 'var(--accent-soft)' : 'var(--bg)',
+                      incomingFriendReqs.length > 0 ? 'var(--accent-soft)' : 'var(--card)',
                     borderColor:
                       incomingFriendReqs.length > 0 ? 'var(--border2)' : 'var(--border)',
                     color:
@@ -1497,9 +1497,9 @@ export function ChatView({
                     aria-label="Tùy chọn hộp thư"
                     title="Tùy chọn hộp thư"
                     onClick={() => setListMenuOpen((prev) => !prev)}
-                    className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer transition-colors hover:opacity-90"
+                    className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center cursor-pointer transition-colors hover:opacity-90"
                     style={{
-                      backgroundColor: listMenuOpen ? 'var(--accent-soft)' : 'var(--bg)',
+                      backgroundColor: listMenuOpen ? 'var(--accent-soft)' : 'var(--card)',
                       borderColor: listMenuOpen ? 'var(--border2)' : 'var(--border)',
                       color: listMenuOpen ? 'var(--accent-text)' : 'var(--text2)',
                     }}
@@ -1570,7 +1570,7 @@ export function ChatView({
                   }}
                   title="Tin nhắn mới"
                   aria-label="Tin nhắn mới"
-                  className="w-8 h-8 rounded-lg text-white flex items-center justify-center cursor-pointer shadow-xs hover:opacity-95 transition-opacity"
+                  className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg text-white flex items-center justify-center cursor-pointer shadow-xs hover:opacity-95 transition-opacity"
                   style={{ backgroundColor: 'var(--accent)' }}
                 >
                   <MessageSquarePlus className="w-4 h-4" />
@@ -1581,7 +1581,7 @@ export function ChatView({
             {/* Search & Lightweight Filter Strip */}
             <div
               className="px-3 py-2.5 border-b space-y-2 shrink-0"
-              style={{ borderColor: 'var(--border)' }}
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface-subtle)' }}
             >
               <div className="relative">
                 <Search
@@ -1799,7 +1799,7 @@ export function ChatView({
                             {conv.isBlockedByMe && (
                               <span
                                 className="text-[10px] px-1.5 py-0.5 rounded-md font-semibold"
-                                style={{ color: 'var(--red)', backgroundColor: 'var(--bg)' }}
+                                style={{ color: 'var(--red-text)', backgroundColor: 'var(--red-soft)' }}
                               >
                                 Đã chặn
                               </span>
@@ -1862,6 +1862,7 @@ export function ChatView({
             {!activeConversation ? (
               <div
                 className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3.5"
+                style={{ backgroundColor: 'var(--surface-subtle)' }}
                 data-testid="chat-no-selection"
               >
                 <div
@@ -1908,7 +1909,7 @@ export function ChatView({
                 {/* Clean Active Thread Header */}
                 <div
                   className="px-3 sm:px-4 py-2.5 border-b flex items-center justify-between gap-2.5 shrink-0"
-                  style={{ borderColor: 'var(--border)' }}
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <button
@@ -1973,9 +1974,9 @@ export function ChatView({
                       aria-label="Tùy chọn cuộc trò chuyện"
                       title="Tùy chọn cuộc trò chuyện"
                       onClick={() => setThreadMenuOpen((prev) => !prev)}
-                      className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-90"
+                      className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-90"
                       style={{
-                        backgroundColor: threadMenuOpen ? 'var(--accent-soft)' : 'var(--bg)',
+                        backgroundColor: threadMenuOpen ? 'var(--accent-soft)' : 'var(--surface-subtle)',
                         borderColor: threadMenuOpen ? 'var(--border2)' : 'var(--border)',
                         color: threadMenuOpen ? 'var(--accent-text)' : 'var(--text2)',
                       }}
@@ -2102,7 +2103,7 @@ export function ChatView({
                 {/* Messages Scroll Container */}
                 <div
                   className="flex-1 overflow-y-auto px-3 sm:px-4 py-4"
-                  style={{ backgroundColor: 'var(--bg)' }}
+                  style={{ backgroundColor: 'var(--surface-subtle)' }}
                   data-testid="chat-messages-list"
                 >
                   {hasMoreOlder && (

@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import Link from 'next/link';
 import {
   AlertCircle,
   Check,
@@ -20,6 +19,7 @@ import {
   LogOut,
   Moon,
   RefreshCw,
+  Settings2,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -29,6 +29,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { Button, ButtonLink } from '@/components/ui';
 import type {
   AccountPlanSummary,
   PublicAuthUser,
@@ -45,8 +46,24 @@ import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { PreferredStudyMode, PrioritySkillFocus } from '@/types/wordnest';
 import { BillingCheckoutModal } from './BillingCheckoutModal';
+import { ConfirmDialog } from './ConfirmDialog';
 import { DesktopLegacyQuarantineSection } from './DesktopLegacyQuarantineSection';
 import { PersonalGeminiKeyWizard } from './PersonalGeminiKeyWizard';
+
+type AccountModalTab = 'plan' | 'security' | 'study' | 'advanced';
+
+function getRoleSubtitle(role: PublicAuthUser['role']): string {
+  switch (role) {
+    case 'admin':
+      return 'Quản trị viên';
+    case 'teacher':
+      return 'Giáo viên';
+    case 'club_leader':
+      return 'Chủ nhiệm CLB';
+    default:
+      return 'Tài khoản học viên';
+  }
+}
 
 interface DeviceItem extends UserDeviceRecord {
   isCurrent?: boolean;
@@ -145,8 +162,10 @@ export function AccountProfileModal({
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // Device revoke loading
+  // Active modal tab & Device revoke confirmation
+  const [activeTab, setActiveTab] = useState<AccountModalTab>('plan');
   const [revokingDeviceId, setRevokingDeviceId] = useState<string | null>(null);
+  const [pendingRevokeDevice, setPendingRevokeDevice] = useState<DeviceItem | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -157,11 +176,14 @@ export function AccountProfileModal({
       setLoadingProfile(true);
       setProfileError(false);
       setDisplayName(user.displayName);
+      setActiveTab('plan');
+      setPendingRevokeDevice(null);
     }
   }
 
   useDialogA11y(open, dialogRef);
   // T3-05: Only close AccountProfileModal on Escape when BillingCheckoutModal child is NOT open
+  // (ConfirmDialog also registers on the LIFO capture-phase useModalEscape stack above this modal)
   useModalEscape(open && !checkoutOpen, onClose);
 
   useEffect(() => {
@@ -323,6 +345,7 @@ export function AccountProfileModal({
         setDevices((prev) => prev.filter((d) => d.id !== deviceId));
       }
       showToast('Đã đăng xuất thiết bị kia khỏi tài khoản!', 'success');
+      setPendingRevokeDevice(null);
     } catch {
       showToast('Không có kết nối mạng để đăng xuất thiết bị kia.', 'error');
     } finally {
@@ -363,7 +386,7 @@ export function AccountProfileModal({
       >
       <div
         ref={dialogRef}
-        className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-3xl border shadow-2xl"
+        className="w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden rounded-3xl border shadow-2xl"
         style={{
           backgroundColor: 'var(--bg)',
           borderColor: 'var(--border2)',
@@ -373,7 +396,7 @@ export function AccountProfileModal({
       >
         {/* Header */}
         <div
-          className="sticky top-0 z-10 px-5 sm:px-6 py-4 border-b flex items-center justify-between gap-3"
+          className="shrink-0 px-5 sm:px-6 py-4 border-b flex items-center justify-between gap-3"
           style={{
             backgroundColor: 'var(--card)',
             borderColor: 'var(--border)',
@@ -396,7 +419,7 @@ export function AccountProfileModal({
               </h2>
               <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                 <p className="text-xs truncate" style={{ color: 'var(--text3)' }}>
-                  @{user.username} · {user.role === 'admin' ? 'Quản trị viên WordNest' : 'Tài khoản học viên'}
+                  @{user.username} · {getRoleSubtitle(user.role)}
                 </p>
                 <button
                   type="button"
@@ -425,23 +448,67 @@ export function AccountProfileModal({
               </div>
             </div>
           </div>
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="icon"
             onClick={onClose}
             aria-label="Đóng hộp thoại tài khoản"
             data-testid="close-account-profile-btn"
-            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-80 shrink-0"
-            style={{
-              backgroundColor: 'var(--bg2)',
-              borderColor: 'var(--border)',
-              color: 'var(--text2)',
-            }}
+            className="shrink-0"
+            style={{ backgroundColor: 'var(--bg2)' }}
           >
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
 
-        <div className="p-5 sm:p-6 space-y-5">
+        {/* Sticky 4-Tab Navigation Bar */}
+        <div
+          role="tablist"
+          aria-label="Danh mục cài đặt tài khoản"
+          data-testid="account-profile-tabs"
+          className="shrink-0 px-4 sm:px-6 py-2.5 border-b flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+          style={{
+            backgroundColor: 'var(--surface-subtle)',
+            borderColor: 'var(--border)',
+          }}
+        >
+          {(
+            [
+              { id: 'plan', label: 'Gói & Hạn mức', icon: Crown },
+              { id: 'security', label: 'Tài khoản & Bảo mật', icon: ShieldCheck },
+              { id: 'study', label: 'Học tập & Đồng bộ', icon: Target },
+              { id: 'advanced', label: 'Nâng cao', icon: Settings2 },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                data-testid={`account-tab-${item.id}`}
+                onClick={() => setActiveTab(item.id)}
+                className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: isActive ? 'var(--accent)' : 'var(--card)',
+                  borderColor: isActive ? 'var(--accent)' : 'var(--border)',
+                  color: isActive ? '#fff' : 'var(--text2)',
+                }}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+          {/* TAB 1: Plan & Cô My Quota + Classroom Shortcut */}
+          {activeTab === 'plan' && (
+          <>
           {/* 1. Plan & Cô My Quota */}
           <section
             className="rounded-2xl border p-4 sm:p-5 space-y-3"
@@ -520,27 +587,27 @@ export function AccountProfileModal({
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
+                    <Button
                       type="button"
+                      variant="primary"
+                      size="sm"
                       data-testid="profile-open-checkout-btn"
                       onClick={() => setCheckoutOpen(true)}
-                      className="text-xs font-semibold px-3 py-1.5 rounded-xl text-white transition-opacity hover:opacity-90 cursor-pointer"
-                      style={{ backgroundColor: 'var(--accent)' }}
                     >
                       Nâng cấp / Mã CLB
-                    </button>
-                    <Link
+                    </Button>
+                    <ButtonLink
                       href="/bang-gia"
                       onClick={onClose}
-                      className="text-xs font-semibold px-3 py-1.5 rounded-xl border transition-colors hover:opacity-85"
+                      variant="secondary"
+                      size="sm"
                       style={{
                         backgroundColor: 'var(--bg2)',
-                        borderColor: 'var(--border)',
                         color: 'var(--accent-text)',
                       }}
                     >
                       Xem bảng giá →
-                    </Link>
+                    </ButtonLink>
                   </div>
                 </div>
 
@@ -615,20 +682,18 @@ export function AccountProfileModal({
                           </div>
                         </div>
                       </div>
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         data-testid="profile-quota-retry-btn"
                         onClick={handleRetryLoadProfile}
-                        className="px-3 py-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-85 shrink-0"
-                        style={{
-                          backgroundColor: 'var(--card)',
-                          borderColor: 'var(--border2)',
-                          color: 'var(--accent-text)',
-                        }}
+                        leftIcon={<RefreshCw className="w-3 h-3" />}
+                        className="shrink-0"
+                        style={{ color: 'var(--accent-text)' }}
                       >
-                        <RefreshCw className="w-3 h-3" />
                         Thử lại
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -636,7 +701,57 @@ export function AccountProfileModal({
             )}
           </section>
 
-          {/* 2. Profile & Password (everyday settings first — immediately visible on open!) */}
+          {/* 3. Classroom & Club Portal Shortcut */}
+          <section
+            data-testid="profile-classroom-portal-card"
+            className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="flex items-start gap-2.5 min-w-0">
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+              >
+                <GraduationCap className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text)' }}>
+                  {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
+                    ? 'Cổng Quản lý Lớp học & CLB'
+                    : 'Tham gia Lớp học / CLB'}
+                </div>
+                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
+                    ? 'Tạo mã lớp 6 ký tự, nhập danh sách CSV, giao bài tập tuần và theo dõi tiến độ lớp.'
+                    : 'Nhập mã lớp 6 ký tự từ giáo viên hoặc Ban Chủ Nhiệm CLB để vào lớp học chung.'}
+                </p>
+              </div>
+            </div>
+            <ButtonLink
+              href="/giao-vien"
+              onClick={onClose}
+              variant="secondary"
+              size="md"
+              className="shrink-0 text-xs"
+              style={{
+                backgroundColor: 'var(--bg)',
+                color: 'var(--accent-text)',
+              }}
+            >
+              <span>
+                {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
+                  ? 'Mở Cổng Giáo viên →'
+                  : 'Nhập mã lớp →'}
+              </span>
+            </ButtonLink>
+          </section>
+          </>
+          )}
+
+          {/* TAB 2: Profile, Password & Active Devices */}
+          {activeTab === 'security' && (
+          <>
+          {/* 2. Profile & Password */}
           <section
             className="rounded-2xl border p-4 sm:p-5 space-y-4"
             style={{
@@ -672,16 +787,18 @@ export function AccountProfileModal({
                     color: 'var(--text)',
                   }}
                 />
-                <button
+                <Button
                   type="submit"
+                  variant="primary"
+                  size="md"
                   data-testid="profile-save-name-btn"
                   disabled={!canSaveName}
-                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
-                  style={{ backgroundColor: 'var(--accent)' }}
+                  loading={savingName}
+                  leftIcon={<Check className="w-3.5 h-3.5" />}
+                  className="shrink-0"
                 >
-                  {savingName ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                   Lưu tên
-                </button>
+                </Button>
               </div>
               {nameFeedback && (
                 <p
@@ -695,19 +812,21 @@ export function AccountProfileModal({
             </form>
 
             <div className="pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 data-testid="profile-toggle-password-btn"
                 onClick={() => {
                   setShowPasswordForm((v) => !v);
                   setPasswordFeedback(null);
                 }}
-                className="text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:underline"
+                leftIcon={<KeyRound className="w-3.5 h-3.5" />}
+                className="px-2 hover:underline"
                 style={{ color: 'var(--accent-text)' }}
               >
-                <KeyRound className="w-3.5 h-3.5" />
                 {showPasswordForm ? 'Ẩn khung đổi mật khẩu' : 'Đổi mật khẩu đăng nhập'}
-              </button>
+              </Button>
 
               {showPasswordForm && (
                 <form
@@ -779,63 +898,18 @@ export function AccountProfileModal({
                     </p>
                   )}
                   <div className="flex justify-end">
-                    <button
+                    <Button
                       type="submit"
-                      disabled={savingPassword}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                      style={{ backgroundColor: 'var(--accent)' }}
+                      variant="primary"
+                      size="md"
+                      loading={savingPassword}
                     >
-                      {savingPassword && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                       Cập nhật mật khẩu
-                    </button>
+                    </Button>
                   </div>
                 </form>
               )}
             </div>
-          </section>
-
-          {/* 3. Classroom & Club Portal Shortcut */}
-          <section
-            data-testid="profile-classroom-portal-card"
-            className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <div className="flex items-start gap-2.5 min-w-0">
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-              >
-                <GraduationCap className="w-4.5 h-4.5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text)' }}>
-                  {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
-                    ? 'Cổng Quản lý Lớp học & CLB'
-                    : 'Tham gia Lớp học / CLB'}
-                </div>
-                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text2)' }}>
-                  {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
-                    ? 'Tạo mã lớp 6 ký tự, nhập danh sách CSV, giao bài tập tuần và theo dõi tiến độ lớp.'
-                    : 'Nhập mã lớp 6 ký tự từ giáo viên hoặc Ban Chủ Nhiệm CLB để vào lớp học chung.'}
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/giao-vien"
-              onClick={onClose}
-              className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:opacity-90"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border2)',
-                color: 'var(--accent-text)',
-              }}
-            >
-              <span>
-                {user.role === 'teacher' || user.role === 'club_leader' || user.role === 'admin'
-                  ? 'Mở Cổng Giáo viên →'
-                  : 'Nhập mã lớp →'}
-              </span>
-            </Link>
           </section>
 
           {/* 3. Active Devices (Max 2) */}
@@ -932,20 +1006,22 @@ export function AccountProfileModal({
                       </div>
 
                       {!dev.isCurrent && (
-                        <button
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="sm"
                           data-testid="revoke-other-device-btn"
-                          disabled={revokingDeviceId === dev.id}
-                          onClick={() => void handleRevokeDevice(dev.id)}
-                          className="px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer hover:opacity-85 disabled:opacity-50 shrink-0"
+                          loading={revokingDeviceId === dev.id}
+                          onClick={() => setPendingRevokeDevice(dev)}
+                          className="shrink-0"
                           style={{
-                            backgroundColor: 'var(--card)',
-                            borderColor: 'var(--border2)',
-                            color: 'var(--red)',
+                            backgroundColor: 'var(--red-soft)',
+                            borderColor: 'var(--red-border)',
+                            color: 'var(--red-text)',
                           }}
                         >
                           {revokingDeviceId === dev.id ? 'Đang thoát...' : 'Đăng xuất thiết bị kia'}
-                        </button>
+                        </Button>
                       )}
                     </div>
                   );
@@ -953,7 +1029,12 @@ export function AccountProfileModal({
               </div>
             )}
           </section>
+          </>
+          )}
 
+          {/* TAB 3: Study Preferences & Offline Sync */}
+          {activeTab === 'study' && (
+          <>
           {/* 4. Study Preferences & Offline Sync */}
           <section
             className="rounded-2xl border p-4 sm:p-5 space-y-4"
@@ -1041,8 +1122,10 @@ export function AccountProfileModal({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="sm"
                   data-testid="profile-edit-learning-plan-btn"
                   onClick={() => {
                     if (onEditLearningPlan) {
@@ -1056,14 +1139,14 @@ export function AccountProfileModal({
                       })
                     );
                   }}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
-                  style={{ backgroundColor: 'var(--accent)' }}
                 >
                   Đổi mục tiêu &amp; cách học
-                </button>
+                </Button>
                 {!placementProfile && (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     data-testid="profile-start-placement-btn"
                     onClick={() => {
                       if (onEditLearningPlan) {
@@ -1077,15 +1160,9 @@ export function AccountProfileModal({
                         })
                       );
                     }}
-                    className="px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
-                    style={{
-                      backgroundColor: 'var(--card)',
-                      borderColor: 'var(--border)',
-                      color: 'var(--text2)',
-                    }}
                   >
                     Làm test đầu vào 3 phút
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -1195,72 +1272,78 @@ export function AccountProfileModal({
                   </div>
                 </div>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 data-testid="profile-sync-now-btn"
                 disabled={!isOnline || syncState === 'syncing'}
+                loading={syncState === 'syncing'}
                 onClick={onSyncNow}
-                className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
-                style={{
-                  backgroundColor: 'var(--card)',
-                  borderColor: 'var(--border2)',
-                  color: 'var(--accent-text)',
-                }}
+                leftIcon={
+                  syncState === 'synced_recently' ? (
+                    <CheckCircle2 className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
+                  ) : (
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  )
+                }
+                style={{ color: 'var(--accent-text)' }}
               >
-                {syncState === 'syncing' ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : syncState === 'synced_recently' ? (
-                  <CheckCircle2 className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
-                ) : (
-                  <RefreshCw className="w-3.5 h-3.5" />
-                )}
                 Đồng bộ ngay
-              </button>
+              </Button>
             </div>
           </section>
+          </>
+          )}
 
-          {/* 5. Optional Personal Gemini Key Setup (Collapsed by default so everyday settings stay visible) */}
-          <PersonalGeminiKeyWizard canUsePersonalKey={resolvedCanUsePersonalKey} defaultCollapsed />
+          {/* TAB 4: Advanced Settings (Personal Gemini Key & Desktop Quarantine) */}
+          {activeTab === 'advanced' && (
+          <>
+          {/* 5. Optional Personal Gemini Key Setup */}
+          <PersonalGeminiKeyWizard canUsePersonalKey={resolvedCanUsePersonalKey} defaultCollapsed={false} />
 
           <DesktopLegacyQuarantineSection
             open={open}
             currentUsername={user.username}
             onToast={showToast}
           />
+          </>
+          )}
         </div>
 
         {/* Footer */}
         <div
-          className="px-5 sm:px-6 py-3.5 border-t flex items-center justify-between gap-3"
+          className="shrink-0 px-5 sm:px-6 py-3.5 border-t flex items-center justify-between gap-3"
           style={{
             backgroundColor: 'var(--card)',
             borderColor: 'var(--border)',
           }}
         >
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="md"
             onClick={() => {
               onClose();
               onLogout();
             }}
-            className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+            leftIcon={<LogOut className="w-3.5 h-3.5" />}
             style={{
-              backgroundColor: 'var(--bg)',
-              borderColor: 'var(--border)',
-              color: 'var(--red)',
+              backgroundColor: 'var(--red-soft)',
+              borderColor: 'var(--red-border)',
+              color: 'var(--red-text)',
             }}
           >
-            <LogOut className="w-3.5 h-3.5" />
             Đăng xuất tài khoản
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="primary"
+            size="md"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-90"
-            style={{ backgroundColor: 'var(--accent)' }}
           >
             Xong
-          </button>
+          </Button>
         </div>
       </div>
       </div>
@@ -1279,6 +1362,35 @@ export function AccountProfileModal({
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingRevokeDevice)}
+        testId="confirm-revoke-device-dialog"
+        variant="danger"
+        title="Đăng xuất thiết bị từ xa?"
+        description="Thiết bị này sẽ bị ngắt phiên đăng nhập ngay lập tức và cần đăng nhập lại nếu muốn tiếp tục sử dụng WordNest."
+        details={
+          pendingRevokeDevice ? (
+            <div className="space-y-1">
+              <div className="font-semibold" style={{ color: 'var(--text)' }}>
+                {pendingRevokeDevice.deviceLabel}
+              </div>
+              <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                Hoạt động gần nhất: {formatDeviceTime(pendingRevokeDevice.lastActiveAt)}
+              </div>
+            </div>
+          ) : undefined
+        }
+        confirmLabel="Xác nhận đăng xuất"
+        cancelLabel="Giữ nguyên"
+        loading={Boolean(pendingRevokeDevice && revokingDeviceId === pendingRevokeDevice.id)}
+        onConfirm={() => {
+          if (pendingRevokeDevice) {
+            void handleRevokeDevice(pendingRevokeDevice.id);
+          }
+        }}
+        onCancel={() => setPendingRevokeDevice(null)}
+      />
     </>,
     document.body
   );

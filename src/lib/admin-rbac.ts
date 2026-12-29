@@ -77,6 +77,7 @@ export type AdminPortalSectionId =
   | 'ai_keys'
   | 'prompts'
   | 'database'
+  | 'config'
   | 'system';
 
 /**
@@ -92,6 +93,7 @@ export const ADMIN_SECTION_SCOPES: Record<AdminPortalSectionId, readonly AdminSc
   ai_keys: ['sys_ops'],
   prompts: ['content_ops'],
   database: ['support', 'sys_ops', 'owner'],
+  config: ['sys_ops', 'owner'],
   system: ['support', 'class_ops', 'content_ops', 'billing_ops', 'sys_ops', 'owner'],
 };
 

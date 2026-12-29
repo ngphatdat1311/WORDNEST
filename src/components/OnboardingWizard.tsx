@@ -506,7 +506,7 @@ export function OnboardingWizard({
       ref={dialogRef}
       data-testid="onboarding-wizard-dialog"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 backdrop-blur-xs"
-      style={{ backgroundColor: 'rgba(20, 17, 13, 0.56)' }}
+      style={{ backgroundColor: 'var(--backdrop)' }}
       role="dialog"
       aria-modal="true"
       aria-label="Thiết lập mục tiêu & lộ trình học WordNest"
@@ -539,7 +539,7 @@ export function OnboardingWizard({
           <button
             type="button"
             onClick={handleSkipAll}
-            className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer shrink-0 hover:opacity-80"
+            className="min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0 hover:opacity-80"
             style={{
               backgroundColor: 'var(--card)',
               borderColor: 'var(--border)',
@@ -573,6 +573,7 @@ export function OnboardingWizard({
                       key={track.id}
                       type="button"
                       data-testid={`onboarding-goal-${track.id}`}
+                      aria-pressed={active}
                       onClick={() => handleSelectGoal(track.id)}
                       className="text-left p-4 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-2.5"
                       style={{
@@ -640,6 +641,7 @@ export function OnboardingWizard({
                       key={opt.id}
                       type="button"
                       data-testid={`onboarding-level-${opt.id}`}
+                      aria-pressed={active}
                       onClick={() => {
                         setSelfAssessedLevel(opt.id);
                         setHasTouchedLevel(true);
@@ -735,6 +737,7 @@ export function OnboardingWizard({
                         key={opt.id}
                         type="button"
                         data-testid={`onboarding-mode-${opt.id}`}
+                        aria-pressed={active}
                         onClick={() => setPreferredMode(opt.id)}
                         className="text-left p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-3"
                         style={{
@@ -1333,6 +1336,7 @@ export function OnboardingWizard({
                         <button
                           key={pack.id}
                           type="button"
+                          aria-pressed={checked}
                           onClick={() => togglePack(pack.id)}
                           className="p-3 rounded-xl border text-left cursor-pointer flex items-start justify-between gap-2 transition-all"
                           style={{
@@ -1377,7 +1381,7 @@ export function OnboardingWizard({
                 type="button"
                 data-testid="onboarding-skip-test-btn"
                 onClick={handleSkipTestToResult}
-                className="min-h-[40px] sm:min-h-0 px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
+                className="min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
                 style={{
                   backgroundColor: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1390,7 +1394,7 @@ export function OnboardingWizard({
                 type="button"
                 data-testid="onboarding-next-step-btn"
                 onClick={() => setStep('level')}
-                className="min-h-[40px] sm:min-h-0 px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
+                className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
                 <span>Tiếp tục</span>
@@ -1404,7 +1408,7 @@ export function OnboardingWizard({
               <button
                 type="button"
                 onClick={() => setStep('goal')}
-                className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                 style={{
                   backgroundColor: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1418,7 +1422,7 @@ export function OnboardingWizard({
                 type="button"
                 data-testid="onboarding-level-next-btn"
                 onClick={() => setStep('style')}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
+                className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
                 <span>Tiếp tục</span>
@@ -1432,7 +1436,7 @@ export function OnboardingWizard({
               <button
                 type="button"
                 onClick={() => setStep('level')}
-                className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                 style={{
                   backgroundColor: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1446,7 +1450,7 @@ export function OnboardingWizard({
                 type="button"
                 data-testid="onboarding-style-next-btn"
                 onClick={() => setStep('result')}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
+                className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
                 <span>Xem điểm bắt đầu</span>
@@ -1464,7 +1468,7 @@ export function OnboardingWizard({
                   else if (initialMode === 'test') handleSkipAll();
                   else setStep('level');
                 }}
-                className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                 style={{
                   backgroundColor: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1480,7 +1484,7 @@ export function OnboardingWizard({
                   if (initialMode === 'test') handleSkipTestToResult();
                   else setStep('style');
                 }}
-                className="text-xs font-medium cursor-pointer hover:underline"
+                className="min-h-[40px] px-3 py-2 text-xs font-medium cursor-pointer hover:underline inline-flex items-center"
                 style={{ color: 'var(--text3)' }}
               >
                 Bỏ qua bài test →
@@ -1493,7 +1497,7 @@ export function OnboardingWizard({
               <button
                 type="button"
                 onClick={() => setStep('style')}
-                className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                 style={{
                   backgroundColor: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1509,7 +1513,7 @@ export function OnboardingWizard({
                   <button
                     type="button"
                     onClick={() => handleComplete('home')}
-                    className="px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-medium cursor-pointer hover:opacity-85"
                     style={{
                       backgroundColor: 'var(--card)',
                       borderColor: 'var(--border)',
@@ -1523,7 +1527,7 @@ export function OnboardingWizard({
                   type="button"
                   data-testid="onboarding-finish-btn"
                   onClick={() => handleComplete(primaryDestination.targetTab)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
+                  className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92"
                   style={{ backgroundColor: 'var(--accent)' }}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />

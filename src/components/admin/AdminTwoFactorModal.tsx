@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   Check,
@@ -64,7 +65,7 @@ export function AdminTwoFactorModal({
   useDialogA11y(open, dialogRef);
   useModalEscape(open, onClose);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const startSetup = async () => {
     setError(null);
@@ -182,13 +183,15 @@ export function AdminTwoFactorModal({
     URL.revokeObjectURL(url);
   };
 
-  return (
+  return createPortal(
     <div
+      data-zone="admin"
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-2fa-modal-title"
       data-testid="admin-2fa-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 backdrop-blur-xs"
+      style={{ backgroundColor: 'var(--backdrop)', color: 'var(--text)' }}
       onClick={onClose}
     >
       <div
@@ -209,7 +212,7 @@ export function AdminTwoFactorModal({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 id="admin-2fa-modal-title" className="font-serif-display text-lg font-bold leading-tight">
+              <h2 id="admin-2fa-modal-title" className="font-sans tracking-tight text-lg font-bold leading-tight">
                 Bảo mật 2 lớp Admin (Authenticator)
               </h2>
               <p className="text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
@@ -220,8 +223,8 @@ export function AdminTwoFactorModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg cursor-pointer hover:opacity-75"
-            style={{ color: 'var(--text3)' }}
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center cursor-pointer hover:opacity-75 shrink-0"
+            style={{ color: 'var(--text3)', backgroundColor: 'var(--bg)' }}
             aria-label="Đóng"
           >
             <X className="w-4 h-4" />
@@ -584,6 +587,7 @@ export function AdminTwoFactorModal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

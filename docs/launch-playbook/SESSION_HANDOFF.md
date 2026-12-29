@@ -6,6 +6,54 @@
 
 ---
 
+## Bàn giao 29/12/2026 (HOÀN TẤT Prompt 11 — ADMIN SUPER CONTROL CENTER & FULL PLATFORM AUTHORITY · 802/802 Unit/Integration Tests + 11/11 E2E + 6/6 Live Browser P11 Probes PASS · Zero Schema Migration Required)
+- **Trạng thái Git & Nhánh:** Triển khai trọn gói trên `feature/admin-super-control-center`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và push lên `origin`. **`main` giữ nguyên an toàn tại `377d1ea`** (Production live không bị chạm).
+- **Nâng cấp Bảo mật & Phân quyền (RBAC Backend-Enforced):**
+  - Đóng lỗ hổng edge-case `adminScopes: null` ở chế độ `local_file` trong `src/lib/auth-db.server.ts` (đồng bộ 100% với Worker D1 — không bao giờ tự nâng quyền Admin có scope lên `owner`).
+  - Mở rộng `AdminPortalSectionId` & `ADMIN_SECTION_SCOPES` trong `src/lib/admin-rbac.ts` thêm phân khu `config` (`['sys_ops', 'owner']`); riêng bật/tắt **Chế độ bảo trì (Maintenance Mode)** và **Khôi phục phiên bản cấu hình (Rollback)** khóa cứng chỉ **Super Admin (`owner`)**.
+- **Hệ thống Backend & API mới (không cần migration D1 — dùng bảng `app_settings` sẵn có):**
+  - `src/lib/system-config.server.ts`: Lưu cấu hình vận hành (`system_config_v1`) + lịch sử 10 phiên bản (`system_config_history_v1`) hỗ trợ rollback 1 chạm & kiểm tra URL an toàn cho CTA banner.
+  - `GET/PUT /api/admin/system-config`: Kiểm tra CSRF, RBAC (`sys_ops` / `owner`), lý do bắt buộc (`validateAdminReason`), idempotency phân tán (`claimAdminIdempotencyDistributed`), và ghi Audit Log.
+  - `GET /api/system-status`: Endpoint công khai siêu nhẹ (chỉ trả trạng thái bảo trì, banner, feature flags — không lộ secret).
+  - `GET /api/admin/audit-logs` (Next.js + Cloudflare Worker): Tra cứu, lọc (`q`, `actor`, `action`, `result=ok|denied|failed`), phân trang nhật ký kiểm toán.
+  - `GET /api/admin/export-csv`: Xuất CSV chuẩn RFC-4180 có UTF-8 BOM, chống tiêm công thức Excel/Sheets (CWE-1236) cho 6 tài nguyên (`users`, `orders`, `audit_logs`, `coupons`, `waitlist`, `feedback`), phân quyền theo từng tài nguyên & tự ghi Audit Log.
+- **Giao diện Admin Super Control Center:**
+  - Thêm tab **`Cấu hình & Thông báo`** (`src/components/admin/tabs/AdminSystemConfigTab.tsx`): Bật/tắt Chế độ bảo trì (khóa Owner), soạn Banner thông báo toàn hệ thống có **Xem trước trực tiếp**, bật/tắt Feature Flags & Giới hạn nghiệp vụ, và Lịch sử thay đổi + nút Khôi phục 1 chạm.
+  - Thêm **Tìm nhanh toàn cục `Ctrl+K`** (`src/components/admin/AdminGlobalSearchModal.tsx`) và tách modal tài khoản (`src/components/admin/AdminUserAccountModals.tsx`) giữ `AdminPortalShell.tsx` gọn 1.179 dòng (< 1.200 dòng chuẩn kiến trúc).
+  - Thêm nút **Xuất CSV** vào `AdminUsersTab.tsx` & `AdminSystemTab.tsx`; tích hợp Banner thông báo + cổng Chế độ bảo trì (Admin luôn đi qua được) vào `src/components/AppShell.tsx` tự làm mới ngay khi chuyển giữa chế độ Admin/Học viên.
+- **Kết quả kiểm định cuối cùng (Final Super Admin Authority Verification):** `tsc` + Worker `tsc` (`0` lỗi), `eslint` (`0` lỗi, `0` cảnh báo), **`npm test`: 803/803 PASS (`0` fail, `0` skipped)** (bao gồm `tests/p11-admin-super-control.test.ts` & `tests/p11-super-admin-authority-matrix.test.ts` kiểm chứng 20+ route backend cho Owner / Scoped Admin / Learner + sửa chính xác cờ `canEditConfig: hasAdminScope(auth.user, 'sys_ops')` trong `GET /api/admin/system-config`), `verify:commercial` PASS, `verify:toeic` 24/24 PASS, `preflight:prod --strict` PASS, `build:commercial` PASS, `build:electron` PASS, **`test:e2e`: 11/11 PASS**, và **6/6 Live Browser Playwright P11 Checks PASS** (Desktop `1440×900` + Mobile `390×844`, `0px` tràn ngang, `0` lỗi console/page).
+- **Tổng kết Authority Matrix:** 5/11 module `FULLY VERIFIED` (Users/RBAC/Owner, Devices, System Config/Maintenance/Rollback, Audit Logs/Health/D1/2FA/Export, Chat Moderation); 6/11 module `PARTIALLY VERIFIED` (Subscriptions, Orders/PayOS, Coupons, Classes, AI Keys/Quota, Content/Feedback — minh bạch các năng lực mở rộng chưa có endpoint backend); Automated PayOS Refund `NOT IMPLEMENTED`. Không có nút giả chỉ có UI.
+- **Để đưa lên Production (`www.wordnest.io.vn`):** Chỉ cần tạo PR gộp `integration/wordnest-production-readiness` vào `main` + deploy lại Worker Production (`wrangler deploy` — không cần migration D1).
+
+---
+
+## Bàn giao 29/12/2026 (HOÀN TẤT CHƯƠNG TRÌNH 10/10 — Prompt 10/10: Nghiệm Thu Production Cuối Cùng & Bàn Giao Vận Hành · 17/17 Live Prod Probes PASS · 801/801 Test + 11/11 E2E PASS · Quyết Định: `PRODUCTION LIVE — OPTIONAL FEATURES REMAIN`)
+- **Trạng thái Git & Nhánh:** `main` (`377d1ea`, PR #2) đang chạy sống trên `https://www.wordnest.io.vn` (Vercel `3hv95AiqU2bzEX5bK6rEzR98L86Q`) & Worker `0cedb0cb-14d6-457b-992c-25b9645a4f11`. Tài liệu nghiệm thu Prompt 10 được commit trên `feature/final-production-acceptance` và gộp sạch vào `integration/wordnest-production-readiness`.
+- **Kiểm chứng sống Production (17/17 probes PASS — 0 lỗi):**
+  - Web: `/` (`200`, không dính URL Staging), 5 trang thương mại/pháp lý (`200`, `/bang-gia` không lộ `pro_test_2k`), `/sitemap.xml` (7 URLs), `/robots.txt` (`Allow: /`), `/api/health` (`200`, `commercialBuild: true`, `X-Request-Id`, HSTS, `X-Frame-Options: DENY`, không `noindex`), `/api/auth/providers` (`emailOtpEnabled: true, resendConfigured: true, googleEnabled: false`), copyright `404`, private R2 `401`, apex `308 → www`.
+  - Worker & D1: `/health` (`200`, `db: "ok", r2Bound: true, X-Request-Id`), `/public/billing/return` (`200`), `/api/assets/...` (`401`), fake PayOS HMAC (`401`), D1 `wordnest-db` (`0.32 ms`, `users: 4, orders: 1, subscriptions: 1, user_progress: 4`, 31 bảng · 49 index).
+  - Backup: `.backups/d1-production-prelaunch.sql` xác nhận lại khớp từng bit SHA-256 `09c3f934e0448656be79e23d0975e9242ed9c7e421330a81bfcdf25b2bd14b19` + Time Travel bookmark `00000374-00000002-00005150-423413da790b3f6c1556df0e6b792a50`.
+- **Bộ tài liệu bàn giao cuối cùng đã xuất bản:** `FINAL_PRODUCTION_ACCEPTANCE.md`, `FINAL_OPERATIONAL_HANDOVER.md`, `FINAL_INCIDENT_RESPONSE.md`, `FINAL_BACKUP_RECOVERY_STATUS.md`, `FINAL_SECURITY_STATUS.md`.
+- **4 việc tùy chọn sau ra mắt dành cho Chủ dự án:** (1) Thêm Google OAuth Client riêng cho Production nếu muốn bật nút Google Login; (2) Điền `NEXT_PUBLIC_OPERATOR_*` pháp lý thật trên Vercel Production; (3) Cài cảnh báo ngân sách Google Cloud Billing (`500k–1M VND/tháng`) trước `01/01/2027`; (4) Gắn 2 link `/api/health` & Worker `/health` vào UptimeRobot miễn phí.
+
+---
+
+## Bàn giao 29/12/2026 (Hoàn tất Prompt 9/10 — TRIỂN KHAI PRODUCTION CHÍNH THỨC THÀNH CÔNG · `https://www.wordnest.io.vn` & Worker `0cedb0cb` LIVE · 10/10 Smoke Test Production PASS · Quyết Định: `PRODUCTION DEPLOYED WITH LIMITED VERIFICATION`)
+- **Git & Release PR:** Đã tạo và gộp sạch Release PR #2 (`https://github.com/ngphatdat1311/WORDNEST/pull/2`) từ `integration/wordnest-production-readiness` (`ad36918`) vào `main` (**commit `377d1ea`**).
+- **Sao lưu & Migration Production D1 (`wordnest-db` — `20dd9b84-efe0-415e-a7c5-df4c22466609`):**
+  - Pre-migration Time Travel Bookmark: `00000374-00000002-00005150-423413da790b3f6c1556df0e6b792a50`.
+  - Pre-launch SQL backup: `.backups/d1-production-prelaunch.sql` (`733,421 bytes`, SHA-256 `09c3f934e0448656be79e23d0975e9242ed9c7e421330a81bfcdf25b2bd14b19`, kiểm chứng khôi phục SQLite tạm `PRAGMA integrity_check = ok`, `0` lỗi khóa ngoại).
+  - Áp dụng 4 migration bổ sung an toàn (`0011` → `0014`), bỏ qua `0005`/`0009` do `admin_scopes` đã tồn tại. Sau migration: **`users: 4`, `orders: 1`, `subscriptions: 1`, `user_progress: 4`** (0 mất dữ liệu), **31 bảng · 49 chỉ mục**, bookmark `00000375-00000014-00005150-ee57b1013527deeff4f108784d572256`.
+- **Triển khai Production Cloudflare Worker (`wordnest-d1-api`):**
+  - **Version ID:** `0cedb0cb-14d6-457b-992c-25b9645a4f11` (Startup `11 ms`, Cron `*/5 * * * *`), gắn `DB` (`wordnest-db`) + `EXAM_ASSETS` (`wordnest-exam-assets-private` đã xác nhận có dữ liệu) + `[vars]` (`APP_ORIGIN = https://www.wordnest.io.vn`, `WORDNEST_EMAIL_FROM`, `STRICT_PROGRESS_CAS = 1`).
+  - Live `/health` → HTTP `200`, `db: "ok"`, `r2Bound: true`, `X-Request-Id`.
+- **Triển khai Vercel Production (`https://www.wordnest.io.vn`):**
+  - Deploy trực tiếp từ `main` (`377d1ea`), Inspect `https://vercel.com/dat-fc7b/wordnest/3hv95AiqU2bzEX5bK6rEzR98L86Q`, Aliased `https://www.wordnest.io.vn`.
+  - **10/10 Live Production Smoke Tests PASS:** `/api/health` (`200`, `commercialBuild: true`, `X-Request-Id`, không `noindex`), apex `wordnest.io.vn` `308 → www.wordnest.io.vn`, `/robots.txt` (`Allow: /` + `Sitemap:`), `/exams-latex/toeic-ets-2024-rc-t1.tex` (`404`), `/api/auth/providers` (`emailOtpEnabled: true`, `resendConfigured: true`, `webAuthUrl: https://wordnest.io.vn/?login=1`, `googleEnabled: false`), `/api/exam-pack-asset` (`401`), 6 trang thương mại/pháp lý (`200`), Worker PayOS invalid HMAC (`401`), Worker Private R2 unauth (`401`).
+- **Hạng mục tùy chọn/chủ dự án còn lại sau Go-Live (không chặn hoạt động lõi):** Thêm `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` riêng cho Production (nếu muốn bật nút Đăng nhập Google trên `www.wordnest.io.vn`), điền `NEXT_PUBLIC_OPERATOR_*` pháp lý, thêm `NEXT_PUBLIC_MEDIA_BASE_URL` nếu muốn gắn custom domain R2 CDN, xác nhận tắt `WORDNEST_ENABLE_2K_TEST_SKU=0` sau 1 lượt test sống, và đặt trần chi phí Google Cloud Billing trước `01/01/2027`.
+
+---
+
 ## Bàn giao 29/12/2026 (Hoàn tất Prompt 8/10 — Chuẩn Bị Hạ Tầng Production, Diễn Tập Backup/Restore Thật, Guard Migration/CI/CD & `X-Request-Id` · 801/801 Test PASS · Quyết Định: `PRODUCTION PREPARATION COMPLETE WITH OWNER ACTIONS`)
 - **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`d56343a`), triển khai trên `feature/production-infrastructure-readiness`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và push lên `origin`. **`main` nguyên vẹn tại `795005f`**, **KHÔNG** chạm/sửa/deploy bất kỳ tài nguyên Production nào.
 - **Các hạng mục kỹ thuật & diễn tập hoàn tất trong Prompt 8:**

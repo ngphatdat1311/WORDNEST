@@ -93,7 +93,7 @@ export function DictationHeaderBar({
     <>
       {/* Top Studio Bar (Sticky below mobile header so Back & controls are always reachable!) */}
       <div
-        className="sticky top-14 lg:top-0 z-20 px-2 py-2 rounded-2xl backdrop-blur-md flex flex-wrap items-center justify-between gap-2"
+        className="sticky top-[var(--shell-header-h)] lg:top-0 z-20 px-2 py-2 rounded-2xl backdrop-blur-md flex flex-wrap items-center justify-between gap-2"
         style={{
           backgroundColor: 'color-mix(in srgb, var(--bg) 88%, transparent)',
         }}
@@ -101,7 +101,7 @@ export function DictationHeaderBar({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-1.5 rounded-xl border transition-colors cursor-pointer shrink-0"
+          className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-1.5 rounded-xl border transition-colors cursor-pointer shrink-0"
           style={{
             backgroundColor: 'var(--card)',
             borderColor: 'var(--border)',
@@ -119,11 +119,11 @@ export function DictationHeaderBar({
                 <button
                   type="button"
                   onClick={onToggleMaskVideoSubtitles}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer transition-colors"
+                  className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer transition-colors"
                   style={{
                     backgroundColor: maskVideoSubtitles ? 'var(--accent-soft)' : 'var(--card)',
                     borderColor: maskVideoSubtitles ? 'var(--accent)' : 'var(--border)',
-                    color: maskVideoSubtitles ? 'var(--accent)' : 'var(--text2)',
+                    color: maskVideoSubtitles ? 'var(--accent-text)' : 'var(--text2)',
                   }}
                   title="Che dải phụ đề YouTube ở cạnh dưới video để luyện nghe không bị lộ đáp án"
                 >
@@ -139,7 +139,7 @@ export function DictationHeaderBar({
                     type="button"
                     disabled={studioLoadBusy}
                     onClick={onRefreshFullTranscript}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer transition-colors disabled:opacity-50"
+                    className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer transition-colors disabled:opacity-50"
                     style={{
                       backgroundColor: 'var(--card)',
                       borderColor: 'var(--border)',
@@ -158,13 +158,13 @@ export function DictationHeaderBar({
                     type="button"
                     disabled={studioLoadBusy}
                     onClick={onTriggerAiTranscribe}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer transition-colors disabled:opacity-50"
+                    className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer transition-colors disabled:opacity-50"
                     style={{
                       backgroundColor: suspectBrokenTranscript
                         ? 'var(--accent)'
                         : 'var(--accent-soft)',
                       borderColor: 'var(--accent)',
-                      color: suspectBrokenTranscript ? '#fff' : 'var(--accent)',
+                      color: suspectBrokenTranscript ? 'var(--accent-fg)' : 'var(--accent-text)',
                     }}
                     title="Dùng AI nghe trực tiếp âm thanh video để bóc phụ đề Anh – Việt chuẩn (khắc phục video YouTube sai sub / không sub)"
                   >
@@ -181,7 +181,7 @@ export function DictationHeaderBar({
               <button
                 type="button"
                 onClick={onShareLesson}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer"
+                className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer"
                 style={{
                   backgroundColor: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -196,11 +196,11 @@ export function DictationHeaderBar({
               <button
                 type="button"
                 onClick={onToggleCompactVideo}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer"
+                className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer"
                 style={{
                   backgroundColor: compactVideo ? 'var(--accent-soft)' : 'var(--card)',
                   borderColor: compactVideo ? 'var(--accent)' : 'var(--border)',
-                  color: compactVideo ? 'var(--accent)' : 'var(--text2)',
+                  color: compactVideo ? 'var(--accent-text)' : 'var(--text2)',
                 }}
                 title="Thu gọn video để có thêm không gian cho bàn phím điện thoại"
               >
@@ -217,11 +217,11 @@ export function DictationHeaderBar({
           <button
             type="button"
             onClick={onToggleFocusMode}
-            className="hidden lg:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer"
+            className="hidden lg:inline-flex min-h-[36px] items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer"
             style={{
               backgroundColor: focusMode ? 'var(--accent)' : 'var(--card)',
               borderColor: focusMode ? 'var(--accent)' : 'var(--border)',
-              color: focusMode ? '#fff' : 'var(--text2)',
+              color: focusMode ? 'var(--accent-fg)' : 'var(--text2)',
             }}
             title="Ẩn danh sách câu & thanh phụ để tập trung nghe chép 100%"
           >
@@ -232,7 +232,7 @@ export function DictationHeaderBar({
           <button
             type="button"
             onClick={onToggleTranscriptDrawer}
-            className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer lg:hidden"
+            className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer lg:hidden"
             style={{
               backgroundColor: 'var(--card)',
               borderColor: 'var(--border)',
@@ -247,7 +247,7 @@ export function DictationHeaderBar({
             <button
               type="button"
               onClick={onOpenManualEdit}
-              className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer"
+              className="min-h-[40px] sm:min-h-[36px] min-w-[40px] sm:min-w-[36px] inline-flex items-center justify-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-xl border cursor-pointer"
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: 'var(--border)',
@@ -423,22 +423,35 @@ export function DictationMediaPlayerCard({
 >) {
   return (
     <>
-      <div className="bg-warm-card rounded-2xl overflow-hidden">
+      <div
+        className="rounded-2xl overflow-hidden border shadow-sm"
+        style={{
+          backgroundColor: 'var(--card)',
+          borderColor: 'var(--inverse-border)',
+          boxShadow: '0 0 0 1px var(--inverse-bg), var(--shadow-sm)',
+        }}
+      >
         {isAudioLesson ? (
           <div
             className="p-4 border-b space-y-2.5"
-            style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
+            style={{
+              backgroundColor: 'var(--inverse-bg)',
+              borderColor: 'var(--inverse-border)',
+              color: 'var(--inverse-text)',
+            }}
           >
             <div className="flex items-center gap-3">
               <div
                 className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                style={{ backgroundColor: 'var(--accent)', color: '#fff' }}
+                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
               >
                 <FileAudio className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="font-serif-display font-semibold text-sm truncate">{lesson.title}</p>
-                <p className="text-xs" style={{ color: 'var(--text3)' }}>
+                <p className="font-serif-display font-semibold text-sm truncate" style={{ color: 'var(--inverse-text)' }}>
+                  {lesson.title}
+                </p>
+                <p className="text-xs" style={{ color: 'var(--inverse-muted)' }}>
                   {SHOW_IELTS_TRACK ? 'Audio IELTS / MP3' : 'Audio MP3 luyện nghe'} · Câu {segIndex + 1}/{lesson.segments.length}
                 </p>
               </div>
@@ -451,18 +464,18 @@ export function DictationMediaPlayerCard({
                 onPlay={onAudioPlay}
                 onPause={onAudioPause}
                 onEnded={onAudioEnded}
-                className="w-full h-10"
+                className="w-full h-10 rounded-lg"
               />
             ) : loadingAudio ? (
-              <div className="flex items-center gap-2 py-2 text-xs" style={{ color: 'var(--text3)' }}>
+              <div className="flex items-center gap-2 py-2 text-xs" style={{ color: 'var(--inverse-muted)' }}>
                 <Loader2
                   className="w-3.5 h-3.5 animate-spin"
-                  style={{ color: 'var(--accent-text)' }}
+                  style={{ color: 'var(--inverse-accent)' }}
                 />
                 <span>Đang tải file âm thanh từ bộ nhớ máy...</span>
               </div>
             ) : (
-              <p className="text-xs italic py-2" style={{ color: 'var(--text3)' }}>
+              <p className="text-xs italic py-2" style={{ color: 'var(--inverse-muted)' }}>
                 File âm thanh gốc không có trên thiết bị này (chỉ lưu cục bộ ở thiết bị đã tải lên).
               </p>
             )}
@@ -470,9 +483,10 @@ export function DictationMediaPlayerCard({
         ) : (
           <>
             <div
-              className={`relative w-full bg-black transition-all duration-300 ${
+              className={`relative w-full transition-all duration-300 ${
                 compactVideo ? 'h-0 opacity-0 pointer-events-none' : 'aspect-video'
               }`}
+              style={{ backgroundColor: 'var(--inverse-bg)' }}
             >
               <div ref={playerHostRef} className="w-full h-full" />
               {maskVideoSubtitles && !compactVideo && !playerError && (

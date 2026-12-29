@@ -115,6 +115,8 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
   onPracticeSimilar,
 }: TutorDrawerPanelProps) {
   const [showMobileRecap, setShowMobileRecap] = useState(false);
+  const isMockMode = mode === 'mock';
+  const isSpeaking = Boolean(voicePlayingMsgId || voiceLoadingMsgId);
   const currentUserChoice = currentQuestion ? (answers[currentQuestion.id] || '').trim() : '';
   const hasRealRecapText = Boolean(
     currentQuestion &&
@@ -126,33 +128,42 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
     <>
       <section
         data-teacher-chat-pane="true"
+        data-zone={isMockMode ? undefined : 'tutor'}
         className={`flex-1 flex flex-col min-h-0 h-full min-w-0 ${
           visibleOnMobile ? 'flex' : 'hidden lg:flex'
         }`}
       >
       <div
         className="flex-1 rounded-2xl border flex flex-col min-h-0 overflow-hidden"
-        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        style={{
+          backgroundColor: 'var(--card)',
+          borderColor: isMockMode ? 'var(--border)' : 'var(--zone-border)',
+        }}
       >
         {/* Teacher Header + Compact Question Jump Progress Bar */}
         <div
           className="px-3.5 py-2.5 border-b space-y-2 shrink-0"
-          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+          style={{
+            borderColor: isMockMode ? 'var(--border)' : 'var(--zone-border)',
+            backgroundColor: isMockMode ? 'var(--bg)' : 'var(--zone-tint)',
+          }}
         >
           <div className="flex items-center justify-between gap-2">
             <EducatorPortraitCard
-              persona="minh"
+              persona="mai"
               name={personaName}
               accentColor={personaAccentColor}
               emotion={avatarEmotion}
-              mouthLevel={0}
+              speaking={isSpeaking}
+              thinking={thinking}
+              subtitle={isMockMode ? 'Phiếu tô đáp án OMR' : 'Gia sư 1-1 · Sẵn sàng'}
               size={38}
             />
 
             <div className="flex items-center gap-1.5 shrink-0">
               <span
                 data-testid="tutor-key-mode-pill"
-                className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                className="hidden sm:inline-flex items-center gap-1 text-[9.5px] font-semibold px-1.5 py-0.5 rounded-full border"
                 style={
                   geminiApiKey?.trim()
                     ? {
@@ -161,8 +172,8 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                         color: 'var(--green-text)',
                       }
                     : {
-                        backgroundColor: 'var(--bg)',
-                        borderColor: 'var(--border)',
+                        backgroundColor: 'var(--card)',
+                        borderColor: isMockMode ? 'var(--border)' : 'var(--zone-border)',
                         color: 'var(--text3)',
                       }
                 }
@@ -322,13 +333,27 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                       {fallbackNotice.tone === 'warning' &&
                         /lượt|quota|giới hạn|nâng cấp/i.test(fallbackNotice.message) && (
                           <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                            <a
-                              href="/bang-gia"
-                              className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold text-white hover:opacity-90"
-                              style={{ backgroundColor: 'var(--accent)' }}
-                            >
-                              Xem gói Gia Sư Pro →
-                            </a>
+                            {onOpenUpgrade ? (
+                              <button
+                                type="button"
+                                data-testid="btn-quota-banner-open-upgrade"
+                                onClick={onOpenUpgrade}
+                                className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold text-white hover:opacity-90 cursor-pointer"
+                                style={{ backgroundColor: 'var(--accent)' }}
+                              >
+                                Xem gói Gia Sư Pro →
+                              </button>
+                            ) : (
+                              <a
+                                href="/bang-gia"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold text-white hover:opacity-90"
+                                style={{ backgroundColor: 'var(--accent)' }}
+                              >
+                                Xem gói Gia Sư Pro ↗
+                              </a>
+                            )}
                           </div>
                         )}
                     </div>
@@ -445,14 +470,14 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                   <div
                     className="rounded-2xl px-3.5 py-2 text-xs border inline-flex items-center gap-2"
                     style={{
-                      backgroundColor: 'var(--bg)',
-                      borderColor: 'var(--border)',
-                      color: 'var(--text3)',
+                      backgroundColor: 'var(--zone-tint)',
+                      borderColor: 'var(--zone-border)',
+                      color: 'var(--accent-text)',
                     }}
                   >
                     <Loader2
                       className="w-3.5 h-3.5 animate-spin"
-                      style={{ color: personaAccentColor }}
+                      style={{ color: 'var(--accent)' }}
                     />
                     <span>Đang xem câu hỏi...</span>
                   </div>
@@ -483,6 +508,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
       {/* Non-overlapping docked Mobile bottom-thumb bar below Paper pane (never covers reading text or question buttons) */}
       {onToggleMobilePane && mode !== 'mock' && !visibleOnMobile && (
         <div
+          data-zone="tutor"
           className="lg:hidden shrink-0 pt-1.5"
           style={{ backgroundColor: 'var(--bg)' }}
         >
@@ -493,8 +519,8 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
             aria-label={`Mở Cô My & Giải thích Câu ${currentQuestion?.number || qIndex + 1}`}
             className="w-full min-h-[42px] px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition-transform"
             style={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border2)',
+              backgroundColor: 'var(--zone-tint)',
+              borderColor: 'var(--zone-border)',
               color: 'var(--accent-text)',
             }}
           >

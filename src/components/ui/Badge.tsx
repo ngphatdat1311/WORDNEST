@@ -9,7 +9,12 @@ export type BadgeTone =
   | 'warning'
   | 'danger'
   | 'info'
-  | 'locked';
+  | 'locked'
+  | 'teal'
+  | 'indigo'
+  | 'rose'
+  | 'sky'
+  | 'wood';
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   tone?: BadgeTone;
@@ -19,13 +24,13 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 
 const TONE_STYLES: Record<BadgeTone, React.CSSProperties> = {
   neutral: {
-    backgroundColor: 'var(--bg)',
+    backgroundColor: 'var(--bg2)',
     borderColor: 'var(--border)',
-    color: 'var(--text3)',
+    color: 'var(--text2)',
   },
   accent: {
     backgroundColor: 'var(--accent-soft)',
-    borderColor: 'var(--accent)',
+    borderColor: 'var(--zone-border)',
     color: 'var(--accent-text)',
   },
   success: {
@@ -53,6 +58,31 @@ const TONE_STYLES: Record<BadgeTone, React.CSSProperties> = {
     borderColor: 'var(--locked-border)',
     color: 'var(--locked-text)',
   },
+  teal: {
+    backgroundColor: 'var(--teal-soft)',
+    borderColor: 'var(--teal-border)',
+    color: 'var(--teal-text)',
+  },
+  indigo: {
+    backgroundColor: 'var(--indigo-soft)',
+    borderColor: 'var(--indigo-border)',
+    color: 'var(--indigo-text)',
+  },
+  rose: {
+    backgroundColor: 'var(--rose-soft)',
+    borderColor: 'var(--rose-border)',
+    color: 'var(--rose-text)',
+  },
+  sky: {
+    backgroundColor: 'var(--sky-soft)',
+    borderColor: 'var(--sky-border)',
+    color: 'var(--sky-text)',
+  },
+  wood: {
+    backgroundColor: 'var(--wood-soft)',
+    borderColor: 'var(--border2)',
+    color: 'var(--wood)',
+  },
 };
 
 export function Badge({
@@ -66,8 +96,8 @@ export function Badge({
 }: BadgeProps) {
   const sizeClass =
     size === 'md'
-      ? 'px-2.5 py-0.5 text-[11px] gap-1.5'
-      : 'px-2 py-0.5 text-[10px] gap-1';
+      ? 'px-2.5 py-0.5 text-xs gap-1.5'
+      : 'px-2 py-0.5 text-[11px] gap-1';
 
   return (
     <span

@@ -48,7 +48,7 @@ function buildSpellingSessionIds(
   return copy.map((w) => w.id);
 }
 
-export function SpellingView() {
+export function SpellingView({ embeddedInHub = true }: { embeddedInHub?: boolean } = {}) {
   const words = useWordNestStore((s) => s.words);
   const folders = useWordNestStore((s) => s.folders);
   const recordSpellingResult = useWordNestStore((s) => s.recordSpellingResult);
@@ -272,23 +272,25 @@ export function SpellingView() {
   const hasAvailableWords = words.some((w) => !w.suspended);
 
   return (
-    <div className="max-w-2xl mx-auto space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-serif-display text-lg sm:text-xl font-semibold">Luyện Chính Tả</h2>
-        <button
-          type="button"
-          onClick={() => {
-            const nextSeed = seed + 1;
-            setSeed(nextSeed);
-            startNewSession(level, effectiveFolderId, nextSeed);
-          }}
-          className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          Làm lại
-        </button>
-      </div>
+    <div className="max-w-2xl mx-auto space-y-3.5 sm:space-y-4">
+      {!embeddedInHub && (
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-serif-display text-lg sm:text-xl font-semibold">Luyện Chính Tả</h2>
+          <button
+            type="button"
+            onClick={() => {
+              const nextSeed = seed + 1;
+              setSeed(nextSeed);
+              startNewSession(level, effectiveFolderId, nextSeed);
+            }}
+            className="px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Làm lại
+          </button>
+        </div>
+      )}
 
       {/* Filters (auto-apply immediately) */}
       <div className="flex flex-wrap items-center gap-2">
@@ -330,10 +332,49 @@ export function SpellingView() {
             ))}
           </select>
         )}
+
+        {embeddedInHub && (
+          <button
+            type="button"
+            onClick={() => {
+              const nextSeed = seed + 1;
+              setSeed(nextSeed);
+              startNewSession(level, effectiveFolderId, nextSeed);
+            }}
+            className="ml-auto px-3 py-1.5 min-h-[34px] rounded-full border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Làm lại
+          </button>
+        )}
       </div>
 
-      {/* Clean 3-Stat Display Row */}
-      <div className="grid grid-cols-3 gap-3">
+      {/* Compact 1-row stat strip on mobile so typing slots stay above the fold; 3-card grid on sm+ */}
+      <div
+        className="flex items-center justify-around gap-2 rounded-2xl border px-3 py-2 sm:hidden"
+        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+      >
+        <div className="flex items-center gap-1.5 text-xs font-semibold tabular-nums" style={{ color: 'var(--green-text)' }}>
+          <Check className="w-3.5 h-3.5" />
+          <span>{correctCount}</span>
+          <span className="font-normal" style={{ color: 'var(--text3)' }}>Đúng</span>
+        </div>
+        <span className="w-px h-4" style={{ backgroundColor: 'var(--border)' }} aria-hidden="true" />
+        <div className="flex items-center gap-1.5 text-xs font-semibold tabular-nums" style={{ color: 'var(--red-text)' }}>
+          <X className="w-3.5 h-3.5" />
+          <span>{wrongCount}</span>
+          <span className="font-normal" style={{ color: 'var(--text3)' }}>Sai</span>
+        </div>
+        <span className="w-px h-4" style={{ backgroundColor: 'var(--border)' }} aria-hidden="true" />
+        <div className="flex items-center gap-1.5 text-xs font-semibold tabular-nums" style={{ color: 'var(--gold)' }}>
+          <Flame className="w-3.5 h-3.5" />
+          <span>{streak}</span>
+          <span className="font-normal" style={{ color: 'var(--text3)' }}>Chuỗi</span>
+        </div>
+      </div>
+
+      <div className="hidden sm:grid sm:grid-cols-3 gap-3">
         <div className="bg-warm-card rounded-2xl p-3.5 text-center">
           <div className="text-xl font-serif-display font-semibold tabular-nums" style={{ color: 'var(--green-text)' }}>
             {correctCount}

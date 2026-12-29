@@ -328,8 +328,8 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
               playMiniListeningQuestionAudio(question.audioUrl, question.audioScript!);
             }}
             data-audio-src={question.audioUrl || ''}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer hover:opacity-90"
-            style={{ backgroundColor: '#2563EB' }}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer hover:opacity-90 transition-opacity"
+            style={{ backgroundColor: 'var(--blue)' }}
             aria-label={`Nghe câu hỏi ${question.number}`}
             title={`Nghe câu hỏi ${question.number}`}
           >
@@ -1451,11 +1451,11 @@ export function ListeningAudioBar({
               aria-pressed={loopActiveClip}
               aria-label={loopActiveClip ? 'Tắt lặp đoạn câu đang nghe' : 'Bật lặp đoạn câu đang nghe (A–B Loop)'}
               title={loopActiveClip ? 'Đang bật lặp đoạn câu (A–B Loop)' : 'Lặp lại đoạn câu khi bấm loa từng câu (A–B Loop)'}
-              className="hidden sm:inline-flex items-center justify-center gap-1 px-2 h-8 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer shrink-0"
+              className="hidden sm:inline-flex items-center justify-center gap-1 px-2 h-8 rounded-lg border text-[11px] font-semibold hover:bg-[var(--card-hover)] transition-colors cursor-pointer shrink-0"
               style={{
-                backgroundColor: loopActiveClip ? 'var(--accent)' : 'var(--card)',
-                borderColor: loopActiveClip ? 'var(--accent)' : 'var(--border)',
-                color: loopActiveClip ? '#fff' : 'var(--blue-text)',
+                backgroundColor: loopActiveClip ? 'var(--blue)' : 'var(--card)',
+                borderColor: loopActiveClip ? 'var(--blue)' : 'var(--border)',
+                color: loopActiveClip ? '#fff' : 'var(--text2)',
               }}
             >
               <Repeat className="w-3 h-3 shrink-0" />
@@ -1499,11 +1499,11 @@ export function ListeningAudioBar({
               <button
                 type="button"
                 onClick={onToggleTranscript}
-                className="inline-flex items-center justify-center gap-1 px-2 min-w-[40px] min-h-[40px] h-10 sm:min-w-0 sm:min-h-0 sm:h-8 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer shrink-0"
+                className="inline-flex items-center justify-center gap-1 px-2 min-w-[40px] min-h-[40px] h-10 sm:min-w-0 sm:min-h-0 sm:h-8 rounded-lg border text-[11px] font-semibold hover:bg-[var(--card-hover)] transition-colors cursor-pointer shrink-0"
                 style={{
-                  backgroundColor: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--blue-text)',
+                  backgroundColor: showTranscript ? 'var(--blue-soft)' : 'var(--card)',
+                  borderColor: showTranscript ? 'var(--blue-border)' : 'var(--border)',
+                  color: showTranscript ? 'var(--blue-text)' : 'var(--text2)',
                 }}
                 aria-label={showTranscript ? 'Ẩn Script đối chiếu' : 'Hiện Script đối chiếu'}
                 title={showTranscript ? 'Ẩn Script đối chiếu' : 'Hiện Script đối chiếu'}

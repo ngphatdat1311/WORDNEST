@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { ArrowLeft, BookOpen, MessageCircle } from 'lucide-react';
+import { ArrowLeft, BookOpen, Grid3X3, MessageCircle } from 'lucide-react';
 import { stopAllAudioChannels } from '@/lib/audio-coordinator';
 import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
 import { listExamDrafts, loadExamDraft } from '@/lib/exam-draft-storage';
@@ -147,6 +147,7 @@ export function ExamReturnToDraftBanner({
 interface ExamMobilePaneToggleProps {
   mobilePane: 'paper' | 'sheet';
   paperMode: 'word' | 'pdf';
+  mode?: ExamMode;
   answeredCount: number;
   totalQuestions: number;
   onSelectPane: (pane: 'paper' | 'sheet') => void;
@@ -155,10 +156,12 @@ interface ExamMobilePaneToggleProps {
 export function ExamMobilePaneToggle({
   mobilePane,
   paperMode,
+  mode = 'tutor',
   answeredCount,
   totalQuestions,
   onSelectPane,
 }: ExamMobilePaneToggleProps) {
+  const isMock = mode === 'mock';
   return (
     <div className="flex lg:hidden gap-1.5 shrink-0">
       <button
@@ -179,7 +182,11 @@ export function ExamMobilePaneToggle({
         type="button"
         onClick={() => onSelectPane('sheet')}
         aria-pressed={mobilePane === 'sheet'}
-        aria-label={`Mở Cô My và Lời giải (đã làm ${answeredCount}/${totalQuestions} câu)`}
+        aria-label={
+          isMock
+            ? `Mở Phiếu tô OMR (đã làm ${answeredCount}/${totalQuestions} câu)`
+            : `Mở Cô My và Lời giải (đã làm ${answeredCount}/${totalQuestions} câu)`
+        }
         className="flex-1 min-h-[40px] py-1.5 px-2.5 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer"
         style={{
           borderColor: mobilePane === 'sheet' ? 'var(--accent)' : 'var(--border)',
@@ -187,8 +194,12 @@ export function ExamMobilePaneToggle({
           color: mobilePane === 'sheet' ? 'var(--accent-text)' : 'var(--text2)',
         }}
       >
-        <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-        <span>Cô My &amp; Lời giải</span>
+        {isMock ? (
+          <Grid3X3 className="w-3.5 h-3.5 shrink-0" />
+        ) : (
+          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+        )}
+        <span>{isMock ? 'Phiếu tô OMR' : 'Cô My & Lời giải'}</span>
       </button>
     </div>
   );

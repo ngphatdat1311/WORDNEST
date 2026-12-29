@@ -10,6 +10,7 @@ import {
   HelpCircle,
   Home,
 } from 'lucide-react';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import {
   APP_NAME,
   COPYRIGHT_YEAR,
@@ -62,39 +63,6 @@ const SUGGESTED_LINKS = [
   },
 ];
 
-function BrandEmblem({ size = 32 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 100 100"
-      xmlns="http://www.w3.org/2000/svg"
-      className="shrink-0 rounded-[9px]"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="wnNotFoundMark" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#9C7F57" />
-          <stop offset="1" stopColor="#6E5538" />
-        </linearGradient>
-      </defs>
-      <rect width="100" height="100" rx="24" fill="url(#wnNotFoundMark)" />
-      <path
-        d="M22 36 C22 31 33 29 50 33 C67 29 78 31 78 36 L78 67 C78 62 67 60 50 64 C33 60 22 62 22 67 Z"
-        fill="#FDFAF5"
-      />
-      <path d="M50 33 L50 64" stroke="#D8D0C0" strokeWidth="1.6" />
-      <path
-        d="M30 41 L42 38.5 M30 48 L42 46 M30 55 L41 53.5 M70 41 L58 38.5 M70 48 L58 46 M70 55 L59 53.5"
-        stroke="#C8BFA8"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-      <path d="M50 26 C45 21 46 14 53 11 C56 17 54 24 50 26 Z" fill="#8FAE7A" />
-    </svg>
-  );
-}
-
 export default function NotFound() {
   return (
     <div
@@ -113,20 +81,9 @@ export default function NotFound() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 min-h-[44px] shrink-0"
+            className="inline-flex items-center min-h-[44px] shrink-0"
           >
-            <BrandEmblem size={32} />
-            <div className="leading-none">
-              <span
-                className="font-serif-display font-semibold text-lg block"
-                style={{ color: 'var(--text)' }}
-              >
-                {APP_NAME}
-              </span>
-              <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                Học tiếng Anh thực chiến
-              </span>
-            </div>
+            <BrandLogo size="sm" subtitle="Hệ sinh thái học tiếng Anh" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-1" aria-label="Điều hướng chính">
@@ -262,9 +219,9 @@ export default function NotFound() {
       <footer
         className="border-t py-6 px-4 text-center text-xs space-y-1.5"
         style={{
-          backgroundColor: 'var(--forest-dark)',
-          borderColor: 'var(--forest-dark-border)',
-          color: '#D6CCBE',
+          backgroundColor: 'var(--inverse-bg)',
+          borderColor: 'var(--inverse-border)',
+          color: 'var(--inverse-muted)',
         }}
       >
         <div>
@@ -275,7 +232,7 @@ export default function NotFound() {
           <a
             href={`mailto:${SUPPORT_EMAIL}`}
             className="underline font-medium inline-flex items-center min-h-[44px] px-1"
-            style={{ color: '#F4EFE6' }}
+            style={{ color: 'var(--inverse-text)' }}
           >
             {SUPPORT_EMAIL}
           </a>

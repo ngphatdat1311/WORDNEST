@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import {
   Building2,
@@ -145,20 +146,25 @@ function renderCertificateCanvas(
   });
 
   // Dedicated crisp 1200x630 LinkedIn / Facebook Landscape Layout (UX-305)
+  const cardW = W - 210;
+  const cardX = (W - cardW) / 2;
+  const footerY = H - (isStory ? 135 : 98);
+
   if (isLandscape) {
+    const hasClubHeader = Boolean((brand?.clubName || '').trim() || brand?.clubLogoImg);
     ctx.textAlign = 'left';
     ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
     ctx.font = '700 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText('W O R D N E S T  ·  T O E I C  A C A D E M Y', 72, 92);
+    ctx.fillText('W O R D N E S T  ·  T O E I C  A C A D E M Y', 72, hasClubHeader ? 104 : 92);
 
     const pillText = data.badgeText.toUpperCase();
     ctx.font = '700 16px system-ui, -apple-system, sans-serif';
     const pillW = Math.min(480, ctx.measureText(pillText).width + 40);
     ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
-    drawRoundedRect(ctx, 72, 114, pillW, 36, 18);
+    drawRoundedRect(ctx, 72, hasClubHeader ? 122 : 114, pillW, 36, 18);
     ctx.fill();
     ctx.fillStyle = isDark ? '#112220' : '#FBF7EE';
-    ctx.fillText(pillText, 92, 138);
+    ctx.fillText(pillText, 92, hasClubHeader ? 146 : 138);
 
     ctx.fillStyle = isDark ? '#C8B89A' : '#7A5B36';
     ctx.font = '600 18px system-ui, -apple-system, sans-serif';
@@ -198,36 +204,36 @@ function renderCertificateCanvas(
     });
 
     // Right Score Showcase Card
-    const cardX = 650;
-    const cardY = 82;
-    const cardW = 478;
-    const cardH = 412;
-    const cardGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+    const lCardX = 650;
+    const lCardY = 82;
+    const lCardW = 478;
+    const lCardH = 412;
+    const cardGrad = ctx.createLinearGradient(lCardX, lCardY, lCardX + lCardW, lCardY + lCardH);
     cardGrad.addColorStop(0, '#174B46');
     cardGrad.addColorStop(1, '#0E2E2B');
     ctx.fillStyle = cardGrad;
-    drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 26);
+    drawRoundedRect(ctx, lCardX, lCardY, lCardW, lCardH, 26);
     ctx.fill();
     ctx.strokeStyle = 'rgba(218, 179, 114, 0.55)';
     ctx.lineWidth = 2;
-    drawRoundedRect(ctx, cardX + 12, cardY + 12, cardW - 24, cardH - 24, 18);
+    drawRoundedRect(ctx, lCardX + 12, lCardY + 12, lCardW - 24, lCardH - 24, 18);
     ctx.stroke();
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#DFC38E';
     ctx.font = '600 21px system-ui, -apple-system, sans-serif';
-    ctx.fillText(data.headline, cardX + cardW / 2, cardY + 94);
+    ctx.fillText(data.headline, lCardX + lCardW / 2, lCardY + 94);
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '700 110px Georgia, "Times New Roman", serif';
-    ctx.fillText(data.scoreBig, cardX + cardW / 2, cardY + 236);
+    ctx.fillText(data.scoreBig, lCardX + lCardW / 2, lCardY + 236);
     if (data.scoreUnit) {
       ctx.fillStyle = '#D5E7E4';
       ctx.font = '600 24px system-ui, -apple-system, sans-serif';
-      ctx.fillText(data.scoreUnit, cardX + cardW / 2, cardY + 292);
+      ctx.fillText(data.scoreUnit, lCardX + lCardW / 2, lCardY + 292);
     }
     ctx.fillStyle = 'rgba(251, 247, 238, 0.78)';
     ctx.font = 'italic 18px Georgia, "Times New Roman", serif';
-    ctx.fillText('wordnest.io.vn · Luyện TOEIC cùng Cô My', cardX + cardW / 2, cardY + 356);
+    ctx.fillText('wordnest.vn · Luyện TOEIC cùng Cô My', lCardX + lCardW / 2, lCardY + 356);
 
     ctx.textAlign = 'left';
     ctx.fillStyle = isDark ? '#A5B2AE' : '#5D5348';
@@ -236,176 +242,177 @@ function renderCertificateCanvas(
     ctx.textAlign = 'right';
     ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
     ctx.font = '700 20px system-ui, -apple-system, sans-serif';
-    ctx.fillText('wordnest.io.vn', W - 72, 560);
-    return;
-  }
+    ctx.fillText('wordnest.vn', W - (brand?.qrImg ? 186 : 72), 560);
+  } else {
+    const topY = isStory ? 180 : 122;
 
-  const topY = isStory ? 180 : 122;
+    // 3. Top Brand Row
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
+    ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+    ctx.fillText('W O R D N E S T  ·  T O E I C  A C A D E M Y', W / 2, topY);
 
-  // 3. Top Brand Row
-  ctx.textAlign = 'center';
-  ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
-  ctx.font = '700 24px system-ui, -apple-system, sans-serif';
-  ctx.fillText('W O R D N E S T  ·  T O E I C  A C A D E M Y', W / 2, topY);
-
-  // Badge pill
-  const pillText = data.badgeText.toUpperCase();
-  ctx.font = '700 22px system-ui, -apple-system, sans-serif';
-  const pillW = Math.min(W - 220, ctx.measureText(pillText).width + 64);
-  const pillY = topY + (isStory ? 56 : 36);
-  ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
-  drawRoundedRect(ctx, (W - pillW) / 2, pillY, pillW, 48, 24);
-  ctx.fill();
-  ctx.fillStyle = isDark ? '#112220' : '#FBF7EE';
-  ctx.fillText(pillText, W / 2, pillY + 32);
-
-  // 4. Learner Name & Headline
-  const nameY = pillY + (isStory ? 165 : 108);
-  ctx.fillStyle = isDark ? '#C8B89A' : '#7A5B36';
-  ctx.font = '600 24px system-ui, -apple-system, sans-serif';
-  ctx.fillText('CHỨNG NHẬN THÀNH TÍCH HỌC TẬP', W / 2, nameY);
-
-  ctx.fillStyle = isDark ? '#FBF7EE' : '#1C2422';
-  ctx.font = '700 54px Georgia, "Times New Roman", serif';
-  ctx.fillText(cleanName, W / 2, nameY + 70);
-
-  // Ornamental gold divider
-  const divY = nameY + 104;
-  ctx.strokeStyle = 'rgba(218, 179, 114, 0.7)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(W / 2 - 140, divY);
-  ctx.lineTo(W / 2 + 140, divY);
-  ctx.stroke();
-
-  // 5. Big Score Showcase Card
-  const cardW = W - 210;
-  const cardH = isStory ? 440 : 280;
-  const cardX = (W - cardW) / 2;
-  const cardY = divY + (isStory ? 80 : 38);
-
-  const cardGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
-  cardGrad.addColorStop(0, '#174B46');
-  cardGrad.addColorStop(1, '#113834');
-  ctx.fillStyle = cardGrad;
-  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 28);
-  ctx.fill();
-
-  ctx.strokeStyle = 'rgba(218, 179, 114, 0.55)';
-  ctx.lineWidth = 2;
-  drawRoundedRect(ctx, cardX + 12, cardY + 12, cardW - 24, cardH - 24, 20);
-  ctx.stroke();
-
-  ctx.fillStyle = '#DFC38E';
-  ctx.font = '600 24px system-ui, -apple-system, sans-serif';
-  ctx.fillText(data.headline, W / 2, cardY + (isStory ? 90 : 62));
-
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = `700 ${isStory ? 132 : 104}px Georgia, "Times New Roman", serif`;
-  ctx.fillText(data.scoreBig, W / 2, cardY + (isStory ? 245 : 178));
-
-  if (data.scoreUnit) {
-    ctx.fillStyle = '#D5E7E4';
-    ctx.font = '600 26px system-ui, -apple-system, sans-serif';
-    ctx.fillText(data.scoreUnit, W / 2, cardY + (isStory ? 305 : 220));
-  }
-
-  // Subtitle wrapped inside card
-  ctx.fillStyle = 'rgba(251, 247, 238, 0.88)';
-  ctx.font = '500 23px system-ui, -apple-system, sans-serif';
-  const subLines = wrapText(ctx, data.subtitle, cardW - 96).slice(0, 2);
-  subLines.forEach((line, i) => {
-    ctx.fillText(line, W / 2, cardY + (isStory ? 365 : 254) + i * 32);
-  });
-
-  // 6. Metrics Strip (3 tiles)
-  const metrics = data.metrics.slice(0, 3);
-  const gap = 24;
-  const tileW = (cardW - gap * (metrics.length - 1)) / Math.max(1, metrics.length);
-  const tileH = isStory ? 164 : 124;
-  const tileY = cardY + cardH + (isStory ? 72 : 34);
-
-  metrics.forEach((m, i) => {
-    const tx = cardX + i * (tileW + gap);
-    ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.84)';
-    drawRoundedRect(ctx, tx, tileY, tileW, tileH, 20);
+    // Badge pill
+    const pillText = data.badgeText.toUpperCase();
+    ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+    const pillW = Math.min(W - 220, ctx.measureText(pillText).width + 64);
+    const pillY = topY + (isStory ? 56 : 36);
+    ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
+    drawRoundedRect(ctx, (W - pillW) / 2, pillY, pillW, 48, 24);
     ctx.fill();
-    ctx.strokeStyle = isDark ? 'rgba(218, 179, 114, 0.3)' : 'rgba(139, 111, 71, 0.28)';
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = isDark ? '#112220' : '#FBF7EE';
+    ctx.fillText(pillText, W / 2, pillY + 32);
+
+    // 4. Learner Name & Headline
+    const nameY = pillY + (isStory ? 165 : 108);
+    ctx.fillStyle = isDark ? '#C8B89A' : '#7A5B36';
+    ctx.font = '600 24px system-ui, -apple-system, sans-serif';
+    ctx.fillText('CHỨNG NHẬN THÀNH TÍCH HỌC TẬP', W / 2, nameY);
+
+    ctx.fillStyle = isDark ? '#FBF7EE' : '#1C2422';
+    ctx.font = '700 54px Georgia, "Times New Roman", serif';
+    ctx.fillText(cleanName, W / 2, nameY + 70);
+
+    // Ornamental gold divider
+    const divY = nameY + 104;
+    ctx.strokeStyle = 'rgba(218, 179, 114, 0.7)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 140, divY);
+    ctx.lineTo(W / 2 + 140, divY);
     ctx.stroke();
 
+    // 5. Big Score Showcase Card
+    const cardH = isStory ? 440 : 280;
+    const cardY = divY + (isStory ? 80 : 38);
+
+    const cardGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+    cardGrad.addColorStop(0, '#174B46');
+    cardGrad.addColorStop(1, '#113834');
+    ctx.fillStyle = cardGrad;
+    drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 28);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(218, 179, 114, 0.55)';
+    ctx.lineWidth = 2;
+    drawRoundedRect(ctx, cardX + 12, cardY + 12, cardW - 24, cardH - 24, 20);
+    ctx.stroke();
+
+    ctx.fillStyle = '#DFC38E';
+    ctx.font = '600 24px system-ui, -apple-system, sans-serif';
+    ctx.fillText(data.headline, W / 2, cardY + (isStory ? 90 : 62));
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `700 ${isStory ? 132 : 104}px Georgia, "Times New Roman", serif`;
+    ctx.fillText(data.scoreBig, W / 2, cardY + (isStory ? 245 : 178));
+
+    if (data.scoreUnit) {
+      ctx.fillStyle = '#D5E7E4';
+      ctx.font = '600 26px system-ui, -apple-system, sans-serif';
+      ctx.fillText(data.scoreUnit, W / 2, cardY + (isStory ? 305 : 220));
+    }
+
+    // Subtitle wrapped inside card
+    ctx.fillStyle = 'rgba(251, 247, 238, 0.88)';
+    ctx.font = '500 23px system-ui, -apple-system, sans-serif';
+    const subLines = wrapText(ctx, data.subtitle, cardW - 96).slice(0, 2);
+    subLines.forEach((line, i) => {
+      ctx.fillText(line, W / 2, cardY + (isStory ? 365 : 254) + i * 32);
+    });
+
+    // 6. Metrics Strip (3 tiles)
+    const metrics = data.metrics.slice(0, 3);
+    const gap = 24;
+    const tileW = (cardW - gap * (metrics.length - 1)) / Math.max(1, metrics.length);
+    const tileH = isStory ? 164 : 124;
+    const tileY = cardY + cardH + (isStory ? 72 : 34);
+
+    metrics.forEach((m, i) => {
+      const tx = cardX + i * (tileW + gap);
+      ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.84)';
+      drawRoundedRect(ctx, tx, tileY, tileW, tileH, 20);
+      ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(218, 179, 114, 0.3)' : 'rgba(139, 111, 71, 0.28)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
+      ctx.font = `700 ${isStory ? 44 : 34}px Georgia, "Times New Roman", serif`;
+      ctx.fillText(m.value, tx + tileW / 2, tileY + (isStory ? 84 : 62));
+
+      ctx.fillStyle = isDark ? '#D5DDD9' : '#5D5348';
+      ctx.font = '600 20px system-ui, -apple-system, sans-serif';
+      ctx.fillText(m.label, tx + tileW / 2, tileY + (isStory ? 128 : 96));
+    });
+
+    // 7. Motivational quote on Story layout
+    if (isStory) {
+      const quoteY = tileY + tileH + 115;
+      ctx.fillStyle = isDark ? '#D5DDD9' : '#4B4136';
+      ctx.font = 'italic 30px Georgia, "Times New Roman", serif';
+      ctx.fillText('“Mỗi ngày tiến bộ một bước, mục tiêu TOEIC sẽ trong tầm tay.”', W / 2, quoteY);
+    }
+
+    // 8. Footer with Date & Domain
+    ctx.strokeStyle = isDark ? 'rgba(218, 179, 114, 0.3)' : 'rgba(139, 111, 71, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cardX, footerY - 46);
+    ctx.lineTo(cardX + cardW, footerY - 46);
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = isDark ? '#A5B2AE' : '#5D5348';
+    ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText(data.footerNote || `Ghi nhận ngày ${todayStr}`, cardX, footerY);
+
+    ctx.textAlign = 'right';
     ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
-    ctx.font = `700 ${isStory ? 44 : 34}px Georgia, "Times New Roman", serif`;
-    ctx.fillText(m.value, tx + tileW / 2, tileY + (isStory ? 84 : 62));
-
-    ctx.fillStyle = isDark ? '#D5DDD9' : '#5D5348';
-    ctx.font = '600 20px system-ui, -apple-system, sans-serif';
-    ctx.fillText(m.label, tx + tileW / 2, tileY + (isStory ? 128 : 96));
-  });
-
-  // 7. Motivational quote on Story layout
-  if (isStory) {
-    const quoteY = tileY + tileH + 115;
-    ctx.fillStyle = isDark ? '#D5DDD9' : '#4B4136';
-    ctx.font = 'italic 30px Georgia, "Times New Roman", serif';
-    ctx.fillText('“Mỗi ngày tiến bộ một bước, mục tiêu TOEIC sẽ trong tầm tay.”', W / 2, quoteY);
+    ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+    ctx.fillText('wordnest.vn · Luyện TOEIC cùng Cô My', cardX + cardW, footerY);
   }
 
-  // 8. Footer with Date & Domain
-  const footerY = H - (isStory ? 135 : 98);
-  ctx.strokeStyle = isDark ? 'rgba(218, 179, 114, 0.3)' : 'rgba(139, 111, 71, 0.35)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(cardX, footerY - 46);
-  ctx.lineTo(cardX + cardW, footerY - 46);
-  ctx.stroke();
-
-  ctx.textAlign = 'left';
-  ctx.fillStyle = isDark ? '#A5B2AE' : '#5D5348';
-  ctx.font = '600 22px system-ui, -apple-system, sans-serif';
-  ctx.fillText(data.footerNote || `Ghi nhận ngày ${todayStr}`, cardX, footerY);
-
-  ctx.textAlign = 'right';
-  ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
-  ctx.font = '700 24px system-ui, -apple-system, sans-serif';
-  ctx.fillText('wordnest.io.vn · Luyện TOEIC cùng Cô My', cardX + cardW, footerY);
-
-  // 9. Club Co-Branding (Name & Logo) + Referral QR Code (UX-603)
+  // 9. Club Co-Branding (Name & Logo) + Referral QR Code (UX-603 — rendered across Square, Story AND Landscape!)
   const clubLabel = (brand?.clubName || '').trim();
   if (clubLabel || brand?.clubLogoImg) {
+    const logoSize = isLandscape ? 36 : 44;
     const bx = isLandscape ? 72 : cardX;
-    const by = isLandscape ? 42 : pad + 26;
+    const by = isLandscape ? 44 : pad + 26;
     if (brand?.clubLogoImg) {
       ctx.save();
-      drawRoundedRect(ctx, bx, by, 44, 44, 10);
+      drawRoundedRect(ctx, bx, by, logoSize, logoSize, 9);
       ctx.clip();
-      ctx.drawImage(brand.clubLogoImg, bx, by, 44, 44);
+      ctx.drawImage(brand.clubLogoImg, bx, by, logoSize, logoSize);
       ctx.restore();
     }
     if (clubLabel) {
       ctx.textAlign = 'left';
       ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
-      ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+      ctx.font = isLandscape
+        ? '700 15px system-ui, -apple-system, sans-serif'
+        : '700 18px system-ui, -apple-system, sans-serif';
       ctx.fillText(
         `ĐỒNG HÀNH CÙNG: ${clubLabel.toUpperCase()}`,
-        brand?.clubLogoImg ? bx + 54 : bx,
-        by + 28
+        brand?.clubLogoImg ? bx + logoSize + 10 : bx,
+        by + (isLandscape ? 23 : 28)
       );
     }
   }
 
   if (brand?.qrImg) {
-    const qrSize = isLandscape ? 88 : 104;
+    const qrSize = isLandscape ? 76 : 104;
     const qx = W - pad - qrSize - 22;
-    const qy = isLandscape ? H - pad - qrSize - 18 : footerY - qrSize - 62;
+    const qy = isLandscape ? H - pad - qrSize - 24 : footerY - qrSize - 62;
     ctx.fillStyle = '#FFFFFF';
-    drawRoundedRect(ctx, qx - 8, qy - 8, qrSize + 16, qrSize + 32, 14);
+    drawRoundedRect(ctx, qx - 8, qy - 8, qrSize + 16, qrSize + 30, 14);
     ctx.fill();
     ctx.drawImage(brand.qrImg, qx, qy, qrSize, qrSize);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#174B46';
-    ctx.font = '700 12px system-ui, -apple-system, sans-serif';
-    ctx.fillText(brand.referralLabel || 'Quét nhận 7 ngày Pro', qx + qrSize / 2, qy + qrSize + 16);
+    ctx.font = isLandscape
+      ? '700 10.5px system-ui, -apple-system, sans-serif'
+      : '700 12px system-ui, -apple-system, sans-serif';
+    ctx.fillText(brand.referralLabel || 'Quét nhận 7 ngày Pro', qx + qrSize / 2, qy + qrSize + 15);
   }
 }
 
@@ -454,7 +461,7 @@ export function ShareableResultCardModal({
       .replace(/[^a-z0-9]/g, '')
       .slice(0, 14) ||
     'wordnest';
-  const referralUrl = `https://wordnest.io.vn/?ref=${encodeURIComponent(refSlug)}`;
+  const referralUrl = `https://wordnest.vn/?ref=${encodeURIComponent(refSlug)}`;
 
   useEffect(() => {
     if (!open || !data || !canvasRef.current) return;
@@ -501,7 +508,7 @@ export function ShareableResultCardModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open || !data) return null;
+  if (!open || !data || typeof document === 'undefined') return null;
 
   const handleDownloadPng = () => {
     const canvas = canvasRef.current;
@@ -533,7 +540,7 @@ export function ShareableResultCardModal({
   };
 
   const handleCopyCaption = async () => {
-    const caption = `Hôm nay mình đạt ${data.scoreBig}${data.scoreUnit ? ` (${data.scoreUnit})` : ''} trên WordNest! ${data.subtitle} — Luyện TOEIC mỗi ngày cùng Cô My tại wordnest.io.vn`;
+    const caption = `Hôm nay mình đạt ${data.scoreBig}${data.scoreUnit ? ` (${data.scoreUnit})` : ''} trên WordNest! ${data.subtitle} — Luyện TOEIC mỗi ngày cùng Cô My tại wordnest.vn`;
     try {
       await navigator.clipboard.writeText(caption);
       setCopiedCaption(true);
@@ -544,9 +551,9 @@ export function ShareableResultCardModal({
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/55 backdrop-blur-[2px]"
+      className="fixed inset-0 m-0 z-[60] flex items-center justify-center p-3 sm:p-5 bg-black/55 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
@@ -573,7 +580,7 @@ export function ShareableResultCardModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="w-8 h-8 rounded-xl border inline-flex items-center justify-center cursor-pointer hover:opacity-80 shrink-0"
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border inline-flex items-center justify-center cursor-pointer hover:opacity-80 shrink-0"
             style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)', color: 'var(--text2)' }}
           >
             <X className="w-4 h-4" />
@@ -806,7 +813,8 @@ export function ShareableResultCardModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

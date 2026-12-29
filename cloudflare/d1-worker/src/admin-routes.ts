@@ -1001,6 +1001,77 @@ export async function handleAdminRoutes(
     }
   }
 
+  // GET /api/admin/audit-logs — Searchable, filterable, paginated Admin Audit Logs
+  if (request.method === 'GET' && url.pathname === '/api/admin/audit-logs') {
+    const scopeErr = requireWorkerAdminScope(adminAuth, ['sys_ops', 'support', 'owner']);
+    if (scopeErr) return scopeErr;
+
+    const rawLimit = Number(url.searchParams.get('limit') || '50');
+    const rawOffset = Number(url.searchParams.get('offset') || '0');
+    const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(200, Math.floor(rawLimit))) : 50;
+    const offset = Number.isFinite(rawOffset) ? Math.max(0, Math.floor(rawOffset)) : 0;
+    const q = String(url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 120);
+    const actor = String(url.searchParams.get('actor') || '').trim().toLowerCase().slice(0, 80);
+    const action = String(url.searchParams.get('action') || '').trim().toLowerCase().slice(0, 80);
+    const resultFilter = String(url.searchParams.get('result') || '').trim().toLowerCase();
+
+    const where: string[] = [];
+    const bindings: unknown[] = [];
+    if (q) {
+      const pattern = `%${q}%`;
+      where.push('(LOWER(actor) LIKE ? OR LOWER(action) LIKE ? OR LOWER(target) LIKE ? OR LOWER(detail) LIKE ?)');
+      bindings.push(pattern, pattern, pattern, pattern);
+    }
+    if (actor) {
+      where.push('LOWER(actor) = ?');
+      bindings.push(actor);
+    }
+    if (action) {
+      where.push('LOWER(action) = ?');
+      bindings.push(action);
+    }
+    if (resultFilter === 'ok') {
+      where.push("LOWER(detail) LIKE '[ok]%'");
+    } else if (resultFilter === 'denied') {
+      where.push("(LOWER(detail) LIKE '[denied]%' OR LOWER(action) = 'admin_scope_denied')");
+    } else if (resultFilter === 'failed') {
+      where.push("LOWER(detail) LIKE '[failed]%'");
+    }
+    const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+
+    const countRow = await env.DB.prepare(`SELECT COUNT(*) AS c FROM audit_logs ${whereSql}`)
+      .bind(...bindings)
+      .first<{ c?: number }>();
+    const total = Number(countRow?.c || 0);
+
+    const rowsRes = await env.DB.prepare(
+      `SELECT id, at, actor, action, target, detail
+       FROM audit_logs ${whereSql}
+       ORDER BY at DESC
+       LIMIT ? OFFSET ?`
+    )
+      .bind(...bindings, limit, offset)
+      .all<Record<string, unknown>>();
+
+    const logs = (rowsRes.results || []).map((r) => ({
+      id: String(r.id || ''),
+      at: String(r.at || ''),
+      actor: String(r.actor || ''),
+      action: String(r.action || ''),
+      target: String(r.target || ''),
+      detail: String(r.detail || ''),
+    }));
+
+    return jsonResponse({
+      ok: true,
+      logs,
+      total,
+      limit,
+      offset,
+      hasMore: offset + logs.length < total,
+    });
+  }
+
   // GET /api/admin/internal-health — Deep Worker diagnostics (D1 ping, R2 binding, PayOS, Resend, Cron heartbeat)
   if (request.method === 'GET' && url.pathname === '/api/admin/internal-health') {
     const scopeErr = requireWorkerAdminScope(adminAuth, ['sys_ops', 'owner']);

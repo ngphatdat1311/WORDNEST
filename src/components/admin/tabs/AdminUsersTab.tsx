@@ -14,6 +14,7 @@ import {
   Trash2,
   Unlock,
 } from 'lucide-react';
+import { Button, getButtonClassName, getButtonStyle, PaginationBar } from '@/components/ui';
 import { ADMIN_SCOPE_META, resolveEffectiveAdminScopes } from '@/lib/admin-rbac';
 import { formatBytes } from '@/lib/format';
 import { AdminReasonConfirmDialog } from '../AdminReasonConfirmDialog';
@@ -76,8 +77,13 @@ export function AdminUsersTab({
   const [userStatusFilter, setUserStatusFilter] = useState<'all' | 'active' | 'disabled'>(
     initialStatusFilter
   );
+  const [page, setPage] = useState(1);
+  const [pendingToggleDisableUser, setPendingToggleDisableUser] = useState<AdminUserRow | null>(null);
+  const [togglingDisable, setTogglingDisable] = useState(false);
   const [pendingDeleteUser, setPendingDeleteUser] = useState<AdminUserRow | null>(null);
   const [deletingUser, setDeletingUser] = useState(false);
+
+  const USERS_PER_PAGE = 25;
 
   const teachersCount = useMemo(
     () => allUsers.filter((u) => u.role === 'teacher').length,
@@ -103,12 +109,25 @@ export function AdminUsersTab({
     });
   }, [allUsers, userPlanFilter, userRoleFilter, userSearch, userStatusFilter]);
 
-  const handleToggleDisable = async (u: AdminUserRow) => {
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / USERS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedUsers = useMemo(() => {
+    const start = (safePage - 1) * USERS_PER_PAGE;
+    return filteredUsers.slice(start, start + USERS_PER_PAGE);
+  }, [filteredUsers, safePage]);
+
+  const executeToggleDisable = async (reason: string, idempotencyKey: string) => {
+    if (!pendingToggleDisableUser) return;
+    const u = pendingToggleDisableUser;
+    setTogglingDisable(true);
     try {
       const res = await fetch(`/api/admin/users/${encodeURIComponent(u.id)}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ disabled: !u.disabled }),
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey,
+        },
+        body: JSON.stringify({ disabled: !u.disabled, reason }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error || 'Không thể cập nhật trạng thái.');
@@ -116,9 +135,12 @@ export function AdminUsersTab({
         u.disabled ? `Đã mở khóa tài khoản ${u.username}.` : `Đã khóa tài khoản ${u.username}.`,
         'success'
       );
+      setPendingToggleDisableUser(null);
       await onRefreshAll();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Lỗi cập nhật trạng thái.', 'error');
+    } finally {
+      setTogglingDisable(false);
     }
   };
 
@@ -164,7 +186,10 @@ export function AdminUsersTab({
             type="search"
             data-testid="admin-user-search"
             value={userSearch}
-            onChange={(e) => setUserSearch(e.target.value)}
+            onChange={(e) => {
+              setUserSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Tìm theo tên, @username, email hoặc tên CLB..."
             className="w-full h-9 pl-9 pr-3 rounded-xl border text-xs outline-none"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
@@ -172,7 +197,7 @@ export function AdminUsersTab({
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div
-            className="inline-flex flex-wrap rounded-xl border p-0.5"
+            className="inline-flex flex-wrap rounded-xl border p-0.5 min-h-[36px] items-center"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
           >
             {(
@@ -187,7 +212,10 @@ export function AdminUsersTab({
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => setUserRoleFilter(opt.id)}
+                onClick={() => {
+                  setUserRoleFilter(opt.id);
+                  setPage(1);
+                }}
                 className="px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer"
                 style={{
                   backgroundColor: userRoleFilter === opt.id ? 'var(--accent)' : 'transparent',
@@ -198,13 +226,30 @@ export function AdminUsersTab({
               </button>
             ))}
           </div>
+          <a
+            href="/api/admin/export-csv?resource=users"
+            download
+            data-testid="admin-users-export-csv"
+            className={getButtonClassName({
+              variant: 'secondary',
+              size: 'sm',
+              className: 'h-9 shrink-0',
+            })}
+            style={getButtonStyle('secondary', {
+              backgroundColor: 'var(--bg)',
+              color: 'var(--accent-text)',
+            })}
+          >
+            Xuất CSV
+          </a>
           <select
             value={userPlanFilter}
-            onChange={(e) =>
+            onChange={(e) => {
               setUserPlanFilter(
                 e.target.value as 'all' | 'free' | 'self_study' | 'pro' | 'club'
-              )
-            }
+              );
+              setPage(1);
+            }}
             className="h-9 px-2.5 rounded-xl border text-xs font-medium outline-none"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
             aria-label="Lọc theo gói dịch vụ"
@@ -217,7 +262,10 @@ export function AdminUsersTab({
           </select>
           <select
             value={userStatusFilter}
-            onChange={(e) => setUserStatusFilter(e.target.value as 'all' | 'active' | 'disabled')}
+            onChange={(e) => {
+              setUserStatusFilter(e.target.value as 'all' | 'active' | 'disabled');
+              setPage(1);
+            }}
             className="h-9 px-2.5 rounded-xl border text-xs font-medium outline-none"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
             aria-label="Lọc trạng thái tài khoản"
@@ -244,7 +292,7 @@ export function AdminUsersTab({
           </div>
         ) : (
           <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-            {filteredUsers.map((u) => {
+            {paginatedUsers.map((u) => {
               const isSelf = u.id === currentUserId;
               return (
                 <div
@@ -359,70 +407,75 @@ export function AdminUsersTab({
                   </div>
 
                   <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-                    <button
+                    <Button
                       type="button"
+                      variant="soft"
+                      size="sm"
                       data-testid={`admin-inspect-user-${u.username}`}
                       onClick={() => onInspectUser(u)}
-                      className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-                      style={{
-                        backgroundColor: 'var(--accent-soft)',
-                        borderColor: 'var(--border2)',
-                        color: 'var(--accent-text)',
-                      }}
+                      leftIcon={<Eye className="w-3.5 h-3.5" />}
                     >
-                      <Eye className="w-3.5 h-3.5" />
                       Hồ sơ
-                    </button>
+                    </Button>
                     {canSupportUsers && (isOwner || u.role !== 'admin' || isSelf) && (
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         data-testid={`admin-edit-user-${u.username}`}
                         onClick={() => onEditUser(u)}
-                        className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                        leftIcon={<Pencil className="w-3.5 h-3.5" />}
+                        style={{ backgroundColor: 'var(--bg)' }}
                       >
-                        <Pencil className="w-3.5 h-3.5" />
                         Sửa
-                      </button>
+                      </Button>
                     )}
                     {canOpenUserData && (
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         onClick={() => onOpenUserData(u.id)}
-                        className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                        leftIcon={<Database className="w-3.5 h-3.5" />}
+                        style={{ backgroundColor: 'var(--bg)' }}
                       >
-                        <Database className="w-3.5 h-3.5" />
                         Dữ liệu
-                      </button>
+                      </Button>
                     )}
                     {canSupportUsers && (isOwner || u.role !== 'admin' || isSelf) && (
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         onClick={() => onResetPassword(u)}
-                        className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                        leftIcon={<KeyRound className="w-3.5 h-3.5" />}
+                        style={{ backgroundColor: 'var(--bg)', color: 'var(--text2)' }}
                       >
-                        <KeyRound className="w-3.5 h-3.5" />
                         Đổi MK
-                      </button>
+                      </Button>
                     )}
                     {!isSelf && canSupportUsers && (isOwner || u.role !== 'admin') && (
-                      <button
+                      <Button
                         type="button"
-                        onClick={() => void handleToggleDisable(u)}
-                        className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                        variant="secondary"
+                        size="sm"
+                        data-testid={`admin-toggle-disable-${u.username}`}
+                        onClick={() => setPendingToggleDisableUser(u)}
+                        leftIcon={u.disabled ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                        style={{
+                          backgroundColor: 'var(--bg)',
+                          color: u.disabled ? 'var(--green-text)' : 'var(--amber-text)',
+                        }}
                       >
-                        {u.disabled ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-                        {u.disabled ? 'Mở' : 'Khóa'}
-                      </button>
+                        {u.disabled ? 'Mở khóa' : 'Khóa'}
+                      </Button>
                     )}
                     {!isSelf && isOwner && (
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="icon-sm"
                         onClick={() => setPendingDeleteUser(u)}
-                        className="p-1.5 rounded-lg border cursor-pointer hover:opacity-85"
                         style={{
                           backgroundColor: 'var(--bg)',
                           borderColor: 'var(--border)',
@@ -432,7 +485,7 @@ export function AdminUsersTab({
                         aria-label={`Xóa tài khoản ${u.username}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -440,7 +493,42 @@ export function AdminUsersTab({
             })}
           </div>
         )}
+        <PaginationBar
+          page={safePage}
+          totalPages={totalPages}
+          totalItems={filteredUsers.length}
+          pageSize={USERS_PER_PAGE}
+          itemLabel="tài khoản"
+          onPageChange={setPage}
+          testId="admin-users-pagination"
+          className="px-4 py-3 bg-[var(--surface-subtle)]"
+        />
       </div>
+
+      <AdminReasonConfirmDialog
+        open={Boolean(pendingToggleDisableUser)}
+        variant={pendingToggleDisableUser?.disabled ? 'primary' : 'warning'}
+        title={
+          pendingToggleDisableUser?.disabled
+            ? `Mở khóa tài khoản @${pendingToggleDisableUser?.username || ''}?`
+            : `Khóa đăng nhập tài khoản @${pendingToggleDisableUser?.username || ''}?`
+        }
+        description={
+          pendingToggleDisableUser?.disabled
+            ? 'Tài khoản này sẽ được phép đăng nhập và tiếp tục sử dụng WordNest bình thường.'
+            : 'Tài khoản này sẽ bị chặn đăng nhập ngay lập tức cho tới khi Quản trị viên mở khóa lại.'
+        }
+        confirmLabel={pendingToggleDisableUser?.disabled ? 'Xác nhận mở khóa' : 'Xác nhận khóa'}
+        reasonPlaceholder={
+          pendingToggleDisableUser?.disabled
+            ? 'Ví dụ: Đã xác minh danh tính và mở khóa theo yêu cầu hỗ trợ...'
+            : 'Ví dụ: Vi phạm nội quy cộng đồng / tạm khóa theo yêu cầu bảo mật...'
+        }
+        loading={togglingDisable}
+        testId="admin-toggle-disable-user-confirm"
+        onCancel={() => setPendingToggleDisableUser(null)}
+        onConfirm={executeToggleDisable}
+      />
 
       <AdminReasonConfirmDialog
         open={Boolean(pendingDeleteUser)}

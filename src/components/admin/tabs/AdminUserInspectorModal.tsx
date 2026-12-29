@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Clock,
   CreditCard,
@@ -176,15 +177,17 @@ export function AdminUserInspectorModal({
       .slice(0, 8);
   }, [user, auditLogs]);
 
-  if (!user) return null;
+  if (!user || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
+      data-zone="admin"
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-user-inspector-title"
       data-testid="admin-user-inspector-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 backdrop-blur-[2px]"
+      style={{ backgroundColor: 'var(--backdrop)', color: 'var(--text)' }}
       onClick={onClose}
     >
       <div
@@ -212,7 +215,7 @@ export function AdminUserInspectorModal({
               <div className="flex items-center gap-2 flex-wrap">
                 <h2
                   id="admin-user-inspector-title"
-                  className="font-serif-display text-lg font-bold truncate"
+                  className="font-sans tracking-tight text-lg font-bold truncate"
                 >
                   {user.displayName}
                 </h2>
@@ -248,8 +251,8 @@ export function AdminUserInspectorModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng hồ sơ"
-            className="p-1.5 rounded-lg cursor-pointer hover:opacity-75"
-            style={{ color: 'var(--text3)' }}
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center cursor-pointer hover:opacity-75 shrink-0"
+            style={{ color: 'var(--text3)', backgroundColor: 'var(--bg)' }}
           >
             <X className="w-4 h-4" />
           </button>
@@ -326,7 +329,7 @@ export function AdminUserInspectorModal({
                 <div className="text-[10.5px]" style={{ color: 'var(--text3)' }}>
                   {m.label}
                 </div>
-                <div className="font-serif-display text-lg font-bold mt-0.5 tabular-nums">
+                <div className="font-sans text-lg font-bold mt-0.5 tabular-nums wn-metric">
                   {m.value}
                 </div>
               </div>
@@ -585,6 +588,7 @@ export function AdminUserInspectorModal({
         onCancel={() => setPendingDeviceRevoke(null)}
         onConfirm={executeDeviceRevoke}
       />
-    </div>
+    </div>,
+    document.body
   );
 }

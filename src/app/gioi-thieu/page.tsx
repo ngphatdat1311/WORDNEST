@@ -15,13 +15,13 @@ import { EarlyBirdWaitlistCard } from '@/components/marketing/EarlyBirdWaitlistC
 import { LandingTrialButton } from '@/components/marketing/LandingTrialButton';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
 import {
-  FaqAccordion,
   InteractiveExamPreview,
   MarketingMotionProvider,
   Reveal,
   StaggerCard,
   StaggerGrid,
 } from '@/components/marketing/MarketingMotion';
+import { Accordion } from '@/components/ui';
 import { buildFaqPageJsonLd, serializeJsonLd } from '@/lib/seo-jsonld';
 
 export const metadata: Metadata = {
@@ -188,24 +188,24 @@ export default function LandingPage() {
       >
         <MarketingHeader />
 
-        <main className="flex-1">
-          {/* ═══ HERO SECTION (Oxford Forest + Warm Paper + Live Interactive Demo) ═══ */}
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-14 sm:pb-20">
+        <main className="flex-1" data-release="WordNest v3.4">
+          {/* ═══ BAND 1: WARM IVORY HERO + LIVE INTERACTIVE DEMO ═══ */}
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-16 pb-12 sm:pb-16">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               <Reveal className="lg:col-span-6 space-y-6" y={16}>
                 <div
                   className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-semibold"
                   style={{
-                    backgroundColor: 'var(--card)',
-                    borderColor: 'var(--border)',
-                    color: 'var(--text2)',
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'var(--zone-border)',
+                    color: 'var(--accent-text)',
                   }}
                 >
                   <BookOpen className="w-3.5 h-3.5" />
-                  <span>WordNest v3.4 · Hệ sinh thái tự học tiếng Anh thực chiến</span>
+                  <span>Hệ sinh thái tự học tiếng Anh thực chiến</span>
                 </div>
 
-                <h1 className="font-serif-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.14]">
+                <h1 className="font-serif-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.13]">
                   Tự học tiếng Anh có lộ trình — đi từng bước hoặc luyện đề ngay.
                 </h1>
 
@@ -216,32 +216,20 @@ export default function LandingPage() {
                   WordNest nối liền Hành trình 6 Chặng, Kho Đề Thực Chiến TOEIC, Từ vựng, Nghe chép, Tin nhắn lớp học và Gia sư 1-1 Cô My trong một bàn học gọn gàng. Mở lên là biết hôm nay nên làm gì tiếp theo.
                 </p>
 
-                <div className="space-y-3 pt-1">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Link
-                      href="/?app=1"
-                      className="group px-6 py-3.5 rounded-xl text-sm font-semibold text-white inline-flex items-center gap-2 transition-all hover:opacity-95 shadow-sm"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      <span>Bắt đầu học miễn phí</span>
-                      <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                    </Link>
-                    <LandingTrialButton />
-                  </div>
-                  <div>
-                    <Link
-                      href="/bang-gia"
-                      className="text-xs sm:text-sm font-semibold inline-flex items-center gap-1 hover:underline"
-                      style={{ color: 'var(--accent-text)' }}
-                    >
-                      <span>Xem bảng giá &amp; so sánh các gói</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <Link
+                    href="/?app=1"
+                    className="group px-6 min-h-[48px] py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-all hover:opacity-95 shadow-sm"
+                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+                  >
+                    <span>Bắt đầu học miễn phí</span>
+                    <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </Link>
+                  <LandingTrialButton />
                 </div>
 
                 <div
-                  className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium"
+                  className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium"
                   style={{ color: 'var(--text2)' }}
                 >
                   <span className="inline-flex items-center gap-1.5">
@@ -264,9 +252,18 @@ export default function LandingPage() {
                 <InteractiveExamPreview />
               </div>
             </div>
+          </section>
 
-            {/* Concrete Verified Content Numbers */}
-            <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {/* ═══ BAND 2: CRISP FLAT HORIZONTAL TRUST / METRIC STRIP ON WHITE ═══ */}
+          <section
+            aria-label="Số liệu nội dung học tập"
+            className="border-y"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div
+              className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x"
+              style={{ borderColor: 'var(--border)' }}
+            >
               {[
                 { value: '6 Chặng', label: 'Hành trình có hướng dẫn', sub: 'Test đầu vào 3p · Boss 10 câu/chặng' },
                 { value: '2.400 câu', label: '12 Bộ Đề Thực Chiến TOEIC', sub: 'Kiểm định 3 lớp · 4 giọng đọc chuẩn' },
@@ -275,16 +272,18 @@ export default function LandingPage() {
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-2xl border p-4 sm:p-5 shadow-xs"
-                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  className="py-6 sm:py-7 px-3 sm:px-5 lg:first:pl-0 lg:last:pr-0"
+                  style={{ borderColor: 'var(--border)' }}
                 >
                   <div
-                    className="font-serif-display text-2xl sm:text-3xl font-bold"
+                    className="font-serif-display text-2xl sm:text-3xl font-bold tabular-nums"
                     style={{ color: 'var(--accent-text)' }}
                   >
                     {stat.value}
                   </div>
-                  <div className="mt-1 text-xs sm:text-sm font-semibold">{stat.label}</div>
+                  <div className="mt-1 text-xs sm:text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                    {stat.label}
+                  </div>
                   <div className="mt-0.5 text-[11px] sm:text-xs" style={{ color: 'var(--text3)' }}>
                     {stat.sub}
                   </div>
@@ -293,10 +292,10 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* ═══ TWO CLEAR LEARNING PATHS (Hành trình vs Luyện đề trực tiếp) ═══ */}
+          {/* ═══ BAND 3: TWO CLEAR LEARNING PATHS (Warm Ivory) ═══ */}
           <section
             data-testid="landing-two-paths"
-            className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-20 space-y-8"
+            className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-8"
           >
             <Reveal className="max-w-2xl space-y-2">
               <p
@@ -314,24 +313,22 @@ export default function LandingPage() {
               </p>
             </Reveal>
 
-            <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {TWO_PATHS.map((pathItem) => {
                 const Icon = pathItem.icon;
                 return (
                   <StaggerCard
                     key={pathItem.id}
-                    className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-7 flex flex-col justify-between gap-5 shadow-xs"
+                    className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-xs"
                   >
                     <div className="space-y-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold"
-                          style={{ backgroundColor: pathItem.accentBg, color: pathItem.accentText }}
-                        >
-                          <Icon className="w-3.5 h-3.5" />
-                          {pathItem.badge}
-                        </span>
-                      </div>
+                      <span
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold"
+                        style={{ backgroundColor: pathItem.accentBg, color: pathItem.accentText }}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        {pathItem.badge}
+                      </span>
                       <div className="space-y-2">
                         <h3 className="font-serif-display text-xl sm:text-2xl font-bold leading-snug">
                           {pathItem.title}
@@ -352,7 +349,7 @@ export default function LandingPage() {
                     <div className="pt-2">
                       <Link
                         href={pathItem.href}
-                        className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-opacity hover:opacity-90"
+                        className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-opacity hover:opacity-90"
                         style={{
                           backgroundColor: pathItem.accentBg,
                           borderColor: 'var(--border2)',
@@ -369,7 +366,7 @@ export default function LandingPage() {
             </StaggerGrid>
           </section>
 
-          {/* ═══ 3 CORE PILLARS (Crisp White Editorial Band) ═══ */}
+          {/* ═══ BAND 4: 3 CORE PILLARS (Crisp White Editorial Band) ═══ */}
           <section
             className="border-y py-16 sm:py-20"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
@@ -398,8 +395,8 @@ export default function LandingPage() {
                       <span
                         className="inline-flex items-center justify-center w-11 h-11 rounded-2xl font-serif-display text-lg font-bold tabular-nums"
                         style={{
-                          backgroundColor: 'var(--wood-soft)',
-                          color: 'var(--wood)',
+                          backgroundColor: 'var(--accent-soft)',
+                          color: 'var(--accent-text)',
                         }}
                       >
                         {item.num}
@@ -433,7 +430,7 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* ═══ 15-MINUTE DAILY RHYTHM (Warm Paper + Lifted White Cards) ═══ */}
+          {/* ═══ BAND 5: COMPACT HORIZONTAL 4-STEP DAILY RHYTHM (Warm Ivory) ═══ */}
           <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-10">
             <Reveal className="max-w-2xl space-y-2">
               <p
@@ -447,80 +444,80 @@ export default function LandingPage() {
               </h2>
             </Reveal>
 
-            <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
               {DAILY_STEPS.map((s) => (
-                <StaggerCard
+                <div
                   key={s.step}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--card)] overflow-hidden flex flex-col shadow-xs"
+                  className="pt-4 border-t-2 space-y-2.5"
+                  style={{ borderColor: s.stripe }}
                 >
-                  <div className="h-1 w-full" style={{ backgroundColor: s.stripe }} />
-                  <div className="p-5 space-y-2.5 flex-1">
-                    <span
-                      className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
-                      style={{ backgroundColor: s.badgeBg, color: s.badgeText }}
-                    >
-                      {s.step}
-                    </span>
-                    <h3 className="font-serif-display text-lg font-semibold">{s.title}</h3>
-                    <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-                      {s.desc}
-                    </p>
-                  </div>
-                </StaggerCard>
-              ))}
-            </StaggerGrid>
-          </section>
-
-          {/* ═══ WHO IT'S FOR ═══ */}
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-20">
-            <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {[
-                {
-                  icon: GraduationCap,
-                  bg: 'var(--accent-soft)',
-                  fg: 'var(--accent-text)',
-                  title: 'Sinh viên cần bằng ra trường',
-                  desc: 'Mục tiêu TOEIC 450–750+ để đủ chuẩn đầu ra đại học hoặc thực tập, cần lộ trình từng ngày gọn nhẹ và lời giải tiếng Việt dễ hiểu.',
-                },
-                {
-                  icon: Headphones,
-                  bg: 'var(--wood-soft)',
-                  fg: 'var(--wood)',
-                  title: 'Người đi làm bận rộn',
-                  desc: 'Tranh thủ 15–20 phút buổi tối nghe chép video, ôn thẻ từ và làm bài luyện ngắn ngay trên điện thoại.',
-                },
-                {
-                  icon: MessageCircle,
-                  bg: 'var(--blue-soft)',
-                  fg: 'var(--blue-text)',
-                  title: 'CLB Tiếng Anh & lớp học nhóm',
-                  desc: 'Giao đề trực tuyến qua Cổng Giáo viên, nhắn tin trao đổi câu khó ngay trong lớp và theo dõi tiến độ từng thành viên.',
-                },
-              ].map((aud) => {
-                const Icon = aud.icon;
-                return (
-                  <StaggerCard
-                    key={aud.title}
-                    className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-7 shadow-xs"
+                  <span
+                    className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                    style={{ backgroundColor: s.badgeBg, color: s.badgeText }}
                   >
-                    <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center mb-3.5"
-                      style={{ backgroundColor: aud.bg, color: aud.fg }}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <h3 className="font-serif-display text-lg font-semibold">{aud.title}</h3>
-                    <p className="mt-2 text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-                      {aud.desc}
-                    </p>
-                  </StaggerCard>
-                );
-              })}
-            </StaggerGrid>
+                    {s.step}
+                  </span>
+                  <h3 className="font-serif-display text-lg font-semibold">{s.title}</h3>
+                  <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                    {s.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
           </section>
 
-          {/* ═══ FAQ ACCORDION SECTION ═══ */}
-          <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 space-y-6">
+          {/* ═══ BAND 6: WHO IT'S FOR (Crisp White Band) ═══ */}
+          <section
+            className="border-y py-14 sm:py-16"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {[
+                  {
+                    icon: GraduationCap,
+                    bg: 'var(--accent-soft)',
+                    fg: 'var(--accent-text)',
+                    title: 'Sinh viên cần bằng ra trường',
+                    desc: 'Mục tiêu TOEIC 450–750+ để đủ chuẩn đầu ra đại học hoặc thực tập, cần lộ trình từng ngày gọn nhẹ và lời giải tiếng Việt dễ hiểu.',
+                  },
+                  {
+                    icon: Headphones,
+                    bg: 'var(--wood-soft)',
+                    fg: 'var(--wood)',
+                    title: 'Người đi làm bận rộn',
+                    desc: 'Tranh thủ 15–20 phút buổi tối nghe chép video, ôn thẻ từ và làm bài luyện ngắn ngay trên điện thoại.',
+                  },
+                  {
+                    icon: MessageCircle,
+                    bg: 'var(--blue-soft)',
+                    fg: 'var(--blue-text)',
+                    title: 'CLB Tiếng Anh & lớp học nhóm',
+                    desc: 'Giao đề trực tuyến qua Cổng Giáo viên, nhắn tin trao đổi câu khó ngay trong lớp và theo dõi tiến độ từng thành viên.',
+                  },
+                ].map((aud) => {
+                  const Icon = aud.icon;
+                  return (
+                    <div key={aud.title} className="space-y-3">
+                      <div
+                        className="w-10 h-10 rounded-xl flex items-center justify-center"
+                        style={{ backgroundColor: aud.bg, color: aud.fg }}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <h3 className="font-serif-display text-lg font-semibold">{aud.title}</h3>
+                      <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                        {aud.desc}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* ═══ BAND 7: UNIFIED FAQ ACCORDION + WAITLIST (Warm Ivory) ═══ */}
+          <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-6">
             <Reveal className="text-center space-y-2">
               <p
                 className="text-xs font-semibold uppercase tracking-[0.14em]"
@@ -533,57 +530,69 @@ export default function LandingPage() {
               </h2>
             </Reveal>
             <Reveal delay={0.05}>
-              <FaqAccordion items={FAQS} />
+              <Accordion
+                items={FAQS.map((item) => ({
+                  id: item.q,
+                  question: item.q,
+                  answer: item.a,
+                }))}
+                defaultOpenIndex={0}
+              />
             </Reveal>
           </section>
 
-          {/* ═══ EARLY-BIRD WAITLIST SECTION ═══ */}
           <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
             <Reveal>
               <EarlyBirdWaitlistCard source="gioi_thieu" />
             </Reveal>
           </section>
 
-          {/* ═══ HIGH-CONTRAST OXFORD FOREST BOTTOM CTA ═══ */}
+          {/* ═══ BAND 8: HIGH-CONTRAST OXFORD FOREST FINAL CTA ═══ */}
           <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
             <Reveal>
               <div
                 className="rounded-3xl border p-8 sm:p-12 text-center space-y-5"
                 style={{
-                  backgroundColor: 'var(--forest-dark)',
-                  borderColor: 'var(--forest-dark-border)',
-                  color: '#FFFFFF',
+                  backgroundColor: 'var(--inverse-bg)',
+                  borderColor: 'var(--inverse-border)',
+                  color: 'var(--inverse-text)',
                   boxShadow: 'var(--shadow-lg)',
                 }}
               >
                 <div
                   className="text-xs font-semibold uppercase tracking-[0.14em]"
-                  style={{ color: '#DFC39B' }}
+                  style={{ color: 'var(--inverse-accent)' }}
                 >
                   Miễn phí trải nghiệm ngay hôm nay
                 </div>
-                <h2 className="font-serif-display text-2xl sm:text-4xl font-bold text-white">
+                <h2
+                  className="font-serif-display text-2xl sm:text-4xl font-bold"
+                  style={{ color: 'var(--inverse-text)' }}
+                >
                   Bắt đầu buổi học đầu tiên của bạn hôm nay
                 </h2>
-                <p className="text-xs sm:text-sm max-w-lg mx-auto leading-relaxed" style={{ color: '#DDD3C5' }}>
+                <p
+                  className="text-xs sm:text-sm max-w-lg mx-auto leading-relaxed"
+                  style={{ color: 'var(--inverse-muted)' }}
+                >
                   Mở phòng học miễn phí ngay trên trình duyệt — thử bảng ôn từ vựng trước khi thi và lắp một bộ đề ngắn đúng chủ đề bạn thích.
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                   <Link
                     href="/?app=1"
                     className="group px-6 min-h-[44px] py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-transform hover:-translate-y-0.5"
-                    style={{ backgroundColor: '#FFFFFF', color: '#2C241C' }}
+                    style={{ backgroundColor: 'var(--inverse-text)', color: 'var(--inverse-bg)' }}
                   >
                     <span>Bắt đầu học miễn phí</span>
                     <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </Link>
                   <Link
                     href="/bang-gia"
-                    className="px-6 min-h-[44px] py-3 rounded-xl text-sm font-semibold border inline-flex items-center gap-1.5 transition-colors hover:bg-white/10"
+                    className="px-6 min-h-[44px] py-3 rounded-xl text-sm font-semibold border inline-flex items-center gap-1.5 transition-colors hover:opacity-90"
                     style={{
-                      backgroundColor: 'transparent',
-                      borderColor: 'rgba(255,255,255,0.28)',
-                      color: '#FFFFFF',
+                      backgroundColor: 'var(--inverse-surface)',
+                      borderColor: 'var(--inverse-border)',
+                      color: 'var(--inverse-text)',
                     }}
                   >
                     Xem bảng giá
@@ -591,7 +600,7 @@ export default function LandingPage() {
                   <Link
                     href="/huong-dan"
                     className="px-5 min-h-[44px] py-3 rounded-xl text-sm font-medium inline-flex items-center gap-1.5 transition-colors hover:underline"
-                    style={{ color: '#DFC39B' }}
+                    style={{ color: 'var(--inverse-accent)' }}
                   >
                     Hướng dẫn 3 phút
                   </Link>

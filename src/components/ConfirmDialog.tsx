@@ -2,7 +2,8 @@
 
 import React, { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, HelpCircle, Loader2, ShieldAlert, X } from 'lucide-react';
+import { AlertTriangle, HelpCircle, ShieldAlert, X } from 'lucide-react';
+import { Button } from '@/components/ui';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 
 export type ConfirmDialogVariant = 'danger' | 'warning' | 'primary';
@@ -150,32 +151,26 @@ export function ConfirmDialog({
           </div>
         )}
 
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
-          <button
-            type="button"
+        <div className="wn-modal-footer pt-1">
+          <Button
+            variant="secondary"
+            size="md"
             disabled={loading}
             data-testid={`${testId}-cancel`}
             onClick={onCancel}
-            className="min-h-[40px] px-4 py-2 rounded-xl border text-xs sm:text-[13px] font-semibold cursor-pointer hover:opacity-85 disabled:opacity-50"
-            style={{
-              backgroundColor: 'var(--bg)',
-              borderColor: 'var(--border2)',
-              color: 'var(--text)',
-            }}
           >
             {cancelLabel}
-          </button>
-          <button
-            type="button"
-            disabled={loading}
+          </Button>
+          <Button
+            variant={variant === 'danger' ? 'danger' : 'primary'}
+            size="md"
+            loading={loading}
             data-testid={`${testId}-confirm`}
             onClick={onConfirm}
-            className="min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-[13px] font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-92 disabled:opacity-55 shadow-xs"
-            style={{ backgroundColor: palette.confirmBg }}
+            style={variant === 'warning' ? { backgroundColor: palette.confirmBg, borderColor: palette.confirmBg } : undefined}
           >
-            {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>,

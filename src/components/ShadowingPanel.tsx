@@ -6,6 +6,7 @@ import { BilingualVoicePlayer, stripSpeechMarkup } from '@/lib/bilingual-speech'
 import { combineAbortSignals, createTimeoutAbortSignal } from '@/lib/abort-signal';
 import { evaluateShadowing } from '@/lib/dictation-engine';
 import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
+import { DEFAULT_TUTOR_VOICE_ID } from '@/lib/tutor-voices';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type {
   WordNestSpeechRecognitionCtor,
@@ -758,7 +759,7 @@ export function ShadowingPanel({
               disabled={aiCoaching}
               onClick={() => void handleAskAiPronunciationCoach()}
               className="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              style={{ backgroundColor: '#1E5648' }}
+              style={{ backgroundColor: 'var(--accent)' }}
               title="Gửi file thu âm thật cho Cô My nghe & chấm phát âm, nối âm, âm cuối"
             >
               {aiCoaching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
@@ -771,10 +772,10 @@ export function ShadowingPanel({
       {aiFeedback && (
         <div
           className="rounded-xl px-3.5 py-3 border space-y-2 text-xs"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'rgba(30,86,72,0.35)' }}
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--zone-border)' }}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="font-bold inline-flex items-center gap-1.5" style={{ color: 'var(--teal-text)' }}>
+            <span className="font-bold inline-flex items-center gap-1.5" style={{ color: 'var(--accent-text)' }}>
               <Sparkles className="w-3.5 h-3.5" />
               Cô My chấm phát âm: {aiFeedback.score}/100
             </span>
@@ -788,7 +789,7 @@ export function ShadowingPanel({
                   void voicePlayerRef.current?.speak(aiFeedback.mentorReplyVi, {
                     persona: 'mai',
                     voiceId: teacherSettings.voiceId || 'hoaimy_vi',
-                    vieneuVoice: teacherSettings.tutorVoiceId || teacherSettings.vieneuVoice || 'gemini-aoede-co-my',
+                    vieneuVoice: teacherSettings.tutorVoiceId || teacherSettings.vieneuVoice || DEFAULT_TUTOR_VOICE_ID,
                     rate: teacherSettings.voiceRate,
                     onSpeakingChange: (s) => {
                       if (mountedRef.current) setCoachSpeaking(s);
