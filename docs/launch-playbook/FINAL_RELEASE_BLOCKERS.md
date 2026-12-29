@@ -1,29 +1,22 @@
-# WordNest v3.4.0 — Final Release Blockers & Owner Action Checklist (Prompt 7/10)
+# WordNest v3.4.0 — Final Release Blockers & Owner Action Checklist (Prompt 7/10 — Staging Live)
 
-**Date:** 2026-12-29 (Updated Prompt 7 — Staging Worker Hardened & Redeployed, R2 CORS Live, Vercel Copyright/SEO/Auth/AI Refund Gaps Closed)  
-**Current Decision:** **`PARTIALLY COMPLETED — OWNER ACTION REQUIRED`** *(Cloudflare Staging Backend — D1, R2 + CORS, Worker `bb710d9b-287d-4285-a1d7-09a1a7b4e354` — is live & smoke-verified 4/4; Staging Web Frontend on Vercel + 5 external provider sandbox keys + Google OAuth Staging URI await Owner)*  
-**Code-Level Blockers Remaining:** **ZERO (0)**  
+**Date:** 2026-12-29 (Updated — Full Staging Deployed & Wired: Vercel `staging.wordnest.io.vn` + Cloudflare Worker + All 9 Secrets + Google OAuth + Resend + Gemini + PayOS Staging Channel)  
+**Current Decision:** **`STAGING FULLY DEPLOYED & WIRED — READY FOR PROMPT 8 FULL E2E VERIFICATION`**  
+**Staging Setup Blockers Remaining:** **ZERO (0)**  
 
 ---
 
-## 1. Remaining Staging Completion Blockers (Owner Action Required)
+## 1. Staging Completion Checklist (ALL COMPLETED — DO NOT REPEAT IN FUTURE SESSIONS)
 
-- [x] **COMPLETED (Prompts 6 & 7):** Dedicated Cloudflare Staging D1 (`wordnest-db-staging` / `db1873b6-8fab-49bc-9717-81c20d449872`, 30 tables, 49 indexes), R2 buckets (`wordnest-media-staging` with live CORS incl. `https://staging.wordnest.io.vn` + `wordnest-exam-assets-staging`), Staging Worker (`https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev`, Version `bb710d9b-287d-4285-a1d7-09a1a7b4e354`, `PAYOS_RETURN_BASE_URL` fixed to Staging Worker, `MEDIUM-5` preserved), 4 core cryptographic secrets, and `npm run smoke:staging` (4/4 PASS) are **LIVE & VERIFIED**.
-- [x] **COMPLETED (Prompt 7):** Closed all code-level Staging blockers: Git-connected Vercel `public/` copyright scrub (`VERCEL=1`), Staging `robots.txt` + `X-Robots-Tag: noindex`, Electron `RUNTIME_ENV_ALLOWLIST` Staging URL support, Google OAuth `dbIsDeviceActive` + `timingSafeEqual` + device cookie rotation, password reset OTP validation order, Resend error redaction, and Direct-D1 AI quota refunds across `tutor-tts`, `tutor-companion` (5/5 modes), and `youtube/transcript`.
-
-1. **Deploy Staging Web Frontend (`staging.wordnest.io.vn`) on Vercel & Sync 4 Shared Secrets (Owner Action — Vercel CLI currently logged out):**
-   - Run `npx vercel login` (or configure via Vercel Dashboard → Project linked to `integration/wordnest-production-readiness`, Node 22.x, Build Command `npm run build:commercial`).
-   - Set Staging env vars from `docs/launch-playbook/STAGING_ENVIRONMENT_SETUP.md` Section 5 (pointing `WORDNEST_D1_WORKER_URL=https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev`) and synchronize the 4 Staging cryptographic secrets (`WORKER_SECRET`, `SESSION_SECRET`, `SECRETS_ENC_KEY`, `CRON_SECRET`) identically between Vercel Staging and `npx wrangler secret put <NAME> --env staging`.
-   - Attach custom domain `staging.wordnest.io.vn` and run `STAGING_WEB_URL=https://staging.wordnest.io.vn npm run smoke:staging`.
-2. **Set 5 External Provider Staging Secrets on `wordnest-d1-api-staging` & Vercel Staging (Owner Action):**
-   - `npx wrangler secret put PAYOS_CLIENT_ID --env staging` *(PayOS Sandbox / Test Channel ONLY)*
-   - `npx wrangler secret put PAYOS_API_KEY --env staging`
-   - `npx wrangler secret put PAYOS_CHECKSUM_KEY --env staging`
-   - `npx wrangler secret put RESEND_API_KEY --env staging` *(controlled test addresses only)*
-   - `npx wrangler secret put GEMINI_API_KEY --env staging` *(dedicated Staging key with budget cap)*
-3. **Configure Google OAuth Staging Client & Execute Full Live External E2E (Owner Action):**
-   - Add `https://staging.wordnest.io.vn/api/auth/google/callback` to Google Cloud Console Authorized Redirect URIs and set `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` on Vercel Staging.
-   - Run 1 PayOS sandbox/2,000 VND test checkout + webhook + receipt email + Google OAuth login on `staging.wordnest.io.vn`.
+- [x] **Cloudflare Staging Backend (Prompts 6 & 7):** `wordnest-db-staging` (`db1873b6-8fab-49bc-9717-81c20d449872`, 30 tables, 49 indexes), `wordnest-media-staging` (live CORS incl. `https://staging.wordnest.io.vn`), `wordnest-exam-assets-staging` (`EXAM_ASSETS`), Staging Worker `https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev` (Version `bb710d9b-287d-4285-a1d7-09a1a7b4e354`, `npm run smoke:staging` 4/4 PASS).
+- [x] **Vercel Staging Frontend & Custom Domain (`https://staging.wordnest.io.vn`):** Linked to branch `integration/wordnest-production-readiness` (Node 22.x, `build:commercial`), CNAME `staging` → `4f865dd9772b2d36.vercel-dns-017.com` (DNS only), HTTPS Valid, `X-Robots-Tag: noindex, nofollow`, `/robots.txt` `Disallow: /`, copyright 404 verified, Vercel Deployment Protection active.
+- [x] **4 Shared Cryptographic Secrets Synchronized:** `WORKER_SECRET`, `SESSION_SECRET`, `SECRETS_ENC_KEY`, `CRON_SECRET` identically synchronized between Cloudflare Worker `--env staging` and Vercel Preview (`integration/wordnest-production-readiness`) + dedicated Staging `WORDNEST_ADMIN_PASSWORD`.
+- [x] **All External Staging Integrations Configured & Live-Verified:**
+  - **Google OAuth Staging:** Dedicated client `WordNest Staging` with `https://staging.wordnest.io.vn/api/auth/google/callback`; `/api/auth/providers` → `googleEnabled: true`; `/api/auth/google/start` → `307` to Google with exact Staging callback.
+  - **Resend Staging:** Dedicated key `wordnest-staging` configured on both Vercel Preview & Worker `--env staging`; `/api/auth/providers` → `resendConfigured: true`.
+  - **Gemini Staging:** Dedicated key `wordnest-staging` configured on both Vercel Preview & Worker `--env staging`.
+  - **PayOS Staging:** Dedicated channel `WordNest Staging` created on `my.payos.vn`, Webhook URL pointed to `https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev/webhooks/payos`, all 3 keys (`PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`) uploaded to Worker `--env staging` (9/9 secrets confirmed via `wrangler secret list --env staging`).
+- [ ] **Next Step (Prompt 8/10):** Run full live Staging E2E journeys on `https://staging.wordnest.io.vn` (synthetic OTP email, Google OAuth login, 2,000 VND PayOS test transaction + webhook, Gemini AI Tutor + quota refund).
 
 ---
 

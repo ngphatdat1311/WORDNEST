@@ -27,5 +27,6 @@
 
 ## Current Readiness Verdict
 
-- **Cloudflare Staging Backend:** **DEPLOYED & LIVE-VERIFIED** (`https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev`, Version `bb710d9b-287d-4285-a1d7-09a1a7b4e354`, R2 CORS configured, `smoke:staging` 4/4 PASS)
-- **Overall Prompt 7 Decision:** **`PARTIALLY COMPLETED — OWNER ACTION REQUIRED`** (Vercel CLI is logged out locally; Owner needs to deploy Staging Frontend `staging.wordnest.io.vn`, sync the 4 shared secrets, set 5 external provider Staging secrets `PAYOS_*`, `RESEND_API_KEY`, `GEMINI_API_KEY`, and add Google OAuth Staging Redirect URI).
+- **Cloudflare Staging Backend:** **DEPLOYED & LIVE-VERIFIED** (`https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev`, Version `bb710d9b-287d-4285-a1d7-09a1a7b4e354`, 9/9 secrets, R2 CORS live, `smoke:staging` 4/4 PASS)
+- **Vercel Staging Frontend:** **DEPLOYED & LIVE-VERIFIED** (`https://staging.wordnest.io.vn`, branch `integration/wordnest-production-readiness`, HTTPS Valid, `noindex`, 0 copyright leaks, `googleEnabled: true`, `resendConfigured: true`, Gemini & PayOS Staging channel wired)
+- **Overall Status:** **`STAGING FULLY DEPLOYED & WIRED — READY FOR PROMPT 8 FULL E2E VERIFICATION`** (all Staging infrastructure & credential blockers are **CLOSED**; do NOT repeat setup in future sessions).

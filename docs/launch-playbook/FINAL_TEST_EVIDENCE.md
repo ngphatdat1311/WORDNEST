@@ -9,14 +9,14 @@
 ## 1. Verification Scope Separation (Honest Evidence Boundary)
 
 - **LOCAL VERIFIED:** All 10 automated engineering gates, **797/797** unit/integration tests (including live offline `wrangler 4.177.0` `MR-15 Repro`, `p6-staging-isolation.test.ts` 2/2, and `p7-staging-hardening.test.ts` 8/8), controlled `10/30/50/100` concurrent load test (`LOAD_TEST_REPORT.md`), commercial/Electron zero-leak builds, and **11/11** Playwright Chromium E2E suites.
-- **STAGING VERIFIED (Cloudflare Backend — Prompts 6 & 7 Live Evidence):**
+- **STAGING VERIFIED (Full Stack — Cloudflare Backend + Vercel `https://staging.wordnest.io.vn` Live Evidence):**
   - `wordnest-db-staging` (`db1873b6-8fab-49bc-9717-81c20d449872`, APAC): `schema.sql` executed (80 queries, 13.75 ms, **30 tables, 49 indexes**).
   - `wordnest-media-staging`: live CORS configured including `https://staging.wordnest.io.vn`.
-  - `wordnest-d1-api-staging` (`https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev`, Version `bb710d9b-287d-4285-a1d7-09a1a7b4e354`): `npm run smoke:staging` **4/4 PASS** (`GET /health` 200 `db: ok, r2Bound: true`, `GET /public/billing/return` 200 HTML, unauth quota 401, unauth private R2 401).
+  - `wordnest-d1-api-staging` (`https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev`, Version `bb710d9b-287d-4285-a1d7-09a1a7b4e354`): **9/9 secrets confirmed** (`WORKER_SECRET`, `SESSION_SECRET`, `SECRETS_ENC_KEY`, `CRON_SECRET`, `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`, `RESEND_API_KEY`, `GEMINI_API_KEY`); `npm run smoke:staging` **4/4 PASS**.
   - `wordnest-exam-assets-staging` (`EXAM_ASSETS` Private R2): live ACL verified (`unauth=401`, `free=403`, `pro=200` + `Cache-Control: private, no-store, max-age=0`).
-  - Live Staging D1 write + Direct-D1 AI Quota Refund idempotency verified (`1 -> 0`, replay `duplicate: true, refunded: false`, synthetic rows cleaned up).
-- **PRODUCTION VERIFIED:** **NONE** (production `wordnest-db`, `wordnest-media`, `wordnest-exam-assets-private`, `wordnest-d1-api` completely untouched).
-- **NOT VERIFIED:** Staging Vercel frontend deployment (`staging.wordnest.io.vn`), live PayOS sandbox settlement, live Resend SPF/DKIM/DMARC inbox delivery, live Google OAuth callback, and 300 simultaneous concurrent users.
+  - **Vercel Staging Frontend (`https://staging.wordnest.io.vn`, Inspect `6cSw9UbuU8Ttyv7D5ggsGsff4oEX`):** Live verified via `vercel curl`: `GET /api/health` → `200 commercialBuild: true` + `X-Robots-Tag: noindex, nofollow`; `GET /robots.txt` → `Disallow: /`; `GET /exams-latex/toeic-ets-2024-rc-t1.tex` → `404`; `GET /api/auth/providers` → `googleEnabled: true, resendConfigured: true, cloudGatewayMode: false, webAuthUrl: "https://staging.wordnest.io.vn/?login=1"`; `GET /api/auth/google/start` → `307` to Google with exact Staging callback; `GET /api/exam-pack-asset` → `401`.
+- **PRODUCTION VERIFIED:** **NONE** (production `wordnest-db`, `wordnest-media`, `wordnest-exam-assets-private`, `wordnest-d1-api`, `www.wordnest.io.vn` completely untouched).
+- **PENDING LIVE TRANSACTIONAL E2E (Prompt 8/10):** Live 2,000 VND PayOS test checkout + webhook, live Resend inbox OTP verification, live Google OAuth login completion, and live Gemini AI Tutor round-trip on `https://staging.wordnest.io.vn`.
 
 ---
 

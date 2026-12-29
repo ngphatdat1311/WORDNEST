@@ -6,6 +6,19 @@
 
 ---
 
+## Bàn giao 29/12/2026 (Hoàn tất 100% Thiết Lập Staging Thực Tế — `https://staging.wordnest.io.vn` LIVE · Đủ 9/9 Secret Worker + Google OAuth + Resend + Gemini + PayOS Staging · Sẵn Sàng Cho Prompt 8/10)
+- **ĐÃ LÀM XONG HOÀN TOÀN (các phiên sau TUYỆT ĐỐI KHÔNG làm lại):**
+  1. **Tên miền & Frontend Vercel Staging (`https://staging.wordnest.io.vn`):** Đã gắn nhánh `integration/wordnest-production-readiness`, trỏ CNAME Cloudflare (`DNS only`), chứng chỉ HTTPS xanh, deploy thành công (Inspect `6cSw9UbuU8Ttyv7D5ggsGsff4oEX`). Production `www.wordnest.io.vn` & `main` (`795005f`) nguyên vẹn 100%.
+  2. **Đồng bộ 4 secret mật mã cốt lõi:** `WORKER_SECRET`, `SESSION_SECRET`, `SECRETS_ENC_KEY`, `CRON_SECRET` đã đồng bộ giống hệt nhau giữa Cloudflare Worker (`--env staging`) và Vercel Preview (`integration/wordnest-production-readiness`), kèm 11 biến cấu hình Staging + `WORDNEST_ADMIN_PASSWORD` riêng cho Staging.
+  3. **Google OAuth Staging:** Đã tạo Client riêng `WordNest Staging` với Redirect URI `https://staging.wordnest.io.vn/api/auth/google/callback`, nạp vào Vercel Preview (`integration/wordnest-production-readiness`). Kiểm chứng sống: `googleEnabled: true` và `/api/auth/google/start` chuyển hướng `307` chuẩn xác.
+  4. **Resend Staging:** Đã tạo API key riêng `wordnest-staging`, nạp đủ 2 nơi (Vercel Preview & Worker `--env staging`). Kiểm chứng sống: `resendConfigured: true`.
+  5. **Gemini Staging:** Đã tạo API key riêng `wordnest-staging`, nạp đủ 2 nơi (Vercel Preview & Worker `--env staging`).
+  6. **PayOS Staging:** Đã tạo kênh thanh toán riêng `WordNest Staging` trên `my.payos.vn`, trỏ Webhook URL về `https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev/webhooks/payos`, nạp đủ 3 khóa (`PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`) lên Worker `--env staging` (xác nhận đủ **9/9 secrets** trên `wordnest-d1-api-staging`).
+  7. **Kiểm chứng sống toàn phần (`https://staging.wordnest.io.vn` + Staging Worker):** `/api/health` `200`, `/robots.txt` `Disallow: /`, `/exams-latex/toeic-ets-2024-rc-t1.tex` `404`, `/api/auth/providers` (`googleEnabled: true, resendConfigured: true`), `/api/exam-pack-asset` `401`, `npm run smoke:staging` **4/4 PASS**.
+- **Bước tiếp theo (Prompt 8/10):** Chạy kiểm thử E2E giao dịch & luồng người dùng thật trên `https://staging.wordnest.io.vn` (OTP email, Google OAuth, PayOS 2.000đ + webhook, Gia sư AI Cô My + hoàn lượt quota).
+
+---
+
 ## Bàn giao 29/12/2026 (Hoàn tất Prompt 7/10 — Gia Cố Toàn Diện Staging, Sửa 12 Lỗi Thực Tế Về Vercel/OAuth/PayOS/AI Refund, Redeploy Staging Worker & CORS R2 · 797/797 Test PASS · Quyết Định: `PARTIALLY COMPLETED — OWNER ACTION REQUIRED`)
 - **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`577ee74`), triển khai trên nhánh `feature/staging-full-deployment`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và đẩy lên `origin`. **`main` giữ nguyên tuyệt đối tại `795005f`**, tài nguyên Production không bị chạm tới.
 - **12 lỗi thực tế đã phát hiện (qua 3 subagent độc lập A/B/C) và sửa triệt để ngay trong phiên:**

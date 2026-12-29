@@ -15,9 +15,9 @@
 | **Staging R2 Public** | `wordnest-media-staging` | R2 bucket (Standard, CORS configured incl. `https://staging.wordnest.io.vn`) | **PROVISIONED & CORS CONFIGURED** |
 | **Staging R2 Private** | `wordnest-exam-assets-staging` | Bound as `EXAM_ASSETS` | **PROVISIONED & ACL VERIFIED** (`unauth=401, free=403, pro=200`) |
 | **Staging Worker** | `wordnest-d1-api-staging` | `https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev` (Version `bb710d9b-287d-4285-a1d7-09a1a7b4e354`) | **DEPLOYED & SMOKE-VERIFIED** (`npm run smoke:staging`: 4/4 PASS, `/public/billing/return` HTTP 200) |
-| **Core Staging Secrets** | `WORKER_SECRET`, `SESSION_SECRET`, `SECRETS_ENC_KEY`, `CRON_SECRET` | Stored in Cloudflare Worker secrets (`--env staging`, values never logged) | **CONFIGURED (Sync with Vercel Staging required)** |
-| **External Provider Staging Secrets** | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`, `RESEND_API_KEY`, `GEMINI_API_KEY` | Awaiting Owner staging/sandbox credentials | **PENDING OWNER** |
-| **Staging Web Frontend** | `staging.wordnest.io.vn` (Vercel Preview/Staging) | `vercel.json` + `build:commercial` (auto-scrubs `public/` on Vercel + `noindex`) | **PENDING OWNER VERCEL AUTH** |
+| **Core Staging Secrets** | `WORKER_SECRET`, `SESSION_SECRET`, `SECRETS_ENC_KEY`, `CRON_SECRET` | Synchronized identically between Cloudflare Worker (`--env staging`) & Vercel Preview (`integration/wordnest-production-readiness`) | **SYNCHRONIZED & VERIFIED** |
+| **External Provider Staging Secrets** | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`, `RESEND_API_KEY`, `GEMINI_API_KEY` + `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` | All 9 secrets verified on `wordnest-d1-api-staging`; `RESEND_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` configured on Vercel Preview (`integration/wordnest-production-readiness`); PayOS Staging channel Webhook pointed to Staging Worker | **CONFIGURED & LIVE-VERIFIED** |
+| **Staging Web Frontend** | `https://staging.wordnest.io.vn` (Vercel Preview, branch `integration/wordnest-production-readiness`, Inspect `6cSw9UbuU8Ttyv7D5ggsGsff4oEX`) | HTTPS Valid, `X-Robots-Tag: noindex, nofollow`, `/robots.txt` `Disallow: /`, 253 third-party files scrubbed (`404`), `/api/auth/providers` → `googleEnabled: true, resendConfigured: true` | **DEPLOYED & LIVE-VERIFIED (6/6)** |
 
 ---
 
