@@ -99,7 +99,11 @@ function rewriteTexImagePaths(tex: string, isFreeSample: boolean): string {
     const clean = sanitizeOtaRelPath(src);
     if (!clean) return full;
     if (clean.startsWith('exam-images/toeic-ai-450-t1-lc-q')) return full;
-    return `${pre}/api/exam-pack-asset?path=${encodeURIComponent(clean)}${post}`;
+    const safeQueryPath = clean
+      .split('/')
+      .map((seg) => encodeURIComponent(seg))
+      .join('/');
+    return `${pre}/api/exam-pack-asset?path=${safeQueryPath}${post}`;
   });
 }
 

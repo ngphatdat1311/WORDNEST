@@ -512,10 +512,27 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
     cleaned = cleaned.slice(0, endDoc);
   }
 
-  // Strip line comments (preserving escaped \%)
+  // Strip line comments (preserving escaped \% and percent-encoded URLs inside \includegraphics / \url)
   cleaned = cleaned
     .split('\n')
-    .map((line) => line.replace(/(?<!\\)%.*$/, ''))
+    .map((line) => {
+      if (!line.includes('%')) return line;
+      const protectedRanges: Array<[number, number]> = [];
+      const protectedRe = /\\(?:includegraphics(?:\[[^\]]*\])?|url)\{[^}]*\}/g;
+      let match: RegExpExecArray | null;
+      while ((match = protectedRe.exec(line)) !== null) {
+        protectedRanges.push([match.index, match.index + match[0].length]);
+      }
+      for (let i = 0; i < line.length; i++) {
+        if (line[i] === '%' && line[i - 1] !== '\\') {
+          const inProtected = protectedRanges.some(([start, end]) => i >= start && i < end);
+          if (!inProtected) {
+            return line.slice(0, i);
+          }
+        }
+      }
+      return line;
+    })
     .join('\n');
 
   const blocks: LatexBlockNode[] = [];
