@@ -37,9 +37,55 @@ import type { Env, ExecutionContext } from './types.ts';
 
 export { ensureSchema, resetInMemorySecurityCaches };
 
+function attachRequestId(response: Response, requestId: string): Response {
+  const headers = new Headers(response.headers);
+  if (!headers.has('X-Request-Id')) {
+    headers.set('X-Request-Id', requestId);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    const requestId =
+      request.headers.get('x-request-id')?.trim().slice(0, 64) ||
+      request.headers.get('cf-ray')?.trim().slice(0, 64) ||
+      crypto.randomUUID();
+
+    try {
+      const response = await dispatchWorkerRequest(request, url, env, ctx, requestId);
+      return attachRequestId(response, requestId);
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          requestId,
+          method: request.method,
+          path: url.pathname,
+          errorName: err instanceof Error ? err.name : 'UnknownError',
+        })
+      );
+      return attachRequestId(jsonResponse({ error: 'Internal D1 Worker error' }, 500), requestId);
+    }
+  },
+
+  async scheduled(event: unknown, env: Env): Promise<void> {
+    return handleScheduled(event, env);
+  },
+};
+
+async function dispatchWorkerRequest(
+  request: Request,
+  url: URL,
+  env: Env,
+  ctx: ExecutionContext,
+  requestId: string
+): Promise<Response> {
 
     // ═══ 0. PUBLIC HEALTH CHECK (with lightweight D1 probe — zero secrets leaked) ═══
     if (request.method === 'GET' && url.pathname === '/health') {
@@ -123,16 +169,16 @@ const worker = {
     } catch (err) {
       // Log only safe diagnostic metadata (route path + error class name); NEVER return raw err.message or secrets (MR-06)
       console.error(
-        `[Worker ${request.method} ${url.pathname}] Unexpected error:`,
-        err instanceof Error ? err.name : 'UnknownError'
+        JSON.stringify({
+          level: 'error',
+          requestId,
+          method: request.method,
+          path: url.pathname,
+          errorName: err instanceof Error ? err.name : 'UnknownError',
+        })
       );
       return jsonResponse({ error: 'Internal D1 Worker error' }, 500);
     }
-  },
-
-  async scheduled(event: unknown, env: Env): Promise<void> {
-    return handleScheduled(event, env);
-  },
-};
+}
 
 export default worker;

@@ -38,7 +38,7 @@ export interface SentryEnvelopeContext {
 export type TelemetryPrimitive = string | number | boolean;
 
 const SENSITIVE_KEY_RE =
-  /(?:^|[_.-])(?:email|e-?mail|password|passwd|pwd|secret|token|api[-_]?key|checksum|authorization|cookie|session|credential|private[-_]?key)(?:$|[_.-])/i;
+  /(?:^|[_.-])(?:email|e-?mail|phone|otp|password|passwd|pwd|secret|token|api[-_]?key|checksum|authorization|cookie|session|credential|private[-_]?key)(?:$|[_.-])/i;
 
 export function parseSentryDsn(
   dsn: string | undefined | null,

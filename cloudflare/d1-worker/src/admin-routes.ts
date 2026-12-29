@@ -1032,6 +1032,7 @@ export async function handleAdminRoutes(
       privateR2Bound: Boolean(env.EXAM_ASSETS),
       payosConfigured: Boolean(env.PAYOS_CLIENT_ID && env.PAYOS_API_KEY && env.PAYOS_CHECKSUM_KEY),
       resendConfigured: Boolean(String(env.RESEND_API_KEY || '').trim()),
+      testSkuEnabled: String(env.WORDNEST_ENABLE_2K_TEST_SKU || '').trim() === '1',
       lastCronRun,
     });
   }

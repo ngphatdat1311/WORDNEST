@@ -38,3 +38,4 @@ next-env.d.ts
 /docs/audit/screenshots/*.png
 /docs/pitch/*.pdf
 /docs/pitch/*.pptx
+.backups/
