@@ -53,9 +53,12 @@ describe('Prompt 6 — Staging Infrastructure Isolation & Preflight Guards', () 
     assert.ok(!stagingBlock.includes('wordnest-exam-assets-private'));
     assert.ok(!stagingBlock.includes('bucket_name = "wordnest-media"'));
 
-    // Staging URLs isolated from Production origin
+    // Staging URLs isolated from Production origin (PAYOS_RETURN_BASE_URL points to Staging Worker so /public/billing/return resolves)
     assert.match(stagingBlock, /APP_ORIGIN\s*=\s*"https:\/\/staging\.wordnest\.io\.vn"/);
-    assert.match(stagingBlock, /PAYOS_RETURN_BASE_URL\s*=\s*"https:\/\/staging\.wordnest\.io\.vn"/);
+    assert.match(
+      stagingBlock,
+      /PAYOS_RETURN_BASE_URL\s*=\s*"https:\/\/wordnest-d1-api-staging\.wordnest-phatdat\.workers\.dev"/
+    );
     assert.match(
       stagingBlock,
       /APP_RECONCILE_URL\s*=\s*"https:\/\/staging\.wordnest\.io\.vn\/api\/billing\/reconcile"/

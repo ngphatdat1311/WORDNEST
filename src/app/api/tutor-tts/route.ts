@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   canAttemptAoedePreviewWithoutQuotaError,
   evaluateAndConsumeAoedePolicy,
+  refundQuotaIfConsumed,
   resolveByokHeaderForUser,
 } from '@/lib/ai-quota-guard.server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
@@ -449,6 +450,10 @@ export async function POST(request: NextRequest) {
               ...baseVoiceHeaders,
             },
           });
+        }
+        // Refund pre-consumed Direct-D1 Aoede quota when Gemini TTS fails/times out and falls back to 0đ Edge Neural.
+        if ('consumptionReceipt' in voicePolicy && voicePolicy.consumptionReceipt) {
+          await refundQuotaIfConsumed(voicePolicy.consumptionReceipt);
         }
       }
     }

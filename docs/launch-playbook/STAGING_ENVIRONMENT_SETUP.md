@@ -1,6 +1,6 @@
 # WordNest v3.4.0 — Isolated Staging Environment Setup & Rollback Runbook
 
-**Date:** 2026-12-29 (Updated Prompt 6 — Cloudflare Staging Provisioned & Verified Live)  
+**Date:** 2026-12-29 (Updated Prompt 7 — Staging Worker Hardened & Redeployed, R2 CORS Configured, Vercel Copyright/SEO Guards Added)  
 **Purpose:** Isolated Staging environment (`staging.wordnest.io.vn`) that **never touches** production D1 (`wordnest-db`), production R2 (`wordnest-media` / `wordnest-exam-assets-private`), or live customer payments.
 
 > **Hard Isolation Rule:** `scripts/preflight-prod-check.mjs` automatically fails if `[env.staging]` in `cloudflare/d1-worker/wrangler.toml` shares `database_id`, `database_name`, R2 buckets, or Production URLs with production.
@@ -12,11 +12,12 @@
 | Resource | Name | Identifier / URL | Status |
 | :--- | :--- | :--- | :---: |
 | **Staging D1 Database** | `wordnest-db-staging` | `db1873b6-8fab-49bc-9717-81c20d449872` (APAC) | **PROVISIONED & MIGRATED** (`schema.sql`: 30 tables, 49 indexes) |
-| **Staging R2 Public** | `wordnest-media-staging` | R2 bucket (Standard) | **PROVISIONED** (smoke fixture verified) |
+| **Staging R2 Public** | `wordnest-media-staging` | R2 bucket (Standard, CORS configured incl. `https://staging.wordnest.io.vn`) | **PROVISIONED & CORS CONFIGURED** |
 | **Staging R2 Private** | `wordnest-exam-assets-staging` | Bound as `EXAM_ASSETS` | **PROVISIONED & ACL VERIFIED** (`unauth=401, free=403, pro=200`) |
-| **Staging Worker** | `wordnest-d1-api-staging` | `https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev` (Version `1c3b370c-f9da-44eb-856c-2af705d624ef`) | **DEPLOYED & HEALTHY** (`GET /health` -> `200`, `db: "ok"`, `r2Bound: true`) |
-| **Core Staging Secrets** | `WORKER_SECRET`, `SESSION_SECRET`, `SECRETS_ENC_KEY`, `CRON_SECRET` | Stored in Cloudflare Worker secrets (`--env staging`, values never logged) | **CONFIGURED** |
+| **Staging Worker** | `wordnest-d1-api-staging` | `https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev` (Version `bb710d9b-287d-4285-a1d7-09a1a7b4e354`) | **DEPLOYED & SMOKE-VERIFIED** (`npm run smoke:staging`: 4/4 PASS, `/public/billing/return` HTTP 200) |
+| **Core Staging Secrets** | `WORKER_SECRET`, `SESSION_SECRET`, `SECRETS_ENC_KEY`, `CRON_SECRET` | Stored in Cloudflare Worker secrets (`--env staging`, values never logged) | **CONFIGURED (Sync with Vercel Staging required)** |
 | **External Provider Staging Secrets** | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`, `RESEND_API_KEY`, `GEMINI_API_KEY` | Awaiting Owner staging/sandbox credentials | **PENDING OWNER** |
+| **Staging Web Frontend** | `staging.wordnest.io.vn` (Vercel Preview/Staging) | `vercel.json` + `build:commercial` (auto-scrubs `public/` on Vercel + `noindex`) | **PENDING OWNER VERCEL AUTH** |
 
 ---
 
@@ -81,7 +82,7 @@ npx wrangler deploy --env staging
 - `NEXT_PUBLIC_APP_URL=https://staging.wordnest.io.vn`
 - `NEXT_PUBLIC_MEDIA_BASE_URL=https://media-staging.wordnest.io.vn`
 - `WORDNEST_AUTH_MODE=cloudflare_d1`
-- `WORDNEST_D1_WORKER_URL=https://wordnest-d1-api-staging.<account>.workers.dev`
+- `WORDNEST_D1_WORKER_URL=https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev`
 - `WORDNEST_D1_API_SECRET=<staging WORKER_SECRET>`
 - `WORDNEST_SESSION_SECRET=<staging SESSION_SECRET>`
 - `WORDNEST_SECRETS_ENC_KEY=<staging SECRETS_ENC_KEY>`
@@ -89,14 +90,25 @@ npx wrangler deploy --env staging
 - `WORDNEST_ENABLE_2K_TEST_SKU=1` *(Staging ONLY — must be `0` in Production)*
 - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` *(add `https://staging.wordnest.io.vn/api/auth/google/callback` to Authorized Redirect URIs)*
 - `RESEND_API_KEY` *(controlled test addresses only — never mass email)*
+- `GEMINI_API_KEY` *(dedicated Staging key with budget cap)*
+- **Vercel Project Settings:** Node.js Version = **22.x**, Framework = **Next.js**, Build Command = `npm run build:commercial` (auto-scrubs `public/` third-party files on Vercel and injects `X-Robots-Tag: noindex, nofollow` + `robots.txt` `Disallow: /`).
 
 ## 6. Mandatory Staging Smoke Tests (After Deploy)
 
+Run automated non-destructive smoke verification:
+```bash
+# Worker-only smoke (already verified PASS 4/4):
+npm run smoke:staging
+
+# Full Worker + Staging Web Frontend smoke (after Vercel Staging deploy):
+STAGING_WEB_URL=https://staging.wordnest.io.vn npm run smoke:staging
+```
+
 1. **Worker Health & Bindings:**
-   `curl -s https://wordnest-d1-api-staging.<account>.workers.dev/health`
+   `curl -s https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev/health`
    → Expect HTTP `200` with `{"ok":true,"engine":"cloudflare-d1","db":"ok","r2Bound":true,...}`
 2. **Web Health:**
-   `curl -s https://staging.wordnest.io.vn/api/health` → Expect HTTP `200` with `{"status":"ok",...}`
+   `curl -s https://staging.wordnest.io.vn/api/health` → Expect HTTP `200` with `{"ok":true,"commercialBuild":true,...}`
 3. **Auth, Email & OAuth:** Register synthetic test account → verify OTP email link uses `staging.wordnest.io.vn` → verify login/logout + Google OAuth callback.
 4. **Private R2 Paid Exam Gate:** Free synthetic user gets `403` on Set 2 `.tex`/`.mp3`/Part 1 `.jpg`; upgraded synthetic user gets `200`/`206` with `Cache-Control: private, no-store, max-age=0`.
 5. **PayOS Sandbox Test:** Create test order → verify HMAC webhook → replay duplicate webhook (`alreadyPaid: true`) → verify subscription & quotas activated → verify receipt email CTA links to `https://staging.wordnest.io.vn`.

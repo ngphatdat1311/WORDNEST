@@ -6,6 +6,24 @@
 
 ---
 
+## Bàn giao 29/12/2026 (Hoàn tất Prompt 7/10 — Gia Cố Toàn Diện Staging, Sửa 12 Lỗi Thực Tế Về Vercel/OAuth/PayOS/AI Refund, Redeploy Staging Worker & CORS R2 · 797/797 Test PASS · Quyết Định: `PARTIALLY COMPLETED — OWNER ACTION REQUIRED`)
+- **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`577ee74`), triển khai trên nhánh `feature/staging-full-deployment`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và đẩy lên `origin`. **`main` giữ nguyên tuyệt đối tại `795005f`**, tài nguyên Production không bị chạm tới.
+- **12 lỗi thực tế đã phát hiện (qua 3 subagent độc lập A/B/C) và sửa triệt để ngay trong phiên:**
+  1. **Vercel Git-connected Copyright Leak (`scripts/verify-commercial-clean.mjs`, `package.json`):** Bật tự động quét sạch 253 tệp bên thứ ba trong `public/` khi chạy `build:commercial` trên container Vercel (`VERCEL=1` + `--allow-vercel-public-scrub`), tuyệt đối không chạm `public/` ở máy dev cục bộ.
+  2. **Staging SEO Indexing Leak (`src/app/robots.ts`, `next.config.ts`):** Tự động trả `Disallow: /` và header `X-Robots-Tag: noindex, nofollow` khi chạy trên Vercel Preview hoặc domain `staging.*`.
+  3. **PayOS Return URL 404 trên Staging (`cloudflare/d1-worker/wrangler.toml`):** Đổi `PAYOS_RETURN_BASE_URL` sang Staging Worker `https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev` để `/public/billing/return` trả HTTP `200 HTML` (đã redeploy Worker Staging Version `bb710d9b-287d-4285-a1d7-09a1a7b4e354` & kiểm chứng live).
+  4. **R2 Staging CORS (`scripts/upload-media-to-r2.mjs`):** Bổ sung `https://staging.wordnest.io.vn` vào `R2_ALLOWED_CORS_ORIGINS` và áp dụng CORS live lên bucket `wordnest-media-staging`.
+  5. **Electron Staging Web-Auth & Preview URL (`electron/embedded-server.js`, `src/lib/app-config.ts`, auth routes, `email-resend.server.ts`):** Cho phép `WORDNEST_APP_URL`/`NEXT_PUBLIC_APP_URL` trong `RUNTIME_ENV_ALLOWLIST` và ưu tiên `WORDNEST_APP_URL` → `NEXT_PUBLIC_APP_URL` → `VERCEL_URL` (preview) trong `getPublicAppOrigin()`.
+  6. **Auth/OAuth/OTP Hardening:** Kiểm tra `dbIsDeviceActive` + `crypto.timingSafeEqual` trên Google OAuth callback; cập nhật `DEVICE_COOKIE_NAME` sau khi xoay vòng thiết bị ở `login`, `verify-2fa`, `google/callback`; kiểm tra `isValidPassword` TRƯỚC khi đốt OTP ở `forgot-password/reset`; chặn `isCloudGatewayMode()` sớm ở `register/verify` và `forgot-password/reset`; thêm thông báo tiếng Việt `admin_google_blocked`.
+  7. **Resend & Billing Log Hygiene:** Che giấu lỗi thô `data.message` từ Resend trong HTTP 503; chỉ log `err.name` ở các route OTP và billing webhook/reconcile.
+  8. **Hoàn lượt AI Quota Direct-D1 đủ 100% đường lỗi:** Bổ sung `consumptionReceipt` + `refundQuotaIfConsumed` cho `tutor-tts` (khi Gemini TTS rơi về Edge Neural 0đ), 3 chế độ còn thiếu của `tutor-companion` (`dictation_coach`, `shadowing_coach`, `leech_coach`), và nhánh non-stream của `youtube/transcript`.
+  9. **CAS Retry cho Admin Manual-Fulfill (`cloudflare/d1-worker/src/payos-routes.ts`):** Cho phép vòng retry CAS xử lý đơn `expired`/`cancelled` khi Admin truyền `allowRescueFromExpired: true` trong khi vẫn giữ nguyên luật bảo mật `MEDIUM-5` (webhook tự động không tự hồi sinh đơn hết hạn).
+  10. **Công cụ Smoke Staging tái sử dụng (`scripts/staging-smoke.mjs` + `npm run smoke:staging`):** Đạt **4/4 PASS live** trên `wordnest-d1-api-staging` và sẵn sàng kiểm tra thêm 5 cổng Web ngay khi gắn `STAGING_WEB_URL=https://staging.wordnest.io.vn`.
+- **Kết quả toàn bộ 11 cổng kiểm định:** `tsc` + Worker `tsc` (`exit 0`), `eslint` (`exit 0`), **`npm test`: 797/797 PASS (0 fail, 0 skipped)**, `verify:commercial` PASS, `verify:toeic` 24/24 PASS, `preflight:prod` 5/5 PASS, `build:commercial` PASS, `build:electron` PASS, **`test:e2e`: 11/11 PASS**, **`smoke:staging`: 4/4 PASS**.
+- **Hạng mục còn lại cần Chủ dự án:** Đăng nhập Vercel CLI (`npx vercel login`) hoặc cấu hình Vercel Dashboard để deploy Frontend Staging (`staging.wordnest.io.vn`), đồng bộ 4 secret mật mã, nạp 5 secret đối tác ngoài (`PAYOS_*` sandbox, `RESEND_API_KEY`, `GEMINI_API_KEY`), và thêm Google OAuth Redirect URI Staging.
+
+---
+
 ## Bàn giao 29/12/2026 (Hoàn tất Prompt 6/10 — Cấp Phát & Xác Minh Trực Tiếp Hạ Tầng Cloudflare STAGING Biệt Lập · D1/R2/Worker Staging LIVE & XANH · 789/789 Test PASS · Quyết Định: `PARTIALLY READY — OWNER ACTION REQUIRED`)
 - **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`acdb40b`), triển khai trên nhánh `feature/staging-infrastructure-provisioning`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và đẩy lên `origin`. **`main` giữ nguyên tuyệt đối tại `795005f`**; toàn bộ tài nguyên Production (`wordnest-db`, `wordnest-media`, `wordnest-exam-assets-private`, `wordnest-d1-api`) không bị chạm tới.
 - **Hạ tầng Cloudflare STAGING đã cấp phát & kiểm chứng trực tiếp (live):**

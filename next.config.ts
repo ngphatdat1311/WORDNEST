@@ -72,12 +72,16 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       { protocol: 'https', hostname: 'media.wordnest.io.vn' },
+      { protocol: 'https', hostname: 'media-staging.wordnest.io.vn' },
       { protocol: 'https', hostname: 'media.wordnest.vn' },
       { protocol: 'https', hostname: '**.r2.dev' },
       ...extraMediaRemotePatterns,
     ],
   },
   async headers() {
+    const isStagingOrPreview =
+      (process.env.VERCEL_ENV || '').trim().toLowerCase() === 'preview' ||
+      (process.env.NEXT_PUBLIC_SITE_URL || '').toLowerCase().includes('staging.');
     const baseSecurityHeaders = [
       { key: 'Content-Security-Policy', value: CSP_DIRECTIVES },
       { key: 'X-Frame-Options', value: 'DENY' },
@@ -88,6 +92,9 @@ const nextConfig: NextConfig = {
         key: 'Permissions-Policy',
         value: 'camera=(), geolocation=(), payment=(), microphone=(self)',
       },
+      ...(isStagingOrPreview
+        ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]
+        : []),
       ...(!isDev
         ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]
         : []),

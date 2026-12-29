@@ -68,16 +68,29 @@ function stripTrailingSlash(url: string): string {
   return url.replace(/\/+$/, '');
 }
 
-/** Resolve public marketing origin (`NEXT_PUBLIC_SITE_URL` override -> `MARKETING_ORIGIN`). */
-export function getPublicSiteOrigin(): string {
-  const raw = typeof process !== 'undefined' ? (process.env.NEXT_PUBLIC_SITE_URL || '').trim() : '';
-  return stripTrailingSlash(raw || MARKETING_ORIGIN);
+function resolveVercelPreviewOrigin(): string {
+  if (typeof process === 'undefined') return '';
+  if ((process.env.VERCEL_ENV || '').trim().toLowerCase() !== 'preview') return '';
+  const vercelUrl = (process.env.VERCEL_URL || '').trim();
+  if (!vercelUrl) return '';
+  return vercelUrl.startsWith('http://') || vercelUrl.startsWith('https://')
+    ? vercelUrl
+    : `https://${vercelUrl}`;
 }
 
-/** Resolve public web app origin (`NEXT_PUBLIC_APP_URL` override -> `APP_ORIGIN`). */
+/** Resolve public marketing origin (`NEXT_PUBLIC_SITE_URL` -> Vercel Preview -> `MARKETING_ORIGIN`). */
+export function getPublicSiteOrigin(): string {
+  const raw = typeof process !== 'undefined' ? (process.env.NEXT_PUBLIC_SITE_URL || '').trim() : '';
+  return stripTrailingSlash(raw || resolveVercelPreviewOrigin() || MARKETING_ORIGIN);
+}
+
+/** Resolve public web app origin (`WORDNEST_APP_URL` -> `NEXT_PUBLIC_APP_URL` -> Vercel Preview -> `APP_ORIGIN`). */
 export function getPublicAppOrigin(): string {
-  const raw = typeof process !== 'undefined' ? (process.env.NEXT_PUBLIC_APP_URL || '').trim() : '';
-  return stripTrailingSlash(raw || APP_ORIGIN);
+  const raw =
+    typeof process !== 'undefined'
+      ? (process.env.WORDNEST_APP_URL || process.env.NEXT_PUBLIC_APP_URL || '').trim()
+      : '';
+  return stripTrailingSlash(raw || resolveVercelPreviewOrigin() || APP_ORIGIN);
 }
 
 /** Resolve GitHub releases repository name (`WORDNEST_RELEASES_REPO` override -> default). */

@@ -1,7 +1,7 @@
 import {
-  APP_ORIGIN,
   COPYRIGHT_YEAR,
   DEFAULT_EMAIL_FROM,
+  getPublicAppOrigin,
   SUPPORT_EMAIL,
 } from './app-config.ts';
 import {
@@ -141,10 +141,11 @@ export async function sendWordNestOtpEmail(params: {
     });
     const data = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
     if (!res.ok) {
+      console.error(`[email-resend] Resend OTP delivery failed (HTTP ${res.status}).`);
       return {
         delivered: false,
         provider: 'resend',
-        error: data.message || `Không thể gửi email xác thực (HTTP ${res.status}).`,
+        error: 'Chưa thể gửi email xác thực lúc này. Vui lòng thử lại sau ít phút.',
       };
     }
     return {
@@ -281,7 +282,7 @@ export function buildWordNestReceiptEmailHtml(params: {
           <tr><td style="padding:5px 0;color:#7B6B5A;">Hiệu lực đến ngày</td><td style="padding:5px 0;text-align:right;font-weight:700;">${safeFormattedExpiry}</td></tr>
         </table>
         <div style="margin-top:22px;text-align:center;">
-          <a href="${escapeHtml((process.env.NEXT_PUBLIC_APP_URL || APP_ORIGIN).trim().replace(/\/+$/, ''))}" style="display:inline-block;padding:12px 24px;background:#8B6F47;color:#FFFDF9;text-decoration:none;border-radius:12px;font-weight:700;font-size:13px;">Vào bàn học WordNest ngay →</a>
+          <a href="${escapeHtml(getPublicAppOrigin())}" style="display:inline-block;padding:12px 24px;background:#8B6F47;color:#FFFDF9;text-decoration:none;border-radius:12px;font-weight:700;font-size:13px;">Vào bàn học WordNest ngay →</a>
         </div>
       </td>
     </tr>

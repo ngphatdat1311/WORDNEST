@@ -1,6 +1,6 @@
 # WORDNEST — PRODUCTION READINESS PROJECT STATUS
 
-> **Updated:** 2026-12-29 (Prompt 6/10 Staging Cloudflare Infrastructure Provisioned & Live-Verified)  
+> **Updated:** 2026-12-29 (Prompt 7/10 Full Staging Hardening, Worker Redeploy, R2 CORS & Smoke CLI Live-Verified)  
 > **Active Integration Branch:** `integration/wordnest-production-readiness` (pushed to `origin`)  
 > **Base Commit on `main`:** `795005f` (v3.4.0 — untouched per RED restriction)
 
@@ -21,10 +21,11 @@
 | **P4** | Final Code Closures (Direct-D1 Refund & Electron OTP) & Staging Deployment Prep | **COMPLETED** | `feature/staging-deployment` merged: closed Direct-D1 atomic quota refund (`3A`), Electron Desktop OTP Web redirect (`3B`), Staging D1 isolation guard (`3C`), `787/787` PASS |
 | **P5** | Final Release Certification & Go/No-Go Decision | **COMPLETED** | `feature/final-release-certification` merged: wired Direct-D1 quota refund across all 7/7 AI routes, legal disclosures, CI parity, a11y polish |
 | **P6** | Staging Infrastructure Provisioning & Live Cloudflare Verification | **COMPLETED (Backend)** | `feature/staging-infrastructure-provisioning` merged: provisioned `wordnest-db-staging` (30 tables, 49 indexes), `wordnest-media-staging`, `wordnest-exam-assets-staging`, deployed `wordnest-d1-api-staging` (`GET /health` 200 `db: ok, r2Bound: true`, Private R2 ACL `401/403/200`, Direct-D1 refund verified live), **`789/789` PASS (`0` skipped)** |
+| **P7** | Full Staging Hardening, Worker Redeploy, R2 CORS & Smoke Verification | **PARTIALLY COMPLETED (Code + CF Backend 100% DONE)** | `feature/staging-full-deployment` merged: closed 12 real-world Staging bugs (Vercel Git `public/` copyright scrub, `noindex`, PayOS return URL -> Staging Worker `bb710d9b-287d-4285-a1d7-09a1a7b4e354`, R2 CORS live on `wordnest-media-staging`, Electron Staging Web-Auth, OAuth/OTP/Resend hardening, `tutor-tts`/`tutor-companion`/`youtube` Direct-D1 refunds), **`797/797` PASS (`0` skipped)**, **`11/11` E2E PASS**, **`4/4` `smoke:staging` live PASS** |
 
 ---
 
 ## Current Readiness Verdict
 
-- **Cloudflare Staging Backend:** **DEPLOYED & LIVE-VERIFIED** (`https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev`)
-- **Overall Prompt 6 Decision:** **`PARTIALLY READY — OWNER ACTION REQUIRED`** (Staging Frontend on Vercel + 5 external provider staging secrets `PAYOS_*`, `RESEND_API_KEY`, `GEMINI_API_KEY` + Google OAuth Staging URI await Owner).
+- **Cloudflare Staging Backend:** **DEPLOYED & LIVE-VERIFIED** (`https://wordnest-d1-api-staging.wordnest-phatdat.workers.dev`, Version `bb710d9b-287d-4285-a1d7-09a1a7b4e354`, R2 CORS configured, `smoke:staging` 4/4 PASS)
+- **Overall Prompt 7 Decision:** **`PARTIALLY COMPLETED — OWNER ACTION REQUIRED`** (Vercel CLI is logged out locally; Owner needs to deploy Staging Frontend `staging.wordnest.io.vn`, sync the 4 shared secrets, set 5 external provider Staging secrets `PAYOS_*`, `RESEND_API_KEY`, `GEMINI_API_KEY`, and add Google OAuth Staging Redirect URI).
