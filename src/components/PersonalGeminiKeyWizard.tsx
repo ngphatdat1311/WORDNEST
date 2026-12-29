@@ -151,8 +151,12 @@ export function PersonalGeminiKeyWizard({
               {savedKey && (
                 <span
                   data-testid="personal-key-active-badge"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold"
-                  style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-bold"
+                  style={{
+                    backgroundColor: 'var(--green-soft)',
+                    borderColor: 'var(--green-border)',
+                    color: 'var(--green-text)',
+                  }}
                 >
                   <CheckCircle2 className="w-3 h-3" />
                   Đã gắn khóa
@@ -236,7 +240,7 @@ export function PersonalGeminiKeyWizard({
                   disabled={!effectiveCanUsePersonalKey}
                   onClick={() => setRevealKey((v) => !v)}
                   aria-label={revealKey ? 'Ẩn mã khóa' : 'Hiện mã khóa'}
-                  className="w-8 h-8 absolute right-1 top-1/2 -translate-y-1/2 rounded-lg flex items-center justify-center cursor-pointer hover:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="min-w-[40px] min-h-[40px] sm:min-w-[32px] sm:min-h-[32px] absolute right-0.5 top-1/2 -translate-y-1/2 rounded-lg flex items-center justify-center cursor-pointer hover:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed"
                   style={{ color: 'var(--text3)' }}
                 >
                   {revealKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -247,7 +251,7 @@ export function PersonalGeminiKeyWizard({
                 data-testid="verify-personal-key-btn"
                 disabled={testing || !effectiveCanUsePersonalKey}
                 onClick={() => void handleTestAndSave()}
-                className="h-10 px-4 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed shrink-0"
+                className="h-10 px-4 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed shrink-0 hover:opacity-92 transition-opacity"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
                 {testing ? (
@@ -269,11 +273,11 @@ export function PersonalGeminiKeyWizard({
                   onClick={handleRemoveKey}
                   title="Gỡ khóa cá nhân"
                   aria-label="Gỡ khóa cá nhân"
-                  className="h-10 px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer hover:opacity-85 shrink-0"
+                  className="h-10 min-w-[40px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer hover:opacity-85 shrink-0"
                   style={{
-                    backgroundColor: 'var(--bg)',
-                    borderColor: 'var(--border)',
-                    color: 'var(--red)',
+                    backgroundColor: 'var(--red-soft)',
+                    borderColor: 'var(--red-border)',
+                    color: 'var(--red-text)',
                   }}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -290,10 +294,10 @@ export function PersonalGeminiKeyWizard({
                 className="rounded-xl border px-3.5 py-2.5 text-xs font-medium flex items-start gap-2"
                 style={{
                   backgroundColor:
-                    status.tone === 'green' ? 'var(--green-soft)' : 'rgba(220, 38, 38, 0.08)',
+                    status.tone === 'green' ? 'var(--green-soft)' : 'var(--red-soft)',
                   borderColor:
-                    status.tone === 'green' ? 'var(--green-border)' : 'rgba(220, 38, 38, 0.28)',
-                  color: status.tone === 'green' ? 'var(--green-text)' : 'var(--red)',
+                    status.tone === 'green' ? 'var(--green-border)' : 'var(--red-border)',
+                  color: status.tone === 'green' ? 'var(--green-text)' : 'var(--red-text)',
                 }}
               >
                 {status.tone === 'green' ? (

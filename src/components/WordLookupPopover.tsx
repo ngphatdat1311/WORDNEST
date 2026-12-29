@@ -1,7 +1,17 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BookmarkCheck, BookmarkPlus, Loader2, Send, Sparkles, Volume2, X } from 'lucide-react';
+import {
+  BookmarkCheck,
+  BookmarkPlus,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+  Send,
+  Sparkles,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { LookupResult } from '@/types/wordnest';
 import { playAudioUrlOrSpeak } from '@/lib/speech';
 import { useDialogA11y } from '@/lib/use-focus-trap';
@@ -335,7 +345,7 @@ export function WordLookupPopover({
                     !loading ? activeData?.audioUrl : undefined
                   )
                 }
-                className="w-8 h-8 rounded-full flex items-center justify-center border transition-colors hover:opacity-80 cursor-pointer"
+                className="min-w-[40px] min-h-[40px] sm:min-w-[36px] sm:min-h-[36px] rounded-full flex items-center justify-center border transition-colors hover:opacity-80 cursor-pointer shrink-0"
                 style={{
                   backgroundColor: 'var(--bg2)',
                   borderColor: 'var(--border)',
@@ -372,7 +382,7 @@ export function WordLookupPopover({
           <button
             type="button"
             onClick={handleClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+            className="min-w-[40px] min-h-[40px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg flex items-center justify-center transition-colors hover:opacity-80 cursor-pointer shrink-0"
             style={{ color: 'var(--text3)' }}
             aria-label="Đóng"
           >
@@ -452,13 +462,15 @@ export function WordLookupPopover({
               </div>
             )}
 
-            {/* Collapsible AI Coach & Active Sentence Practice */}
+            {/* Collapsible AI Coach & Active Sentence Practice — Scoped to Cô My's Tutor Zone */}
             <div
+              data-zone="tutor"
               className="rounded-xl border overflow-hidden"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+              style={{ borderColor: 'var(--zone-border)', backgroundColor: 'var(--zone-tint)' }}
             >
               <button
                 type="button"
+                aria-expanded={showCoach}
                 onClick={() => {
                   const next = !showCoach;
                   setCoachState((prev) => ({
@@ -472,18 +484,25 @@ export function WordLookupPopover({
                     void handleRunCoach('explain');
                   }
                 }}
-                className="w-full px-3 py-2 text-xs font-semibold flex items-center justify-between cursor-pointer"
+                className="w-full min-h-[40px] px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer"
                 style={{ color: 'var(--accent-text)' }}
               >
-                <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Đặt câu thực hành & Giải thích ngữ cảnh (AI Coach)
+                <span className="inline-flex items-center gap-1.5 text-left">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  Đặt câu thực hành &amp; Giải thích ngữ cảnh (AI Coach)
                 </span>
-                <span>{showCoach ? '▲' : '▼'}</span>
+                {showCoach ? (
+                  <ChevronUp className="w-4 h-4 shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 shrink-0" />
+                )}
               </button>
 
               {showCoach && (
-                <div className="px-3 pb-3 space-y-2.5 border-t pt-2.5" style={{ borderColor: 'var(--border)' }}>
+                <div
+                  className="px-3 pb-3 space-y-2.5 border-t pt-2.5"
+                  style={{ borderColor: 'var(--zone-border)' }}
+                >
                   <div className="flex gap-1.5">
                     <input
                       type="text"
@@ -505,10 +524,10 @@ export function WordLookupPopover({
                         }
                       }}
                       placeholder={`Thử đặt 1 câu tiếng Anh với "${cleanWord}"...`}
-                      className="flex-1 rounded-lg px-2.5 py-1.5 text-xs border outline-none"
+                      className="flex-1 min-h-[36px] rounded-lg px-2.5 py-1.5 text-xs border outline-none"
                       style={{
                         backgroundColor: 'var(--card)',
-                        borderColor: 'var(--border)',
+                        borderColor: 'var(--zone-border)',
                         color: 'var(--text)',
                       }}
                     />
@@ -516,7 +535,7 @@ export function WordLookupPopover({
                       type="button"
                       disabled={coachLoading}
                       onClick={() => void handleRunCoach('check-sentence')}
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 hover:opacity-90 transition-opacity"
                       style={{ backgroundColor: 'var(--accent)' }}
                     >
                       {coachLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
@@ -534,11 +553,11 @@ export function WordLookupPopover({
                             ? 'var(--green-border)'
                             : coachResult.isCorrect === false
                               ? 'var(--red-border)'
-                              : 'var(--border)',
+                              : 'var(--zone-border)',
                       }}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold" style={{ color: 'var(--text)' }}>
+                        <span className="font-semibold" style={{ color: 'var(--accent-text)' }}>
                           {coachResult.provider === 'gemini' ? '✨ Gemini AI Coach' : '💡 Trợ lý kiểm tra nhanh'}
                         </span>
                         {typeof coachResult.score === 'number' && (
@@ -546,8 +565,8 @@ export function WordLookupPopover({
                             className="font-bold tabular-nums px-1.5 py-0.5 rounded"
                             style={{
                               backgroundColor:
-                                coachResult.score >= 80 ? 'var(--green-soft)' : 'var(--gold-soft)',
-                              color: coachResult.score >= 80 ? 'var(--green)' : 'var(--gold)',
+                                coachResult.score >= 80 ? 'var(--green-soft)' : 'var(--amber-soft)',
+                              color: coachResult.score >= 80 ? 'var(--green-text)' : 'var(--amber-text)',
                             }}
                           >
                             {coachResult.score}/100

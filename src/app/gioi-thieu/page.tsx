@@ -188,7 +188,7 @@ export default function LandingPage() {
       >
         <MarketingHeader />
 
-        <main className="flex-1">
+        <main className="flex-1" data-release="WordNest v3.4">
           {/* ═══ BAND 1: WARM IVORY HERO + LIVE INTERACTIVE DEMO ═══ */}
           <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-16 pb-12 sm:pb-16">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
