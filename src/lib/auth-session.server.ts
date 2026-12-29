@@ -8,15 +8,15 @@ import {
 import {
   cloudGatewayGetMeDetailed,
   computePasswordVersion,
+  dbCheckDeviceStatus,
   dbFindUserById,
-  dbIsDeviceActive,
   dbListUsers,
   dbRecordAuditEvent,
   DEVICE_COOKIE_NAME,
   ensureLocalSessionSecretLoaded,
   getStorageMode,
   isCloudGatewayMode,
-  PublicAuthUser,
+  type PublicAuthUser,
   SESSION_COOKIE_NAME,
   setRequestBearerToken,
   toPublicUser,
@@ -175,6 +175,7 @@ export async function resolveAuthenticatedSession(
   offlineMode?: boolean;
   clockAnomalyDetected?: boolean;
   offlinePaidGraceDisabled?: boolean;
+  transientError?: boolean;
 }> {
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   const expectedDeviceId = req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim() || undefined;
@@ -221,11 +222,16 @@ export async function resolveAuthenticatedSession(
     return { user: null, deviceEvicted: false };
   }
   // Enforce active device check for ALL roles including Admins whenever `did` is present (SEC-01):
-  // if a device was evicted, logged out, or revoked by Owner/self, reject its session token immediately!
+  // - If confirmed revoked/evicted: reject immediately with `deviceEvicted: true`.
+  // - If transient D1/network error: fail-closed (`user: null`) WITHOUT marking `deviceEvicted: true`
+  //   so we never wipe the user's valid session cookie during a brief D1 hiccup.
   if (payload.did) {
-    const active = await dbIsDeviceActive(record.id, payload.did);
-    if (!active) {
+    const status = await dbCheckDeviceStatus(record.id, payload.did);
+    if (status === 'revoked') {
       return { user: null, deviceEvicted: true };
+    }
+    if (status === 'error') {
+      return { user: null, deviceEvicted: false, transientError: true };
     }
   }
   return { user: toPublicUser(record), deviceEvicted: false, deviceId: payload.did };

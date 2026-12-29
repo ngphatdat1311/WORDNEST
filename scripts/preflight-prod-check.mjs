@@ -3,7 +3,7 @@
  * WordNest Production Preflight Self-Check (100% Read-Only & Local-Safe)
  *
  * Verifies:
- *  1. Complete Cloudflare D1 migration chain (`schema.sql` fresh + legacy pre-0002 -> `0002`..`0010`)
+ *  1. Complete Cloudflare D1 migration chain (`schema.sql` fresh + legacy pre-0002 -> `0002`..`0014`)
  *     on an isolated in-memory SQLite DB with sample users, orders, and user_progress rows
  *     (ensuring ZERO row loss from `0005_expand_user_roles.sql` and clean additive `0009`/`0010`).
  *  2. `.vercelignore` excludes third-party copyrighted publisher assets under `public/`.
@@ -248,7 +248,7 @@ check('D1 out-of-order migration hazards verified (0009/0013 duplicate + 0005-af
     'Expected 0005_expand_user_roles.sql to omit admin_scopes when run out of order'
   );
   warnings.push(
-    'MIGRATION HAZARD (DB cũ nâng cấp): Chưa có bảng theo dõi migration (d1_migrations). Phải chạy đúng thứ tự 0002 -> 0005 -> ... -> 0009 -> 0010 -> 0011 TRƯỚC khi deploy Worker, và TUYỆT ĐỐI không chạy lại 0005 sau khi cột admin_scopes đã tồn tại. (DB cài mới hoàn toàn chỉ chạy duy nhất schema.sql.)'
+    'MIGRATION HAZARD (DB cũ nâng cấp): Chưa có bảng theo dõi migration (d1_migrations). Phải chạy đúng thứ tự 0002 -> 0005 -> ... -> 0009 -> 0010 -> 0011 -> 0012 -> 0013 -> 0014 TRƯỚC khi deploy Worker, và TUYỆT ĐỐI không chạy lại 0005 sau khi cột admin_scopes đã tồn tại. (DB cài mới hoàn toàn chỉ chạy duy nhất schema.sql.)'
   );
   db.close();
 });

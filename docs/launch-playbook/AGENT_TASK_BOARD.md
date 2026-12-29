@@ -1,6 +1,6 @@
 # WORDNEST — AUTONOMOUS AGENT TASK BOARD
 
-> **Last Updated:** 2026-12-29 (Prompt 2 Independent Validation Complete)  
+> **Last Updated:** 2026-12-29 (Prompt 3 Staging Readiness Complete)  
 > **Orchestrator:** AGENT 00 (CTO)  
 > **Integration Branch:** `integration/wordnest-production-readiness` (branched from `main` @ `795005f`)
 
@@ -17,6 +17,7 @@
 | **S04** | Integration Merge, Full Verification & Live Playwright QA | **COMPLETED** | `origin/integration/wordnest-production-readiness` |
 | **S05** | Final Launch Readiness Report & Owner Handoff | **COMPLETED** | `origin/integration/wordnest-production-readiness` |
 | **P2** | Independent Validation, MR-15 Closure, Load Test & Hardening | **COMPLETED** | `origin/feature/release-validation` → `origin/integration/wordnest-production-readiness` |
+| **P3** | Staging Readiness & Real-World Integration Hardening | **COMPLETED** | `origin/feature/staging-readiness` → `origin/integration/wordnest-production-readiness` |
 
 ---
 
@@ -34,6 +35,7 @@
 - [x] `VAL-PAY-01`..`04`: End-to-end cross-plan `confirmPlanSwitch` / 409 handling across API/libs/Modal, per-user coupon `userId` forwarding on D1 & `fulfillPaidOrderOnce`, Worker `GET /public/ai/aoede-turn-active` + `turnId` forwarding, D1 club subscription cancel + teacher member `granted_club_entitlement` / `granted_by_class_id` persistence (`tests/p2-release-validation.test.ts`).
 - [x] `VAL-INFRA-01`, `VAL-INFRA-02`, `VAL-OPS-01`: Migration `0014_parity_indexes.sql`, `preflight-prod-check.mjs` `0002`→`0014` coverage, `system-health` `GEMINI_API_KEYS` support, and DR/backup runbook fixes in `FOUNDER_LAUNCH_HANDBOOK.md`.
 - [x] `P2-LOAD`: Controlled local multi-user load test (`10`/`30`/`50`/`100` concurrent synthetic users, 0% error rate, p50/p95/p99 + RSS measured in `LOAD_TEST_REPORT.md`).
+- [x] `P3-SEC/REL/PAY/UX`: Fixed 12 real-world staging & outage-resilience defects (`P3-SEC-01..04`, `P3-REL-01..04`, `P3-PAY-01..03`, `P3-UX-01`), added `tests/p3-staging-hardening.test.ts` (**784/784 PASS, 0 skipped**), and delivered `STAGING_READINESS_REPORT.md` & `STAGING_TEST_EVIDENCE.md`.
 
 ---
 

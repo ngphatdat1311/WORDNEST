@@ -946,8 +946,12 @@ export async function commercialCreateCoupon(params: {
   return withCommercialLock(async () => {
     const db = await readLocalCommercialDb();
     const idx = db.coupons.findIndex((c) => c.code === code);
-    if (idx >= 0) db.coupons[idx] = record;
-    else db.coupons.unshift(record);
+    if (idx >= 0) {
+      record.usedCount = db.coupons[idx].usedCount;
+      db.coupons[idx] = record;
+    } else {
+      db.coupons.unshift(record);
+    }
     await writeLocalCommercialDb(db);
     return record;
   });
@@ -1043,7 +1047,7 @@ export async function commercialReconcilePendingOrdersWorker(): Promise<{
   return {
     checked: Number(res.checked ?? 0),
     rescued: Number(res.rescued ?? res.fulfilled ?? 0),
-    expired: Number(res.expired ?? res.cancelled ?? 0),
+    expired: Number(res.expired || 0) + Number(res.cancelled || 0),
   };
 }
 
@@ -1169,7 +1173,6 @@ export async function commercialCheckoutCloudGateway(params: {
 
   let res: Response;
   try {
-    const confirmed = params.acknowledgePlanSwitch === true || params.confirmPlanSwitch === true;
     res = await fetch(`${cloudUrl}/public/billing/checkout`, {
       method: 'POST',
       headers: {
@@ -1179,7 +1182,8 @@ export async function commercialCheckoutCloudGateway(params: {
       body: JSON.stringify({
         skuId: String(params.skuId || '').trim(),
         ...(params.couponCode ? { couponCode: String(params.couponCode).trim() } : {}),
-        ...(confirmed ? { acknowledgePlanSwitch: true, confirmPlanSwitch: true } : {}),
+        ...(params.acknowledgePlanSwitch === true ? { acknowledgePlanSwitch: true } : {}),
+        ...(params.confirmPlanSwitch === true ? { confirmPlanSwitch: true } : {}),
       }),
       signal: AbortSignal.timeout(15_000),
       cache: 'no-store',

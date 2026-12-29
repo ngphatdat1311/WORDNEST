@@ -473,6 +473,13 @@ export function useExamTutorTurn({
                   : 'gemini-stream-interrupted';
               setThinking(false);
               setAvatarEmotion('idle');
+              if (ev.quotaExceeded || ev.requiredPlanUpgrade) {
+                setFallbackNotice({
+                  reason: 'quota-exceeded',
+                  message: interruptedMessage,
+                  tone: 'warning',
+                });
+              }
               if (params.recordInChat) {
                 if (streamMsgId) {
                   const targetId = streamMsgId;

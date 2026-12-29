@@ -412,7 +412,9 @@ export async function createVietQrCheckout(params: {
     sku.planTier
   );
   const confirmedPlanSwitch =
-    params.confirmPlanSwitch === true || params.acknowledgePlanSwitch === true;
+    switchCheck.kind === 'self_study_to_pro'
+      ? params.confirmPlanSwitch === true || params.acknowledgePlanSwitch === true
+      : params.confirmPlanSwitch === true;
   if (switchCheck.requiresConfirmation && !confirmedPlanSwitch) {
     return {
       ok: false,
@@ -547,6 +549,8 @@ export async function createVietQrCheckout(params: {
     if (!res.ok || data.code !== '00' || !data.data?.qrCode) {
       return {
         ok: false,
+        httpStatus: res.status >= 500 || !res.ok ? 502 : 400,
+        retryable: res.status >= 500 || res.status === 429,
         error: data.desc || 'Không thể khởi tạo mã VietQR từ PayOS lúc này. Vui lòng thử lại.',
       };
     }

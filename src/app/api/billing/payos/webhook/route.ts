@@ -7,6 +7,7 @@ import {
   verifyPayosWebhookSignature,
 } from '@/lib/payos.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
+import { parsePayosWebhookAmount } from '@/lib/shared-payos-core';
 
 export const runtime = 'nodejs';
 
@@ -26,13 +27,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = JSON.parse(raw.text) as {
+    let body: {
       code?: string;
       desc?: string;
       success?: boolean;
       data?: Record<string, unknown>;
       signature?: string;
     };
+    try {
+      body = JSON.parse(raw.text) as typeof body;
+    } catch {
+      return NextResponse.json(
+        { error: 'Dữ liệu JSON webhook PayOS không hợp lệ.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
 
     const cfg = getPayosConfig();
     if (!cfg) {
@@ -72,11 +81,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const rawAmount = body.data.amount;
-    const paidAmountVnd =
-      rawAmount === null || rawAmount === undefined || rawAmount === ''
-        ? Number.NaN
-        : Number(rawAmount);
+    const parsedAmount = parsePayosWebhookAmount(body.data);
+    const paidAmountVnd = parsedAmount === null ? Number.NaN : parsedAmount;
 
     const result = await fulfillPaidOrderOnce({
       orderCode,
