@@ -1722,6 +1722,39 @@ export async function commercialConsumeQuotaIfBelowLimit(params: {
   });
 }
 
+export async function commercialRefundQuota(params: {
+  userId: string;
+  periodKey: string;
+  metric: QuotaMetric;
+  delta?: number;
+  refundId: string;
+}): Promise<{ refunded: boolean; duplicate?: boolean; usedCount: number }> {
+  const delta = Math.max(1, Math.round(params.delta ?? 1));
+  if (getStorageMode() === 'cloudflare_d1' && !isCloudGatewayMode()) {
+    const res = await callD1WorkerJson<{
+      ok?: boolean;
+      refunded?: boolean;
+      duplicate?: boolean;
+      usedCount?: number;
+    }>('/api/commercial/quota/refund', {
+      method: 'POST',
+      body: JSON.stringify({
+        userId: params.userId,
+        periodKey: params.periodKey,
+        metric: params.metric,
+        delta,
+        refundId: params.refundId,
+      }),
+    });
+    return {
+      refunded: Boolean(res.refunded),
+      ...(res.duplicate ? { duplicate: true } : {}),
+      usedCount: Number(res.usedCount ?? 0),
+    };
+  }
+  return { refunded: false, usedCount: 0 };
+}
+
 // ─── 6. QUESTION FEEDBACK ────────────────────────────────────────────────────
 
 export async function commercialCreateQuestionFeedback(params: {

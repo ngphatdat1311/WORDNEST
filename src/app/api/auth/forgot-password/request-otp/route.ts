@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { dbFindUserByEmail, normalizeEmail } from '@/lib/auth-db.server';
+import { APP_ORIGIN } from '@/lib/app-config';
+import { dbFindUserByEmail, isCloudGatewayMode, normalizeEmail } from '@/lib/auth-db.server';
 import { isValidEmailAddress } from '@/lib/auth-self-signup.server';
 import {
   getClientIp,
@@ -22,6 +23,19 @@ const UNIFORM_RESET_OTP_MESSAGE =
 export async function POST(req: NextRequest) {
   const csrfErr = verifySameOriginRequest(req);
   if (csrfErr) return csrfErr;
+
+  if (isCloudGatewayMode()) {
+    const webOrigin = (process.env.NEXT_PUBLIC_APP_URL || APP_ORIGIN).trim().replace(/\/+$/, '');
+    return NextResponse.json(
+      {
+        code: 'DESKTOP_USE_WEB_AUTH',
+        webAuthUrl: `${webOrigin}/?login=1`,
+        error:
+          'Ứng dụng Desktop không lưu khóa gửi email. Vui lòng đặt lại mật khẩu trên cổng web chính thức của WordNest rồi quay lại đăng nhập nhé.',
+      },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
 
   try {
     const raw = await readRequestTextWithByteLimit(req, 8 * 1024);

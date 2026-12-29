@@ -911,6 +911,72 @@ export async function handleCommercialRoutes(
     }
   }
 
+  // POST /api/commercial/quota/refund — Idempotent server-to-server quota refund for Direct-D1 mode
+  // Prevents duplicate refunds under concurrent retries via `quota_turn_dedup` (`refund:<refundId>`).
+  if (url.pathname === '/api/commercial/quota/refund' && request.method === 'POST') {
+    const q = (await request.json().catch(() => ({}))) as {
+      userId?: string;
+      periodKey?: string;
+      metric?: string;
+      delta?: number;
+      refundId?: string;
+    };
+    const userId = String(q.userId || '').trim();
+    const periodKey = String(q.periodKey || '').trim();
+    const metric = String(q.metric || 'tutor_turns').trim();
+    const delta = Math.max(1, Math.min(10, Math.round(Number(q.delta) || 1)));
+    const rawRefundId = String(q.refundId || '').trim().slice(0, 96);
+    if (!userId || !periodKey || !rawRefundId) {
+      return jsonResponse({ ok: false, error: 'Missing userId, periodKey, or refundId' }, 400);
+    }
+    if (!['tutor_turns', 'aoede_turns', 'sw_grades'].includes(metric)) {
+      return jsonResponse({ ok: false, error: 'Invalid quota metric' }, 400);
+    }
+
+    const dedupTurnId = `refund:${rawRefundId}`;
+    const reqId = `rf_${crypto.randomUUID()}`;
+    const now = new Date().toISOString();
+
+    const batchRes = await env.DB.batch<{ meta?: { changes?: number } }>([
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO quota_turn_dedup (user_id, period_key, metric, turn_id, clause_count, first_req_id, created_at)
+         VALUES (?, ?, ?, ?, 1, ?, ?)`
+      ).bind(userId, periodKey, metric, dedupTurnId, reqId, now),
+      env.DB.prepare(
+        `UPDATE quota_counters
+            SET used_count = MAX(0, used_count - ?),
+                updated_at = ?
+          WHERE user_id = ?
+            AND period_key = ?
+            AND metric = ?
+            AND used_count > 0
+            AND EXISTS (
+              SELECT 1 FROM quota_turn_dedup
+               WHERE user_id = ?
+                 AND period_key = ?
+                 AND metric = ?
+                 AND turn_id = ?
+                 AND first_req_id = ?
+            )`
+      ).bind(delta, now, userId, periodKey, metric, userId, periodKey, metric, dedupTurnId, reqId),
+    ]);
+
+    const insertedDedup = Number(batchRes[0]?.meta?.changes ?? 0) === 1;
+    const decremented = Number(batchRes[1]?.meta?.changes ?? 0) === 1;
+    const row = await env.DB.prepare(
+      'SELECT used_count FROM quota_counters WHERE user_id = ? AND period_key = ? AND metric = ?'
+    )
+      .bind(userId, periodKey, metric)
+      .first<{ used_count?: number }>();
+
+    return jsonResponse({
+      ok: true,
+      refunded: insertedDedup && decremented,
+      duplicate: !insertedDedup,
+      usedCount: Number(row?.used_count || 0),
+    });
+  }
+
   // GET / POST / PATCH /api/commercial/question-feedback
   if (url.pathname === '/api/commercial/question-feedback') {
     if (request.method === 'GET') {

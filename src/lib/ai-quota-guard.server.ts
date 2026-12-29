@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { createAsyncJsonFileStore, withPerFileLock } from './async-json-store.server.ts';
 import {
@@ -10,6 +11,7 @@ import {
 import {
   commercialConsumeQuotaIfBelowLimit,
   commercialGetQuotaCount,
+  commercialRefundQuota,
   invalidateLocalCommercialDbCache,
   type QuotaMetric,
 } from './commercial-db.server.ts';
@@ -186,6 +188,7 @@ export interface QuotaConsumptionReceipt {
   periodKey: string;
   metric: QuotaMetric;
   delta: number;
+  refundId?: string;
   refunded?: boolean;
 }
 
@@ -198,18 +201,39 @@ const localCommercialRefundStore = createAsyncJsonFileStore<{
 }>(4);
 
 /**
- * Refunds a pre-consumed `local_file` quota turn when upstream Gemini fails, times out,
- * or no API key is configured (AI-12). Idempotent per receipt; guaranteed no-op in Cloud
- * Gateway mode (where Worker only deducts post-success).
+ * Refunds a pre-consumed quota turn when upstream Gemini fails, times out,
+ * or no API key is configured (AI-12 + Prompt 4 Direct-D1 parity).
+ * - Idempotent per receipt (`receipt.refunded`) AND server-side in D1 via `refundId`.
+ * - Guaranteed no-op in Cloud Gateway mode (where Worker only deducts post-success).
  */
 export async function refundQuotaIfConsumed(
   receipt: QuotaConsumptionReceipt | null | undefined
 ): Promise<boolean> {
   if (!receipt || receipt.refunded) return false;
-  if (isCloudGatewayMode() || getStorageMode() !== 'local_file') return false;
+  if (isCloudGatewayMode()) return false;
 
   receipt.refunded = true;
   const delta = Math.max(1, Math.round(receipt.delta || 1));
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    try {
+      const refundId =
+        receipt.refundId ||
+        `rf_${receipt.userId}_${receipt.periodKey}_${receipt.metric}_${crypto.randomUUID()}`;
+      const res = await commercialRefundQuota({
+        userId: receipt.userId,
+        periodKey: receipt.periodKey,
+        metric: receipt.metric,
+        delta,
+        refundId,
+      });
+      return res.refunded;
+    } catch {
+      return false;
+    }
+  }
+
+  if (getStorageMode() !== 'local_file') return false;
   const commercialPath = path.join(path.dirname(getLocalAuthDbPath()), 'wordnest-commercial-db.json');
   const key = `${receipt.userId}::${receipt.periodKey}::${receipt.metric}`;
 
@@ -375,10 +399,15 @@ export async function checkAndConsumeTutorQuota(
     };
   }
 
-  const consumptionReceipt: QuotaConsumptionReceipt | undefined =
-    !isCloudGatewayMode() && getStorageMode() === 'local_file'
-      ? { userId: user.id, periodKey, metric: 'tutor_turns', delta: 1 }
-      : undefined;
+  const consumptionReceipt: QuotaConsumptionReceipt | undefined = !isCloudGatewayMode()
+    ? {
+        userId: user.id,
+        periodKey,
+        metric: 'tutor_turns',
+        delta: 1,
+        refundId: crypto.randomUUID(),
+      }
+    : undefined;
 
   return {
     allowed: true,
@@ -483,10 +512,15 @@ export async function checkAndConsumeSwGradeQuota(
     };
   }
 
-  const consumptionReceipt: QuotaConsumptionReceipt | undefined =
-    !isCloudGatewayMode() && getStorageMode() === 'local_file'
-      ? { userId: user.id, periodKey: monthKey, metric: 'sw_grades', delta: 1 }
-      : undefined;
+  const consumptionReceipt: QuotaConsumptionReceipt | undefined = !isCloudGatewayMode()
+    ? {
+        userId: user.id,
+        periodKey: monthKey,
+        metric: 'sw_grades',
+        delta: 1,
+        refundId: crypto.randomUUID(),
+      }
+    : undefined;
 
   return {
     allowed: true,
@@ -574,10 +608,15 @@ export async function checkAndConsumeGeneralAiQuota(
     };
   }
 
-  const consumptionReceipt: QuotaConsumptionReceipt | undefined =
-    !isCloudGatewayMode() && getStorageMode() === 'local_file'
-      ? { userId: user.id, periodKey, metric: 'tutor_turns', delta: 1 }
-      : undefined;
+  const consumptionReceipt: QuotaConsumptionReceipt | undefined = !isCloudGatewayMode()
+    ? {
+        userId: user.id,
+        periodKey,
+        metric: 'tutor_turns',
+        delta: 1,
+        refundId: crypto.randomUUID(),
+      }
+    : undefined;
 
   return {
     allowed: true,
@@ -663,10 +702,15 @@ export async function checkAndConsumeYoutubeAiQuota(
     };
   }
 
-  const consumptionReceipt: QuotaConsumptionReceipt | undefined =
-    !isCloudGatewayMode() && getStorageMode() === 'local_file'
-      ? { userId: user.id, periodKey, metric: 'tutor_turns', delta: 1 }
-      : undefined;
+  const consumptionReceipt: QuotaConsumptionReceipt | undefined = !isCloudGatewayMode()
+    ? {
+        userId: user.id,
+        periodKey,
+        metric: 'tutor_turns',
+        delta: 1,
+        refundId: crypto.randomUUID(),
+      }
+    : undefined;
 
   return {
     allowed: true,

@@ -6,6 +6,19 @@
 
 ---
 
+## Bàn giao 29/12/2026 (Hoàn tất Prompt 4 — Đóng Nốt 2 Hạng Mục Mã Nguồn Direct-D1 Quota Refund & Electron OTP, Chuẩn Hóa Bộ Lệnh Triển Khai Staging · 787/787 XANH · 0 Bỏ Qua · Quyết Định: `READY FOR STAGING DEPLOYMENT`)
+- **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`5ab6b9e`), triển khai trên nhánh `feature/staging-deployment`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và đẩy lên `origin`. **`main` giữ nguyên tuyệt đối tại `795005f`**, `package-lock.json` giữ nguyên 100%.
+- **2 hạng mục mã nguồn cuối cùng đã đóng hoàn chỉnh + kiểm thử hồi quy (`tests/p4-staging-deployment-hardening.test.ts` — 3/3 PASS):**
+  1. **Hoàn lượt AI Quota tự động trên chế độ Direct-D1 (`3A`):** Bổ sung `POST /api/commercial/quota/refund` trên Worker (atomic + idempotent theo `refund:<refundId>` trong `quota_turn_dedup`, không cần migration mới, khóa sàn `>= 0`, chống hoàn kép 5 request đồng thời); nối `commercialRefundQuota` & `refundQuotaIfConsumed` cho cả 4 loại hạn mức (`tutor_turns`, `sw_grades`, `util`, `yt`) ở chế độ Direct-D1.
+  2. **Bảo mật & UX OTP trên Electron Desktop (`3B`):** Không bao giờ kỳ vọng `RESEND_API_KEY` trên máy học viên; `/api/auth/providers` trả `emailOtpEnabled: false` + `webAuthUrl` ở chế độ `cloud_gateway`; `/api/auth/register/request-otp` & `/api/auth/forgot-password/request-otp` trả `400 DESKTOP_USE_WEB_AUTH`; `LoginGate.tsx` hiện thẻ hướng dẫn chuyển mượt sang cổng Web chính thức để đăng ký / đặt lại mật khẩu.
+  3. **Khóa tách biệt Staging/Production (`3C`):** `scripts/preflight-prod-check.mjs` tự chặn nếu `[env.staging]` dùng chung `database_id` hoặc `database_name = "wordnest-db"` với Production.
+- **Trạng thái hạ tầng Staging (kiểm tra chỉ-đọc Cloudflare):** Hiện tài khoản mới chỉ có tài nguyên Production (`wordnest-db`, `wordnest-media`, `wordnest-exam-assets-private`), chưa có tài nguyên Staging riêng; không chạm vào Production và đã soạn sẵn bộ lệnh copy-paste từng bước tại `docs/launch-playbook/STAGING_ENVIRONMENT_SETUP.md`.
+- **Kết quả kiểm định (100% XANH):** `tsc` + Worker `tsc` (`exit 0`), `eslint` (`exit 0`), **`npm test`: 787/787 PASS (0 fail, 0 skipped)**, `verify:commercial` PASS, `preflight:prod` PASS, `build:commercial` PASS, `build:electron` PASS, **`test:e2e`: 11/11 PASS**.
+- **Tài liệu mới/cập nhật:** `STAGING_DEPLOYMENT_REPORT.md`, `STAGING_ENVIRONMENT_SETUP.md`, `STAGING_TEST_EVIDENCE.md`, `PROJECT_STATUS.md`, `AGENT_TASK_BOARD.md`.
+- **Quyết định cuối:** **`READY FOR STAGING DEPLOYMENT`** (chờ Chủ dự án tạo D1/R2/Worker Staging theo `STAGING_ENVIRONMENT_SETUP.md` rồi chạy smoke test thực tế).
+
+---
+
 ## Bàn giao 29/12/2026 (Hoàn tất Prompt 3 — Sẵn Sàng Staging & Gia Cố Tích Hợp Thực Chiến · Vá 12 Nhóm Lỗi Thực Tế · 784/784 XANH · 0 Bỏ Qua · Quyết Định: `READY FOR STAGING`)
 - **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`41845d5`), triển khai trên nhánh `feature/staging-readiness`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và đẩy lên `origin`. **`main` giữ nguyên tuyệt đối tại `795005f`**, `package-lock.json` giữ nguyên 100%.
 - **12 nhóm lỗi thực chiến phát hiện bởi 4 đặc vụ độc lập (A/B/C/D) & đã vá + bổ sung test hồi quy (`tests/p3-staging-hardening.test.ts`):**
