@@ -1,10 +1,10 @@
 # WordNest — Nền Tảng Tự Học TOEIC Thực Chiến, Từ Vựng FSRS v5 & Gia Sư 1-1 Cô My
 
-[![Release](https://img.shields.io/github/v/release/ngphatdat1311/WORDNEST-releases?color=94774E&label=Phiên%20bản)](https://github.com/ngphatdat1311/WORDNEST-releases/releases/latest)
+[![Release](https://img.shields.io/badge/Phiên%20bản-v3.4.0-94774E)](https://github.com/ngphatdat1311/WORDNEST-releases/releases/latest)
 [![Platform](https://img.shields.io/badge/Nền%20tảng-Web%2FPWA%20|%20Windows%20|%20macOS%20|%20Linux-134E4A)](https://github.com/ngphatdat1311/WORDNEST-releases/releases/latest)
 [![License](https://img.shields.io/badge/Bản%20quyền-MIT-C88A3B)](LICENSE)
 
-**WordNest (v3.2.0)** là nền tảng tự học tiếng Anh theo mô hình **Web-First (Web/PWA)** kết hợp **Desktop App (Windows, macOS, Linux)** trong cùng một kho mã nguồn duy nhất. Sản phẩm kết nối trọn vòng tự học TOEIC vào một không gian duy nhất: **12 Bộ Đề Thực Chiến độc quyền (2.400 câu)**, **373 câu Đi chợ Tự lắp đề**, **2.000+ từ vựng ôn lặp lại FSRS v5**, Studio nghe chép YouTube, **Cổng Giáo viên & CLB (`/giao-vien`)** và **Gia sư AI 1-1 Cô My**.
+**WordNest (v3.4.0)** — vận hành chính thức tại [`wordnest.io.vn`](https://wordnest.io.vn) — là nền tảng tự học tiếng Anh theo mô hình **Web-First (Web/PWA)** kết hợp **Desktop App (Windows, macOS, Linux)** trong cùng một kho mã nguồn duy nhất. Sản phẩm kết nối trọn vòng tự học TOEIC vào một không gian duy nhất: **12 Bộ Đề Thực Chiến độc quyền (24 bài thi · 2.400 câu)**, **373 câu Đi chợ Tự lắp đề**, **2.000+ từ vựng ôn lặp lại FSRS v5**, **Hành trình 6 Chặng**, Studio nghe chép YouTube, **Cổng Giáo viên & CLB (`/giao-vien`)** và **Gia sư AI 1-1 Cô My**.
 
 ---
 
@@ -47,10 +47,12 @@ WORDNEST_AUTH_MODE=local_file WORDNEST_D1_WORKER_URL="" WORDNEST_D1_API_SECRET="
 ### Kiểm thử & Đóng gói Thương mại
 ```bash
 npx tsc --noEmit && npm run lint && npm test
+npm run preflight:prod
 npm run verify:commercial
 npm run build:commercial
 npm run test:e2e
 ```
+Kiểm tra nhanh endpoint sức khỏe sau khi chạy server: `GET /api/health` (trả về HTTP `200`, `{ "ok": true, "version": "3.4.0" }`).
 
 ### Đóng gói Desktop App & Đẩy gói đề OTA
 ```bash
