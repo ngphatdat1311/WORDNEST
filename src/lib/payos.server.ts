@@ -440,7 +440,7 @@ export async function createVietQrCheckout(params: {
   // 100% discount coupon -> atomically redeem coupon FIRST before activating!
   if (calc.finalAmountVnd === 0) {
     if (coupon) {
-      const redeemed = await commercialRedeemCoupon(coupon.code);
+      const redeemed = await commercialRedeemCoupon(coupon.code, params.user.id);
       if (!redeemed.ok) {
         return {
           ok: false,
@@ -746,7 +746,7 @@ export async function redeemClubActivationCode(params: {
       error: 'Đây là mã giảm giá đơn hàng — vui lòng áp dụng ở bước thanh toán VietQR.',
     };
   }
-  const redeemed = await commercialRedeemCoupon(cleanCode);
+  const redeemed = await commercialRedeemCoupon(cleanCode, params.user.id);
   if (!redeemed.ok || !redeemed.coupon) {
     return { ok: false, error: redeemed.error || 'Không thể sử dụng mã kích hoạt này.' };
   }

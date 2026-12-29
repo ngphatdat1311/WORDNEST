@@ -24,7 +24,7 @@ import {
   classifyPayosLiveQueryResponse,
   classifyPayosWebhookPayload,
   computeNextExpirationIsoCore,
-  detectSelfStudyToProPlanSwitch,
+  detectPlanTierSwitch,
   generatePayosOrderCodeWeb,
   getSharedBillingSku,
   PAYOS_API_BASE_URL,
@@ -607,34 +607,10 @@ export async function fulfillPaidOrderAtomicD1(
     }
   }
 
-  const userRow = await db
-    .prepare('SELECT * FROM users WHERE id = ?')
-    .bind(existing.user_id)
-    .first();
-  if (!userRow) {
-    return {
-      ok: false,
-      reason: 'user_not_found',
-      order: existing,
-      error: 'Không tìm thấy tài khoản học viên gắn với đơn hàng.',
-    };
-  }
-
-  const user = mapUserRow(userRow);
   const effectiveNowMs =
     typeof params.nowMs === 'number' && Number.isFinite(params.nowMs) ? params.nowMs : Date.now();
-  const nowIso = new Date(effectiveNowMs).toISOString();
   const nextTier = normalizePlanTier(existing.plan_tier);
   const safePlanTier: PaidPlanTier = nextTier === 'free' ? 'self_study' : nextTier;
-  const expiresAt = computeNextExpirationIsoCore(
-    user.planTier,
-    user.planExpiresAt,
-    safePlanTier,
-    Number(existing.duration_days || 30),
-    effectiveNowMs
-  );
-
-  const subId = `sub_${randomHexWeb(6)}`;
   const providerTxId =
     params.providerTxId && String(params.providerTxId).trim()
       ? String(params.providerTxId).trim()
@@ -643,231 +619,290 @@ export async function fulfillPaidOrderAtomicD1(
   const requireCouponAvailable = Boolean(params.requireCouponAvailable && hasCoupon);
   const amountBound = typeof paidAmountVnd === 'number' && Number.isFinite(paidAmountVnd) ? paidAmountVnd : 0;
 
-  if (params._beforeBatchHook) {
-    await params._beforeBatchHook();
-  }
-
-  const statements: D1PreparedStatement[] = [];
+  // BE-04: Optimistic concurrency loop (initial attempt + 1 clean retry if a concurrent paid order
+  // updated `users.plan_tier` / `users.plan_expires_at` between read and `db.batch()`).
+  // Guarantees concurrent paid orders stack remaining days cleanly instead of overwriting/losing days.
+  const MAX_USER_CAS_ATTEMPTS = 2;
+  let expiresAt = '';
+  let batchResults: Array<{ success?: boolean; meta?: { changes?: number } }> = [];
+  let orderIdx = -1;
+  let subIdx = -1;
+  let userIdx = -1;
   let couponIdx = -1;
   let redemptionIdx = -1;
 
-  // 1. `orders`: transition `pending -> paid` atomically (ZERO reliance on SQLite `changes()`).
-  // When `requireCouponAvailable` is true (e.g. `coupon_100`), `EXISTS` verifies an active,
-  // unexpired coupon with remaining quota AND no prior redemption by this user inside the SAME
-  // serialized D1 batch transaction (MR-22 / MR-23).
-  const orderIdx = statements.length;
-  statements.push(
-    db
-      .prepare(
-        `UPDATE orders
-            SET status = 'paid',
-                provider_tx_id = ?,
-                paid_at = ?,
-                updated_at = ?
-          WHERE id = ?
-            AND order_code = ?
-            AND status = 'pending'
-            AND (? = 1 OR final_amount_vnd <= ?)
-            AND (
-              ? = 0
-              OR (
-                EXISTS (
-                  SELECT 1 FROM coupons
-                   WHERE code = ?
-                     AND active = 1
-                     AND used_count < max_uses
-                     AND (expires_at IS NULL OR datetime(expires_at) >= datetime(?))
-                )
-                AND NOT EXISTS (
-                  SELECT 1 FROM coupon_redemptions
-                   WHERE code = ? AND user_id = ?
-                )
-              )
-            )`
-      )
-      .bind(
-        providerTxId,
-        nowIso,
-        nowIso,
-        existing.id,
-        existing.order_code,
-        skipAmountCheck ? 1 : 0,
-        amountBound,
-        requireCouponAvailable ? 1 : 0,
-        existing.coupon_code || '',
-        nowIso,
-        existing.coupon_code || '',
-        existing.user_id
-      )
-  );
-
-  // 2. `subscriptions`: insert ONLY if THIS batch transitioned `orders` to `paid` (`paid_at = nowIso`)
-  // AND no subscription already exists for `source_order_id = existing.id` (also guarded by Partial Unique Index).
-  const subIdx = statements.length;
-  statements.push(
-    db
-      .prepare(
-        `INSERT INTO subscriptions (
-           id, user_id, plan_tier, status, started_at, expires_at,
-           source_order_id, club_name, created_at, updated_at
-         )
-         SELECT ?, ?, ?, 'active', ?, ?, ?, NULL, ?, ?
-          WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = 'paid' AND paid_at = ?)
-            AND NOT EXISTS (SELECT 1 FROM subscriptions WHERE source_order_id = ?)`
-      )
-      .bind(
-        subId,
-        existing.user_id,
-        safePlanTier,
-        nowIso,
-        expiresAt,
-        existing.id,
-        nowIso,
-        nowIso,
-        existing.id,
-        nowIso,
-        existing.id
-      )
-  );
-
-  // 3. `users`: update entitlement ONLY if THIS exact batch inserted `subId` for `existing.id`.
-  const userIdx = statements.length;
-  statements.push(
-    db
-      .prepare(
-        `UPDATE users
-            SET plan_tier = ?,
-                plan_expires_at = ?,
-                club_name = CASE WHEN ? = 'club' THEN club_name ELSE NULL END,
-                updated_at = ?
-          WHERE id = ?
-            AND EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND source_order_id = ?)`
-      )
-      .bind(safePlanTier, expiresAt, safePlanTier, nowIso, existing.user_id, subId, existing.id)
-  );
-
-  // 4a. `coupons`: increment `used_count` ONLY if THIS exact batch inserted `subId` for `existing.id`
-  // AND this user has not already redeemed `coupon_code` in `coupon_redemptions`.
-  // 4b. `coupon_redemptions`: record per-user redemption atomically inside the SAME `db.batch()`.
-  // For `requireCouponAvailable` (e.g. `coupon_100`), plain `INSERT` enforces `PRIMARY KEY (code, user_id)`
-  // rollback on conflict; for real-money PayOS orders (`requireCouponAvailable = false`), `INSERT OR IGNORE`
-  // records the redemption without ever blocking fulfillment of already-paid funds.
-  if (hasCoupon && existing.coupon_code) {
-    couponIdx = statements.length;
-    statements.push(
-      db
-        .prepare(
-          `UPDATE coupons
-              SET used_count = used_count + 1
-            WHERE code = ?
-              AND active = 1
-              AND used_count < max_uses
-              AND (expires_at IS NULL OR datetime(expires_at) >= datetime(?))
-              AND EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND source_order_id = ?)
-              AND NOT EXISTS (SELECT 1 FROM coupon_redemptions WHERE code = ? AND user_id = ?)`
-        )
-        .bind(existing.coupon_code, nowIso, subId, existing.id, existing.coupon_code, existing.user_id)
-    );
-
-    redemptionIdx = statements.length;
-    const insertRedemptionSql = requireCouponAvailable
-      ? `INSERT INTO coupon_redemptions (code, user_id, order_id, redeemed_at)
-         SELECT ?, ?, ?, ?
-          WHERE EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND source_order_id = ?)`
-      : `INSERT OR IGNORE INTO coupon_redemptions (code, user_id, order_id, redeemed_at)
-         SELECT ?, ?, ?, ?
-          WHERE EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND source_order_id = ?)`;
-    statements.push(
-      db
-        .prepare(insertRedemptionSql)
-        .bind(existing.coupon_code, existing.user_id, existing.id, nowIso, subId, existing.id)
-    );
-  }
-
-  // ATOMIC ROLLBACK INVARIANT GUARD (Rev 3.1):
-  // If THIS batch transitioned `orders.status` to `paid` (`paid_at = nowIso`), then:
-  //   1. THIS batch's subscription (`id = subId, source_order_id = existing.id`) MUST exist, AND
-  //   2. `users` row MUST be updated to the exact new tier/expiry/timestamp, AND
-  //   3. When `requireCouponAvailable` is true, `coupon_redemptions` row MUST exist for this order.
-  // Otherwise force a `CHECK` constraint violation on `orders.status` so SQLite/D1 rolls back
-  // the ENTIRE batch atomically (even if `PRAGMA foreign_keys` were disabled or an orphan
-  // subscription row conflicted on `source_order_id`).
-  statements.push(
-    db
-      .prepare(
-        `UPDATE orders
-            SET status = CASE
-              WHEN status = 'paid'
-               AND paid_at = ?
-               AND (
-                 NOT EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND source_order_id = ?)
-                 OR NOT EXISTS (
-                   SELECT 1 FROM users
-                    WHERE id = ?
-                      AND plan_tier = ?
-                      AND plan_expires_at = ?
-                      AND updated_at = ?
-                 )
-                 OR (
-                   ? = 1
-                   AND NOT EXISTS (
-                     SELECT 1 FROM coupon_redemptions
-                      WHERE code = ? AND user_id = ? AND order_id = ?
-                   )
-                 )
-               )
-              THEN '__ABORT_PARTIAL_FULFILLMENT__'
-              ELSE status
-            END
-          WHERE id = ?`
-      )
-      .bind(
-        nowIso,
-        subId,
-        existing.id,
-        existing.user_id,
-        safePlanTier,
-        expiresAt,
-        nowIso,
-        requireCouponAvailable ? 1 : 0,
-        existing.coupon_code || '',
-        existing.user_id,
-        existing.id,
-        existing.id
-      )
-  );
-
-  let batchResults: Array<{ success?: boolean; meta?: { changes?: number } }>;
-  try {
-    batchResults = await db.batch<{ success?: boolean; meta?: { changes?: number } }>(statements);
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    const freshOrder = (await db
-      .prepare('SELECT * FROM orders WHERE order_code = ?')
-      .bind(existing.order_code)
-      .first()) as D1OrderRow | null;
-
-    if (freshOrder?.status === 'paid') {
-      return { ok: true, alreadyPaid: true, order: freshOrder };
-    }
-
-    if (/UNIQUE constraint failed/i.test(msg) && /coupon_redemptions/i.test(msg)) {
+  for (let attempt = 0; attempt < MAX_USER_CAS_ATTEMPTS; attempt++) {
+    const userRow = await db
+      .prepare('SELECT * FROM users WHERE id = ?')
+      .bind(existing.user_id)
+      .first();
+    if (!userRow) {
       return {
         ok: false,
-        reason: 'coupon_already_redeemed',
-        order: freshOrder || existing,
-        error: `Bạn đã sử dụng mã ưu đãi "${existing.coupon_code || ''}" trước đó rồi.`,
+        reason: 'user_not_found',
+        order: existing,
+        error: 'Không tìm thấy tài khoản học viên gắn với đơn hàng.',
       };
     }
 
-    if (requireCouponAvailable && /CHECK constraint failed/i.test(msg)) {
-      const redeemedRow = existing.coupon_code
-        ? await db
-            .prepare('SELECT code FROM coupon_redemptions WHERE code = ? AND user_id = ? LIMIT 1')
-            .bind(existing.coupon_code, existing.user_id)
-            .first()
-        : null;
-      if (redeemedRow) {
+    const user = mapUserRow(userRow);
+    const expectedUserPlanTier = user.planTier;
+    const expectedUserPlanExpiresAt = user.planExpiresAt || '';
+    const attemptNowMs = attempt === 0 ? effectiveNowMs : Math.max(effectiveNowMs + 1, Date.now());
+    const nowIso = new Date(attemptNowMs).toISOString();
+    expiresAt = computeNextExpirationIsoCore(
+      user.planTier,
+      user.planExpiresAt,
+      safePlanTier,
+      Number(existing.duration_days || 30),
+      attemptNowMs
+    );
+
+    const subId = `sub_${randomHexWeb(6)}`;
+
+    if (attempt === 0 && params._beforeBatchHook) {
+      await params._beforeBatchHook();
+    }
+
+    const statements: D1PreparedStatement[] = [];
+    couponIdx = -1;
+    redemptionIdx = -1;
+
+    // 1. `orders`: transition `pending -> paid` atomically (ZERO reliance on SQLite `changes()`).
+    // When `requireCouponAvailable` is true (e.g. `coupon_100`), `EXISTS` verifies an active,
+    // unexpired coupon with remaining quota AND no prior redemption by this user inside the SAME
+    // serialized D1 batch transaction (MR-22 / MR-23).
+    orderIdx = statements.length;
+    statements.push(
+      db
+        .prepare(
+          `UPDATE orders
+              SET status = 'paid',
+                  provider_tx_id = ?,
+                  paid_at = ?,
+                  updated_at = ?
+            WHERE id = ?
+              AND order_code = ?
+              AND status = 'pending'
+              AND (? = 1 OR final_amount_vnd <= ?)
+              AND (
+                ? = 0
+                OR (
+                  EXISTS (
+                    SELECT 1 FROM coupons
+                     WHERE code = ?
+                       AND active = 1
+                       AND used_count < max_uses
+                       AND (expires_at IS NULL OR datetime(expires_at) >= datetime(?))
+                  )
+                  AND NOT EXISTS (
+                    SELECT 1 FROM coupon_redemptions
+                     WHERE code = ? AND user_id = ?
+                  )
+                )
+              )`
+        )
+        .bind(
+          providerTxId,
+          nowIso,
+          nowIso,
+          existing.id,
+          existing.order_code,
+          skipAmountCheck ? 1 : 0,
+          amountBound,
+          requireCouponAvailable ? 1 : 0,
+          existing.coupon_code || '',
+          nowIso,
+          existing.coupon_code || '',
+          existing.user_id
+        )
+    );
+
+    // 2. `subscriptions`: insert ONLY if THIS batch transitioned `orders` to `paid` (`paid_at = nowIso`)
+    // AND no subscription already exists for `source_order_id = existing.id` (also guarded by Partial Unique Index).
+    subIdx = statements.length;
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO subscriptions (
+             id, user_id, plan_tier, status, started_at, expires_at,
+             source_order_id, club_name, created_at, updated_at
+           )
+           SELECT ?, ?, ?, 'active', ?, ?, ?, NULL, ?, ?
+            WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = 'paid' AND paid_at = ?)
+              AND NOT EXISTS (SELECT 1 FROM subscriptions WHERE source_order_id = ?)`
+        )
+        .bind(
+          subId,
+          existing.user_id,
+          safePlanTier,
+          nowIso,
+          expiresAt,
+          existing.id,
+          nowIso,
+          nowIso,
+          existing.id,
+          nowIso,
+          existing.id
+        )
+    );
+
+    // 3. `users`: update entitlement ONLY if THIS exact batch inserted `subId` for `existing.id`
+    // AND `plan_tier` / `plan_expires_at` have NOT been concurrently mutated since we read them (BE-04).
+    userIdx = statements.length;
+    statements.push(
+      db
+        .prepare(
+          `UPDATE users
+              SET plan_tier = ?,
+                  plan_expires_at = ?,
+                  club_name = CASE WHEN ? = 'club' THEN club_name ELSE NULL END,
+                  updated_at = ?
+            WHERE id = ?
+              AND plan_tier = ?
+              AND COALESCE(plan_expires_at, '') = ?
+              AND EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND source_order_id = ?)`
+        )
+        .bind(
+          safePlanTier,
+          expiresAt,
+          safePlanTier,
+          nowIso,
+          existing.user_id,
+          expectedUserPlanTier,
+          expectedUserPlanExpiresAt,
+          subId,
+          existing.id
+        )
+    );
+
+    // 4a. `coupons`: increment `used_count` ONLY if THIS exact batch inserted `subId` for `existing.id`
+    // AND this user has not already redeemed `coupon_code` in `coupon_redemptions`.
+    // 4b. `coupon_redemptions`: record per-user redemption atomically inside the SAME `db.batch()`.
+    // For `requireCouponAvailable` (e.g. `coupon_100`), plain `INSERT` enforces `PRIMARY KEY (code, user_id)`
+    // rollback on conflict; for real-money PayOS orders (`requireCouponAvailable = false`), `INSERT OR IGNORE`
+    // records the redemption without ever blocking fulfillment of already-paid funds.
+    if (hasCoupon && existing.coupon_code) {
+      couponIdx = statements.length;
+      statements.push(
+        db
+          .prepare(
+            `UPDATE coupons
+                SET used_count = used_count + 1
+              WHERE code = ?
+                AND active = 1
+                AND used_count < max_uses
+                AND (expires_at IS NULL OR datetime(expires_at) >= datetime(?))
+                AND EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND source_order_id = ?)
+                AND NOT EXISTS (SELECT 1 FROM coupon_redemptions WHERE code = ? AND user_id = ?)`
+          )
+          .bind(existing.coupon_code, nowIso, subId, existing.id, existing.coupon_code, existing.user_id)
+      );
+
+      redemptionIdx = statements.length;
+      const insertRedemptionSql = requireCouponAvailable
+        ? `INSERT INTO coupon_redemptions (code, user_id, order_id, redeemed_at)
+           SELECT ?, ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND source_order_id = ?)`
+        : `INSERT OR IGNORE INTO coupon_redemptions (code, user_id, order_id, redeemed_at)
+           SELECT ?, ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND source_order_id = ?)`;
+      statements.push(
+        db
+          .prepare(insertRedemptionSql)
+          .bind(existing.coupon_code, existing.user_id, existing.id, nowIso, subId, existing.id)
+      );
+    }
+
+    // ATOMIC ROLLBACK INVARIANT GUARD (Rev 3.1 + BE-04):
+    // If THIS batch transitioned `orders.status` to `paid` (`paid_at = nowIso`), then:
+    //   1. THIS batch's subscription (`id = subId, source_order_id = existing.id`) MUST exist, AND
+    //   2. `users` row MUST be updated to the exact new tier/expiry/timestamp, AND
+    //   3. When `requireCouponAvailable` is true, `coupon_redemptions` row MUST exist for this order.
+    // Otherwise force a `CHECK` constraint violation on `orders.status` so SQLite/D1 rolls back
+    // the ENTIRE batch atomically (even if `PRAGMA foreign_keys` were disabled, an orphan
+    // subscription row conflicted on `source_order_id`, or a concurrent order changed `plan_expires_at`).
+    statements.push(
+      db
+        .prepare(
+          `UPDATE orders
+              SET status = CASE
+                WHEN status = 'paid'
+                 AND paid_at = ?
+                 AND (
+                   NOT EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND source_order_id = ?)
+                   OR NOT EXISTS (
+                     SELECT 1 FROM users
+                      WHERE id = ?
+                        AND plan_tier = ?
+                        AND plan_expires_at = ?
+                        AND updated_at = ?
+                   )
+                   OR (
+                     ? = 1
+                     AND NOT EXISTS (
+                       SELECT 1 FROM coupon_redemptions
+                        WHERE code = ? AND user_id = ? AND order_id = ?
+                     )
+                   )
+                 )
+                THEN '__ABORT_PARTIAL_FULFILLMENT__'
+                ELSE status
+              END
+            WHERE id = ?`
+        )
+        .bind(
+          nowIso,
+          subId,
+          existing.id,
+          existing.user_id,
+          safePlanTier,
+          expiresAt,
+          nowIso,
+          requireCouponAvailable ? 1 : 0,
+          existing.coupon_code || '',
+          existing.user_id,
+          existing.id,
+          existing.id
+        )
+    );
+
+    try {
+      batchResults = await db.batch<{ success?: boolean; meta?: { changes?: number } }>(statements);
+      break;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const freshOrder = (await db
+        .prepare('SELECT * FROM orders WHERE order_code = ?')
+        .bind(existing.order_code)
+        .first()) as D1OrderRow | null;
+
+      if (freshOrder?.status === 'paid') {
+        return { ok: true, alreadyPaid: true, order: freshOrder };
+      }
+
+      // BE-04: If the batch rolled back solely because another concurrent order mutated `users.plan_tier`
+      // or `users.plan_expires_at`, retry ONCE with fresh user state so days stack cleanly.
+      if (
+        attempt < MAX_USER_CAS_ATTEMPTS - 1 &&
+        freshOrder?.status === 'pending' &&
+        /CHECK constraint failed/i.test(msg)
+      ) {
+        const freshUserRow = await db
+          .prepare('SELECT plan_tier, plan_expires_at FROM users WHERE id = ?')
+          .bind(existing.user_id)
+          .first<{ plan_tier?: string; plan_expires_at?: string | null }>();
+        const freshPlanTier = freshUserRow ? normalizePlanTier(freshUserRow.plan_tier) : null;
+        const freshExpires = freshUserRow?.plan_expires_at ? String(freshUserRow.plan_expires_at) : '';
+        if (
+          freshUserRow &&
+          (freshPlanTier !== expectedUserPlanTier || freshExpires !== expectedUserPlanExpiresAt)
+        ) {
+          continue;
+        }
+      }
+
+      if (/UNIQUE constraint failed/i.test(msg) && /coupon_redemptions/i.test(msg)) {
         return {
           ok: false,
           reason: 'coupon_already_redeemed',
@@ -875,39 +910,41 @@ export async function fulfillPaidOrderAtomicD1(
           error: `Bạn đã sử dụng mã ưu đãi "${existing.coupon_code || ''}" trước đó rồi.`,
         };
       }
-      const couponNow = existing.coupon_code
-        ? await db.prepare('SELECT * FROM coupons WHERE code = ?').bind(existing.coupon_code).first()
-        : null;
-      const couponInvalid =
-        !couponNow ||
-        !Number(couponNow.active) ||
-        Number(couponNow.used_count) >= Number(couponNow.max_uses) ||
-        (couponNow.expires_at ? Date.parse(String(couponNow.expires_at)) < effectiveNowMs : false);
-      if (couponInvalid) {
-        return {
-          ok: false,
-          reason: 'coupon_exhausted',
-          order: freshOrder || existing,
-          error: 'Mã giảm giá đã hết lượt hoặc không còn hiệu lực.',
-        };
+
+      if (requireCouponAvailable && /CHECK constraint failed/i.test(msg)) {
+        const redeemedRow = existing.coupon_code
+          ? await db
+              .prepare('SELECT code FROM coupon_redemptions WHERE code = ? AND user_id = ? LIMIT 1')
+              .bind(existing.coupon_code, existing.user_id)
+              .first()
+          : null;
+        if (redeemedRow) {
+          return {
+            ok: false,
+            reason: 'coupon_already_redeemed',
+            order: freshOrder || existing,
+            error: `Bạn đã sử dụng mã ưu đãi "${existing.coupon_code || ''}" trước đó rồi.`,
+          };
+        }
+        const couponNow = existing.coupon_code
+          ? await db.prepare('SELECT * FROM coupons WHERE code = ?').bind(existing.coupon_code).first()
+          : null;
+        const couponInvalid =
+          !couponNow ||
+          !Number(couponNow.active) ||
+          Number(couponNow.used_count) >= Number(couponNow.max_uses) ||
+          (couponNow.expires_at ? Date.parse(String(couponNow.expires_at)) < effectiveNowMs : false);
+        if (couponInvalid) {
+          return {
+            ok: false,
+            reason: 'coupon_exhausted',
+            order: freshOrder || existing,
+            error: 'Mã giảm giá đã hết lượt hoặc không còn hiệu lực.',
+          };
+        }
       }
-    }
 
-    if (/UNIQUE constraint failed/i.test(msg) && /subscriptions/i.test(msg)) {
-      return {
-        ok: false,
-        reason: 'subscription_constraint',
-        order: freshOrder || existing,
-        error: 'Gói học của đơn hàng này đã tồn tại hoặc vi phạm ràng buộc duy nhất.',
-      };
-    }
-
-    if (/CHECK constraint failed/i.test(msg)) {
-      const existingSub = await db
-        .prepare('SELECT id FROM subscriptions WHERE source_order_id = ?')
-        .bind(existing.id)
-        .first();
-      if (existingSub) {
+      if (/UNIQUE constraint failed/i.test(msg) && /subscriptions/i.test(msg)) {
         return {
           ok: false,
           reason: 'subscription_constraint',
@@ -915,14 +952,29 @@ export async function fulfillPaidOrderAtomicD1(
           error: 'Gói học của đơn hàng này đã tồn tại hoặc vi phạm ràng buộc duy nhất.',
         };
       }
-    }
 
-    return {
-      ok: false,
-      reason: 'atomic_rollback',
-      order: freshOrder || existing,
-      error: 'Không thể kích hoạt đơn hàng một cách nguyên tử (giao dịch đã hoàn tác an toàn).',
-    };
+      if (/CHECK constraint failed/i.test(msg)) {
+        const existingSub = await db
+          .prepare('SELECT id FROM subscriptions WHERE source_order_id = ?')
+          .bind(existing.id)
+          .first();
+        if (existingSub) {
+          return {
+            ok: false,
+            reason: 'subscription_constraint',
+            order: freshOrder || existing,
+            error: 'Gói học của đơn hàng này đã tồn tại hoặc vi phạm ràng buộc duy nhất.',
+          };
+        }
+      }
+
+      return {
+        ok: false,
+        reason: 'atomic_rollback',
+        order: freshOrder || existing,
+        error: 'Không thể kích hoạt đơn hàng một cách nguyên tử (giao dịch đã hoàn tác an toàn).',
+      };
+    }
   }
 
   // EXPLICIT `meta.changes` VERIFICATION (Rev 3.1 — never rely solely on absence of SQL exception!)
@@ -1084,7 +1136,12 @@ export async function handlePublicBillingCheckout(
     return jsonResponse({ ok: false, error: rawBody.error }, rawBody.status);
   }
 
-  let body: { skuId?: unknown; couponCode?: unknown; acknowledgePlanSwitch?: unknown };
+  let body: {
+    skuId?: unknown;
+    couponCode?: unknown;
+    acknowledgePlanSwitch?: unknown;
+    confirmPlanSwitch?: unknown;
+  };
   try {
     body = JSON.parse(rawBody.text) as typeof body;
   } catch {
@@ -1098,25 +1155,33 @@ export async function handlePublicBillingCheckout(
     return jsonResponse({ ok: false, error: 'Gói học không hợp lệ hoặc đã ngừng áp dụng.' }, 400);
   }
 
-  // Policy PA3 Guard: require explicit user acknowledgement when active `self_study` user upgrades to `pro`
-  const switchCheck = detectSelfStudyToProPlanSwitch({
-    currentPlanTier: auth.user.planTier,
-    currentExpiresAt: auth.user.planExpiresAt,
-    targetPlanTier: sku.planTier,
-  });
-  if (switchCheck.requiresAcknowledgement && body?.acknowledgePlanSwitch !== true) {
-    return jsonResponse(
-      {
-        ok: false,
-        code: 'PLAN_SWITCH_ACK_REQUIRED',
-        requiresAcknowledgement: true,
-        currentPlanTier: 'self_study',
-        targetPlanTier: sku.planTier,
-        remainingDays: switchCheck.remainingDays,
-        error: `Bạn đang có gói Tự Học còn ${switchCheck.remainingDays} ngày. Khi nâng cấp sang Gia Sư Pro, thời hạn gói Pro sẽ tính mới từ hôm nay (chưa cộng dồn ngày còn lại của gói Tự Học). Vui lòng xác nhận để tiếp tục tạo đơn.`,
-      },
-      409
-    );
+  // Policy PA3 + BE-04 Guard: require explicit user confirmation on tier switches/downgrades
+  const switchCheck = detectPlanTierSwitch(
+    auth.user.planTier,
+    auth.user.planExpiresAt,
+    sku.planTier
+  );
+  if (switchCheck.requiresConfirmation) {
+    const isPa3SelfStudyToPro = switchCheck.warningCode === 'PLAN_SWITCH_ACK_REQUIRED';
+    const isConfirmed = isPa3SelfStudyToPro
+      ? body?.acknowledgePlanSwitch === true || body?.confirmPlanSwitch === true
+      : body?.confirmPlanSwitch === true;
+    if (!isConfirmed) {
+      return jsonResponse(
+        {
+          ok: false,
+          code: switchCheck.warningCode || 'PLAN_SWITCH_CONFIRMATION_REQUIRED',
+          requiresAcknowledgement: true,
+          requiresConfirmation: true,
+          isDowngrade: switchCheck.isDowngrade,
+          currentPlanTier: switchCheck.currentPlanTier,
+          targetPlanTier: switchCheck.targetPlanTier,
+          remainingDays: switchCheck.remainingDays,
+          error: switchCheck.warningMessage,
+        },
+        409
+      );
+    }
   }
 
   await recordRateFailurePersistent(env.DB, checkoutKey);
@@ -1189,6 +1254,33 @@ export async function handlePublicBillingCheckout(
       .first<{ order_code?: string }>();
     if (pendingWithCoupon) {
       return buildPendingCouponConflictResponse(coupon.code);
+    }
+
+    // BE-09: For paid coupon checkout (`discount < 100%`), also count recent active pending orders
+    // (15-min window) so burst campaigns cannot mint 100 discounted QRs for a `max_uses = 10` coupon.
+    if (calc.finalAmountVnd > 0) {
+      const pendingWindowIso = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+      const pendingCountRow = await env.DB.prepare(
+        `SELECT COUNT(*) AS cnt
+           FROM orders
+          WHERE status = 'pending'
+            AND coupon_code = ?
+            AND created_at >= ?`
+      )
+        .bind(coupon.code, pendingWindowIso)
+        .first<{ cnt?: number }>();
+      const activePendingCount = Number(pendingCountRow?.cnt || 0);
+      if (coupon.usedCount + activePendingCount >= coupon.maxUses) {
+        return jsonResponse(
+          {
+            ok: false,
+            code: 'COUPON_EXHAUSTED',
+            error:
+              'Mã giảm giá đã hết lượt hoặc đang có đơn chờ thanh toán hết suất ưu đãi. Vui lòng thử lại sau ít phút.',
+          },
+          409
+        );
+      }
     }
   }
 
@@ -1734,13 +1826,21 @@ export async function handlePayosWebhookRoute(
 
 // ═══ 5-MINUTE CRON RECONCILIATION (DIRECT WORKER D1 + PAYOS) ═══
 
+export interface WorkerReconcileOrderResult {
+  orderCode: string;
+  action: 'fulfilled' | 'already_paid' | 'cancelled' | 'expired' | 'pending_kept' | 'error';
+  detail?: string;
+}
+
 export interface WorkerReconcileSummary {
   checked: number;
   rescued: number;
+  fulfilled: number;
   cancelled: number;
   expired: number;
   pendingKept: number;
   errors: number;
+  results: WorkerReconcileOrderResult[];
 }
 
 export async function reconcilePendingPayosOrdersWorker(
@@ -1749,7 +1849,16 @@ export async function reconcilePendingPayosOrdersWorker(
 ): Promise<WorkerReconcileSummary> {
   const payosCfg = getWorkerPayosConfig(env);
   if (!payosCfg || !env.DB || typeof env.DB.prepare !== 'function') {
-    return { checked: 0, rescued: 0, cancelled: 0, expired: 0, pendingKept: 0, errors: 0 };
+    return {
+      checked: 0,
+      rescued: 0,
+      fulfilled: 0,
+      cancelled: 0,
+      expired: 0,
+      pendingKept: 0,
+      errors: 0,
+      results: [],
+    };
   }
 
   await ensureCommercialTables(env.DB);
@@ -1815,10 +1924,12 @@ export async function reconcilePendingPayosOrdersWorker(
   const summary: WorkerReconcileSummary = {
     checked: selected.length,
     rescued: 0,
+    fulfilled: 0,
     cancelled: 0,
     expired: 0,
     pendingKept: 0,
     errors: 0,
+    results: [],
   };
 
   for (const ord of selected) {
@@ -1834,9 +1945,18 @@ export async function reconcilePendingPayosOrdersWorker(
       });
       if (fulfilled.ok && !fulfilled.alreadyPaid) {
         summary.rescued += 1;
+        summary.fulfilled += 1;
+        summary.results.push({ orderCode: ord.order_code, action: 'fulfilled' });
         await dispatchWorkerReceiptForOrder(env, ord.order_code, live.amountPaid ?? 0);
+      } else if (fulfilled.ok && fulfilled.alreadyPaid) {
+        summary.results.push({ orderCode: ord.order_code, action: 'already_paid' });
       } else if (!fulfilled.ok) {
         summary.errors += 1;
+        summary.results.push({
+          orderCode: ord.order_code,
+          action: 'error',
+          detail: fulfilled.reason || fulfilled.error,
+        });
         await env.DB.prepare(
           `UPDATE orders SET updated_at = ? WHERE id = ? AND status = 'pending'`
         )
@@ -1861,8 +1981,13 @@ export async function reconcilePendingPayosOrdersWorker(
         .bind(nextStatus, nowIso, ord.order_code)
         .run();
       if (Number(updateRes.meta?.changes ?? 0) === 1) {
-        if (nextStatus === 'cancelled') summary.cancelled += 1;
-        else summary.expired += 1;
+        if (nextStatus === 'cancelled') {
+          summary.cancelled += 1;
+          summary.results.push({ orderCode: ord.order_code, action: 'cancelled' });
+        } else {
+          summary.expired += 1;
+          summary.results.push({ orderCode: ord.order_code, action: 'expired' });
+        }
       }
       continue;
     }
@@ -1879,6 +2004,11 @@ export async function reconcilePendingPayosOrdersWorker(
           .run();
         if (Number(updateRes.meta?.changes ?? 0) === 1) {
           summary.expired += 1;
+          summary.results.push({
+            orderCode: ord.order_code,
+            action: 'expired',
+            detail: 'orphan_not_found',
+          });
           await writeAuditLogSafe(
             env.DB,
             'worker_reconcile_cron',
@@ -1894,6 +2024,11 @@ export async function reconcilePendingPayosOrdersWorker(
           .bind(nowIso, ord.id)
           .run();
         summary.pendingKept += 1;
+        summary.results.push({
+          orderCode: ord.order_code,
+          action: 'pending_kept',
+          detail: 'fresh_not_found',
+        });
       }
       continue;
     }
@@ -1907,6 +2042,17 @@ export async function reconcilePendingPayosOrdersWorker(
       .run();
     if (live.kind === 'NETWORK_ERROR' || live.kind === 'API_ERROR') {
       summary.errors += 1;
+      summary.results.push({
+        orderCode: ord.order_code,
+        action: 'error',
+        detail: live.kind,
+      });
+    } else {
+      summary.results.push({
+        orderCode: ord.order_code,
+        action: 'pending_kept',
+        detail: live.kind,
+      });
     }
     summary.pendingKept += 1;
   }

@@ -701,25 +701,46 @@ async function listEligibleContactsD1(
       .bind(actor.id)
       .all<{ id: string; name: string; owner_user_id: string }>();
 
-    for (const cls of memberClasses || []) {
-      if (cls.owner_user_id && cls.owner_user_id !== actor.id) {
-        const owner = await getUserByIdD1(db, cls.owner_user_id);
-        if (owner && Number(owner.disabled) === 0) {
-          upsertContact(owner, `Giáo viên lớp ${cls.name}`, cls.name);
+    // BE-10: Batch owner & classmate queries via IN (...) instead of 2K sequential queries (eliminates N+1)
+    const classList = memberClasses || [];
+    if (classList.length > 0) {
+      const ownerIds = Array.from(
+        new Set(classList.map((c) => c.owner_user_id).filter((id) => Boolean(id) && id !== actor.id))
+      );
+      if (ownerIds.length > 0) {
+        const ownerPh = ownerIds.map(() => '?').join(',');
+        const { results: owners } = await db
+          .prepare(
+            `SELECT id, username, display_name, role, disabled, club_name, admin_scopes
+             FROM users WHERE disabled = 0 AND id IN (${ownerPh})`
+          )
+          .bind(...ownerIds)
+          .all<MinimalUserRow>();
+        const ownerMap = new Map((owners || []).map((o) => [o.id, o]));
+        for (const cls of classList) {
+          const owner = ownerMap.get(cls.owner_user_id);
+          if (owner) {
+            upsertContact(owner, `Giáo viên lớp ${cls.name}`, cls.name);
+          }
         }
       }
+
+      const classIds = classList.map((c) => c.id);
+      const classNameById = new Map(classList.map((c) => [c.id, c.name]));
+      const clsPh = classIds.map(() => '?').join(',');
       const { results: peers } = await db
         .prepare(
-          `SELECT DISTINCT u.id, u.username, u.display_name, u.role, u.disabled, u.club_name
+          `SELECT DISTINCT m.class_id, u.id, u.username, u.display_name, u.role, u.disabled, u.club_name, u.admin_scopes
            FROM teacher_class_members m
            INNER JOIN users u ON u.id = m.user_id AND u.disabled = 0
-           WHERE m.class_id = ? AND m.status = 'active' AND m.user_id IS NOT NULL AND m.user_id <> ?`
+           WHERE m.class_id IN (${clsPh}) AND m.status = 'active' AND m.user_id IS NOT NULL AND m.user_id <> ?`
         )
-        .bind(cls.id, actor.id)
-        .all<MinimalUserRow>();
+        .bind(...classIds, actor.id)
+        .all<MinimalUserRow & { class_id: string }>();
 
       for (const peer of peers || []) {
-        upsertContact(peer, `Bạn cùng lớp ${cls.name}`, cls.name);
+        const clsName = classNameById.get(peer.class_id) || '';
+        upsertContact(peer, `Bạn cùng lớp ${clsName}`, clsName);
       }
     }
   }
@@ -1943,11 +1964,18 @@ async function markConversationReadD1(
   const nextReadAt = targetMsg?.created_at || new Date().toISOString();
   const nextReadId = targetMsg?.id || actorPart.last_read_message_id || null;
 
-  // Monotonic read cursor: never rewind last_read_at backward
-  if (actorPart.last_read_at && actorPart.last_read_at >= nextReadAt) {
+  // Monotonic read cursor (BE-10): never rewind last_read_at backward,
+  // but DO advance when timestamps match and nextReadId > last_read_message_id (prevents same-ms unread deadlock)
+  const prevReadAt = actorPart.last_read_at || '';
+  const prevReadId = actorPart.last_read_message_id || '';
+  const isStaleOrSameCursor =
+    Boolean(prevReadAt) &&
+    (prevReadAt > nextReadAt ||
+      (prevReadAt === nextReadAt && (!nextReadId || prevReadId >= nextReadId)));
+  if (isStaleOrSameCursor) {
     return {
       ok: true,
-      lastReadAt: actorPart.last_read_at,
+      lastReadAt: prevReadAt,
       lastReadMessageId: actorPart.last_read_message_id,
     };
   }

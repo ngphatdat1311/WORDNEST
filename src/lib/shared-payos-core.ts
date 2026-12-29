@@ -237,6 +237,119 @@ export function detectSelfStudyToProPlanSwitch(params: {
   return { requiresAcknowledgement: true, remainingDays };
 }
 
+export type PlanTierSwitchKind =
+  | 'none'
+  | 'self_study_to_pro'
+  | 'downgrade_to_self_study'
+  | 'cross_tier_switch';
+
+export interface PlanTierSwitchResult {
+  requiresConfirmation: boolean;
+  requiresAcknowledgement: boolean;
+  isDowngrade: boolean;
+  kind: PlanTierSwitchKind;
+  currentPlanTier: SharedPlanTier;
+  targetPlanTier: PaidPlanTier;
+  remainingDays: number;
+  warningCode: 'PLAN_SWITCH_ACK_REQUIRED' | 'PLAN_SWITCH_CONFIRMATION_REQUIRED' | null;
+  warningMessage: string | null;
+}
+
+/**
+ * Generalized plan-tier transition guard (BE-04) covering:
+ *  - `self_study -> pro` (Policy PA3: `PLAN_SWITCH_ACK_REQUIRED`)
+ *  - `pro -> self_study` & `club -> self_study` (downgrade: `PLAN_SWITCH_CONFIRMATION_REQUIRED`)
+ *  - `pro -> club` & `club -> pro` (cross-tier switch: `PLAN_SWITCH_CONFIRMATION_REQUIRED`)
+ *
+ * Returns `requiresConfirmation: false` when renewing the same tier, switching from `free`,
+ * or when the current plan has already expired.
+ */
+export function detectPlanTierSwitch(
+  currentPlanTier: SharedPlanTier | null | undefined,
+  currentPlanExpiresAt: string | null | undefined,
+  targetPlanTier: PaidPlanTier,
+  nowMs: number = Date.now()
+): PlanTierSwitchResult {
+  const safeCurrent: SharedPlanTier =
+    currentPlanTier === 'self_study' || currentPlanTier === 'pro' || currentPlanTier === 'club'
+      ? currentPlanTier
+      : 'free';
+  const safeNowMs = typeof nowMs === 'number' && Number.isFinite(nowMs) ? nowMs : Date.now();
+  const noneResult: PlanTierSwitchResult = {
+    requiresConfirmation: false,
+    requiresAcknowledgement: false,
+    isDowngrade: false,
+    kind: 'none',
+    currentPlanTier: safeCurrent,
+    targetPlanTier,
+    remainingDays: 0,
+    warningCode: null,
+    warningMessage: null,
+  };
+
+  if (safeCurrent === 'free' || safeCurrent === targetPlanTier) {
+    return noneResult;
+  }
+  if (!currentPlanExpiresAt) {
+    return noneResult;
+  }
+  const expMs = Date.parse(currentPlanExpiresAt);
+  if (!Number.isFinite(expMs) || expMs <= safeNowMs) {
+    return noneResult;
+  }
+  const remainingDays = Math.max(1, Math.ceil((expMs - safeNowMs) / (24 * 60 * 60 * 1000)));
+
+  if (safeCurrent === 'self_study' && targetPlanTier === 'pro') {
+    return {
+      requiresConfirmation: true,
+      requiresAcknowledgement: true,
+      isDowngrade: false,
+      kind: 'self_study_to_pro',
+      currentPlanTier: safeCurrent,
+      targetPlanTier,
+      remainingDays,
+      warningCode: 'PLAN_SWITCH_ACK_REQUIRED',
+      warningMessage: `Bạn đang có gói Tự Học còn ${remainingDays} ngày. Khi nâng cấp sang Gia Sư Pro, thời hạn gói Pro sẽ tính mới từ hôm nay (chưa cộng dồn ngày còn lại của gói Tự Học). Vui lòng xác nhận để tiếp tục tạo đơn.`,
+    };
+  }
+
+  if ((safeCurrent === 'pro' || safeCurrent === 'club') && targetPlanTier === 'self_study') {
+    const currentLabel = PAYOS_PLAN_LABELS_VI[safeCurrent];
+    return {
+      requiresConfirmation: true,
+      requiresAcknowledgement: true,
+      isDowngrade: true,
+      kind: 'downgrade_to_self_study',
+      currentPlanTier: safeCurrent,
+      targetPlanTier,
+      remainingDays,
+      warningCode: 'PLAN_SWITCH_CONFIRMATION_REQUIRED',
+      warningMessage: `Bạn đang có gói ${currentLabel} còn ${remainingDays} ngày. Chuyển sang gói Tự Học sẽ hạ bậc gói hiện tại và không cộng dồn ngày còn lại của gói ${currentLabel}. Vui lòng xác nhận (confirmPlanSwitch) để tiếp tục.`,
+    };
+  }
+
+  if (
+    (safeCurrent === 'pro' && targetPlanTier === 'club') ||
+    (safeCurrent === 'club' && targetPlanTier === 'pro')
+  ) {
+    const currentLabel = PAYOS_PLAN_LABELS_VI[safeCurrent];
+    const targetLabel = PAYOS_PLAN_LABELS_VI[targetPlanTier];
+    return {
+      requiresConfirmation: true,
+      requiresAcknowledgement: true,
+      isDowngrade: false,
+      kind: 'cross_tier_switch',
+      currentPlanTier: safeCurrent,
+      targetPlanTier,
+      remainingDays,
+      warningCode: 'PLAN_SWITCH_CONFIRMATION_REQUIRED',
+      warningMessage: `Bạn đang có gói ${currentLabel} còn ${remainingDays} ngày. Chuyển sang gói ${targetLabel} sẽ thay thế gói hiện tại và tính thời hạn mới từ hôm nay (không cộng dồn ngày còn lại). Vui lòng xác nhận (confirmPlanSwitch) để tiếp tục.`,
+    };
+  }
+
+  return noneResult;
+}
+
 /**
  * Generates a unique 10-digit numeric PayOS orderCode using Web Crypto (`getRandomValues`).
  * Guaranteed:

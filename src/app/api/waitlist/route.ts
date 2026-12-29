@@ -32,12 +32,14 @@ export async function POST(req: NextRequest) {
       fullName?: string;
       targetTrack?: string;
       source?: string;
+      note?: string;
     };
     const res = await commercialAddWaitlistEntry({
       email: String(body?.email || ''),
       fullName: body?.fullName,
       targetTrack: body?.targetTrack || 'toeic_600',
       source: body?.source || 'landing',
+      note: typeof body?.note === 'string' ? body.note : undefined,
     });
 
     return NextResponse.json(

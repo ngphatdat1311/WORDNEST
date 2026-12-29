@@ -8,6 +8,7 @@ import {
   FREE_PLAN_MAX_FSRS_WORDS,
   getMaxActiveDevicesForTier,
 } from '../../../src/lib/shared-entitlements-core.ts';
+import { detectPlanTierSwitch } from '../../../src/lib/shared-payos-core.ts';
 import { handlePublicAiRoutes } from './ai-routes.ts';
 import { handlePublicAuthRoutes } from './auth-routes.ts';
 import {
@@ -16,6 +17,7 @@ import {
   checkRateLimitPersistent,
   computeNextExpirationIsoWorker,
   consumeQuotaAtomicD1,
+  consumeQuotaWithTurnDedupD1,
   getClientIp,
   jsonResponse,
   mapDeviceRow,
@@ -334,13 +336,45 @@ export async function handlePublicRoutes(
           metric?: string;
           delta?: number;
           maxLimit?: number;
+          turnId?: string;
+          maxClausesPerTurn?: number;
         } | null;
         const periodKey = String(q?.periodKey || '').trim().slice(0, 64);
         const metric = String(q?.metric || 'tutor_turns').trim();
         const delta = Math.max(1, Math.min(20, Math.round(Number(q?.delta) || 1)));
+        const turnId = typeof q?.turnId === 'string' ? q.turnId.trim().slice(0, 128) : '';
         if (!periodKey) return jsonResponse({ error: 'Missing periodKey' }, 400);
         if (!ALLOWED_QUOTA_METRICS.has(metric)) {
           return jsonResponse({ error: 'Invalid quota metric' }, 400);
+        }
+        if (turnId) {
+          const hasFiniteLimit = typeof q?.maxLimit === 'number' && Number.isFinite(q.maxLimit);
+          const maxLimit = hasFiniteLimit ? Math.max(0, Math.floor(q!.maxLimit!)) : 1_000_000_000;
+          const maxClausesPerTurn =
+            typeof q?.maxClausesPerTurn === 'number' && Number.isFinite(q.maxClausesPerTurn)
+              ? Math.max(1, Math.min(32, Math.floor(q.maxClausesPerTurn)))
+              : 8;
+          const dedup = await consumeQuotaWithTurnDedupD1(env.DB, {
+            userId: auth.user.id,
+            periodKey,
+            metric,
+            turnId,
+            maxLimit,
+            maxClausesPerTurn,
+          });
+          const remaining = hasFiniteLimit
+            ? Math.max(0, maxLimit - dedup.usedCount)
+            : Number.MAX_SAFE_INTEGER;
+          return jsonResponse({
+            ok: true,
+            allowed: dedup.consumed,
+            consumed: dedup.consumed,
+            used: dedup.usedCount,
+            usedCount: dedup.usedCount,
+            limit: maxLimit,
+            remaining,
+            deduplicated: dedup.deduplicated,
+          });
         }
         if (typeof q?.maxLimit === 'number' && Number.isFinite(q.maxLimit)) {
           const atomic = await consumeQuotaAtomicD1(env.DB, {
@@ -599,7 +633,11 @@ export async function handlePublicRoutes(
         );
       }
 
-      const body = (await request.json().catch(() => null)) as { code?: string } | null;
+      const body = (await request.json().catch(() => null)) as {
+        code?: string;
+        confirmPlanSwitch?: boolean;
+        acknowledgePlanSwitch?: boolean;
+      } | null;
       const cleanCode = String(body?.code || '').trim().toUpperCase();
       if (!cleanCode) {
         return jsonResponse({ ok: false, error: 'Vui lòng nhập mã kích hoạt Lớp / CLB.' }, 400);
@@ -631,7 +669,6 @@ export async function handlePublicRoutes(
         return jsonResponse({ ok: false, error: 'Mã ưu đãi đã tạm ngưng.' }, 400);
       }
       const nowMs = Date.now();
-      const nowIso = new Date(nowMs).toISOString();
       if (row.expires_at) {
         const expMs = Date.parse(String(row.expires_at));
         if (!Number.isFinite(expMs) || expMs < nowMs) {
@@ -664,126 +701,204 @@ export async function handlePublicRoutes(
       const targetTier: Exclude<PlanTier, 'free'> = rawTier === 'free' ? 'club' : rawTier;
       const durationDays = Math.max(1, Number(row.grant_duration_days) || 30);
       const clubName = row.club_name ? String(row.club_name) : null;
-      const expiresAt = computeNextExpirationIsoWorker(
+
+      // BE-04: Cross-tier switch / downgrade confirmation guard before mutating DB
+      const switchCheck = detectPlanTierSwitch(
         auth.user.planTier,
         auth.user.planExpiresAt,
         targetTier,
-        durationDays,
         nowMs
       );
-      const subId = `sub_${crypto.randomBytes(8).toString('hex')}`;
-
-      // MR-23: Unify subscription insert, per-user coupon_redemptions insert, coupon used_count increment,
-      // user entitlement update, and rollback invariant guard inside ONE atomic `env.DB.batch()`.
-      let batchResults: Array<{ success?: boolean; meta?: { changes?: number } }>;
-      try {
-        batchResults = await env.DB.batch<{ success?: boolean; meta?: { changes?: number } }>([
-          // 0. Insert subscription ONLY when coupon is valid, user exists, and user has not redeemed yet
-          env.DB.prepare(
-            `INSERT INTO subscriptions (
-               id, user_id, plan_tier, status, started_at, expires_at,
-               source_order_id, club_name, created_at, updated_at
-             )
-             SELECT ?, ?, ?, 'active', ?, ?, NULL, ?, ?, ?
-              WHERE EXISTS (
-                SELECT 1 FROM coupons
-                 WHERE code = ?
-                   AND kind = 'club_activation'
-                   AND active = 1
-                   AND used_count < max_uses
-                   AND (expires_at IS NULL OR datetime(expires_at) >= datetime(?))
-              )
-                AND EXISTS (SELECT 1 FROM users WHERE id = ?)
-                AND NOT EXISTS (SELECT 1 FROM coupon_redemptions WHERE code = ? AND user_id = ?)`
-          ).bind(
-            subId,
-            auth.user.id,
-            targetTier,
-            nowIso,
-            expiresAt,
-            clubName,
-            nowIso,
-            nowIso,
-            cleanCode,
-            nowIso,
-            auth.user.id,
-            cleanCode,
-            auth.user.id
-          ),
-          // 1. Insert per-user redemption row (enforces PRIMARY KEY (code, user_id) atomically)
-          env.DB.prepare(
-            `INSERT INTO coupon_redemptions (code, user_id, order_id, redeemed_at)
-             SELECT ?, ?, NULL, ?
-              WHERE EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND user_id = ?)`
-          ).bind(cleanCode, auth.user.id, nowIso, subId, auth.user.id),
-          // 2. Increment coupons.used_count ONLY if THIS batch inserted subId and still under max_uses
-          env.DB.prepare(
-            `UPDATE coupons
-                SET used_count = used_count + 1
-              WHERE code = ?
-                AND kind = 'club_activation'
-                AND active = 1
-                AND used_count < max_uses
-                AND (expires_at IS NULL OR datetime(expires_at) >= datetime(?))
-                AND EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND user_id = ?)`
-          ).bind(cleanCode, nowIso, subId, auth.user.id),
-          // 3. Update user entitlement ONLY if THIS batch inserted subId
-          env.DB.prepare(
-            `UPDATE users
-                SET plan_tier = ?, plan_expires_at = ?, club_name = ?, updated_at = ?
-              WHERE id = ?
-                AND EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND user_id = ?)`
-          ).bind(targetTier, expiresAt, clubName, nowIso, auth.user.id, subId, auth.user.id),
-          // 4. Atomic rollback invariant guard: abort entire batch via CHECK constraint if partial state occurs
-          env.DB.prepare(
-            `UPDATE subscriptions
-                SET status = CASE
-                  WHEN id = ?
-                   AND (
-                     NOT EXISTS (SELECT 1 FROM coupon_redemptions WHERE code = ? AND user_id = ?)
-                     OR NOT EXISTS (
-                       SELECT 1 FROM users
-                        WHERE id = ?
-                          AND plan_tier = ?
-                          AND plan_expires_at = ?
-                          AND updated_at = ?
-                     )
-                   )
-                  THEN '__ABORT_PARTIAL_CLUB_REDEEM__'
-                  ELSE status
-                END
-              WHERE id = ?`
-          ).bind(
-            subId,
-            cleanCode,
-            auth.user.id,
-            auth.user.id,
-            targetTier,
-            expiresAt,
-            nowIso,
-            subId
-          ),
-        ]);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        if (/UNIQUE constraint failed/i.test(msg) && /coupon_redemptions/i.test(msg)) {
+      if (switchCheck.requiresConfirmation) {
+        const isPa3 = switchCheck.warningCode === 'PLAN_SWITCH_ACK_REQUIRED';
+        const isConfirmed = isPa3
+          ? body?.confirmPlanSwitch === true || body?.acknowledgePlanSwitch === true
+          : body?.confirmPlanSwitch === true;
+        if (!isConfirmed) {
           return jsonResponse(
             {
               ok: false,
-              code: 'COUPON_ALREADY_REDEEMED',
-              error: `Bạn đã kích hoạt mã CLB "${cleanCode}" trước đó rồi.`,
+              code: switchCheck.warningCode || 'PLAN_SWITCH_CONFIRMATION_REQUIRED',
+              requiresConfirmation: true,
+              requiresAcknowledgement: true,
+              isDowngrade: switchCheck.isDowngrade,
+              currentPlanTier: switchCheck.currentPlanTier,
+              targetPlanTier: switchCheck.targetPlanTier,
+              remainingDays: switchCheck.remainingDays,
+              error: switchCheck.warningMessage,
             },
             409
           );
         }
-        return jsonResponse(
-          {
-            ok: false,
-            code: 'REDEEM_ATOMIC_FAILED',
-            error: 'Không thể kích hoạt mã CLB một cách nguyên tử. Vui lòng thử lại.',
-          },
-          409
+      }
+
+      // MR-23 + BE-04: Unify subscription insert, per-user coupon_redemptions insert, coupon used_count increment,
+      // optimistic-CAS user entitlement update, and rollback invariant guard inside ONE atomic `env.DB.batch()`,
+      // with 1 clean retry if a concurrent paid order or redemption updated `users.plan_tier`/`plan_expires_at`.
+      const MAX_CAS_ATTEMPTS = 2;
+      let expiresAt = '';
+      let batchResults: Array<{ success?: boolean; meta?: { changes?: number } }> = [];
+
+      for (let attempt = 0; attempt < MAX_CAS_ATTEMPTS; attempt++) {
+        const liveUserRow = await env.DB.prepare(
+          'SELECT plan_tier, plan_expires_at FROM users WHERE id = ?'
+        )
+          .bind(auth.user.id)
+          .first<{ plan_tier?: string; plan_expires_at?: string | null }>();
+        const expectedPlanTier = liveUserRow
+          ? normalizePlanTier(liveUserRow.plan_tier)
+          : auth.user.planTier;
+        const expectedPlanExpiresAt = liveUserRow
+          ? liveUserRow.plan_expires_at
+            ? String(liveUserRow.plan_expires_at)
+            : ''
+          : auth.user.planExpiresAt || '';
+
+        const attemptNowMs = attempt === 0 ? nowMs : Math.max(nowMs + 1, Date.now());
+        const nowIso = new Date(attemptNowMs).toISOString();
+        expiresAt = computeNextExpirationIsoWorker(
+          expectedPlanTier,
+          expectedPlanExpiresAt || null,
+          targetTier,
+          durationDays,
+          attemptNowMs
         );
+        const subId = `sub_${crypto.randomBytes(8).toString('hex')}`;
+
+        try {
+          batchResults = await env.DB.batch<{ success?: boolean; meta?: { changes?: number } }>([
+            // 0. Insert subscription ONLY when coupon is valid, user exists, and user has not redeemed yet
+            env.DB.prepare(
+              `INSERT INTO subscriptions (
+                 id, user_id, plan_tier, status, started_at, expires_at,
+                 source_order_id, club_name, created_at, updated_at
+               )
+               SELECT ?, ?, ?, 'active', ?, ?, NULL, ?, ?, ?
+                WHERE EXISTS (
+                  SELECT 1 FROM coupons
+                   WHERE code = ?
+                     AND kind = 'club_activation'
+                     AND active = 1
+                     AND used_count < max_uses
+                     AND (expires_at IS NULL OR datetime(expires_at) >= datetime(?))
+                )
+                  AND EXISTS (SELECT 1 FROM users WHERE id = ?)
+                  AND NOT EXISTS (SELECT 1 FROM coupon_redemptions WHERE code = ? AND user_id = ?)`
+            ).bind(
+              subId,
+              auth.user.id,
+              targetTier,
+              nowIso,
+              expiresAt,
+              clubName,
+              nowIso,
+              nowIso,
+              cleanCode,
+              nowIso,
+              auth.user.id,
+              cleanCode,
+              auth.user.id
+            ),
+            // 1. Insert per-user redemption row (enforces PRIMARY KEY (code, user_id) atomically)
+            env.DB.prepare(
+              `INSERT INTO coupon_redemptions (code, user_id, order_id, redeemed_at)
+               SELECT ?, ?, NULL, ?
+                WHERE EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND user_id = ?)`
+            ).bind(cleanCode, auth.user.id, nowIso, subId, auth.user.id),
+            // 2. Increment coupons.used_count ONLY if THIS batch inserted subId and still under max_uses
+            env.DB.prepare(
+              `UPDATE coupons
+                  SET used_count = used_count + 1
+                WHERE code = ?
+                  AND kind = 'club_activation'
+                  AND active = 1
+                  AND used_count < max_uses
+                  AND (expires_at IS NULL OR datetime(expires_at) >= datetime(?))
+                  AND EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND user_id = ?)`
+            ).bind(cleanCode, nowIso, subId, auth.user.id),
+            // 3. Update user entitlement ONLY if THIS batch inserted subId AND user tier/expiry unchanged (BE-04)
+            env.DB.prepare(
+              `UPDATE users
+                  SET plan_tier = ?, plan_expires_at = ?, club_name = ?, updated_at = ?
+                WHERE id = ?
+                  AND plan_tier = ?
+                  AND COALESCE(plan_expires_at, '') = ?
+                  AND EXISTS (SELECT 1 FROM subscriptions WHERE id = ? AND user_id = ?)`
+            ).bind(
+              targetTier,
+              expiresAt,
+              clubName,
+              nowIso,
+              auth.user.id,
+              expectedPlanTier,
+              expectedPlanExpiresAt,
+              subId,
+              auth.user.id
+            ),
+            // 4. Atomic rollback invariant guard: abort entire batch via CHECK constraint if partial state occurs
+            env.DB.prepare(
+              `UPDATE subscriptions
+                  SET status = CASE
+                    WHEN id = ?
+                     AND (
+                       NOT EXISTS (SELECT 1 FROM coupon_redemptions WHERE code = ? AND user_id = ?)
+                       OR NOT EXISTS (
+                         SELECT 1 FROM users
+                          WHERE id = ?
+                            AND plan_tier = ?
+                            AND plan_expires_at = ?
+                            AND updated_at = ?
+                       )
+                     )
+                    THEN '__ABORT_PARTIAL_CLUB_REDEEM__'
+                    ELSE status
+                  END
+                WHERE id = ?`
+            ).bind(
+              subId,
+              cleanCode,
+              auth.user.id,
+              auth.user.id,
+              targetTier,
+              expiresAt,
+              nowIso,
+              subId
+            ),
+          ]);
+          break;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          if (/UNIQUE constraint failed/i.test(msg) && /coupon_redemptions/i.test(msg)) {
+            return jsonResponse(
+              {
+                ok: false,
+                code: 'COUPON_ALREADY_REDEEMED',
+                error: `Bạn đã kích hoạt mã CLB "${cleanCode}" trước đó rồi.`,
+              },
+              409
+            );
+          }
+          if (attempt < MAX_CAS_ATTEMPTS - 1 && /CHECK constraint failed/i.test(msg)) {
+            const freshRow = await env.DB.prepare(
+              'SELECT plan_tier, plan_expires_at FROM users WHERE id = ?'
+            )
+              .bind(auth.user.id)
+              .first<{ plan_tier?: string; plan_expires_at?: string | null }>();
+            const freshTier = freshRow ? normalizePlanTier(freshRow.plan_tier) : null;
+            const freshExp = freshRow?.plan_expires_at ? String(freshRow.plan_expires_at) : '';
+            if (freshRow && (freshTier !== expectedPlanTier || freshExp !== expectedPlanExpiresAt)) {
+              continue;
+            }
+          }
+          return jsonResponse(
+            {
+              ok: false,
+              code: 'REDEEM_ATOMIC_FAILED',
+              error: 'Không thể kích hoạt mã CLB một cách nguyên tử. Vui lòng thử lại.',
+            },
+            409
+          );
+        }
       }
 
       const subChanges = Number(batchResults[0]?.meta?.changes ?? 0);
@@ -888,25 +1003,40 @@ export async function handlePublicRoutes(
           ? w.id.trim()
           : `wl_${crypto.randomBytes(6).toString('hex')}`);
       const now = new Date().toISOString();
+      const fullName = String(w?.fullName || '').replace(/[\u0000-\u001F\u007F]+/g, ' ').trim().slice(0, 80);
+      const targetTrack = String(w?.targetTrack || 'toeic_600').replace(/[\u0000-\u001F\u007F]+/g, ' ').trim().slice(0, 40) || 'toeic_600';
+      const source = String(w?.source || 'landing').replace(/[\u0000-\u001F\u007F]+/g, ' ').trim().slice(0, 40) || 'landing';
+      const rawNote = typeof w?.note === 'string'
+        ? w.note.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]+/g, ' ').trim().slice(0, 600)
+        : '';
+      const note = rawNote || null;
 
       await env.DB.prepare(
-        `INSERT INTO waitlist (id, email, full_name, target_track, source, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)
+        `INSERT INTO waitlist (id, email, full_name, target_track, source, note, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(email) DO UPDATE SET
            full_name = CASE WHEN excluded.full_name != '' THEN excluded.full_name ELSE waitlist.full_name END,
-           target_track = excluded.target_track`
+           target_track = CASE WHEN excluded.target_track != '' THEN excluded.target_track ELSE waitlist.target_track END,
+           note = CASE WHEN excluded.note IS NOT NULL AND excluded.note != '' THEN excluded.note ELSE waitlist.note END`
       )
-        .bind(
-          id,
-          email,
-          String(w?.fullName || '').trim().slice(0, 80),
-          String(w?.targetTrack || 'toeic_600').trim().slice(0, 40),
-          String(w?.source || 'landing').trim().slice(0, 40),
-          now
-        )
+        .bind(id, email, fullName, targetTrack, source, note, now)
         .run();
 
-      return jsonResponse({ ok: true, id, alreadyRegistered }, alreadyRegistered ? 200 : 201);
+      const saved = await env.DB.prepare('SELECT full_name, target_track, note FROM waitlist WHERE email = ?')
+        .bind(email)
+        .first<{ full_name?: string; target_track?: string; note?: string | null }>();
+
+      return jsonResponse(
+        {
+          ok: true,
+          id,
+          alreadyRegistered,
+          fullName: String(saved?.full_name ?? fullName),
+          targetTrack: String(saved?.target_track ?? targetTrack),
+          note: typeof saved?.note === 'string' && saved.note.trim() ? saved.note : null,
+        },
+        alreadyRegistered ? 200 : 201
+      );
     }
 
     return jsonResponse({ error: 'Not Found' }, 404);
