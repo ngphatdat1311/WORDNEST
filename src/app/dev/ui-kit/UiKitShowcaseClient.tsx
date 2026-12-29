@@ -40,7 +40,7 @@ import {
 } from '@/components/ui';
 
 const ZONES = [
-  { id: 'default', label: 'Brand Core (Oxford Forest)', icon: BookOpen },
+  { id: 'default', label: 'Brand Core (Warm Espresso Walnut)', icon: BookOpen },
   { id: 'dashboard', label: 'Dashboard (Warm Parchment)', icon: Sparkles },
   { id: 'journey', label: 'Journey (Forest Mist)', icon: ArrowRight },
   { id: 'vocab', label: 'Vocabulary (Botanical Paper)', icon: CheckCircle2 },

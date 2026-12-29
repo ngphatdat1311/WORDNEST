@@ -33,7 +33,7 @@ export function BrandLogo({
           width="40"
           height="40"
           rx="11"
-          fill={inverse ? '#1B382D' : 'var(--accent)'}
+          fill={inverse ? '#3B2B1E' : 'var(--accent)'}
         />
         <rect
           x="0.75"
@@ -41,7 +41,7 @@ export function BrandLogo({
           width="38.5"
           height="38.5"
           rx="10.25"
-          stroke={inverse ? 'rgba(124,224,181,0.3)' : 'rgba(255,255,255,0.18)'}
+          stroke={inverse ? 'rgba(223,184,128,0.34)' : 'rgba(255,255,255,0.2)'}
           strokeWidth="1.5"
         />
         <path
