@@ -92,7 +92,9 @@ export async function GET(req: NextRequest) {
       d1Status,
       ...(workerInternalHealth ? { workerInternalHealth } : {}),
       ai: {
-        serverGeminiConfigured: aiSummary.enabled > 0 || Boolean((process.env.GEMINI_API_KEY || '').trim()),
+        serverGeminiConfigured:
+          aiSummary.enabled > 0 ||
+          Boolean((process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEYS || '').trim()),
         totalKeys: aiSummary.total,
         enabledKeys: aiSummary.enabled,
         healthyKeys: aiSummary.healthy,

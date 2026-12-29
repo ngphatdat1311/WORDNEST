@@ -966,11 +966,15 @@ export async function commercialRedeemCoupon(
 
   if (getStorageMode() === 'cloudflare_d1') {
     try {
+      const cleanUserId = typeof userId === 'string' ? userId.trim() : '';
       const res = await callD1WorkerJson<{
         ok: boolean;
         coupon?: Record<string, unknown>;
         error?: string;
-      }>(`/api/commercial/coupons/${encodeURIComponent(cleanCode)}/redeem`, { method: 'POST' });
+      }>(`/api/commercial/coupons/${encodeURIComponent(cleanCode)}/redeem`, {
+        method: 'POST',
+        body: JSON.stringify(cleanUserId ? { userId: cleanUserId } : {}),
+      });
       if (!res.ok || !res.coupon) {
         return { ok: false, error: res.error || 'Không thể áp dụng mã ưu đãi.' };
       }
@@ -1048,6 +1052,13 @@ export async function commercialCancelActiveClubSubscriptions(params: {
   clubName?: string | null;
 }): Promise<void> {
   if (getStorageMode() === 'cloudflare_d1') {
+    await callD1WorkerJson('/api/commercial/subscriptions/cancel-club', {
+      method: 'POST',
+      body: JSON.stringify({
+        userId: params.userId,
+        clubName: params.clubName ?? null,
+      }),
+    });
     return;
   }
   await withCommercialLock(async () => {
@@ -1120,6 +1131,8 @@ export interface CloudGatewayCheckoutResult {
   user?: PublicAuthUser;
   code?: string;
   requiresAcknowledgement?: boolean;
+  requiresConfirmation?: boolean;
+  isDowngrade?: boolean;
   currentPlanTier?: string;
   targetPlanTier?: string;
   remainingDays?: number;
@@ -1133,6 +1146,7 @@ export async function commercialCheckoutCloudGateway(params: {
   skuId: string;
   couponCode?: string;
   acknowledgePlanSwitch?: boolean;
+  confirmPlanSwitch?: boolean;
   bearerToken?: string;
 }): Promise<CloudGatewayCheckoutResult> {
   const cloudUrl = getD1EndpointUrl();
@@ -1155,6 +1169,7 @@ export async function commercialCheckoutCloudGateway(params: {
 
   let res: Response;
   try {
+    const confirmed = params.acknowledgePlanSwitch === true || params.confirmPlanSwitch === true;
     res = await fetch(`${cloudUrl}/public/billing/checkout`, {
       method: 'POST',
       headers: {
@@ -1164,7 +1179,7 @@ export async function commercialCheckoutCloudGateway(params: {
       body: JSON.stringify({
         skuId: String(params.skuId || '').trim(),
         ...(params.couponCode ? { couponCode: String(params.couponCode).trim() } : {}),
-        ...(params.acknowledgePlanSwitch === true ? { acknowledgePlanSwitch: true } : {}),
+        ...(confirmed ? { acknowledgePlanSwitch: true, confirmPlanSwitch: true } : {}),
       }),
       signal: AbortSignal.timeout(15_000),
       cache: 'no-store',
@@ -1198,12 +1213,23 @@ export async function commercialCheckoutCloudGateway(params: {
     };
   }
 
-  if (res.status === 409 && body.code === 'PLAN_SWITCH_ACK_REQUIRED') {
+  if (
+    res.status === 409 &&
+    (body.code === 'PLAN_SWITCH_ACK_REQUIRED' ||
+      body.code === 'PLAN_SWITCH_CONFIRMATION_REQUIRED' ||
+      body.requiresConfirmation === true ||
+      body.requiresAcknowledgement === true)
+  ) {
     return {
       ok: false,
       httpStatus: 409,
-      code: 'PLAN_SWITCH_ACK_REQUIRED',
+      code:
+        typeof body.code === 'string' && body.code
+          ? body.code
+          : 'PLAN_SWITCH_CONFIRMATION_REQUIRED',
       requiresAcknowledgement: true,
+      requiresConfirmation: true,
+      isDowngrade: body.isDowngrade === true,
       currentPlanTier:
         typeof body.currentPlanTier === 'string' ? body.currentPlanTier : 'self_study',
       targetPlanTier: typeof body.targetPlanTier === 'string' ? body.targetPlanTier : 'pro',
@@ -1214,7 +1240,7 @@ export async function commercialCheckoutCloudGateway(params: {
       error:
         typeof body.error === 'string'
           ? body.error
-          : 'Vui lòng xác nhận trước khi nâng cấp từ gói Tự Học sang Gia Sư Pro.',
+          : 'Vui lòng xác nhận trước khi chuyển đổi gói học.',
     };
   }
 
@@ -1416,7 +1442,8 @@ export async function commercialPollOrderCloudGateway(params: {
 
 export async function commercialRedeemClubCodeCloudGateway(
   code: string,
-  bearerToken?: string
+  bearerToken?: string,
+  options?: { confirmPlanSwitch?: boolean }
 ): Promise<{
   ok: boolean;
   httpStatus?: number;
@@ -1424,6 +1451,13 @@ export async function commercialRedeemClubCodeCloudGateway(
   clubName?: string | null;
   expiresAt?: string;
   user?: PublicAuthUser;
+  code?: string;
+  requiresAcknowledgement?: boolean;
+  requiresConfirmation?: boolean;
+  isDowngrade?: boolean;
+  currentPlanTier?: string;
+  targetPlanTier?: string;
+  remainingDays?: number;
   retryable?: boolean;
   retryAfterSec?: number;
   error?: string;
@@ -1458,7 +1492,12 @@ export async function commercialRedeemClubCodeCloudGateway(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ code: cleanCode }),
+      body: JSON.stringify({
+        code: cleanCode,
+        ...(options?.confirmPlanSwitch === true
+          ? { confirmPlanSwitch: true, acknowledgePlanSwitch: true }
+          : {}),
+      }),
       signal: AbortSignal.timeout(12_000),
       cache: 'no-store',
     });
@@ -1478,6 +1517,13 @@ export async function commercialRedeemClubCodeCloudGateway(
     clubName?: string | null;
     expiresAt?: string;
     user?: PublicAuthUser;
+    code?: string;
+    requiresAcknowledgement?: boolean;
+    requiresConfirmation?: boolean;
+    isDowngrade?: boolean;
+    currentPlanTier?: string;
+    targetPlanTier?: string;
+    remainingDays?: number;
     error?: string;
   };
   const retryAfterHeader = Number(res.headers.get('Retry-After') || 0);
@@ -1490,6 +1536,30 @@ export async function commercialRedeemClubCodeCloudGateway(
       ok: false,
       httpStatus: 401,
       error: body.error || 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.',
+    };
+  }
+
+  if (
+    res.status === 409 &&
+    (body.code === 'PLAN_SWITCH_ACK_REQUIRED' ||
+      body.code === 'PLAN_SWITCH_CONFIRMATION_REQUIRED' ||
+      body.requiresConfirmation === true ||
+      body.requiresAcknowledgement === true)
+  ) {
+    return {
+      ok: false,
+      httpStatus: 409,
+      code: body.code || 'PLAN_SWITCH_CONFIRMATION_REQUIRED',
+      requiresAcknowledgement: true,
+      requiresConfirmation: true,
+      isDowngrade: body.isDowngrade === true,
+      currentPlanTier: body.currentPlanTier,
+      targetPlanTier: body.targetPlanTier,
+      remainingDays:
+        typeof body.remainingDays === 'number' && Number.isFinite(body.remainingDays)
+          ? body.remainingDays
+          : 0,
+      error: body.error || 'Vui lòng xác nhận trước khi chuyển đổi gói học.',
     };
   }
 

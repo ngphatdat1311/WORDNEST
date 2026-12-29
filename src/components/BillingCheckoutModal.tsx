@@ -123,10 +123,12 @@ export function BillingCheckoutModal({
     detail: string;
   } | null>(null);
 
-  // Phase 3 PA3 plan switch confirmation + timeout recovery + transient poll notice
+  // Phase 3 PA3 + BE-04 plan switch confirmation + timeout recovery + transient poll notice
   const [planSwitchWarning, setPlanSwitchWarning] = useState<{
     remainingDays: number;
     message: string;
+    source: 'checkout' | 'club';
+    isDowngrade?: boolean;
   } | null>(null);
   const [pendingRecoveryCode, setPendingRecoveryCode] = useState<string | null>(null);
   const [pollNotice, setPollNotice] = useState<string | null>(null);
@@ -400,7 +402,9 @@ export function BillingCheckoutModal({
         body: JSON.stringify({
           skuId: selectedSku,
           couponCode: couponCode.trim() || undefined,
-          ...(acknowledgePlanSwitch ? { acknowledgePlanSwitch: true } : {}),
+          ...(acknowledgePlanSwitch
+            ? { acknowledgePlanSwitch: true, confirmPlanSwitch: true }
+            : {}),
         }),
       });
       if (res.status === 401) {
@@ -413,6 +417,8 @@ export function BillingCheckoutModal({
         ok?: boolean;
         code?: string;
         requiresAcknowledgement?: boolean;
+        requiresConfirmation?: boolean;
+        isDowngrade?: boolean;
         remainingDays?: number;
         retryable?: boolean;
         pendingOrderCode?: string;
@@ -438,10 +444,13 @@ export function BillingCheckoutModal({
         error?: string;
       };
 
-      // Policy PA3: active `self_study` user upgrading to `pro` MUST explicitly acknowledge remaining days
+      // Policy PA3 / BE-04: cross-plan switches require explicit user confirmation
       if (
         res.status === 409 &&
-        (data.code === 'PLAN_SWITCH_ACK_REQUIRED' || data.requiresAcknowledgement)
+        (data.code === 'PLAN_SWITCH_ACK_REQUIRED' ||
+          data.code === 'PLAN_SWITCH_CONFIRMATION_REQUIRED' ||
+          data.requiresAcknowledgement ||
+          data.requiresConfirmation)
       ) {
         const remaining =
           typeof data.remainingDays === 'number' && Number.isFinite(data.remainingDays)
@@ -449,9 +458,11 @@ export function BillingCheckoutModal({
             : 0;
         setPlanSwitchWarning({
           remainingDays: remaining,
+          source: 'checkout',
+          isDowngrade: data.isDowngrade === true,
           message:
             data.error ||
-            `Bạn đang có gói Tự Học còn ${remaining} ngày. Khi nâng cấp sang Gia Sư Pro, thời hạn gói Pro sẽ tính mới từ hôm nay (chưa cộng dồn ngày còn lại của gói Tự Học).`,
+            `Bạn đang có gói học khác còn ${remaining} ngày. Khi chuyển sang gói mới, thời hạn sẽ tính mới từ hôm nay (chưa cộng dồn ngày còn lại).`,
         });
         return;
       }
@@ -598,11 +609,13 @@ export function BillingCheckoutModal({
     }
   };
 
-  const handleRedeemClub = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitRedeemClub = async (confirmPlanSwitch: boolean) => {
     if (redeemingClub) return;
     setError(null);
     setAuthRequired(false);
+    if (confirmPlanSwitch) {
+      setPlanSwitchWarning(null);
+    }
     const clean = clubCode.trim().toUpperCase();
     if (!clean) {
       setError('Vui lòng nhập mã kích hoạt Lớp học / CLB.');
@@ -613,24 +626,55 @@ export function BillingCheckoutModal({
       const res = await fetch('/api/billing/redeem', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: clean }),
+        body: JSON.stringify({
+          code: clean,
+          ...(confirmPlanSwitch ? { confirmPlanSwitch: true, acknowledgePlanSwitch: true } : {}),
+        }),
       });
       if (res.status === 401) {
         setAuthRequired(true);
+        setPlanSwitchWarning(null);
         setError('Vui lòng đăng nhập tài khoản WordNest trước khi nhập mã kích hoạt CLB.');
         return;
       }
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
+        code?: string;
+        requiresAcknowledgement?: boolean;
+        requiresConfirmation?: boolean;
+        isDowngrade?: boolean;
+        remainingDays?: number;
         clubName?: string | null;
         expiresAt?: string;
         user?: PublicAuthUser;
         error?: string;
       };
+      if (
+        res.status === 409 &&
+        (data.code === 'PLAN_SWITCH_ACK_REQUIRED' ||
+          data.code === 'PLAN_SWITCH_CONFIRMATION_REQUIRED' ||
+          data.requiresAcknowledgement ||
+          data.requiresConfirmation)
+      ) {
+        const remaining =
+          typeof data.remainingDays === 'number' && Number.isFinite(data.remainingDays)
+            ? data.remainingDays
+            : 0;
+        setPlanSwitchWarning({
+          remainingDays: remaining,
+          source: 'club',
+          isDowngrade: data.isDowngrade === true,
+          message:
+            data.error ||
+            `Bạn đang có gói học khác còn ${remaining} ngày. Vui lòng xác nhận để kích hoạt mã Lớp học / CLB.`,
+        });
+        return;
+      }
       if (!res.ok || !data.ok) {
         setError(data.error || 'Mã kích hoạt không hợp lệ hoặc đã hết lượt.');
         return;
       }
+      setPlanSwitchWarning(null);
       const expText = data.expiresAt
         ? new Date(data.expiresAt).toLocaleDateString('vi-VN')
         : '';
@@ -656,6 +700,11 @@ export function BillingCheckoutModal({
     } finally {
       setRedeemingClub(false);
     }
+  };
+
+  const handleRedeemClub = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitRedeemClub(false);
   };
 
   return createPortal(
@@ -851,17 +900,25 @@ export function BillingCheckoutModal({
                     <button
                       type="button"
                       data-testid="billing-pa3-confirm-btn"
-                      disabled={loading}
-                      onClick={() => void submitCheckout(true)}
+                      disabled={loading || redeemingClub}
+                      onClick={() =>
+                        void (planSwitchWarning.source === 'club'
+                          ? submitRedeemClub(true)
+                          : submitCheckout(true))
+                      }
                       className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer disabled:opacity-55 hover:opacity-90"
                       style={{ backgroundColor: 'var(--accent)' }}
                     >
-                      {loading ? 'Đang tạo đơn...' : 'Tôi đã hiểu, tiếp tục mua Gia Sư Pro'}
+                      {loading || redeemingClub
+                        ? 'Đang xử lý...'
+                        : planSwitchWarning.source === 'club'
+                          ? 'Tôi đã hiểu, tiếp tục kích hoạt mã CLB'
+                          : 'Tôi đã hiểu, tiếp tục chuyển gói'}
                     </button>
                     <button
                       type="button"
                       data-testid="billing-pa3-cancel-btn"
-                      disabled={loading}
+                      disabled={loading || redeemingClub}
                       onClick={() => setPlanSwitchWarning(null)}
                       className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-80"
                       style={{
@@ -870,7 +927,7 @@ export function BillingCheckoutModal({
                         color: 'var(--text2)',
                       }}
                     >
-                      Hủy, giữ gói Tự Học
+                      Hủy, giữ gói hiện tại
                     </button>
                   </div>
                 </div>

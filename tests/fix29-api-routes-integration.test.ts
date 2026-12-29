@@ -324,8 +324,13 @@ describe('Đợt Fix 29 — T10-08: HTTP API Route Handler Integration Tests', (
     assert.equal(unauthRes.status, 401);
 
     // 2. Authenticated sandbox order (PayOS env unset) -> 200 pending order
+    // (learnerUser already has active `pro` from earlier webhook test, so pass confirmPlanSwitch: true)
     const sandboxRes = await billingCheckoutRoute.POST(
-      makeJsonReq('/api/billing/checkout', { skuId: 'self_study_year' }, { cookie: learnerCookie })
+      makeJsonReq(
+        '/api/billing/checkout',
+        { skuId: 'self_study_year', confirmPlanSwitch: true },
+        { cookie: learnerCookie }
+      )
     );
     assert.equal(sandboxRes.status, 200);
     const sandboxJson = (await sandboxRes.json()) as {

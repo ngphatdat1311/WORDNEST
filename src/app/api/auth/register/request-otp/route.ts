@@ -7,7 +7,7 @@ import {
   verifySameOriginRequest,
 } from '@/lib/auth-session.server';
 import { commercialCreateOtp, generateSixDigitOtp } from '@/lib/commercial-db.server';
-import { checkAndRecordOtpSendRate, sendWordNestOtpEmail } from '@/lib/email-resend.server';
+import { checkAndRecordOtpSendRateDistributed, sendWordNestOtpEmail } from '@/lib/email-resend.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -34,8 +34,8 @@ export async function POST(req: NextRequest) {
     }
 
     const ip = getClientIp(req);
-    const ipRate = checkAndRecordOtpSendRate(`reg:ip:${ip}`);
-    const emailRate = checkAndRecordOtpSendRate(`reg:email:${email}`);
+    const ipRate = await checkAndRecordOtpSendRateDistributed(`reg:ip:${ip}`);
+    const emailRate = await checkAndRecordOtpSendRateDistributed(`reg:email:${email}`);
     if (!ipRate.allowed || !emailRate.allowed) {
       const wait = Math.max(ipRate.retryAfterSec || 0, emailRate.retryAfterSec || 0);
       return NextResponse.json(

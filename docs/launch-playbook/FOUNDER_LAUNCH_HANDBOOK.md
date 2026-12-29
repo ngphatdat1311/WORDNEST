@@ -20,8 +20,8 @@
 1. **Tạo Database D1:** Trong Cloudflare Dashboard → **Workers & Pages → D1**: tạo database `wordnest-db`, sao chép mã **`database_id`** thật rồi thay vào dòng `database_id = "<YOUR_CLOUDFLARE_D1_DATABASE_ID>"` trong file `cloudflare/d1-worker/wrangler.toml`.
 2. **Tạo 2 Kho R2 (Công khai + Riêng tư chống tải lậu đề trả phí):**
    - Trong Cloudflare Dashboard → **R2 Object Storage**, tạo **2 bucket**:
-     1. **`wordnest-media`** *(Công khai)* → vào **Settings → Custom Domains** gắn `media.wordnest.io.vn` (chứa **19 tệp công khai · 13.58 MB**: 12 ảnh bìa sách + 1 MP3 & 6 ảnh Part 1 của đề dùng thử miễn phí 450 Bộ 1).
-     2. **`wordnest-exam-assets-private`** *(Riêng tư — KHÔNG bật Public Access / KHÔNG gắn Custom Domain)* (chứa **160 tệp đề trả phí riêng tư · 186 MB**: 11 MP3, 66 ảnh Part 1, 22 đề LaTeX, 11 Transcript & 50 Mini-Listening MP3, chỉ mở qua Worker khi học viên có gói trả phí hợp lệ).
+     1. **`wordnest-media`** *(Công khai)* → vào **Settings → Custom Domains** gắn `media.wordnest.io.vn` (chứa **19 tệp công khai · 13.44 MB**: 12 ảnh bìa sách + 1 MP3 & 6 ảnh Part 1 của đề dùng thử miễn phí 450 Bộ 1).
+     2. **`wordnest-exam-assets-private`** *(Riêng tư — KHÔNG bật Public Access / KHÔNG gắn Custom Domain)* (chứa **160 tệp đề trả phí riêng tư · 153.86 MB**: 11 MP3, 66 ảnh Part 1, 22 đề LaTeX, 11 Transcript & 50 Mini-Listening MP3, chỉ mở qua Worker khi học viên có gói trả phí hợp lệ).
    - Mở `cloudflare/d1-worker/wrangler.toml` và **bỏ dấu `#`** ở 3 dòng `[[r2_buckets]]` để gắn kho riêng tư vào Worker:
      ```toml
      [[r2_buckets]]
@@ -32,23 +32,26 @@
    - **Tình huống A — Cài mới hoàn toàn (database `wordnest-db` vừa tạo trống):** Chỉ cần chạy **1 lệnh duy nhất** (`schema.sql` đã gộp sẵn toàn bộ bảng, cột và chỉ mục mới nhất v3.4.0):
      ```bash
      npx wrangler login
-     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/schema.sql
+     npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --file=cloudflare/d1-worker/schema.sql
      ```
    - **Tình huống B — Nâng cấp database `wordnest-db` đã chạy từ bản cũ:** Chạy lần lượt các bản vá còn thiếu đúng thứ tự:
      ```bash
-     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0002_commercial_v3.sql
-     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0003_subscriptions_source_order_unique.sql
-     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0004_coupon_redemptions.sql
-     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0005_expand_user_roles.sql
-     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0006_teacher_portal.sql
-     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0007_in_app_chat.sql
-     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0008_chat_friends.sql
-     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0009_admin_scopes.sql
-     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0010_admin_idempotency.sql
-     npx wrangler d1 execute wordnest-db --remote --file=cloudflare/d1-worker/migrations/0011_operational_indexes.sql
+     npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --file=cloudflare/d1-worker/migrations/0002_commercial_v3.sql
+     npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --file=cloudflare/d1-worker/migrations/0003_subscriptions_source_order_unique.sql
+     npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --file=cloudflare/d1-worker/migrations/0004_coupon_redemptions.sql
+     npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --file=cloudflare/d1-worker/migrations/0005_expand_user_roles.sql
+     npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --file=cloudflare/d1-worker/migrations/0006_teacher_portal.sql
+     npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --file=cloudflare/d1-worker/migrations/0007_in_app_chat.sql
+     npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --file=cloudflare/d1-worker/migrations/0008_chat_friends.sql
+     npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --file=cloudflare/d1-worker/migrations/0009_admin_scopes.sql
+     npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --file=cloudflare/d1-worker/migrations/0010_admin_idempotency.sql
+     npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --file=cloudflare/d1-worker/migrations/0011_operational_indexes.sql
+     npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --file=cloudflare/d1-worker/migrations/0012_hardening_parity.sql
+     npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --file=cloudflare/d1-worker/migrations/0013_waitlist_note.sql
+     npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --file=cloudflare/d1-worker/migrations/0014_parity_indexes.sql
      ```
-     *(Lưu ý: Chạy `0005` → `0009` → `0010` → `0011` **trước** bước `wrangler deploy`, không chạy lặp `0009` lần 2 và tuyệt đối không chạy lại `0005` sau khi đã có `0009` hoặc đã deploy Worker. Xác nhận đã áp bằng lệnh chỉ-đọc: `npx wrangler d1 execute wordnest-db --remote --command "PRAGMA table_info(users);"` — thấy cột `admin_scopes` là đạt.)*
-4. **Đẩy toàn bộ 19 tệp công khai (13.58 MB) + 160 tệp trả phí riêng tư (186 MB) lên R2 chỉ bằng 1 lệnh:**
+     *(Lưu ý: Chạy `0005` → `0009` → `0010` → `0011` → `0012` → `0013` → `0014` **trước** bước `wrangler deploy`, không chạy lặp `0009` hay `0013` lần 2 và tuyệt đối không chạy lại `0005` sau khi đã có `0009` hoặc đã deploy Worker. Xác nhận đã áp bằng lệnh chỉ-đọc: `npx wrangler d1 execute wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --command "PRAGMA table_info(users);"` — thấy cột `admin_scopes` là đạt.)*
+4. **Đẩy toàn bộ 19 tệp công khai (13.44 MB) + 160 tệp trả phí riêng tư (153.86 MB) lên R2 chỉ bằng 1 lệnh:**
    ```bash
    R2_BUCKET=wordnest-media R2_PRIVATE_BUCKET=wordnest-exam-assets-private npm run upload:r2:all
    ```
@@ -206,23 +209,32 @@ Dùng **UptimeRobot Free** ([uptimerobot.com](https://uptimerobot.com)) hoặc *
 
 1. **Sao lưu toàn bộ Cơ sở dữ liệu D1 (Chạy định kỳ mỗi Chủ Nhật & bắt buộc trước mọi đợt nâng cấp lớn):**
    ```bash
-   npx wrangler d1 export wordnest-db --remote --output=wordnest-backup-$(date +%F).sql
+   npx wrangler d1 export wordnest-db --remote -c cloudflare/d1-worker/wrangler.toml --output=wordnest-backup-$(date +%F).sql
    ```
    - Lưu file `.sql` này vào **Google Drive riêng tư của bạn** (TUYỆT ĐỐI không đẩy lên GitHub vì chứa dữ liệu người học).
-2. **Khôi phục D1 tức thì về đúng thời điểm trước khi có lỗi (D1 Time Travel — giữ lịch sử 30 ngày):**
+2. **Khôi phục D1 tức thì về đúng thời điểm trước khi có lỗi (D1 Time Travel — gói Cloudflare Free giữ lịch sử 7 ngày; gói Workers Paid giữ 30 ngày):**
    - Bước 1: Xem mã mốc thời gian (`bookmark`) ngay trước phút xảy ra sự cố:
      ```bash
-     npx wrangler d1 time-travel info wordnest-db --timestamp="2027-01-30T08:00:00Z"
+     npx wrangler d1 time-travel info wordnest-db -c cloudflare/d1-worker/wrangler.toml --timestamp="2027-01-30T08:00:00Z"
      ```
    - Bước 2: Chạy lệnh quay ngược toàn bộ DB về đúng mốc an toàn đó:
      ```bash
-     npx wrangler d1 time-travel restore wordnest-db --bookmark=<MA_BOOKMARK_VUA_LAY>
+     npx wrangler d1 time-travel restore wordnest-db -c cloudflare/d1-worker/wrangler.toml --bookmark=<MA_BOOKMARK_VUA_LAY>
      ```
-   - *(Nếu cần dựng lại trên database mới hoàn toàn từ file sao lưu tuần trước: `npx wrangler d1 execute wordnest-db --remote --file=wordnest-backup-YYYY-MM-DD.sql`.)*
-3. **Quay lui mã nguồn trong 30 giây nếu lỗi xuất hiện sau khi Deploy:**
+   - **LƯU Ý GIỚI HẠN 100 KB (`SQLITE_TOOBIG` — MR-15):** Cloudflare D1 giới hạn độ dài mỗi câu lệnh SQL inline ở mức **100 KB**. Do đó, nếu có học viên lưu tiến độ (`user_progress.payload_json`) lớn hơn 100 KB, việc nạp lại trực tiếp bằng `wrangler d1 execute --file=wordnest-backup-*.sql` sẽ gặp lỗi `SQLITE_TOOBIG`. **Luôn ưu tiên `wrangler d1 time-travel restore`** để khôi phục sự cố trong cửa sổ 7 ngày (Free) / 30 ngày (Paid); chỉ dùng file `.sql` để dựng lại DB khi tất cả các dòng đều nhỏ hơn 100 KB hoặc đã tách câu lệnh lớn.
+3. **Khôi phục tài sản R2 (nếu xóa nhầm tệp trên `wordnest-media` hoặc `wordnest-exam-assets-private`):**
+   - Toàn bộ 19 tệp công khai (**13.44 MB**) và 160 tệp trả phí riêng tư (**153.86 MB**) được lưu nguồn gốc trong Git repo (`public/` & `src/server-data/exam-assets/`). Chỉ cần chạy lại đúng 1 lệnh từ máy quản trị:
+     ```bash
+     R2_BUCKET=wordnest-media R2_PRIVATE_BUCKET=wordnest-exam-assets-private npm run upload:r2:all
+     ```
+4. **Quay lui mã nguồn trong 30 giây nếu lỗi xuất hiện sau khi Deploy:**
    - **Cloudflare Worker:** `cd cloudflare/d1-worker && npx wrangler rollback`
    - **Web App trên Vercel:** Mở **Vercel Dashboard → Project WordNest → Deployments** → chọn bản xanh ngay trước đó → bấm **`…` → Promote to Production**.
-4. **Kiểm tra nhanh trước khi lên sóng:** Chạy `npm run preflight:prod` (chỉ đọc cục bộ, tự kiểm tra chuỗi migration `0002`→`0011`, `.vercelignore`, và đủ tệp âm thanh).
+   - **Desktop App (Electron) & Gói Đề OTA:** Trên GitHub Releases (`WORDNEST-releases`), đánh dấu bản lỗi là `Pre-release` hoặc tải lại `latest.yml` / `exam-catalog-latest` từ bản ổn định ngay trước đó để các máy Desktop tự động dừng cập nhật bản lỗi.
+5. **Mục tiêu Khôi phục Sự cố (RPO / RTO thực tế ở giai đoạn vận hành ban đầu):**
+   - **RPO (Mất dữ liệu tối đa):** **≤ 1 phút** trong cửa sổ D1 Time Travel (7 ngày ở gói Free / 30 ngày ở gói Workers Paid); **≤ 7 ngày** nếu chỉ dùng bản sao lưu `.sql` Chủ Nhật.
+   - **RTO (Thời gian khôi phục dịch vụ):** **≤ 15 phút** cho Worker/Web rollback hoặc D1 Time Travel restore; **≤ 30 phút** cho đồng bộ lại toàn bộ 179 tệp R2.
+6. **Kiểm tra nhanh trước khi lên sóng:** Chạy `npm run preflight:prod` (chỉ đọc cục bộ, tự kiểm tra chuỗi migration `0002`→`0014`, `.vercelignore`, và đủ tệp âm thanh).
 
 ### 6. Thẻ Xử Lý Nhanh 3 Sự Cố Mức Khẩn Cấp (P0 Incident Triage Quick-Cards)
 

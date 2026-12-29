@@ -527,6 +527,29 @@ export async function handlePublicAiRoutes(
     return lastRes || jsonResponse({ error: 'Gemini proxy upstream error' }, 502);
   }
 
+  // GET /public/ai/aoede-turn-active — Read-only check for active multi-clause Aoede turn deduplication
+  // Allows Next.js Cloud Gateway instances to verify an already-charged `turnId` when quota is at maxLimit.
+  if (request.method === 'GET' && url.pathname === '/public/ai/aoede-turn-active') {
+    const auth = await authenticateBearerUser(request, env);
+    if (!auth.ok) return authErrorResponse(auth);
+
+    const periodKey = String(url.searchParams.get('periodKey') || '').trim().slice(0, 40);
+    const turnId = String(url.searchParams.get('turnId') || '').trim().slice(0, 80);
+    if (!periodKey || !turnId) {
+      return jsonResponse({ ok: false, active: false, error: 'Missing periodKey or turnId' }, 400);
+    }
+
+    await ensureCommercialTables(env.DB);
+    const active = await hasActiveTurnDedupD1(env.DB, {
+      userId: auth.user.id,
+      periodKey,
+      metric: 'aoede_turns',
+      turnId,
+      maxClausesPerTurn: MAX_AOEDE_CLAUSES_PER_TURN,
+    });
+    return jsonResponse({ ok: true, active });
+  }
+
   // POST /public/ai/usage — Authenticated token telemetry bound to caller's userId
   // Security (T8-16): ALWAYS generate server-side UUID and use plain INSERT (never accept client id / INSERT OR REPLACE)
   if (request.method === 'POST' && url.pathname === '/public/ai/usage') {

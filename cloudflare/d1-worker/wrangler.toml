@@ -36,3 +36,8 @@ database_id = "<YOUR_STAGING_D1_DATABASE_ID>"
 
 [env.staging.triggers]
 crons = ["*/15 * * * *"]
+
+# Private R2 bucket template for staging (enable when staging R2 bucket is created)
+# [[env.staging.r2_buckets]]
+# binding = "EXAM_ASSETS"
+# bucket_name = "wordnest-exam-assets-staging"

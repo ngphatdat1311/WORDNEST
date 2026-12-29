@@ -58,6 +58,7 @@ const MAX_REMOTE_EXAM_ASSET_BYTES = 3_000_000;
 export interface ExamAssetReadOptions {
   userId?: string;
   bearerToken?: string;
+  planTier?: string;
 }
 
 export function resetRemoteExamAssetCacheForTests(): void {
@@ -317,7 +318,7 @@ export async function readExamAssetBuffer(
 
   // 4. Authenticated Worker Private R2 (ONLY when an authenticated context is available)
   const direct = getD1Config();
-  const cloudUrl = (getCloudGatewayUrl() || direct?.url || '').trim().replace(/\/+$/, '');
+  const cloudUrl = (getCloudGatewayUrl() || '').trim().replace(/\/+$/, '');
   const bearerToken = (opts?.bearerToken || getRequestBearerToken() || '').trim();
   const hasAuthContext = Boolean((direct?.url && direct?.secret) || (cloudUrl && bearerToken));
   if (!hasAuthContext) return null;
@@ -365,6 +366,7 @@ export async function readExamAssetBuffer(
   if (direct?.url && direct?.secret) {
     fetchedBuf = await tryFetchR2(`${direct.url.replace(/\/+$/, '')}/api/assets/${encodedRel}`, {
       'X-WordNest-Worker-Secret': direct.secret,
+      'X-WordNest-User-Plan': (opts?.planTier || 'free').trim().toLowerCase(),
     });
   }
   if (!fetchedBuf && cloudUrl && bearerToken) {

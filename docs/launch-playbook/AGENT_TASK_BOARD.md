@@ -1,6 +1,6 @@
 # WORDNEST — AUTONOMOUS AGENT TASK BOARD
 
-> **Last Updated:** 2026-12-29 (Phase S05 Complete)  
+> **Last Updated:** 2026-12-29 (Prompt 2 Independent Validation Complete)  
 > **Orchestrator:** AGENT 00 (CTO)  
 > **Integration Branch:** `integration/wordnest-production-readiness` (branched from `main` @ `795005f`)
 
@@ -16,6 +16,7 @@
 | **S03** | QA, CI/CD, Commercial Build, Electron Release & Launch Docs | **COMPLETED** | `origin/feature/qa-release`, `origin/feature/launch-readiness` |
 | **S04** | Integration Merge, Full Verification & Live Playwright QA | **COMPLETED** | `origin/integration/wordnest-production-readiness` |
 | **S05** | Final Launch Readiness Report & Owner Handoff | **COMPLETED** | `origin/integration/wordnest-production-readiness` |
+| **P2** | Independent Validation, MR-15 Closure, Load Test & Hardening | **COMPLETED** | `origin/feature/release-validation` → `origin/integration/wordnest-production-readiness` |
 
 ---
 
@@ -28,6 +29,11 @@
 - [x] `QA-01`..`QA-10`: Fail-closed `ffprobe` in `verify-toeic-validity.mjs`, `ffmpeg` + Worker `tsc` + `preflight:prod` + `build:commercial` in `ci.yml`, `.vercelignore` + `vercel.json`, `build.yml` macOS/Win/Linux asset gate, expanded `e2e-verify.mjs`, `preflight-prod-check.mjs --strict`, optional `electron-updater` guard, fail-closed OTA asset check & cross-platform `build:commercial` (`tests/s03-qa-release.test.ts`).
 - [x] `PROD-04/05/07/08`: `GET /api/health`, synced all 6 launch playbooks to `v3.4.0` + `wordnest.io.vn` + Plan 1 SSOT + full Worker secrets + plain-Vietnamese Monitoring, Alerts, Incident Triage & DR Runbook (`tests/s03-health-and-docs.test.ts`).
 - [x] Integration Fix: `src/app/page.tsx` `export const dynamic = 'force-dynamic'` + runtime-only `WORDNEST_ELECTRON_APP === '1'` check.
+- [x] `P2-MR15`: Closed skipped `MR-15 Repro` test (`tests/d1-payload-limits-repro.test.ts` — 3/3 PASS via local cached `wrangler 4.177.0`, zero lockfile change; 780/780 total tests PASS, 0 skipped).
+- [x] `VAL-SEC-01`..`04`: Admin password-change 24h TTL + `did` preservation, logout `wn_device_id` clearing, distributed OTP rate limit on `register/request-otp`, and `X-WordNest-User-Plan` header on `/api/assets/*` (`tests/p2-release-validation.test.ts`).
+- [x] `VAL-PAY-01`..`04`: End-to-end cross-plan `confirmPlanSwitch` / 409 handling across API/libs/Modal, per-user coupon `userId` forwarding on D1 & `fulfillPaidOrderOnce`, Worker `GET /public/ai/aoede-turn-active` + `turnId` forwarding, D1 club subscription cancel + teacher member `granted_club_entitlement` / `granted_by_class_id` persistence (`tests/p2-release-validation.test.ts`).
+- [x] `VAL-INFRA-01`, `VAL-INFRA-02`, `VAL-OPS-01`: Migration `0014_parity_indexes.sql`, `preflight-prod-check.mjs` `0002`→`0014` coverage, `system-health` `GEMINI_API_KEYS` support, and DR/backup runbook fixes in `FOUNDER_LAUNCH_HANDBOOK.md`.
+- [x] `P2-LOAD`: Controlled local multi-user load test (`10`/`30`/`50`/`100` concurrent synthetic users, 0% error rate, p50/p95/p99 + RSS measured in `LOAD_TEST_REPORT.md`).
 
 ---
 

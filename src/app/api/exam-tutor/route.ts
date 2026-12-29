@@ -398,7 +398,11 @@ async function handleExamTutorPost(request: NextRequest) {
   }
 
   // ═══ TOKEN-EFFICIENT SERVER KNOWLEDGE LOADER ═══
-  const examAssetOpts = { userId: auth.user.id, bearerToken: auth.sessionToken };
+  const examAssetOpts = {
+    userId: auth.user.id,
+    bearerToken: auth.sessionToken,
+    planTier: resolveEffectivePlanTier(auth.user),
+  };
   const referencedQNums = extractReferencedQuestionNumbers(studentMessage, question.number);
   const primaryTargetQNum =
     referencedQNums.find((n) => n !== question.number) ?? question.number;

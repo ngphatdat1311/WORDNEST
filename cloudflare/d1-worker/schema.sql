@@ -13,7 +13,9 @@
 --   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0009_admin_scopes.sql
 --   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0010_admin_idempotency.sql
 --   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0011_operational_indexes.sql
+--   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0012_hardening_parity.sql
 --   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0013_waitlist_note.sql
+--   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0014_parity_indexes.sql
 
 PRAGMA foreign_keys = ON;
 
