@@ -318,6 +318,22 @@ if (!wranglerText.includes('[env.staging]')) {
   if (stagingBlock.includes('database_name = "wordnest-db"')) {
     errors.push('wrangler.toml: [env.staging] KHÔNG ĐƯỢC trỏ vào database_name production "wordnest-db"!');
   }
+  if (
+    stagingBlock.includes('bucket_name = "wordnest-exam-assets-private"') ||
+    stagingBlock.includes('bucket_name = "wordnest-media"')
+  ) {
+    errors.push('wrangler.toml: [env.staging] KHÔNG ĐƯỢC trỏ vào R2 bucket production!');
+  }
+  if (
+    /APP_ORIGIN\s*=\s*"https:\/\/wordnest\.io\.vn"/.test(stagingBlock) ||
+    /PAYOS_RETURN_BASE_URL\s*=\s*"https:\/\/wordnest\.io\.vn"/.test(stagingBlock) ||
+    /APP_RECONCILE_URL\s*=\s*"https:\/\/wordnest\.io\.vn\//.test(stagingBlock)
+  ) {
+    errors.push('wrangler.toml: [env.staging.vars] KHÔNG ĐƯỢC trỏ về URL Production https://wordnest.io.vn!');
+  }
+  if (!stagingBlock.includes('binding = "DB"') || !stagingBlock.includes('binding = "EXAM_ASSETS"')) {
+    errors.push('wrangler.toml: [env.staging] thiếu binding bắt buộc DB hoặc EXAM_ASSETS!');
+  }
 }
 
 console.log('\n=== PREFLIGHT SUMMARY ===');

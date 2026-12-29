@@ -24,20 +24,27 @@ crons = ["*/5 * * * *"]
 # binding = "EXAM_ASSETS"
 # bucket_name = "wordnest-exam-assets-private"
 
-# Staging environment template for safe pre-production migration & PayOS 2k testing
+# Staging environment for isolated pre-production verification & PayOS sandbox testing
 # Deploy staging with: `npx wrangler deploy --env staging`
 [env.staging]
 name = "wordnest-d1-api-staging"
 
+[env.staging.vars]
+APP_ORIGIN = "https://staging.wordnest.io.vn"
+PAYOS_RETURN_BASE_URL = "https://staging.wordnest.io.vn"
+APP_RECONCILE_URL = "https://staging.wordnest.io.vn/api/billing/reconcile"
+WORDNEST_EMAIL_FROM = "WordNest Staging <no-reply@wordnest.io.vn>"
+WORDNEST_ENABLE_2K_TEST_SKU = "1"
+STRICT_PROGRESS_CAS = "1"
+
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "wordnest-db-staging"
-database_id = "<YOUR_STAGING_D1_DATABASE_ID>"
+database_id = "db1873b6-8fab-49bc-9717-81c20d449872"
 
 [env.staging.triggers]
 crons = ["*/15 * * * *"]
 
-# Private R2 bucket template for staging (enable when staging R2 bucket is created)
-# [[env.staging.r2_buckets]]
-# binding = "EXAM_ASSETS"
-# bucket_name = "wordnest-exam-assets-staging"
+[[env.staging.r2_buckets]]
+binding = "EXAM_ASSETS"
+bucket_name = "wordnest-exam-assets-staging"
