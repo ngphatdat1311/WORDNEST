@@ -394,10 +394,10 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
                 isStructuredBoard
                   ? { color: 'var(--text)' }
                   : {
-                      backgroundColor: msg.role === 'student' ? 'var(--accent)' : 'var(--zone-tint)',
+                      backgroundColor: msg.role === 'student' ? 'var(--accent)' : 'var(--card)',
                       color: msg.role === 'student' ? '#fff' : 'var(--text)',
-                      border: msg.role === 'student' ? 'none' : '1px solid var(--zone-border)',
-                      borderLeftColor: msg.role === 'teacher' ? 'var(--accent)' : undefined,
+                      border: msg.role === 'student' ? 'none' : '1px solid var(--border)',
+                      borderLeftColor: msg.role === 'teacher' ? 'var(--tutor-accent, var(--accent))' : undefined,
                     }
               }
             >
@@ -405,14 +405,14 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
                 <div className="flex items-center gap-1.5 mb-1">
                   <span
                     className="w-4 h-4 rounded-full text-[9px] font-bold inline-flex items-center justify-center shrink-0 text-white"
-                    style={{ backgroundColor: 'var(--accent)' }}
+                    style={{ backgroundColor: 'var(--tutor-accent, var(--accent))' }}
                     aria-hidden="true"
                   >
                     M
                   </span>
                   <span
                     className="text-[10.5px] font-bold tracking-wide"
-                    style={{ color: 'var(--accent-text)' }}
+                    style={{ color: 'var(--tutor-accent, var(--accent-text))' }}
                   >
                     Cô My
                   </span>

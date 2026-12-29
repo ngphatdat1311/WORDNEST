@@ -94,7 +94,7 @@ export const EducatorPortraitCard = React.memo(function EducatorPortraitCard({
         style={
           speaking
             ? {
-                boxShadow: '0 0 0 2px var(--card), 0 0 0 4px var(--accent)',
+                boxShadow: '0 0 0 2px var(--card), 0 0 0 4px var(--tutor-accent, var(--accent))',
               }
             : undefined
         }
@@ -111,7 +111,7 @@ export const EducatorPortraitCard = React.memo(function EducatorPortraitCard({
             speaking ? 'animate-pulse' : ''
           }`}
           style={{
-            backgroundColor: speaking ? 'var(--accent)' : 'var(--green)',
+            backgroundColor: speaking ? 'var(--tutor-accent, var(--accent))' : 'var(--green)',
             borderColor: 'var(--zone-tint, var(--bg))',
           }}
         />
@@ -119,13 +119,13 @@ export const EducatorPortraitCard = React.memo(function EducatorPortraitCard({
       <div className="min-w-0">
         <span
           className="text-xs font-bold block leading-tight truncate"
-          style={{ color: 'var(--accent-text)' }}
+          style={{ color: 'var(--tutor-accent, var(--accent-text))' }}
         >
           {name}
         </span>
         <span
           className="text-[10.5px] block leading-tight mt-0.5 truncate"
-          style={{ color: speaking ? 'var(--accent-text)' : 'var(--text3)' }}
+          style={{ color: speaking ? 'var(--tutor-accent, var(--accent-text))' : 'var(--text3)' }}
         >
           {statusLabel}
         </span>

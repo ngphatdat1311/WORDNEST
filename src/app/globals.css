@@ -259,24 +259,20 @@
   --zone-border: #36322B;
 }
 
-/* 6. AI Cô My Companion — Restrained Desaturated Rose-Plum (harmonious w/ Forest & Cream) */
+/* 6. AI Cô My Companion — Clean WordNest Surfaces + Subtle Muted Rose Identity (no large pink surfaces) */
 [data-zone="tutor"] {
-  --accent: #8F4A62;
-  --accent-text: #7A3B52;
-  --accent-hover: #7A3B52;
-  --accent-soft: #F9F0F3;
-  --focus-ring: #8F4A62;
-  --zone-tint: #FAF3F5;
-  --zone-border: #E6CDD6;
+  --tutor-accent: #8F4A62;
+  --tutor-soft: #F7EFF2;
+  --tutor-border: #E4D0D7;
+  --zone-tint: #FAF8F4;
+  --zone-border: #E2DBD2;
 }
 [data-theme="dark"] [data-zone="tutor"] {
-  --accent: #9E5670;
-  --accent-text: #DF9EB5;
-  --accent-hover: #B0647F;
-  --accent-soft: #28181E;
-  --focus-ring: #DF9EB5;
-  --zone-tint: #22151A;
-  --zone-border: #4A2D37;
+  --tutor-accent: #DF9EB5;
+  --tutor-soft: #26191E;
+  --tutor-border: #483038;
+  --zone-tint: #1B1815;
+  --zone-border: #36302B;
 }
 
 /* 7. Progress & Analytics — Crisp Data Paper */
