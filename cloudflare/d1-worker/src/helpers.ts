@@ -577,6 +577,9 @@ export function mapDeviceRow(r: Record<string, unknown>): DeviceRow {
   };
 }
 
+export const ADMIN_SESSION_MAX_TTL_SEC = 60 * 60 * 24; // 24 hours (SEC-01)
+export const ADMIN_MAX_ACTIVE_DEVICES = 10; // Generous cap for tracked Admin sessions (SEC-01)
+
 export async function upsertUserDeviceD1(
   db: D1Database,
   params: {
@@ -593,7 +596,7 @@ export async function upsertUserDeviceD1(
   devices: DeviceRow[];
   evictedDevice?: DeviceRow;
 }> {
-  const maxDevices = Math.max(1, Math.min(5, Math.round(params.maxDevices || MAX_ACTIVE_DEVICES_PER_USER)));
+  const maxDevices = Math.max(1, Math.min(ADMIN_MAX_ACTIVE_DEVICES, Math.round(params.maxDevices || MAX_ACTIVE_DEVICES_PER_USER)));
   const maxRow = await db
     .prepare('SELECT MAX(last_active_at) AS max_ts FROM user_devices WHERE user_id = ? AND revoked_at IS NULL')
     .bind(params.userId)
@@ -1045,7 +1048,9 @@ export async function authenticateBearerUser(
   if (!payload.pv || payload.pv !== expectedPv) {
     return { ok: false, status: 401, error: 'Mật khẩu đã thay đổi. Vui lòng đăng nhập lại.' };
   }
-  if (user.role !== 'admin' && typeof payload.did === 'string' && payload.did.trim()) {
+  // Verify active device (`did`) for ALL roles including Admins (SEC-01).
+  // Legacy tokens minted without `did` remain accepted solely for backward compatibility with synthetic tests.
+  if (typeof payload.did === 'string' && payload.did.trim()) {
     await ensureCommercialTables(env.DB);
     const activeDevice = await env.DB.prepare(
       'SELECT id FROM user_devices WHERE user_id = ? AND id = ? AND revoked_at IS NULL'
@@ -1056,7 +1061,7 @@ export async function authenticateBearerUser(
       return {
         ok: false,
         status: 401,
-        error: 'Thiết bị này đã bị đăng xuất do tài khoản đăng nhập trên thiết bị khác.',
+        error: 'Thiết bị này đã bị đăng xuất hoặc bị thu hồi phiên truy cập.',
         deviceEvicted: true,
       };
     }

@@ -4,6 +4,12 @@ import {
   DEFAULT_EMAIL_FROM,
   SUPPORT_EMAIL,
 } from './app-config.ts';
+import {
+  distributedRateLimitCheck,
+  distributedRateLimitRecord,
+  getD1Config,
+  getStorageMode,
+} from './auth/auth-storage.server.ts';
 import type { OtpPurpose } from './commercial-db.server.ts';
 
 export interface SendOtpEmailResult {
@@ -184,6 +190,38 @@ export function checkAndRecordOtpSendRate(key: string): { allowed: boolean; retr
 
 export function resetOtpRateBucketsForTests(): void {
   otpRateBuckets.clear();
+}
+
+/**
+ * Multi-instance distributed OTP send rate limiter (SEC-02).
+ * Consults Cloudflare D1 `rate_limit_counters` when running in Direct D1 mode
+ * (`cloudflare_d1` with `getD1Config()`), falling back gracefully to local memory.
+ */
+export async function checkAndRecordOtpSendRateDistributed(
+  key: string
+): Promise<{ allowed: boolean; retryAfterSec?: number }> {
+  if (getStorageMode() === 'cloudflare_d1' && getD1Config()) {
+    const windowSec = Math.floor(OTP_WINDOW_MS / 1000);
+    const check = await distributedRateLimitCheck({
+      scope: 'otp_send',
+      key,
+      limit: MAX_OTP_PER_WINDOW,
+      windowSec,
+    });
+    if (!check.allowed) {
+      return { allowed: false, retryAfterSec: check.retryAfterSec };
+    }
+    await distributedRateLimitRecord({
+      scope: 'otp_send',
+      key,
+      limit: MAX_OTP_PER_WINDOW,
+      windowSec,
+    });
+    // Mirror locally as defense-in-depth without overriding a D1-allowed decision
+    checkAndRecordOtpSendRate(key);
+    return { allowed: true };
+  }
+  return checkAndRecordOtpSendRate(key);
 }
 
 export function buildWordNestReceiptEmailHtml(params: {

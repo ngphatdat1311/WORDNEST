@@ -11,6 +11,9 @@ import {
   SESSION_REMEMBER_TTL_SEC,
 } from '../../../src/lib/shared-auth-core.ts';
 import {
+  ADMIN_SESSION_MAX_TTL_SEC,
+  checkRateLimitPersistent,
+  clearRateLimitPersistent,
   clearTotpReplayD1,
   consumeTotpStepD1,
   createSessionToken,
@@ -18,6 +21,7 @@ import {
   mapDeviceRow,
   mapProgressRow,
   mapUserRow,
+  recordRateFailurePersistent,
   requireWorkerAdminScope,
   toPublicUser,
   writeAuditLogSafe,
@@ -495,14 +499,19 @@ export async function handleAdminRoutes(
 
     const updatedRow = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
     const updatedUser = updatedRow ? mapUserRow(updatedRow) : null;
-    // If an Admin logged in via Bearer token changed their own password, issue a fresh session token
+    // If an Admin logged in via Bearer token changed their own password, issue a fresh session token (capped at 24h for Admin)
     const refreshedSessionToken =
       adminAuth.mode === 'admin_bearer' &&
       adminAuth.user &&
       adminAuth.user.id === id &&
       typeof patch.passwordHash === 'string' &&
       updatedUser
-        ? await createSessionToken(updatedUser, SESSION_REMEMBER_TTL_SEC, env, adminAuth.payload?.did)
+        ? await createSessionToken(
+            updatedUser,
+            Math.min(SESSION_REMEMBER_TTL_SEC, ADMIN_SESSION_MAX_TTL_SEC),
+            env,
+            adminAuth.payload?.did
+          )
         : undefined;
 
     return jsonResponse({
@@ -860,25 +869,59 @@ export async function handleAdminRoutes(
     });
   }
 
-  // GET /api/admin/export-snapshot — Single-request batch export (eliminates N+1 HTTP/D1 queries for T9-05)
+  // GET /api/admin/export-snapshot — Paginated learner/progress/devices/settings snapshot (SEC-04 / BE-06)
   if (request.method === 'GET' && url.pathname === '/api/admin/export-snapshot') {
     const scopeErr = requireWorkerAdminScope(adminAuth, 'owner');
     if (scopeErr) return scopeErr;
     await ensureCommercialTables(env.DB);
     await ensureAppSettingsTable(env.DB);
-    const [usersRes, progRes, devicesRes, settingsRes, auditRes] = await Promise.all([
-      env.DB.prepare('SELECT * FROM users ORDER BY created_at ASC').all(),
-      env.DB.prepare('SELECT * FROM user_progress').all(),
-      env.DB.prepare(
-        'SELECT * FROM user_devices WHERE revoked_at IS NULL ORDER BY last_active_at DESC'
-      ).all(),
+
+    const rawLimit = url.searchParams.get('limit');
+    const rawOffset = url.searchParams.get('offset');
+    const parsedLimit = Number(rawLimit);
+    const parsedOffset = Number(rawOffset);
+    const limit =
+      rawLimit !== null && Number.isFinite(parsedLimit) && parsedLimit >= 1
+        ? Math.max(1, Math.min(200, Math.floor(parsedLimit)))
+        : 100;
+    const offset =
+      rawOffset !== null && Number.isFinite(parsedOffset) && parsedOffset >= 0
+        ? Math.floor(parsedOffset)
+        : 0;
+
+    const [countRow, usersRes, settingsRes, auditRes] = await Promise.all([
+      env.DB.prepare('SELECT COUNT(*) AS total FROM users').first<{ total?: number }>(),
+      env.DB.prepare('SELECT * FROM users ORDER BY created_at ASC LIMIT ? OFFSET ?')
+        .bind(limit, offset)
+        .all(),
       env.DB.prepare('SELECT key, value_json, updated_at FROM app_settings').all(),
       env.DB.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 60').all(),
     ]);
 
+    const totalUsers = Number(countRow?.total ?? 0);
     const publicUsers = usersRes.results.map(mapUserRow).map(toPublicUser);
-    const progress = progRes.results.map(mapProgressRow);
-    const devices = devicesRes.results.map(mapDeviceRow);
+    const pageUserIds = publicUsers.map((u) => u.id);
+
+    let progResults: Record<string, unknown>[] = [];
+    let devResults: Record<string, unknown>[] = [];
+    if (pageUserIds.length > 0) {
+      const placeholders = pageUserIds.map(() => '?').join(', ');
+      const [progRes, devicesRes] = await Promise.all([
+        env.DB.prepare(`SELECT * FROM user_progress WHERE user_id IN (${placeholders})`)
+          .bind(...pageUserIds)
+          .all(),
+        env.DB.prepare(
+          `SELECT * FROM user_devices WHERE revoked_at IS NULL AND user_id IN (${placeholders}) ORDER BY last_active_at DESC`
+        )
+          .bind(...pageUserIds)
+          .all(),
+      ]);
+      progResults = progRes.results;
+      devResults = devicesRes.results;
+    }
+
+    const progress = progResults.map(mapProgressRow);
+    const devices = devResults.map(mapDeviceRow);
     const settings: Record<string, { value: unknown; updatedAt: string }> = {};
     for (const s of settingsRes.results) {
       let parsed: unknown = null;
@@ -892,6 +935,15 @@ export async function handleAdminRoutes(
 
     return jsonResponse({
       ok: true,
+      backupScope: 'learner_snapshot_not_full_dr',
+      warning:
+        'This snapshot covers users/progress/devices/settings only. For full DR backup including orders, subscriptions, classes, chat, and auth hashes, use wrangler d1 export and D1 Time Travel.',
+      pagination: {
+        limit,
+        offset,
+        totalUsers,
+        hasMore: offset + publicUsers.length < totalUsers,
+      },
       users: publicUsers,
       progress,
       devices,
@@ -1139,6 +1191,53 @@ export async function handleAdminRoutes(
       ok: consumed.ok,
       replayed: Boolean(consumed.replayed),
     });
+  }
+
+  // POST /api/security/rate-limit — Distributed D1 rate-limiting primitive for multi-instance Vercel Web (SEC-02)
+  if (request.method === 'POST' && url.pathname === '/api/security/rate-limit') {
+    if (adminAuth.mode !== 'secret') {
+      return jsonResponse(
+        {
+          error: 'Endpoint giới hạn tần suất nội bộ chỉ chấp nhận xác thực X-WordNest-Worker-Secret.',
+          code: 'ADMIN_SCOPE_DENIED',
+        },
+        403
+      );
+    }
+    const body = (await request.json().catch(() => null)) as {
+      action?: string;
+      scope?: string;
+      key?: string;
+      limit?: number;
+      windowSec?: number;
+    } | null;
+    const action = typeof body?.action === 'string' ? body.action.trim() : '';
+    const scope = typeof body?.scope === 'string' ? body.scope.trim().slice(0, 48) : '';
+    const key = typeof body?.key === 'string' ? body.key.trim().slice(0, 160) : '';
+    if (!scope || !key || (action !== 'check' && action !== 'record' && action !== 'clear')) {
+      return jsonResponse(
+        { error: 'Invalid rate-limit request payload (action, scope, key required).' },
+        400
+      );
+    }
+    const rateKey = `dist::${scope}::${key}`;
+    const limit = Math.max(1, Math.min(10_000, Math.floor(Number(body?.limit) || 12)));
+    const windowSec = Math.max(1, Math.min(86_400, Math.floor(Number(body?.windowSec) || 300)));
+
+    if (action === 'check') {
+      const check = await checkRateLimitPersistent(env.DB, rateKey, limit);
+      return jsonResponse({
+        ok: true,
+        allowed: check.allowed,
+        ...(check.retryAfterSec ? { retryAfterSec: check.retryAfterSec } : {}),
+      });
+    }
+    if (action === 'record') {
+      await recordRateFailurePersistent(env.DB, rateKey, windowSec * 1000);
+      return jsonResponse({ ok: true });
+    }
+    await clearRateLimitPersistent(env.DB, rateKey);
+    return jsonResponse({ ok: true });
   }
 
   return null;

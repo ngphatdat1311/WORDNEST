@@ -87,7 +87,7 @@ describe('Desktop Encrypted Secret Store (safeStorage)', () => {
     }
   });
 
-  it('migrates legacy plaintext secrets on first read and skips stripping when Linux basic_text backend is active', () => {
+  it('migrates legacy plaintext secrets on first read and fails closed by scrubbing when Linux basic_text backend is active (SEC-06)', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wn-secret-legacy-'));
     try {
       const legacyJson = JSON.stringify({
@@ -110,14 +110,17 @@ describe('Desktop Encrypted Secret Store (safeStorage)', () => {
       assert.equal(JSON.parse(readBack).state.cloudSync.accessToken, 'legacy-access-token');
       assert.equal(fs.existsSync(strongStore.secretsPath), true);
 
-      // On Linux with weak basic_text backend, refuses false-security sealing and preserves payload
+      // SEC-06: On Linux with weak basic_text backend, fail closed by scrubbing secrets so plaintext never lands on disk
       const weakStore = createDesktopSecretStore({
         userDataDir: tmpDir,
         safeStorage: createMockSafeStorage({ available: true, backend: 'basic_text' }),
       });
       if (process.platform === 'linux') {
         assert.equal(weakStore.canEncrypt(), false);
-        assert.equal(weakStore.stripAndSealFromStorageJson(legacyJson), legacyJson);
+        const scrubbed = JSON.parse(weakStore.stripAndSealFromStorageJson(legacyJson));
+        assert.equal(scrubbed.state.cloudSync.accessToken, '');
+        assert.equal(scrubbed.state.cloudSync.refreshToken, '');
+        assert.equal(scrubbed.state.cloudSync.geminiApiKey, '');
       }
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });

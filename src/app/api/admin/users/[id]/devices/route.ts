@@ -90,15 +90,17 @@ export async function GET(
     }
 
     const isTargetAdmin = target.role === 'admin';
+    const canForceRevokeSessions =
+      !isTargetAdmin || isAdminOwner(auth.user) || target.id === auth.user.id;
     return NextResponse.json(
       {
         ok: true,
         userId: target.id,
         username: target.username,
         role: target.role,
-        canForceRevokeSessions: !isTargetAdmin,
+        canForceRevokeSessions,
         sessionPolicyNote: isTargetAdmin
-          ? 'Tài khoản Admin không áp dụng giới hạn 2 thiết bị để tránh tự khóa. Để đăng xuất mọi phiên Admin ngay lập tức, hãy dùng thao tác đổi mật khẩu.'
+          ? 'Phiên tài khoản Admin được theo dõi tối đa 10 thiết bị (hiệu lực tối đa 24 giờ/phiên). Chủ hệ thống (Owner) hoặc chính tài khoản Admin đó có thể thu hồi thiết bị ngay lập tức.'
           : 'Mỗi phiên học viên/giáo viên/CLB đều kiểm tra danh sách thiết bị theo thời gian thực. Thu hồi thiết bị sẽ đăng xuất máy đó ngay ở yêu cầu tiếp theo mà không ảnh hưởng các máy khác.',
         devices: devices.map(toMinimalAdminDeviceView),
       },
@@ -138,31 +140,24 @@ export async function DELETE(
     }
     auditTarget = target.username;
 
-    if (target.role === 'admin') {
-      if (!isAdminOwner(auth.user)) {
-        await dbRecordAuditEvent({
-          actor: auth.user.username,
-          action: 'admin_scope_denied',
-          target: target.username,
-          detail: formatAdminAuditDetail({
-            result: 'denied',
-            summary: `Từ chối đăng xuất thiết bị tài khoản Admin @${target.username} (chỉ Chủ hệ thống được phép).`,
-          }),
-        });
-        return NextResponse.json(
-          {
-            error: 'Chỉ Chủ hệ thống (Owner) mới có quyền thao tác thiết bị của tài khoản Admin.',
-            code: 'ADMIN_SCOPE_DENIED',
-          },
-          { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
-        );
-      }
+    // SEC-01: Allow Owner to revoke sessions on any Admin account AND allow any Admin to self-revoke
+    // their own other/all sessions, while still blocking non-owner Admins from touching other Admins/Owner.
+    if (target.role === 'admin' && target.id !== auth.user.id && !isAdminOwner(auth.user)) {
+      await dbRecordAuditEvent({
+        actor: auth.user.username,
+        action: 'admin_scope_denied',
+        target: target.username,
+        detail: formatAdminAuditDetail({
+          result: 'denied',
+          summary: `Từ chối đăng xuất thiết bị tài khoản Admin @${target.username} (chỉ Chủ hệ thống được phép).`,
+        }),
+      });
       return NextResponse.json(
         {
-          error:
-            'Phiên của tài khoản Admin không bị khóa theo bảng thiết bị để tránh tự khóa. Hãy đổi mật khẩu tài khoản Admin nếu cần kết thúc toàn bộ phiên.',
+          error: 'Chỉ Chủ hệ thống (Owner) mới có quyền thao tác thiết bị của tài khoản Admin khác.',
+          code: 'ADMIN_SCOPE_DENIED',
         },
-        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+        { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
 

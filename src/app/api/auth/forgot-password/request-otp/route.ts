@@ -8,7 +8,10 @@ import {
   verifySameOriginRequest,
 } from '@/lib/auth-session.server';
 import { commercialCreateOtp, generateSixDigitOtp } from '@/lib/commercial-db.server';
-import { checkAndRecordOtpSendRate, sendWordNestOtpEmail } from '@/lib/email-resend.server';
+import {
+  checkAndRecordOtpSendRateDistributed,
+  sendWordNestOtpEmail,
+} from '@/lib/email-resend.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -38,8 +41,10 @@ export async function POST(req: NextRequest) {
     }
 
     const ip = getClientIp(req);
-    const ipRate = checkAndRecordOtpSendRate(`reset:ip:${ip}`);
-    const emailRate = checkAndRecordOtpSendRate(`reset:email:${email}`);
+    const [ipRate, emailRate] = await Promise.all([
+      checkAndRecordOtpSendRateDistributed(`reset:ip:${ip}`),
+      checkAndRecordOtpSendRateDistributed(`reset:email:${email}`),
+    ]);
     if (!ipRate.allowed || !emailRate.allowed) {
       const wait = Math.max(ipRate.retryAfterSec || 0, emailRate.retryAfterSec || 0);
       return NextResponse.json(
@@ -50,8 +55,9 @@ export async function POST(req: NextRequest) {
 
     const isProd = process.env.NODE_ENV === 'production';
     const user = await dbFindUserByEmail(email);
-    // Avoid user enumeration: return uniform response shape & message whether or not email exists
-    if (!user || user.disabled) {
+    // Avoid user enumeration & block Admin password reset via Email OTP (SEC-07):
+    // return identical uniform HTTP 200 response without creating/sending an OTP.
+    if (!user || user.disabled || user.role === 'admin') {
       if (isProd) {
         await new Promise((r) => setTimeout(r, 80 + crypto.randomInt(0, 70)));
       }

@@ -697,16 +697,26 @@ describe('Admin RBAC, Audit Logging, Safeguards & Device Management', () => {
     assert.equal(await authDb.dbIsDeviceActive(learnerId, 'dev_l1_b'), false);
     assert.equal(await authDb.dbIsDeviceActive(learner2Id, 'dev_l2_keep'), true);
 
-    // Revoking devices on an Admin account is safely blocked with honest explanation
+    // SEC-01: Owner can revoke devices/sessions on an Admin/Owner account safely (while non-owner support cannot)
+    const supportOnOwnerRes = await userDevicesRoute.DELETE(
+      makeReq(`/api/admin/users/${ownerUserId}/devices`, {
+        method: 'DELETE',
+        cookie: supportCookie,
+        body: { revokeAll: true, reason: 'Support không được thu hồi phiên Owner' },
+      }),
+      { params: Promise.resolve({ id: ownerUserId }) }
+    );
+    assert.equal(supportOnOwnerRes.status, 403);
+
     const adminTargetRes = await userDevicesRoute.DELETE(
       makeReq(`/api/admin/users/${ownerUserId}/devices`, {
         method: 'DELETE',
         cookie: ownerCookie,
-        body: { revokeAll: true, reason: 'Kiểm tra bảo vệ phiên Admin' },
+        body: { revokeAll: true, reason: 'Kiểm tra Owner thu hồi phiên Admin' },
       }),
       { params: Promise.resolve({ id: ownerUserId }) }
     );
-    assert.equal(adminTargetRes.status, 400);
+    assert.equal(adminTargetRes.status, 200);
 
     const db = await authStorage.readLocalDb();
     assert.ok(db.auditLogs.some((l) => l.action === 'admin_device_list' && l.target === 'learner_rbac1'));

@@ -20,7 +20,9 @@ import {
   jsonResponse,
   resolveEffectivePlanTierWorker,
 } from './helpers.ts';
-import type { Env } from './types.ts';
+import type { AdminAuthResult, Env } from './types.ts';
+
+const VALID_USER_PLAN_HEADERS = new Set(['free', 'self_study', 'pro', 'club', 'admin']);
 
 const PRIVATE_ASSET_HEADERS = {
   'Cache-Control': 'private, no-store, max-age=0',
@@ -177,6 +179,15 @@ export async function handlePublicAssetRoutes(
   }
 
   const tier = resolveEffectivePlanTierWorker(auth.user);
+  return streamPrivateR2Asset(request, key, tier, env);
+}
+
+async function streamPrivateR2Asset(
+  request: Request,
+  key: string,
+  tier: string,
+  env: Env
+): Promise<Response> {
   if (!isAuthorizedForAsset(tier, key)) {
     return jsonResponse(
       {
@@ -267,4 +278,55 @@ export async function handlePublicAssetRoutes(
       ...PRIVATE_ASSET_HEADERS,
     },
   });
+}
+
+/**
+ * Internal server-to-server Private R2 proxy (`GET/HEAD /api/assets/<relPath>`) for Vercel Direct D1 mode (SEC-05).
+ * Authenticated strictly by `X-WordNest-Worker-Secret` (rejects `admin_bearer`) and enforces
+ * `X-WordNest-User-Plan` entitlement header defense-in-depth before streaming from Private R2.
+ */
+export async function handleInternalAssetRoutes(
+  request: Request,
+  url: URL,
+  env: Env,
+  adminAuth: Extract<AdminAuthResult, { ok: true }>
+): Promise<Response | null> {
+  if (!url.pathname.startsWith('/api/assets/')) {
+    return null;
+  }
+
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return jsonResponse({ error: 'Method Not Allowed' }, 405, PRIVATE_ASSET_HEADERS);
+  }
+
+  if (adminAuth.mode !== 'secret') {
+    return jsonResponse(
+      {
+        error: 'Endpoint tài nguyên nội bộ chỉ chấp nhận xác thực máy chủ (X-WordNest-Worker-Secret).',
+        code: 'ADMIN_SCOPE_DENIED',
+      },
+      403,
+      PRIVATE_ASSET_HEADERS
+    );
+  }
+
+  const rawKey = url.pathname.slice('/api/assets/'.length);
+  const key = sanitizeAssetKey(rawKey);
+  if (!key) {
+    return jsonResponse({ error: 'Invalid asset path' }, 400, PRIVATE_ASSET_HEADERS);
+  }
+
+  const rawPlan = (request.headers.get('X-WordNest-User-Plan') || '').trim().toLowerCase();
+  if (!VALID_USER_PLAN_HEADERS.has(rawPlan)) {
+    return jsonResponse(
+      {
+        error: 'Thiếu hoặc sai header X-WordNest-User-Plan cho yêu cầu tải tài nguyên.',
+        code: 'PLAN_HEADER_REQUIRED',
+      },
+      403,
+      PRIVATE_ASSET_HEADERS
+    );
+  }
+
+  return streamPrivateR2Asset(request, key, rawPlan, env);
 }

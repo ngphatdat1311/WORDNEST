@@ -138,8 +138,9 @@ export async function POST(req: NextRequest) {
   });
   if (auth.errorResponse) return auth.errorResponse;
 
-  // Security (T7-12): Restrict live D1 reconfiguration to Desktop (WORDNEST_DATA_DIR) or non-production environments
-  const isDesktopMode = Boolean((process.env.WORDNEST_DATA_DIR || '').trim());
+  // Security (T7-12 / SEC-10): Restrict live D1 reconfiguration strictly to packaged Electron Desktop
+  // (`WORDNEST_ELECTRON_APP === '1'`) or non-production environments — never based solely on WORDNEST_DATA_DIR.
+  const isDesktopMode = process.env.WORDNEST_ELECTRON_APP === '1';
   if (!isDesktopMode && process.env.NODE_ENV === 'production') {
     return NextResponse.json(
       { error: 'Cấu hình Cloudflare D1 trực tiếp chỉ được phép trên ứng dụng Desktop.' },
