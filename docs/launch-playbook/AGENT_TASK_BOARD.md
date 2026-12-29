@@ -1,6 +1,6 @@
 # WORDNEST — AUTONOMOUS AGENT TASK BOARD
 
-> **Last Updated:** 2026-12-29 (Prompt 4 Staging Deployment Prep Complete)  
+> **Last Updated:** 2026-12-29 (Prompt 5 Final Release Certification Complete)  
 > **Orchestrator:** AGENT 00 (CTO)  
 > **Integration Branch:** `integration/wordnest-production-readiness` (branched from `main` @ `795005f`)
 
@@ -19,6 +19,7 @@
 | **P2** | Independent Validation, MR-15 Closure, Load Test & Hardening | **COMPLETED** | `origin/feature/release-validation` → `origin/integration/wordnest-production-readiness` |
 | **P3** | Staging Readiness & Real-World Integration Hardening | **COMPLETED** | `origin/feature/staging-readiness` → `origin/integration/wordnest-production-readiness` |
 | **P4** | Direct-D1 Quota Refund, Electron OTP & Staging Deployment Setup | **COMPLETED** | `origin/feature/staging-deployment` → `origin/integration/wordnest-production-readiness` |
+| **P5** | Final Release Certification & Go/No-Go Decision | **COMPLETED** | `origin/feature/final-release-certification` → `origin/integration/wordnest-production-readiness` |
 
 ---
 
@@ -37,7 +38,8 @@
 - [x] `VAL-INFRA-01`, `VAL-INFRA-02`, `VAL-OPS-01`: Migration `0014_parity_indexes.sql`, `preflight-prod-check.mjs` `0002`→`0014` coverage, `system-health` `GEMINI_API_KEYS` support, and DR/backup runbook fixes in `FOUNDER_LAUNCH_HANDBOOK.md`.
 - [x] `P2-LOAD`: Controlled local multi-user load test (`10`/`30`/`50`/`100` concurrent synthetic users, 0% error rate, p50/p95/p99 + RSS measured in `LOAD_TEST_REPORT.md`).
 - [x] `P3-SEC/REL/PAY/UX`: Fixed 12 real-world staging & outage-resilience defects (`P3-SEC-01..04`, `P3-REL-01..04`, `P3-PAY-01..03`, `P3-UX-01`), added `tests/p3-staging-hardening.test.ts` (`784/784` PASS, `0` skipped), and delivered `STAGING_READINESS_REPORT.md` & `STAGING_TEST_EVIDENCE.md`.
-- [x] `P4-3A/3B/3C`: Closed Direct-D1 atomic idempotent AI quota refund (`POST /api/commercial/quota/refund` + `refundQuotaIfConsumed`), Electron Desktop `cloud_gateway` OTP Web redirect UX (`emailOtpEnabled: false` + `DESKTOP_USE_WEB_AUTH` + `LoginGate.tsx`), Staging D1 isolation guard in `preflight-prod-check.mjs`, added `tests/p4-staging-deployment-hardening.test.ts` (**787/787 PASS, 0 skipped**), and delivered `STAGING_ENVIRONMENT_SETUP.md` & `STAGING_DEPLOYMENT_REPORT.md`.
+- [x] `P4-3A/3B/3C`: Closed Direct-D1 atomic idempotent AI quota refund (`POST /api/commercial/quota/refund` + `refundQuotaIfConsumed`), Electron Desktop `cloud_gateway` OTP Web redirect UX (`emailOtpEnabled: false` + `DESKTOP_USE_WEB_AUTH` + `LoginGate.tsx`), Staging D1 isolation guard in `preflight-prod-check.mjs`, added `tests/p4-staging-deployment-hardening.test.ts` (`787/787` PASS, `0` skipped), and delivered `STAGING_ENVIRONMENT_SETUP.md` & `STAGING_DEPLOYMENT_REPORT.md`.
+- [x] `P5-CERT`: Wired Direct-D1 `refundQuotaIfConsumed` across all 7/7 AI routes, completed cookie/sub-processor/AI-disclaimer legal disclosures, added `preflight:prod` to `build.yml`, fixed `redeem` strict `confirmPlanSwitch`, polished Desktop OTP URL/copy & `TranscriptOutlineDrawer` Escape, triaged `npm audit` (0 crit/high), and delivered `FINAL_RELEASE_CERTIFICATION.md`, `FINAL_SECURITY_REVIEW.md`, `FINAL_RELEASE_BLOCKERS.md`, `FINAL_TEST_EVIDENCE.md`. Decision: **`A. ENGINEERING READY — READY FOR STAGING`**.
 
 ---
 

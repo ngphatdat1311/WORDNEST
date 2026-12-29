@@ -24,6 +24,7 @@ import {
 import {
   checkAndConsumeGeneralAiQuota,
   checkAndConsumeSwGradeQuota,
+  refundQuotaIfConsumed,
   resolveByokHeaderForUser,
 } from '@/lib/ai-quota-guard.server';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
@@ -715,6 +716,7 @@ Trả về DUY NHẤT JSON:
     });
 
     if (ai && 'authStatus' in ai) {
+      await refundQuotaIfConsumed(genQuota.consumptionReceipt);
       return NextResponse.json({ error: 'Gemini API Key bị từ chối.' }, { status: ai.authStatus });
     }
     if (ai && 'text' in ai) {
@@ -739,6 +741,7 @@ Trả về DUY NHẤT JSON:
         });
       }
     }
+    await refundQuotaIfConsumed(genQuota.consumptionReceipt);
     return NextResponse.json({ error: 'Cô My chưa nghe rõ đoạn thu âm, bạn thu lại nhé!' }, { status: 502 });
   }
 
@@ -892,6 +895,7 @@ Trả về DUY NHẤT JSON:
     }
 
     if (!keyInfo.apiKey) {
+      await refundQuotaIfConsumed(swQuota.consumptionReceipt);
       return NextResponse.json(
         evaluateSpeakingLocally(partLabel, typedAnswer, Boolean(audioInline)),
         { headers: PRIVATE_NO_STORE_HEADERS }
@@ -954,6 +958,7 @@ Trả về DUY NHẤT JSON:
     });
 
     if (ai && 'authStatus' in ai) {
+      await refundQuotaIfConsumed(swQuota.consumptionReceipt);
       return NextResponse.json({ error: 'Gemini API Key bị từ chối.' }, { status: ai.authStatus });
     }
     if (ai && 'text' in ai) {
@@ -982,6 +987,7 @@ Trả về DUY NHẤT JSON:
         } satisfies SpeakingEvalResult);
       }
     }
+    await refundQuotaIfConsumed(swQuota.consumptionReceipt);
     return NextResponse.json({ error: 'Không thể chấm bài nói lúc này, bạn thử lại nhé!' }, { status: 502 });
   }
 
@@ -1029,6 +1035,7 @@ Trả về DUY NHẤT JSON:
   }
 
   if (!keyInfo.apiKey) {
+    await refundQuotaIfConsumed(swQuota.consumptionReceipt);
     return NextResponse.json(evaluateWritingLocally(taskLabel, essay, wordCount));
   }
 
@@ -1077,6 +1084,7 @@ Trả về DUY NHẤT JSON:
   });
 
   if (ai && 'authStatus' in ai) {
+    await refundQuotaIfConsumed(swQuota.consumptionReceipt);
     return NextResponse.json({ error: 'Gemini API Key bị từ chối.' }, { status: ai.authStatus });
   }
   if (ai && 'text' in ai) {
@@ -1119,5 +1127,6 @@ Trả về DUY NHẤT JSON:
     }
   }
 
+  await refundQuotaIfConsumed(swQuota.consumptionReceipt);
   return NextResponse.json({ error: 'Không thể chấm bài viết lúc này, bạn thử lại nhé!' }, { status: 502 });
 }

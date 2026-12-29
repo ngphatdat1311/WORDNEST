@@ -322,5 +322,19 @@ describe('Prompt 4 — Direct-D1 Quota Refund & Electron Desktop OTP Hardening',
       'utf8'
     );
     assert.match(loginGateSrc, /desktop-web-auth-redirect/);
+
+    // Verify all 7 AI routes wire refundQuotaIfConsumed for Direct-D1 outage safety
+    for (const rel of [
+      'src/app/api/exam-tutor/route.ts',
+      'src/app/api/tutor-companion/route.ts',
+      'src/app/api/youtube/transcript/route.ts',
+      'src/app/api/ai-coach/route.ts',
+      'src/app/api/tutor-stt/route.ts',
+      'src/app/api/translate/route.ts',
+      'src/app/api/lookup/route.ts',
+    ]) {
+      const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+      assert.match(src, /refundQuotaIfConsumed/, `${rel} must wire refundQuotaIfConsumed`);
+    }
   });
 });

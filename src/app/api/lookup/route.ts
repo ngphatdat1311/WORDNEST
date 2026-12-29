@@ -12,6 +12,7 @@ import {
 } from '@/lib/ai-models';
 import {
   checkAndConsumeGeneralAiQuota,
+  refundQuotaIfConsumed,
   resolveByokHeaderForUser,
 } from '@/lib/ai-quota-guard.server';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
@@ -483,7 +484,7 @@ export async function GET(request: NextRequest) {
         ? await checkAndConsumeGeneralAiQuota(auth.user, {
             hasValidPersonalKey: byok.hasValidPersonalKey,
           })
-        : { allowed: false };
+        : { allowed: false as const, consumptionReceipt: undefined };
       const enriched = aiQuota.allowed
         ? await enrichLookupWithGemini(
             cleanWord,
@@ -493,6 +494,9 @@ export async function GET(request: NextRequest) {
             byok.effectiveHeaders
           )
         : null;
+      if (aiQuota.allowed && !enriched) {
+        await refundQuotaIfConsumed(aiQuota.consumptionReceipt);
+      }
       if (enriched) {
         if (enriched.usedPersonalKey) usedPersonalKey = true;
         if (!phonetic && enriched.phonetic) phonetic = enriched.phonetic;

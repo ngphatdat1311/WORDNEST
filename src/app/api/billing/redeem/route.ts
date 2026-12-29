@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     const result = await redeemClubActivationCode({
       user: auth.user,
       code: String(body?.code || ''),
-      confirmPlanSwitch: body?.confirmPlanSwitch === true || body?.acknowledgePlanSwitch === true,
+      confirmPlanSwitch: body?.confirmPlanSwitch === true,
       bearerToken: auth.sessionToken,
     });
 

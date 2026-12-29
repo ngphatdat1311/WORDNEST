@@ -13,8 +13,10 @@ import {
 } from '@/lib/server-cache';
 import {
   checkAndConsumeYoutubeAiQuota,
+  refundQuotaIfConsumed,
   resolveByokHeaderForUser,
   type AiFeatureQuotaResult,
+  type QuotaConsumptionReceipt,
 } from '@/lib/ai-quota-guard.server';
 import { fetchGeminiApi, markGeminiKeyCooldown, resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
@@ -924,6 +926,7 @@ export async function GET(request: NextRequest) {
 
   // Enforce strict daily YouTube AI transcription quota on `forceAi=1` (when not already cached)
   let quotaAlreadyConsumed = false;
+  let consumedYtReceipt: QuotaConsumptionReceipt | undefined;
   if (forceAi && !transcriptCache.get(`${videoId}:ai`)) {
     const ytQuota = await checkAndConsumeYoutubeAiQuota(auth.user, {
       hasValidPersonalKey: byok.hasValidPersonalKey,
@@ -944,14 +947,20 @@ export async function GET(request: NextRequest) {
       );
     }
     quotaAlreadyConsumed = true;
+    consumedYtReceipt = ytQuota.consumptionReceipt;
   }
 
   const consumeAiQuotaForLayer3 = quotaAlreadyConsumed
     ? undefined
-    : () =>
-        checkAndConsumeYoutubeAiQuota(auth.user, {
+    : async () => {
+        const res = await checkAndConsumeYoutubeAiQuota(auth.user, {
           hasValidPersonalKey: byok.hasValidPersonalKey,
         });
+        if (res.allowed && res.consumptionReceipt) {
+          consumedYtReceipt = res.consumptionReceipt;
+        }
+        return res;
+      };
 
   // Streaming NDJSON progress mode for live UI progress bar (with cancel() abort propagation)
   if (streamMode) {
@@ -983,8 +992,12 @@ export async function GET(request: NextRequest) {
               pushLine({ type: 'progress', percent, stage });
             },
           });
+          if (!payload.segments || payload.segments.length === 0) {
+            await refundQuotaIfConsumed(consumedYtReceipt);
+          }
           pushLine({ type: 'done', status: 200, data: payload });
         } catch {
+          await refundQuotaIfConsumed(consumedYtReceipt);
           pushLine({
             type: 'error',
             status: 500,
@@ -1028,6 +1041,9 @@ export async function GET(request: NextRequest) {
   });
 
   if (cacheStatus === 'NONE') {
+    if (!payload.segments || payload.segments.length === 0) {
+      await refundQuotaIfConsumed(consumedYtReceipt);
+    }
     return NextResponse.json(payload, { headers: { 'Cache-Control': 'no-store' } });
   }
 

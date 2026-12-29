@@ -6,6 +6,22 @@
 
 ---
 
+## Bàn giao 29/12/2026 (Hoàn tất Prompt 5 — Chứng Nhận Phát Hành Cuối Cùng & Quyết Định GO/NO-GO · Vá Nốt 6/7 Route AI Quota Refund, Minh Bạch Pháp Lý, CI Parity & A11y · 787/787 XANH · Quyết Định: `A. ENGINEERING READY — READY FOR STAGING`)
+- **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`c7671cb`), triển khai trên nhánh `feature/final-release-certification`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và đẩy lên `origin`. Toàn bộ **10 nhánh tính năng** đã được tích hợp sạch (0 xung đột). **`main` giữ nguyên tuyệt đối tại `795005f`**, `package-lock.json` giữ nguyên 100%.
+- **Các điểm vá cuối cùng hoàn tất trong Prompt 5 (từ 4 đặc vụ chứng nhận độc lập A/B/C/D):**
+  1. **Bảo mật tổng thể (Agent A):** **0 lỗi mới** trên cả 5 miền (XSS/SQLi, SSRF, Electron IPC/sandbox, CSP/headers, log hygiene). `npm audit --omit=dev`: `0` critical, `0` high, `2` moderate (`semver` lồng trong `electron-updater` tùy chọn — không thể khai thác trên WordNest, không ảnh hưởng Web).
+  2. **Hoàn lượt AI Quota Direct-D1 đủ 7/7 route AI (Agent B — Cao):** Nối `refundQuotaIfConsumed()` vào toàn bộ 6 route AI còn lại (`tutor-companion` gồm cả lượt chấm Speaking & Writing trả phí `sw_grades`, `youtube/transcript` gồm lượt `ytai`, `ai-coach`, `tutor-stt`, `translate`, `lookup`) — kiểm chứng tự động đủ 7/7 route trong `tests/p4-staging-deployment-hardening.test.ts`.
+  3. **Pháp lý & Thanh toán (Agent B):** Bổ sung minh bạch Cookie thiết yếu / `localStorage`, đối tác hạ tầng & AI (`Cloudflare`, `Google Gemini API`), gói `Lớp Học / CLB` vào `chinh-sach-bao-mat`; bổ sung miễn trừ điểm tham khảo AI & `swGradeLimit` vào `dieu-khoan`; giữ tách chặt `confirmPlanSwitch` trên `/api/billing/redeem`.
+  4. **CI & UX/A11y (Agent C & D):** Thêm `npm run preflight:prod` vào `.github/workflows/build.yml`; sửa thứ tự `trim()` `NEXT_PUBLIC_APP_URL` ở `/api/auth/providers`; cho phép `http(s)://` + sửa phụ đề Desktop trên `LoginGate.tsx`; thêm `useModalEscape` cho `TranscriptOutlineDrawer.tsx`.
+- **Kết quả toàn bộ 10 cổng chất lượng cuối (100% XANH):**
+  - `npx tsc --noEmit` (`exit 0`) | Worker `tsc` (`exit 0`) | `npm run lint` (`exit 0`)
+  - `npm test`: **`787/787 PASS (0 fail, 0 skipped)`**
+  - `verify:commercial` PASS | `verify:toeic` 24/24 PASS | `preflight:prod` 5/5 PASS | `build:commercial` PASS | `build:electron` PASS | `test:e2e`: **11/11 PASS**
+- **Hồ sơ chứng nhận cuối cùng:** `FINAL_RELEASE_CERTIFICATION.md`, `FINAL_SECURITY_REVIEW.md`, `FINAL_RELEASE_BLOCKERS.md`, `FINAL_TEST_EVIDENCE.md`.
+- **Quyết định cuối cùng:** **`A. ENGINEERING READY — READY FOR STAGING`** (0 lỗi kỹ thuật chặn; chưa cấp `C` vì chưa triển khai & smoke test Staging thực tế theo `STAGING_ENVIRONMENT_SETUP.md`).
+
+---
+
 ## Bàn giao 29/12/2026 (Hoàn tất Prompt 4 — Đóng Nốt 2 Hạng Mục Mã Nguồn Direct-D1 Quota Refund & Electron OTP, Chuẩn Hóa Bộ Lệnh Triển Khai Staging · 787/787 XANH · 0 Bỏ Qua · Quyết Định: `READY FOR STAGING DEPLOYMENT`)
 - **Trạng thái Git & Nhánh:** Xuất phát từ `integration/wordnest-production-readiness` (`5ab6b9e`), triển khai trên nhánh `feature/staging-deployment`, gộp `--no-ff` vào `integration/wordnest-production-readiness` và đẩy lên `origin`. **`main` giữ nguyên tuyệt đối tại `795005f`**, `package-lock.json` giữ nguyên 100%.
 - **2 hạng mục mã nguồn cuối cùng đã đóng hoàn chỉnh + kiểm thử hồi quy (`tests/p4-staging-deployment-hardening.test.ts` — 3/3 PASS):**
