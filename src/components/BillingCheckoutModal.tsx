@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import Link from 'next/link';
 import {
   AlertCircle,
   Building2,
@@ -24,6 +23,7 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
+import { Button, ButtonLink, getButtonClassName, getButtonStyle } from '@/components/ui';
 import { COPYRIGHT_YEAR } from '@/lib/app-config';
 import type { PublicAuthUser } from '@/lib/auth/auth-types';
 import {
@@ -883,15 +883,17 @@ export function BillingCheckoutModal({
               </p>
             </div>
           </div>
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="icon"
             onClick={onClose}
             aria-label="Đóng hộp thoại thanh toán"
-            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer hover:opacity-80 shrink-0"
-            style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+            className="shrink-0"
+            style={{ backgroundColor: 'var(--bg2)' }}
           >
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="p-5 sm:p-6 space-y-5">
@@ -944,14 +946,14 @@ export function BillingCheckoutModal({
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                <Link
+                <ButtonLink
                   href="/?app=1"
                   onClick={onClose}
-                  className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white hover:opacity-90"
-                  style={{ backgroundColor: 'var(--accent)' }}
+                  variant="primary"
+                  size="lg"
                 >
                   Vào bàn học ngay →
-                </Link>
+                </ButtonLink>
               </div>
             </div>
           ) : (
@@ -1012,14 +1014,15 @@ export function BillingCheckoutModal({
                   <span className="leading-snug">
                     <strong>Bạn chưa đăng nhập:</strong> Đăng nhập tài khoản WordNest trước để hệ thống gắn gói đúng tài khoản sau khi chuyển khoản.
                   </span>
-                  <Link
+                  <ButtonLink
                     href="/?login=1"
                     onClick={onClose}
-                    className="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white shrink-0 hover:opacity-90"
-                    style={{ backgroundColor: 'var(--accent)' }}
+                    variant="primary"
+                    size="sm"
+                    className="shrink-0"
                   >
                     Đăng nhập ngay →
-                  </Link>
+                  </ButtonLink>
                 </div>
               )}
 
@@ -1046,38 +1049,34 @@ export function BillingCheckoutModal({
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    <button
+                    <Button
                       type="button"
+                      variant="primary"
+                      size="md"
                       data-testid="billing-pa3-confirm-btn"
-                      disabled={loading || redeemingClub}
+                      loading={loading || redeemingClub}
                       onClick={() =>
                         void (planSwitchWarning.source === 'club'
                           ? submitRedeemClub(true)
                           : submitCheckout(true))
                       }
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer disabled:opacity-55 hover:opacity-90"
-                      style={{ backgroundColor: 'var(--accent)' }}
                     >
                       {loading || redeemingClub
                         ? 'Đang xử lý...'
                         : planSwitchWarning.source === 'club'
                           ? 'Tôi đã hiểu, tiếp tục kích hoạt mã CLB'
                           : 'Tôi đã hiểu, tiếp tục chuyển gói'}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="secondary"
+                      size="md"
                       data-testid="billing-pa3-cancel-btn"
                       disabled={loading || redeemingClub}
                       onClick={() => setPlanSwitchWarning(null)}
-                      className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-80"
-                      style={{
-                        backgroundColor: 'var(--card)',
-                        borderColor: 'var(--border2)',
-                        color: 'var(--text2)',
-                      }}
                     >
                       Hủy, giữ gói hiện tại
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -1098,28 +1097,30 @@ export function BillingCheckoutModal({
                     <span>{error}</span>
                   </div>
                   {authRequired && (
-                    <Link
+                    <ButtonLink
                       href="/?login=1"
                       onClick={onClose}
-                      className="self-start px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white"
-                      style={{ backgroundColor: 'var(--accent)' }}
+                      variant="primary"
+                      size="sm"
+                      className="self-start"
                     >
                       Đi tới trang Đăng nhập →
-                    </Link>
+                    </ButtonLink>
                   )}
                   {pendingRecoveryCode && (
-                    <button
+                    <Button
                       type="button"
+                      variant="primary"
+                      size="sm"
                       data-testid="billing-check-pending-btn"
-                      disabled={loading}
+                      loading={loading}
                       onClick={() => void handleCheckPendingRecovery()}
-                      className="self-start px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-55"
-                      style={{ backgroundColor: 'var(--accent)' }}
+                      className="self-start"
                     >
                       {loading
                         ? 'Đang kiểm tra...'
                         : `Kiểm tra trạng thái đơn #${pendingRecoveryCode}`}
-                    </button>
+                    </Button>
                   )}
                 </div>
               )}
@@ -1156,25 +1157,18 @@ export function BillingCheckoutModal({
                         </div>
                       </div>
 
-                      <button
+                      <Button
                         type="button"
+                        variant="soft"
+                        size="md"
                         data-testid="billing-manual-check-btn"
-                        disabled={checkingPaymentNow}
+                        loading={checkingPaymentNow}
                         onClick={() => void handleManualCheckPayment()}
-                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-55 transition-opacity"
-                        style={{
-                          backgroundColor: 'var(--zone-tint)',
-                          borderColor: 'var(--zone-border)',
-                          color: 'var(--accent-text)',
-                        }}
+                        leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                        style={{ backgroundColor: 'var(--zone-tint)', borderColor: 'var(--zone-border)' }}
                       >
-                        {checkingPaymentNow ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <RefreshCw className="w-3.5 h-3.5" />
-                        )}
                         {checkingPaymentNow ? 'Đang kiểm tra giao dịch...' : 'Kiểm tra thanh toán ngay'}
-                      </button>
+                      </Button>
 
                       {pollNotice && (
                         <div
@@ -1217,12 +1211,13 @@ export function BillingCheckoutModal({
                               href={activeOrder.qrDataUrl}
                               download={`WordNest-VietQR-${activeOrder.orderCode}.png`}
                               data-testid="billing-download-qr-btn"
-                              className="min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-85 transition-opacity"
-                              style={{
-                                backgroundColor: 'var(--bg)',
-                                borderColor: 'var(--border2)',
-                                color: 'var(--text)',
-                              }}
+                              className={getButtonClassName({
+                                variant: 'secondary',
+                                size: 'lg',
+                                fullWidth: true,
+                                className: 'text-xs',
+                              })}
+                              style={getButtonStyle('secondary', { backgroundColor: 'var(--bg)' })}
                             >
                               <Download className="w-4 h-4 shrink-0" />
                               <span>Lưu ảnh QR về máy</span>
@@ -1234,8 +1229,13 @@ export function BillingCheckoutModal({
                               target="_blank"
                               rel="noopener noreferrer"
                               data-testid="billing-open-payos-btn"
-                              className="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity"
-                              style={{ backgroundColor: 'var(--accent)' }}
+                              className={getButtonClassName({
+                                variant: 'primary',
+                                size: 'lg',
+                                fullWidth: true,
+                                className: 'text-xs',
+                              })}
+                              style={getButtonStyle('primary')}
                             >
                               <ExternalLink className="w-4 h-4 shrink-0" />
                               <span>Mở trang PayOS / App NH</span>
@@ -1365,33 +1365,31 @@ export function BillingCheckoutModal({
                           <div className="text-[11px] font-semibold" style={{ color: 'var(--accent-text)' }}>
                             Chế độ thử nghiệm nội bộ (chưa gắn khóa PayOS thật)
                           </div>
-                          <button
+                          <Button
                             type="button"
+                            variant="success"
+                            size="md"
+                            fullWidth
                             data-testid="billing-sandbox-confirm-btn"
-                            disabled={loading}
+                            loading={loading}
                             onClick={() => void handleSandboxConfirm()}
-                            className="w-full py-2 px-3 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55"
-                            style={{ backgroundColor: 'var(--green)' }}
+                            leftIcon={<Sparkles className="w-3.5 h-3.5" />}
                           >
-                            {loading ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <Sparkles className="w-3.5 h-3.5" />
-                            )}
                             Giả lập ngân hàng báo đã chuyển khoản thành công
-                          </button>
+                          </Button>
                         </div>
                       )}
                     </div>
 
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="sm"
                       onClick={() => setActiveOrder(null)}
-                      className="text-xs font-semibold hover:underline cursor-pointer"
-                      style={{ color: 'var(--text3)' }}
+                      className="px-2"
                     >
                       ← Chọn gói khác hoặc đổi mã giảm giá
-                    </button>
+                    </Button>
                   </div>
                 ) : (
                   /* ═══ STEP 1: CHOOSE SKU + OPTIONAL COUPON ═══ */
@@ -1479,25 +1477,18 @@ export function BillingCheckoutModal({
                       </div>
                     </div>
 
-                    <button
+                    <Button
                       type="submit"
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      loading={loading}
                       data-testid="billing-create-qr-btn"
-                      disabled={loading}
-                      className="w-full h-11 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55 shadow-sm"
-                      style={{ backgroundColor: 'var(--accent)' }}
+                      leftIcon={<QrCode className="w-4 h-4" />}
+                      className="shadow-sm"
                     >
-                      {loading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          Đang tạo mã VietQR...
-                        </>
-                      ) : (
-                        <>
-                          <QrCode className="w-4 h-4" />
-                          Tạo mã VietQR thanh toán ngay
-                        </>
-                      )}
-                    </button>
+                      {loading ? 'Đang tạo mã VietQR...' : 'Tạo mã VietQR thanh toán ngay'}
+                    </Button>
 
                     <p className="text-[11px] flex items-center justify-center gap-1.5" style={{ color: 'var(--text3)' }}>
                       <ShieldCheck className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--green-text)' }} />
@@ -1534,25 +1525,18 @@ export function BillingCheckoutModal({
                     />
                   </div>
 
-                  <button
+                  <Button
                     type="submit"
+                    variant="primary"
+                    size="lg"
+                    fullWidth
+                    loading={redeemingClub}
                     data-testid="billing-club-submit-btn"
-                    disabled={redeemingClub}
-                    className="w-full h-11 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55 shadow-sm"
-                    style={{ backgroundColor: 'var(--accent)' }}
+                    leftIcon={<Ticket className="w-4 h-4" />}
+                    className="shadow-sm"
                   >
-                    {redeemingClub ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Đang kiểm tra mã...
-                      </>
-                    ) : (
-                      <>
-                        <Ticket className="w-4 h-4" />
-                        Kích hoạt tài khoản CLB ngay
-                      </>
-                    )}
-                  </button>
+                    {redeemingClub ? 'Đang kiểm tra mã...' : 'Kích hoạt tài khoản CLB ngay'}
+                  </Button>
                 </form>
               )}
             </>

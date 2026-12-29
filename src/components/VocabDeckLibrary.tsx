@@ -325,12 +325,12 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
             const roadmapLink = roadmapWeekByDeckId.get(deck.id);
             const shelfSpineColor =
               deck.shelf === 'toeic'
-                ? 'var(--indigo)'
+                ? 'var(--accent)'
                 : deck.shelf === 'phrasal'
-                  ? 'var(--amber)'
+                  ? 'var(--wood)'
                   : deck.shelf === 'ielts'
-                    ? 'var(--rose)'
-                    : 'var(--teal)';
+                    ? 'var(--border2)'
+                    : 'var(--border2)';
 
             return (
               <article

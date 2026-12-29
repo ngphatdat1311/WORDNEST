@@ -1,4 +1,14 @@
-export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
+export {
+  Button,
+  ButtonLink,
+  getButtonClassName,
+  getButtonStyle,
+  type ButtonLinkProps,
+  type ButtonProps,
+  type ButtonSize,
+  type ButtonStyleOptions,
+  type ButtonVariant,
+} from './Button';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export {
   Card,
@@ -26,16 +36,23 @@ export {
   type StatusBannerTone,
 } from './StateDisplay';
 export {
+  Checkbox,
   FieldError,
   FormField,
   PasswordInput,
+  SearchInput,
   SelectInput,
+  Switch,
   TextInput,
+  type CheckboxProps,
   type FormFieldProps,
   type PasswordInputProps,
+  type SearchInputProps,
   type SelectInputProps,
+  type SwitchProps,
   type TextInputProps,
 } from './FormControls';
 export { BrandLogo, type BrandLogoProps } from './BrandLogo';
 export { Modal, type ModalProps, type ModalSize } from './Modal';
 export { Accordion, type AccordionItem, type AccordionProps } from './Accordion';
+export { PaginationBar, type PaginationBarProps } from './PaginationBar';

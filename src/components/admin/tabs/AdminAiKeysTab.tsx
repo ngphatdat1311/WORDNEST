@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
+import { Button } from '@/components/ui';
 import type { PublicAiKey } from '@/lib/gemini-key-pool.server';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { AdminReasonConfirmDialog } from '../AdminReasonConfirmDialog';
@@ -175,25 +176,27 @@ export function AdminAiKeysTab({
             </p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <button
+            <Button
               type="button"
-              disabled={checkingKeys || aiKeys.length === 0}
+              variant="secondary"
+              size="md"
+              disabled={aiKeys.length === 0}
+              loading={checkingKeys}
               onClick={() => void handleCheckAllAiKeys()}
-              className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85 disabled:opacity-50"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+              style={{ backgroundColor: 'var(--bg)' }}
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${checkingKeys ? 'animate-spin' : ''}`} />
               {checkingKeys ? 'Đang kiểm tra...' : 'Kiểm tra toàn bộ Key'}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="primary"
+              size="md"
               onClick={() => setShowAddKeyModal(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
-              style={{ backgroundColor: 'var(--accent)' }}
+              leftIcon={<Plus className="w-3.5 h-3.5" />}
             >
-              <Plus className="w-3.5 h-3.5" />
               Thêm Key mới
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -266,35 +269,38 @@ export function AdminAiKeysTab({
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <button
+                    <Button
                       type="button"
-                      disabled={isCheckingThis}
+                      variant="secondary"
+                      size="sm"
+                      loading={isCheckingThis}
                       onClick={() => void handleCheckSingleAiKey(k.id)}
-                      className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85 disabled:opacity-50"
-                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                      leftIcon={<RefreshCw className="w-3 h-3" />}
+                      style={{ backgroundColor: 'var(--bg)' }}
                     >
-                      <RefreshCw className={`w-3 h-3 ${isCheckingThis ? 'animate-spin' : ''}`} />
                       Test
-                    </button>
+                    </Button>
                     {k.source === 'database' && (
                       <>
-                        <button
+                        <Button
                           type="button"
+                          variant="secondary"
+                          size="sm"
                           onClick={() => void handleToggleAiKey(k)}
-                          className="px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer hover:opacity-85"
-                          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                          style={{ backgroundColor: 'var(--bg)', color: 'var(--text2)' }}
                         >
                           {k.enabled ? 'Tắt' : 'Bật'}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="icon-sm"
                           onClick={() => setPendingDeleteKey(k)}
-                          className="p-1.5 rounded-lg border cursor-pointer hover:opacity-85"
                           style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--red)' }}
                           aria-label={`Xóa ${k.label}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </Button>
                       </>
                     )}
                   </div>
@@ -328,15 +334,16 @@ export function AdminAiKeysTab({
                 <h2 id="admin-add-key-modal-title" className="font-sans tracking-tight text-lg font-bold">
                   Thêm Gemini Pro API Key
                 </h2>
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="icon"
                   onClick={() => setShowAddKeyModal(false)}
-                  className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center cursor-pointer hover:opacity-75"
-                  style={{ color: 'var(--text3)', backgroundColor: 'var(--bg)' }}
+                  style={{ backgroundColor: 'var(--bg)' }}
                   aria-label="Đóng"
                 >
                   <X className="w-4 h-4" />
-                </button>
+                </Button>
               </div>
               <form onSubmit={handleAddAiKey} className="space-y-3">
                 <div>
@@ -364,23 +371,23 @@ export function AdminAiKeysTab({
                     style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
                   />
                 </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
+                <div className="wn-modal-footer pt-2">
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="md"
                     onClick={() => setShowAddKeyModal(false)}
-                    className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
-                    style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
                   >
                     Hủy
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="submit"
-                    disabled={addingKey}
-                    className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
-                    style={{ backgroundColor: 'var(--accent)' }}
+                    variant="primary"
+                    size="md"
+                    loading={addingKey}
                   >
                     {addingKey ? 'Đang lưu & kiểm tra...' : 'Lưu & Kiểm tra ngay'}
-                  </button>
+                  </Button>
                 </div>
               </form>
             </div>

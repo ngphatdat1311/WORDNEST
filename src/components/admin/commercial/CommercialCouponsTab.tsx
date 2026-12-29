@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Copy, Download, Gift, Plus, Search, Tag, Ticket } from 'lucide-react';
+import { Check, Copy, Download, Gift, Plus, Search, Tag, Ticket } from 'lucide-react';
+import { Button, PaginationBar } from '@/components/ui';
 import type { CouponRecord } from '@/lib/commercial-db.server';
 import { formatVnd } from '@/lib/format';
 import {
@@ -248,16 +249,17 @@ export function CommercialCouponsTab({
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
             />
           </div>
-          <button
+          <Button
             type="submit"
+            variant="primary"
+            size="md"
+            fullWidth
+            loading={busyAction === 'create_discount'}
             data-testid="admin-create-coupon-btn"
-            disabled={busyAction === 'create_discount'}
-            className="w-full h-10 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55"
-            style={{ backgroundColor: 'var(--accent)' }}
+            leftIcon={<Plus className="w-3.5 h-3.5" />}
           >
-            <Plus className="w-3.5 h-3.5" />
             Lưu mã giảm giá
-          </button>
+          </Button>
         </form>
 
         {/* Generate Bulk Club Activation Codes */}
@@ -309,16 +311,17 @@ export function CommercialCouponsTab({
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
             />
           </div>
-          <button
+          <Button
             type="submit"
+            variant="success"
+            size="md"
+            fullWidth
+            loading={busyAction === 'club_batch'}
             data-testid="admin-generate-club-btn"
-            disabled={busyAction === 'club_batch'}
-            className="w-full h-10 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55"
-            style={{ backgroundColor: 'var(--green)' }}
+            leftIcon={<Gift className="w-3.5 h-3.5" />}
           >
-            <Gift className="w-3.5 h-3.5" />
             Xuất nhanh {clubCount} mã CLB
-          </button>
+          </Button>
         </form>
       </div>
 
@@ -387,15 +390,16 @@ export function CommercialCouponsTab({
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
               title="Giới hạn lượt dùng"
             />
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              size="md"
+              loading={busyAction === 'create_affiliate'}
               data-testid="btn-create-affiliate-code"
-              disabled={busyAction === 'create_affiliate'}
-              className="flex-1 h-10 rounded-xl text-xs font-bold text-white cursor-pointer disabled:opacity-55"
-              style={{ backgroundColor: 'var(--accent)' }}
+              className="flex-1"
             >
               Cấp mã AFF
-            </button>
+            </Button>
           </div>
         </form>
 
@@ -447,8 +451,10 @@ export function CommercialCouponsTab({
               ✓ Vừa xuất {generatedBatch.length} mã cho {generatedBatch[0]?.clubName}:
             </span>
             <div className="flex items-center gap-2">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   void navigator.clipboard?.writeText(
                     generatedBatch.map((c) => c.code).join('\n')
@@ -456,25 +462,25 @@ export function CommercialCouponsTab({
                   setCopiedBatch(true);
                   window.setTimeout(() => setCopiedBatch(false), 1800);
                 }}
-                className="px-3 py-1.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                leftIcon={
+                  copiedBatch ? (
+                    <Check className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )
+                }
               >
-                {copiedBatch ? (
-                  <Check className="w-3.5 h-3.5" style={{ color: 'var(--green-text)' }} />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
                 {copiedBatch ? 'Đã sao chép' : 'Sao chép danh sách'}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="primary"
+                size="sm"
                 onClick={handleExportClubBatchCsv}
-                className="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer"
-                style={{ backgroundColor: 'var(--accent)' }}
+                leftIcon={<Download className="w-3.5 h-3.5" />}
               >
-                <Download className="w-3.5 h-3.5" />
                 Tải file CSV
-              </button>
+              </Button>
             </div>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -568,43 +574,15 @@ export function CommercialCouponsTab({
                 </tbody>
               </table>
             </div>
-            {filteredCoupons.length > COUPONS_PER_PAGE && (
-              <div
-                data-testid="admin-coupons-pagination"
-                className="pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
-                style={{ borderColor: 'var(--border)' }}
-              >
-                <span style={{ color: 'var(--text3)' }} className="tabular-nums">
-                  Hiển thị {(safeCouponPage - 1) * COUPONS_PER_PAGE + 1}–
-                  {Math.min(safeCouponPage * COUPONS_PER_PAGE, filteredCoupons.length)} / {filteredCoupons.length} mã
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={safeCouponPage <= 1}
-                    onClick={() => setCouponPage((p) => Math.max(1, p - 1))}
-                    className="h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                    Trước
-                  </button>
-                  <span className="px-2 font-semibold tabular-nums" style={{ color: 'var(--text2)' }}>
-                    Trang {safeCouponPage} / {totalCouponPages}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={safeCouponPage >= totalCouponPages}
-                    onClick={() => setCouponPage((p) => Math.min(totalCouponPages, p + 1))}
-                    className="h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                  >
-                    Sau
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            )}
+            <PaginationBar
+              page={safeCouponPage}
+              totalPages={totalCouponPages}
+              totalItems={filteredCoupons.length}
+              pageSize={COUPONS_PER_PAGE}
+              itemLabel="mã"
+              onPageChange={setCouponPage}
+              testId="admin-coupons-pagination"
+            />
           </>
         )}
       </div>

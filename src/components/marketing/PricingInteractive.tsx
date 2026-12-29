@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { ArrowRight, Check, MessageSquareText, QrCode, Send, Ticket, Users, X } from 'lucide-react';
+import { Button, ButtonLink } from '@/components/ui';
 import {
   BillingCheckoutModal,
   type CheckoutSkuOption,
@@ -219,67 +220,65 @@ export function PricingInteractive() {
 
                 {plan.id === 'b2b' ? (
                   <div className="space-y-2">
-                    <button
+                    <Button
                       type="button"
+                      variant="soft"
+                      size="lg"
+                      fullWidth
                       data-testid="pricing-b2b-quote-btn"
                       onClick={() => {
                         setQuoteStatus(null);
                         setQuoteModalOpen(true);
                       }}
-                      className="w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 transition-all hover:opacity-90 cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--bg)',
-                        borderColor: 'var(--accent)',
-                        color: 'var(--accent-text)',
-                      }}
+                      leftIcon={<MessageSquareText className="w-3.5 h-3.5 shrink-0" />}
+                      className="min-h-[44px] text-xs"
+                      style={{ borderColor: 'var(--accent)' }}
                     >
-                      <MessageSquareText className="w-3.5 h-3.5 shrink-0" />
                       <span>Đăng ký báo giá lớp (30s)</span>
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="md"
+                      fullWidth
                       data-testid="pricing-cta-b2b"
                       onClick={() => openCheckout(plan.checkoutSku ?? 'pro_quarter', 'club')}
-                      className="w-full min-h-[40px] py-2 px-3 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-90 cursor-pointer"
-                      style={{
-                        backgroundColor: 'transparent',
-                        borderColor: 'var(--border)',
-                        color: 'var(--text2)',
-                      }}
+                      leftIcon={<Ticket className="w-3.5 h-3.5 shrink-0" />}
+                      className="min-h-[40px] text-xs font-medium"
+                      style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
                     >
-                      <Ticket className="w-3.5 h-3.5 shrink-0" />
                       <span>Đã có mã CLB? Nhập ngay</span>
-                    </button>
+                    </Button>
                   </div>
                 ) : plan.checkoutSku ? (
-                  <button
+                  <Button
                     type="button"
+                    variant={plan.featured ? 'primary' : 'secondary'}
+                    size="lg"
+                    fullWidth
                     data-testid={`pricing-cta-${plan.id}`}
                     onClick={() => openCheckout(plan.checkoutSku!, plan.checkoutTab ?? 'vietqr')}
-                    className="group w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95 cursor-pointer"
-                    style={{
-                      backgroundColor: plan.featured ? 'var(--accent)' : 'var(--bg)',
-                      borderColor: plan.featured ? 'var(--accent)' : 'var(--border2)',
-                      color: plan.featured ? '#FFFFFF' : 'var(--text)',
-                    }}
+                    leftIcon={<QrCode className="w-3.5 h-3.5 shrink-0" />}
+                    className="group min-h-[44px] text-xs"
+                    style={plan.featured ? undefined : { backgroundColor: 'var(--bg)' }}
                   >
-                    <QrCode className="w-3.5 h-3.5 shrink-0" />
                     <span>{plan.cta}</span>
-                  </button>
+                  </Button>
                 ) : (
-                  <Link
+                  <ButtonLink
                     href={plan.href}
+                    variant={plan.featured ? 'primary' : 'secondary'}
+                    size="lg"
+                    fullWidth
                     data-testid={`pricing-cta-${plan.id}`}
-                    className="group w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all hover:opacity-95"
-                    style={{
-                      backgroundColor: plan.featured ? 'var(--accent)' : 'var(--bg)',
-                      borderColor: plan.featured ? 'var(--accent)' : 'var(--border2)',
-                      color: plan.featured ? '#FFFFFF' : 'var(--text)',
-                    }}
+                    rightIcon={
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    }
+                    className="group min-h-[44px] text-xs"
+                    style={plan.featured ? undefined : { backgroundColor: 'var(--bg)' }}
                   >
                     <span>{plan.cta}</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </Link>
+                  </ButtonLink>
                 )}
               </div>
             </motion.div>
@@ -332,18 +331,20 @@ export function PricingInteractive() {
                     {tier.highlight}
                   </p>
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="md"
+                  fullWidth
                   onClick={() => {
                     setQuoteTierId(tier.id);
                     setQuoteStatus(null);
                     setQuoteModalOpen(true);
                   }}
-                  className="w-full py-2 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-85"
-                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                  className="text-xs"
                 >
                   Nhận báo giá gói này
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -377,15 +378,16 @@ export function PricingInteractive() {
                       Hỗ trợ xuất Biên lai Đoàn–Hội / Hóa đơn VAT &amp; tặng Cổng Giáo viên /giao-vien.
                     </p>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="icon-sm"
                     aria-label="Đóng biểu mẫu báo giá"
                     onClick={() => setQuoteModalOpen(false)}
-                    className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] p-1.5 rounded-xl border inline-flex items-center justify-center cursor-pointer"
-                    style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
+                    className="shrink-0"
                   >
                     <X className="w-4 h-4" />
-                  </button>
+                  </Button>
                 </div>
                 <form onSubmit={handleSubmitB2bQuote} className="space-y-3.5">
                   <div className="space-y-1">
@@ -494,15 +496,25 @@ export function PricingInteractive() {
                       {quoteStatus.text}
                     </p>
                   )}
-                  <button
-                    type="submit"
-                    disabled={quoteSending}
-                    className="w-full min-h-[44px] py-2.5 rounded-xl text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    {quoteSending ? 'Đang gửi...' : 'Gửi yêu cầu báo giá (30s)'}
-                  </button>
+                  <div className="wn-modal-footer pt-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      onClick={() => setQuoteModalOpen(false)}
+                    >
+                      Hủy
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="md"
+                      loading={quoteSending}
+                      leftIcon={<Send className="w-3.5 h-3.5" />}
+                    >
+                      {quoteSending ? 'Đang gửi...' : 'Gửi yêu cầu báo giá (30s)'}
+                    </Button>
+                  </div>
                 </form>
               </div>
             </div>,

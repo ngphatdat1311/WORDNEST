@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, ChevronLeft, ChevronRight, Loader2, RefreshCw, Search, UserCheck } from 'lucide-react';
+import { CheckCircle2, RefreshCw, Search, UserCheck } from 'lucide-react';
+import { Button, PaginationBar } from '@/components/ui';
 import type { AdminCommercialDashboard } from '@/lib/admin-commercial.server';
 import type { PlanTier } from '@/lib/auth-db.server';
 import { formatVnd } from '@/lib/format';
@@ -249,22 +250,20 @@ export function CommercialRevenueTab({
                 {f === 'all' ? 'Tất cả' : f === 'paid' ? 'Đã trả' : 'Đang chờ'}
               </button>
             ))}
-            <button
+            <Button
               type="button"
-              disabled={busyAction === 'reconcile'}
+              variant="secondary"
+              size="sm"
+              loading={busyAction === 'reconcile'}
               onClick={() => void handleReconcilePending()}
-              className="px-2.5 h-8 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              leftIcon={<RefreshCw className="w-3 h-3" />}
               style={{
                 backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border2)',
                 color: 'var(--accent-text)',
               }}
             >
-              <RefreshCw
-                className={`w-3 h-3 ${busyAction === 'reconcile' ? 'animate-spin' : ''}`}
-              />
               Đối soát đơn treo
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -336,15 +335,15 @@ export function CommercialRevenueTab({
                       </div>
                     </div>
                     {ord.status === 'pending' ? (
-                      <button
+                      <Button
                         type="button"
-                        disabled={busyAction === `approve:${ord.orderCode}`}
+                        variant="success"
+                        size="sm"
+                        loading={busyAction === `approve:${ord.orderCode}`}
                         onClick={() => openReasonDialog(() => setPendingApproveOrder(ord))}
-                        className="min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
-                        style={{ backgroundColor: 'var(--green)' }}
                       >
                         Duyệt mở gói
-                      </button>
+                      </Button>
                     ) : (
                       <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
                         {formatShortTime(ord.paidAt)}
@@ -403,15 +402,15 @@ export function CommercialRevenueTab({
                       </td>
                       <td className="py-2.5 text-right">
                         {ord.status === 'pending' ? (
-                          <button
+                          <Button
                             type="button"
-                            disabled={busyAction === `approve:${ord.orderCode}`}
+                            variant="success"
+                            size="sm"
+                            loading={busyAction === `approve:${ord.orderCode}`}
                             onClick={() => openReasonDialog(() => setPendingApproveOrder(ord))}
-                            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
-                            style={{ backgroundColor: 'var(--green)' }}
                           >
                             Duyệt mở gói
-                          </button>
+                          </Button>
                         ) : (
                           <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
                             {formatShortTime(ord.paidAt)}
@@ -424,43 +423,15 @@ export function CommercialRevenueTab({
               </table>
             </div>
 
-            {filteredOrders.length > ORDERS_PER_PAGE && (
-              <div
-                data-testid="admin-orders-pagination"
-                className="pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
-                style={{ borderColor: 'var(--border)' }}
-              >
-                <span style={{ color: 'var(--text3)' }} className="tabular-nums">
-                  Hiển thị {(safeOrderPage - 1) * ORDERS_PER_PAGE + 1}–
-                  {Math.min(safeOrderPage * ORDERS_PER_PAGE, filteredOrders.length)} / {filteredOrders.length} đơn
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={safeOrderPage <= 1}
-                    onClick={() => setOrderPage((p) => Math.max(1, p - 1))}
-                    className="h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                    Trước
-                  </button>
-                  <span className="px-2 font-semibold tabular-nums" style={{ color: 'var(--text2)' }}>
-                    Trang {safeOrderPage} / {totalOrderPages}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={safeOrderPage >= totalOrderPages}
-                    onClick={() => setOrderPage((p) => Math.min(totalOrderPages, p + 1))}
-                    className="h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                  >
-                    Sau
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            )}
+            <PaginationBar
+              page={safeOrderPage}
+              totalPages={totalOrderPages}
+              totalItems={filteredOrders.length}
+              pageSize={ORDERS_PER_PAGE}
+              itemLabel="đơn"
+              onPageChange={setOrderPage}
+              testId="admin-orders-pagination"
+            />
           </>
         )}
       </div>
@@ -542,19 +513,16 @@ export function CommercialRevenueTab({
           />
         )}
 
-        <button
+        <Button
           type="submit"
-          disabled={busyAction === 'manual_grant'}
-          className="w-full h-10 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55"
-          style={{ backgroundColor: 'var(--accent)' }}
+          variant="primary"
+          size="md"
+          fullWidth
+          loading={busyAction === 'manual_grant'}
+          leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
         >
-          {busyAction === 'manual_grant' ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <CheckCircle2 className="w-3.5 h-3.5" />
-          )}
           Cập nhật gói ngay
-        </button>
+        </Button>
       </form>
 
       {/* T3-08: Confirm Manual Payment Order Approval (with required reason + idempotency) */}

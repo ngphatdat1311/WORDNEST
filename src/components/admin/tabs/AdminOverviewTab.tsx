@@ -164,7 +164,7 @@ export function AdminOverviewTab({
               ? `${overview.totals.totalWords.toLocaleString('vi-VN')} từ đã lưu · ${overview.totals.totalExams} lượt thi`
               : 'Đang tải...',
             icon: GraduationCap,
-            accent: 'var(--indigo)',
+            accent: 'var(--accent)',
             onClick: canOpenUserData ? () => onSelectSection('database') : undefined,
           },
           {

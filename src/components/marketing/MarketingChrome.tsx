@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowRight, Menu, Moon, Sun, X } from 'lucide-react';
-import { BrandLogo } from '@/components/ui';
+import { BrandLogo, Button, ButtonLink } from '@/components/ui';
 import {
   COPYRIGHT_YEAR,
   OPERATOR_ADDRESS,
@@ -82,47 +82,53 @@ export function MarketingHeader() {
         </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="icon"
             data-testid="public-theme-toggle"
             onClick={toggleTheme}
             aria-label={theme === 'light' ? 'Chuyển sang giao diện tối' : 'Chuyển sang giao diện sáng'}
             title={theme === 'light' ? 'Đổi giao diện tối' : 'Đổi giao diện sáng'}
-            className="w-10 h-10 rounded-xl border inline-flex items-center justify-center cursor-pointer transition-opacity hover:opacity-85 shrink-0"
+            className="shrink-0"
             style={{
               backgroundColor: 'var(--bg)',
-              borderColor: 'var(--border)',
               color: 'var(--accent-text)',
             }}
           >
             {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-          </button>
+          </Button>
 
-          <Link
+          <ButtonLink
             href="/?app=1"
+            variant="primary"
+            size="md"
             data-testid="public-header-cta"
-            className="group px-3 sm:px-4 min-h-[40px] py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-all hover:opacity-95 shadow-xs whitespace-nowrap"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+            className="group px-3 sm:px-4 text-xs sm:text-sm"
+            rightIcon={
+              <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+            }
           >
             <span>Vào học ngay</span>
-            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-          </Link>
+          </ButtonLink>
 
-          <button
+          <Button
             type="button"
+            variant={mobileMenuOpen ? 'soft' : 'secondary'}
+            size="icon"
             data-testid="public-mobile-menu-toggle"
             aria-label={mobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
             aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="md:hidden w-10 h-10 rounded-xl border inline-flex items-center justify-center cursor-pointer transition-colors shrink-0"
-            style={{
-              backgroundColor: mobileMenuOpen ? 'var(--accent-soft)' : 'var(--bg)',
-              borderColor: mobileMenuOpen ? 'var(--accent)' : 'var(--border)',
-              color: mobileMenuOpen ? 'var(--accent-text)' : 'var(--text)',
-            }}
+            className="md:hidden shrink-0"
+            style={
+              mobileMenuOpen
+                ? { borderColor: 'var(--accent)' }
+                : { backgroundColor: 'var(--bg)' }
+            }
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
+          </Button>
         </div>
       </div>
 

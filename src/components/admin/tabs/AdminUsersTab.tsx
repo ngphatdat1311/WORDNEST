@@ -2,8 +2,6 @@
 
 import React, { useMemo, useState } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
   Database,
   Eye,
   KeyRound,
@@ -16,6 +14,7 @@ import {
   Trash2,
   Unlock,
 } from 'lucide-react';
+import { Button, getButtonClassName, getButtonStyle, PaginationBar } from '@/components/ui';
 import { ADMIN_SCOPE_META, resolveEffectiveAdminScopes } from '@/lib/admin-rbac';
 import { formatBytes } from '@/lib/format';
 import { AdminReasonConfirmDialog } from '../AdminReasonConfirmDialog';
@@ -231,12 +230,15 @@ export function AdminUsersTab({
             href="/api/admin/export-csv?resource=users"
             download
             data-testid="admin-users-export-csv"
-            className="h-9 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 hover:opacity-85 shrink-0"
-            style={{
+            className={getButtonClassName({
+              variant: 'secondary',
+              size: 'sm',
+              className: 'h-9 shrink-0',
+            })}
+            style={getButtonStyle('secondary', {
               backgroundColor: 'var(--bg)',
-              borderColor: 'var(--border)',
               color: 'var(--accent-text)',
-            }}
+            })}
           >
             Xuất CSV
           </a>
@@ -405,75 +407,75 @@ export function AdminUsersTab({
                   </div>
 
                   <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-                    <button
+                    <Button
                       type="button"
+                      variant="soft"
+                      size="sm"
                       data-testid={`admin-inspect-user-${u.username}`}
                       onClick={() => onInspectUser(u)}
-                      className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-                      style={{
-                        backgroundColor: 'var(--accent-soft)',
-                        borderColor: 'var(--border2)',
-                        color: 'var(--accent-text)',
-                      }}
+                      leftIcon={<Eye className="w-3.5 h-3.5" />}
                     >
-                      <Eye className="w-3.5 h-3.5" />
                       Hồ sơ
-                    </button>
+                    </Button>
                     {canSupportUsers && (isOwner || u.role !== 'admin' || isSelf) && (
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         data-testid={`admin-edit-user-${u.username}`}
                         onClick={() => onEditUser(u)}
-                        className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                        leftIcon={<Pencil className="w-3.5 h-3.5" />}
+                        style={{ backgroundColor: 'var(--bg)' }}
                       >
-                        <Pencil className="w-3.5 h-3.5" />
                         Sửa
-                      </button>
+                      </Button>
                     )}
                     {canOpenUserData && (
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         onClick={() => onOpenUserData(u.id)}
-                        className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                        leftIcon={<Database className="w-3.5 h-3.5" />}
+                        style={{ backgroundColor: 'var(--bg)' }}
                       >
-                        <Database className="w-3.5 h-3.5" />
                         Dữ liệu
-                      </button>
+                      </Button>
                     )}
                     {canSupportUsers && (isOwner || u.role !== 'admin' || isSelf) && (
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         onClick={() => onResetPassword(u)}
-                        className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
-                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                        leftIcon={<KeyRound className="w-3.5 h-3.5" />}
+                        style={{ backgroundColor: 'var(--bg)', color: 'var(--text2)' }}
                       >
-                        <KeyRound className="w-3.5 h-3.5" />
                         Đổi MK
-                      </button>
+                      </Button>
                     )}
                     {!isSelf && canSupportUsers && (isOwner || u.role !== 'admin') && (
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         data-testid={`admin-toggle-disable-${u.username}`}
                         onClick={() => setPendingToggleDisableUser(u)}
-                        className="px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
+                        leftIcon={u.disabled ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
                         style={{
                           backgroundColor: 'var(--bg)',
-                          borderColor: 'var(--border)',
                           color: u.disabled ? 'var(--green-text)' : 'var(--amber-text)',
                         }}
                       >
-                        {u.disabled ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
                         {u.disabled ? 'Mở khóa' : 'Khóa'}
-                      </button>
+                      </Button>
                     )}
                     {!isSelf && isOwner && (
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="icon-sm"
                         onClick={() => setPendingDeleteUser(u)}
-                        className="p-1.5 rounded-lg border cursor-pointer hover:opacity-85"
                         style={{
                           backgroundColor: 'var(--bg)',
                           borderColor: 'var(--border)',
@@ -483,7 +485,7 @@ export function AdminUsersTab({
                         aria-label={`Xóa tài khoản ${u.username}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -491,43 +493,16 @@ export function AdminUsersTab({
             })}
           </div>
         )}
-        {filteredUsers.length > USERS_PER_PAGE && (
-          <div
-            data-testid="admin-users-pagination"
-            className="px-4 py-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
-            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface-subtle)' }}
-          >
-            <span style={{ color: 'var(--text3)' }} className="tabular-nums">
-              Hiển thị {(safePage - 1) * USERS_PER_PAGE + 1}–
-              {Math.min(safePage * USERS_PER_PAGE, filteredUsers.length)} / {filteredUsers.length} tài khoản
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={safePage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                Trước
-              </button>
-              <span className="px-2 font-semibold tabular-nums" style={{ color: 'var(--text2)' }}>
-                Trang {safePage} / {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
-              >
-                Sau
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
+        <PaginationBar
+          page={safePage}
+          totalPages={totalPages}
+          totalItems={filteredUsers.length}
+          pageSize={USERS_PER_PAGE}
+          itemLabel="tài khoản"
+          onPageChange={setPage}
+          testId="admin-users-pagination"
+          className="px-4 py-3 bg-[var(--surface-subtle)]"
+        />
       </div>
 
       <AdminReasonConfirmDialog

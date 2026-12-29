@@ -584,7 +584,7 @@ export function AdminTelemetryTab({
           style={{
             backgroundColor: 'var(--card)',
             borderColor: 'var(--border)',
-            borderLeftColor: 'var(--indigo)',
+            borderLeftColor: 'var(--accent)',
             boxShadow: 'var(--shadow-sm)',
           }}
         >

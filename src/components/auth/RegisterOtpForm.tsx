@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Eye, EyeOff, Loader2, Mail, Send, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Mail, Send, Sparkles } from 'lucide-react';
+import { Button } from '@/components/ui';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 import { trackProductEvent } from '@/lib/observability.client';
 import { REMEMBER_USER_KEY } from './LoginPasswordForm';
@@ -219,21 +220,18 @@ export function RegisterOtpForm({
               }}
             />
           </div>
-          <button
+          <Button
             type="button"
+            variant="soft"
+            size="lg"
             data-testid="register-send-otp-btn"
             disabled={submitting || regCooldown > 0}
             onClick={() => void handleRequestRegisterOtp()}
-            className="px-3.5 h-11 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
-            style={{
-              backgroundColor: 'var(--accent-soft)',
-              borderColor: 'var(--border2)',
-              color: 'var(--accent-text)',
-            }}
+            leftIcon={<Send className="w-3.5 h-3.5" />}
+            className="shrink-0 px-3.5 text-xs"
           >
-            <Send className="w-3.5 h-3.5" />
             {regCooldown > 0 ? `${regCooldown}s` : regOtpSent ? 'Gửi lại' : 'Gửi mã'}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -252,13 +250,16 @@ export function RegisterOtpForm({
             Chế độ thử nghiệm nội bộ — Mã OTP:{' '}
             <strong className="font-mono text-sm">{regDevOtp}</strong>
           </span>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => setRegOtpCode(regDevOtp)}
-            className="text-[11px] font-bold underline cursor-pointer shrink-0"
+            className="shrink-0 px-2 text-[11px] font-bold underline"
+            style={{ color: 'var(--accent-text)' }}
           >
             Điền nhanh
-          </button>
+          </Button>
         </div>
       )}
 
@@ -358,24 +359,21 @@ export function RegisterOtpForm({
         </>
       )}
 
-      <button
+      <Button
         type="submit"
+        variant="primary"
+        size="lg"
+        fullWidth
+        loading={submitting}
         data-testid="register-submit-btn"
-        disabled={submitting}
-        className="w-full h-11 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-92 disabled:opacity-60 cursor-pointer shadow-sm"
-        style={{ backgroundColor: 'var(--accent)' }}
+        className="shadow-sm"
       >
-        {submitting ? (
-          <>
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Đang xử lý...
-          </>
-        ) : regOtpSent ? (
-          'Xác nhận & Tạo tài khoản miễn phí'
-        ) : (
-          'Nhận mã xác thực 6 số qua Email'
-        )}
-      </button>
+        {submitting
+          ? 'Đang xử lý...'
+          : regOtpSent
+          ? 'Xác nhận & Tạo tài khoản miễn phí'
+          : 'Nhận mã xác thực 6 số qua Email'}
+      </Button>
     </form>
   );
 }

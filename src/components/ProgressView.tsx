@@ -348,17 +348,14 @@ export function ProgressView() {
         }
       />
 
-      {/* 4 Clean Summary KPI Cards with Semantic Accent Indicators */}
+      {/* 4 Clean Summary KPI Cards — Unified Oxford Forest & Neutral Hierarchy */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div
-          className="bg-warm-card rounded-2xl p-4 space-y-1.5 border-t-[3px]"
-          style={{ borderTopColor: 'var(--blue)' }}
-        >
+        <div className="bg-warm-card rounded-2xl p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text3)' }}>
             <span className="font-medium">Sổ từ vựng</span>
             <span
               className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-              style={{ backgroundColor: 'var(--blue-soft)', color: 'var(--blue-text)' }}
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
             >
               <BookOpen className="w-3.5 h-3.5" />
             </span>
@@ -369,15 +366,12 @@ export function ProgressView() {
           </div>
         </div>
 
-        <div
-          className="bg-warm-card rounded-2xl p-4 space-y-1.5 border-t-[3px]"
-          style={{ borderTopColor: 'var(--indigo)' }}
-        >
+        <div className="bg-warm-card rounded-2xl p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text3)' }}>
             <span className="font-medium">Đề đã luyện</span>
             <span
               className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-              style={{ backgroundColor: 'var(--indigo-soft)', color: 'var(--indigo-text)' }}
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
             >
               <GraduationCap className="w-3.5 h-3.5" />
             </span>
@@ -390,15 +384,12 @@ export function ProgressView() {
           </div>
         </div>
 
-        <div
-          className="bg-warm-card rounded-2xl p-4 space-y-1.5 border-t-[3px]"
-          style={{ borderTopColor: 'var(--green)' }}
-        >
+        <div className="bg-warm-card rounded-2xl p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text3)' }}>
             <span className="font-medium">Nghe chép video</span>
             <span
               className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-              style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
+              style={{ backgroundColor: 'var(--blue-soft)', color: 'var(--blue-text)' }}
             >
               <Headphones className="w-3.5 h-3.5" />
             </span>
@@ -409,10 +400,7 @@ export function ProgressView() {
           </div>
         </div>
 
-        <div
-          className="bg-warm-card rounded-2xl p-4 space-y-1.5 border-t-[3px]"
-          style={{ borderTopColor: 'var(--amber)' }}
-        >
+        <div className="bg-warm-card rounded-2xl p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text3)' }}>
             <span className="font-medium">Chuỗi ngày học</span>
             <span

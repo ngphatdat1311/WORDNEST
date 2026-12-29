@@ -201,214 +201,148 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Multi-Zone Functional Identity Overrides (Light & Dark)
-   Controlled visual variation per product area without losing coherence.
+   Unified Oxford Forest Color Harmony — Subtle Functional Zones
+   Primary brand & primary action ALWAYS remain Oxford Forest (#1E5440 / #27785B).
+   Zones adjust ONLY subtle ambient tint/border (or neutral slate surface for Admin)
+   plus restrained functional accents (media blue for Audio, muted rose for Cô My).
    ═══════════════════════════════════════════════════════════════ */
 
-/* 1. Home Dashboard — Warm Morning Terracotta & Parchment */
+/* 1. Home Dashboard — Warm Parchment Desk */
 [data-zone="dashboard"] {
-  --accent: #9A4E16;
-  --accent-text: #85400E;
-  --accent-hover: #7D3E10;
-  --accent-soft: #FDF1E4;
-  --focus-ring: #9A4E16;
-  --zone-tint: #FDF4E9;
-  --zone-border: #ECCEB0;
+  --zone-tint: #FAF5EC;
+  --zone-border: #E2D5C1;
 }
 [data-theme="dark"] [data-zone="dashboard"] {
-  --accent: #B8611E;
-  --accent-text: #F6AD67;
-  --accent-hover: #CC6E25;
-  --accent-soft: #2C1E12;
-  --focus-ring: #F6AD67;
-  --zone-tint: #261B12;
-  --zone-border: #523820;
+  --zone-tint: #201C16;
+  --zone-border: #3B3328;
 }
 
-/* 2. Learning Journey — Expedition Emerald & Gold */
+/* 2. Learning Journey — Calm Forest Mist */
 [data-zone="journey"] {
-  --accent: #0F766E;
-  --accent-text: #0D5F59;
-  --accent-hover: #0B5E57;
-  --accent-soft: #E7F6F4;
-  --focus-ring: #0F766E;
-  --zone-tint: #EAF7F5;
-  --zone-border: #B2DDD7;
+  --zone-tint: #EEF6F2;
+  --zone-border: #C4DDD2;
 }
 [data-theme="dark"] [data-zone="journey"] {
-  --accent: #0F766E;
-  --accent-text: #5EEAD4;
-  --accent-hover: #148C82;
-  --accent-soft: #122827;
-  --focus-ring: #5EEAD4;
-  --zone-tint: #112423;
-  --zone-border: #234F4C;
+  --zone-tint: #14261F;
+  --zone-border: #254639;
 }
 
-/* 3. Vocabulary & Practice — Botanical Sage & Vibrant Recall */
+/* 3. Vocabulary & Practice — Botanical Paper */
 [data-zone="vocab"] {
-  --accent: #1E6B43;
-  --accent-text: #165635;
-  --accent-hover: #175736;
-  --accent-soft: #EAF6EF;
-  --focus-ring: #1E6B43;
-  --zone-tint: #EDF8F1;
-  --zone-border: #B5DFC6;
+  --zone-tint: #EFF7F2;
+  --zone-border: #C5DFCF;
 }
 [data-theme="dark"] [data-zone="vocab"] {
-  --accent: #247A4C;
-  --accent-text: #6EE7A8;
-  --accent-hover: #2B915B;
-  --accent-soft: #14291E;
-  --focus-ring: #6EE7A8;
-  --zone-tint: #13251B;
-  --zone-border: #265239;
+  --zone-tint: #14251C;
+  --zone-border: #264836;
 }
 
-/* 4. Listening & Dictation — Studio Sky & Deep Cyan */
+/* 4. Listening & Dictation — Subtle Cool Mist (Audio uses restrained --blue as secondary media accent) */
 [data-zone="listening"] {
-  --accent: #0369A1;
-  --accent-text: #075985;
-  --accent-hover: #025583;
-  --accent-soft: #ECF6FD;
-  --focus-ring: #0369A1;
-  --zone-tint: #EFF8FE;
-  --zone-border: #B8DFF6;
+  --zone-tint: #F1F6FA;
+  --zone-border: #C9DAEA;
+  --media-accent: #2B5D8C;
 }
 [data-theme="dark"] [data-zone="listening"] {
-  --accent: #0277B5;
-  --accent-text: #7DD3FC;
-  --accent-hover: #038AD1;
-  --accent-soft: #122431;
-  --focus-ring: #7DD3FC;
-  --zone-tint: #10202C;
-  --zone-border: #224863;
+  --zone-tint: #141E28;
+  --zone-border: #263B50;
+  --media-accent: #68A4DF;
 }
 
-/* 5. TOEIC Exam Studio — Academic Indigo & Focus Paper */
+/* 5. TOEIC Exam Studio — Focused Academic Paper (Primary Submit = Oxford Forest, NO purple!) */
 [data-zone="exam"] {
-  --accent: #3730A3;
-  --accent-text: #312E81;
-  --accent-hover: #2D268A;
-  --accent-soft: #EEF2FF;
-  --focus-ring: #3730A3;
-  --zone-tint: #F1F4FF;
-  --zone-border: #C7D2FE;
+  --zone-tint: #F4F2EC;
+  --zone-border: #D6CEBF;
 }
 [data-theme="dark"] [data-zone="exam"] {
-  --accent: #4F46E5;
-  --accent-text: #A5B4FC;
-  --accent-hover: #5D55ED;
-  --accent-soft: #1B1C38;
-  --focus-ring: #A5B4FC;
-  --zone-tint: #171830;
-  --zone-border: #353870;
+  --zone-tint: #1B1916;
+  --zone-border: #36322B;
 }
 
-/* 6. AI Cô My Companion — Warm Plum / Rose Mentor Desk */
+/* 6. AI Cô My Companion — Restrained Desaturated Rose-Plum (harmonious w/ Forest & Cream) */
 [data-zone="tutor"] {
-  --accent: #9D174D;
-  --accent-text: #831843;
-  --accent-hover: #81123F;
-  --accent-soft: #FDF2F6;
-  --focus-ring: #9D174D;
-  --zone-tint: #FEF5F8;
-  --zone-border: #F5C2D7;
+  --accent: #8F4A62;
+  --accent-text: #7A3B52;
+  --accent-hover: #7A3B52;
+  --accent-soft: #F9F0F3;
+  --focus-ring: #8F4A62;
+  --zone-tint: #FAF3F5;
+  --zone-border: #E6CDD6;
 }
 [data-theme="dark"] [data-zone="tutor"] {
-  --accent: #BE185D;
-  --accent-text: #F9A8D4;
-  --accent-hover: #D4226C;
-  --accent-soft: #2E1522;
-  --focus-ring: #F9A8D4;
-  --zone-tint: #26121C;
-  --zone-border: #5E2843;
+  --accent: #9E5670;
+  --accent-text: #DF9EB5;
+  --accent-hover: #B0647F;
+  --accent-soft: #28181E;
+  --focus-ring: #DF9EB5;
+  --zone-tint: #22151A;
+  --zone-border: #4A2D37;
 }
 
-/* 7. Progress & Analytics — Data Cobalt & Clarity */
+/* 7. Progress & Analytics — Crisp Data Paper */
 [data-zone="analytics"] {
-  --accent: #2B4EC7;
-  --accent-text: #223FA3;
-  --accent-hover: #213FA8;
-  --accent-soft: #EDF2FE;
-  --focus-ring: #2B4EC7;
-  --zone-tint: #F1F5FF;
-  --zone-border: #C3D4FA;
+  --zone-tint: #F1F5F3;
+  --zone-border: #CDDCD5;
 }
 [data-theme="dark"] [data-zone="analytics"] {
-  --accent: #3B63E0;
-  --accent-text: #93B4FD;
-  --accent-hover: #4B71EB;
-  --accent-soft: #16203A;
-  --focus-ring: #93B4FD;
-  --zone-tint: #131B30;
-  --zone-border: #2C4175;
+  --zone-tint: #15211D;
+  --zone-border: #283F36;
 }
 
-/* 8. Subscription, PayOS & Trust — Verified Navy & Emerald */
+/* 8. Subscription, PayOS & Trust — Verified Oxford Forest */
 [data-zone="billing"] {
-  --accent: #1D4ED8;
-  --accent-text: #1E40AF;
-  --accent-hover: #1840B3;
-  --accent-soft: #EFF5FF;
-  --focus-ring: #1D4ED8;
-  --zone-tint: #F2F7FF;
-  --zone-border: #BFD7FE;
+  --zone-tint: #EEF6F2;
+  --zone-border: #C4DDD2;
 }
 [data-theme="dark"] [data-zone="billing"] {
-  --accent: #2563EB;
-  --accent-text: #93C5FD;
-  --accent-hover: #3B76F6;
-  --accent-soft: #14223B;
-  --focus-ring: #93C5FD;
-  --zone-tint: #111D33;
-  --zone-border: #264375;
+  --zone-tint: #14251E;
+  --zone-border: #254639;
 }
 
-/* 9. Admin Super Control Center — Cool Operational Slate & Cobalt */
+/* 9. Admin Super Control Center — Operational Neutral Slate Surface + Unified Oxford Forest Brand Action */
 [data-zone="admin"] {
-  --bg: #F3F5F9;
-  --bg2: #E8ECF3;
-  --bg3: #DCE2EC;
+  --bg: #F4F6F8;
+  --bg2: #E9EEF2;
+  --bg3: #DCE3EA;
   --card: #FFFFFF;
-  --card-hover: #F8FAFC;
-  --surface-subtle: #F7F9FC;
+  --card-hover: #F8FAFB;
+  --surface-subtle: #F7F9FB;
   --surface-elevated: #FFFFFF;
-  --border: #D9E0EB;
-  --border2: #BFC9D9;
-  --text: #0F172A;
-  --text2: #475569;
-  --text3: #64748B;
-  --accent: #2563EB;
-  --accent-text: #1D4ED8;
-  --accent-hover: #1D4ED8;
-  --accent-soft: #EFF6FF;
-  --focus-ring: #2563EB;
-  --zone-tint: #F1F5FD;
-  --zone-border: #C7D8FA;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+  --border: #D9E1E8;
+  --border2: #BFCAD4;
+  --text: #111922;
+  --text2: #4A5766;
+  --text3: #647485;
+  --accent: #1E5440;
+  --accent-text: #174433;
+  --accent-hover: #164031;
+  --accent-soft: #EAF3EE;
+  --focus-ring: #1E5440;
+  --zone-tint: #EEF5F1;
+  --zone-border: #C5DDD2;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.045);
+  --shadow: 0 4px 14px rgba(15, 23, 42, 0.065);
 }
 [data-theme="dark"] [data-zone="admin"] {
-  --bg: #0D1117;
-  --bg2: #151B24;
-  --bg3: #1E2734;
-  --card: #131922;
-  --card-hover: #1A222E;
-  --surface-subtle: #10151D;
-  --surface-elevated: #18202B;
-  --border: #263142;
-  --border2: #36455B;
-  --text: #F1F5F9;
-  --text2: #A6B4C6;
-  --text3: #7E8FA6;
-  --accent: #2563EB;
-  --accent-text: #60A5FA;
-  --accent-hover: #3B82F6;
-  --accent-soft: #14223B;
-  --focus-ring: #60A5FA;
-  --zone-tint: #121D30;
-  --zone-border: #233B66;
+  --bg: #0E1318;
+  --bg2: #161D25;
+  --bg3: #1F2933;
+  --card: #141B22;
+  --card-hover: #1B242E;
+  --surface-subtle: #11171D;
+  --surface-elevated: #19222C;
+  --border: #27323F;
+  --border2: #384758;
+  --text: #F1F5F8;
+  --text2: #A6B4C3;
+  --text3: #7E8FA1;
+  --accent: #27785B;
+  --accent-text: #6BE0B2;
+  --accent-hover: #2F8E6C;
+  --accent-soft: #142B22;
+  --focus-ring: #6BE0B2;
+  --zone-tint: #13261F;
+  --zone-border: #24473A;
 }
 
 @layer base {
@@ -430,6 +364,11 @@
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--accent);
   }
 
   /* Clean unified chevron for native <select> controls across Light & Dark themes */
@@ -581,6 +520,35 @@
   .wn-interactive-card:hover {
     border-color: var(--border2);
     box-shadow: var(--shadow);
+  }
+
+  .wn-btn-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .wn-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .wn-modal-footer {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .wn-modal-footer {
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.625rem;
+    }
   }
 
   .no-scrollbar::-webkit-scrollbar {

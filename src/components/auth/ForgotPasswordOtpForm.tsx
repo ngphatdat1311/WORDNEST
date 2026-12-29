@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Eye, EyeOff, Loader2, Mail, Send, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Mail, Send, Sparkles } from 'lucide-react';
+import { Button } from '@/components/ui';
 
 interface ForgotPasswordOtpFormProps {
   showPassword: boolean;
@@ -175,21 +176,18 @@ export function ForgotPasswordOtpForm({
               }}
             />
           </div>
-          <button
+          <Button
             type="button"
+            variant="soft"
+            size="lg"
             data-testid="forgot-send-otp-btn"
             disabled={submitting || forgotCooldown > 0}
             onClick={() => void handleRequestForgotOtp()}
-            className="px-3.5 h-11 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
-            style={{
-              backgroundColor: 'var(--accent-soft)',
-              borderColor: 'var(--border2)',
-              color: 'var(--accent-text)',
-            }}
+            leftIcon={<Send className="w-3.5 h-3.5" />}
+            className="shrink-0 px-3.5 text-xs"
           >
-            <Send className="w-3.5 h-3.5" />
             {forgotCooldown > 0 ? `${forgotCooldown}s` : forgotOtpSent ? 'Gửi lại' : 'Gửi mã'}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -207,13 +205,16 @@ export function ForgotPasswordOtpForm({
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
             Mã đặt lại (nội bộ): <strong className="font-mono text-sm">{forgotDevOtp}</strong>
           </span>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => setForgotOtpCode(forgotDevOtp)}
-            className="text-[11px] font-bold underline cursor-pointer shrink-0"
+            className="shrink-0 px-2 text-[11px] font-bold underline"
+            style={{ color: 'var(--accent-text)' }}
           >
             Điền nhanh
-          </button>
+          </Button>
         </div>
       )}
 
@@ -287,24 +288,21 @@ export function ForgotPasswordOtpForm({
         </>
       )}
 
-      <button
+      <Button
         type="submit"
+        variant="primary"
+        size="lg"
+        fullWidth
+        loading={submitting}
         data-testid="forgot-submit-btn"
-        disabled={submitting}
-        className="w-full h-11 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-92 disabled:opacity-60 cursor-pointer shadow-sm"
-        style={{ backgroundColor: 'var(--accent)' }}
+        className="shadow-sm"
       >
-        {submitting ? (
-          <>
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Đang xử lý...
-          </>
-        ) : forgotOtpSent ? (
-          'Đặt lại mật khẩu & Đăng xuất máy cũ'
-        ) : (
-          'Gửi mã đặt lại mật khẩu 6 số'
-        )}
-      </button>
+        {submitting
+          ? 'Đang xử lý...'
+          : forgotOtpSent
+          ? 'Đặt lại mật khẩu & Đăng xuất máy cũ'
+          : 'Gửi mã đặt lại mật khẩu 6 số'}
+      </Button>
     </form>
   );
 }

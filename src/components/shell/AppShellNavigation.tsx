@@ -66,16 +66,6 @@ const NAV_ICON_MAP: Record<
   progress: BarChart3,
 };
 
-const NAV_ZONE_COLOR_MAP: Record<LearnerNavEntry['iconKey'], string> = {
-  home: 'var(--amber)',
-  journey: 'var(--teal)',
-  exam: 'var(--indigo)',
-  vocab: 'var(--green)',
-  dictation: 'var(--sky)',
-  messages: 'var(--rose)',
-  progress: 'var(--blue)',
-};
-
 const SIDEBAR_GROUPS_STORAGE_KEY = 'wn_sidebar_groups_v1';
 
 function readCollapsedGroups(): Record<NavGroupKey, boolean> {
@@ -229,7 +219,7 @@ export function DesktopSidebar({
     badgeAccent?: boolean;
   }) => {
     const Icon = item.icon;
-    const zoneDotColor = item.iconKey ? NAV_ZONE_COLOR_MAP[item.iconKey] : 'var(--accent)';
+    const zoneDotColor = 'var(--accent)';
     return (
       <button
         key={item.testId}
@@ -240,7 +230,7 @@ export function DesktopSidebar({
         onFocus={() => prefetchTabView(item.id)}
         onClick={() => onSelectTab(item.id)}
         className={`relative w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
-          item.active ? 'font-semibold' : 'font-medium hover:bg-black/[0.03]'
+          item.active ? 'font-semibold' : 'font-medium hover:bg-[var(--bg2)]'
         }`}
         style={{
           backgroundColor: item.active ? 'var(--accent-soft)' : 'transparent',
