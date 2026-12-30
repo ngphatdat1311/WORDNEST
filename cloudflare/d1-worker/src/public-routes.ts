@@ -12,12 +12,13 @@ import { detectPlanTierSwitch } from '../../../src/lib/shared-payos-core.ts';
 import { handlePublicAiRoutes } from './ai-routes.ts';
 import { handlePublicAuthRoutes } from './auth-routes.ts';
 import {
+  ADMIN_MAX_ACTIVE_DEVICES,
   authenticateBearerUser,
   authErrorResponse,
+  checkAiProxyUserRateLimit,
   checkRateLimitPersistent,
   computeNextExpirationIsoWorker,
   consumeQuotaAtomicD1,
-  consumeQuotaWithTurnDedupD1,
   getClientIp,
   jsonResponse,
   mapDeviceRow,
@@ -36,7 +37,7 @@ import {
   handlePublicBillingCheckout,
   handlePublicBillingOrderStatus,
 } from './payos-routes.ts';
-import { ensureCommercialTables } from './schema.ts';
+import { ensureAppSettingsTable, ensureCommercialTables } from './schema.ts';
 import {
   ALLOWED_FEEDBACK_REASONS,
   ALLOWED_QUOTA_METRICS,
@@ -134,8 +135,10 @@ export async function handlePublicRoutes(
               err.status
             );
           }
-          const msg = err instanceof Error ? err.message : 'Dữ liệu tiến độ không hợp lệ.';
-          return jsonResponse({ error: msg, code: 'INVALID_PAYLOAD' }, 400);
+          return jsonResponse(
+            { error: 'Dữ liệu tiến độ không hợp lệ.', code: 'INVALID_PAYLOAD' },
+            400
+          );
         }
 
         // Security P1 guard: mirror Free-tier FSRS & Custom Lesson caps directly on Worker PUT /public/progress
@@ -331,6 +334,14 @@ export async function handlePublicRoutes(
       }
 
       if (request.method === 'POST') {
+        const rate = checkAiProxyUserRateLimit(auth.user.id, auth.user.role === 'admin');
+        if (!rate.allowed) {
+          return jsonResponse(
+            { error: 'Bạn thao tác quá nhanh, vui lòng chờ vài giây rồi thử lại.' },
+            429,
+            { 'Retry-After': String(rate.retryAfterSec) }
+          );
+        }
         const q = (await request.json().catch(() => null)) as {
           periodKey?: string;
           metric?: string;
@@ -347,34 +358,16 @@ export async function handlePublicRoutes(
         if (!ALLOWED_QUOTA_METRICS.has(metric)) {
           return jsonResponse({ error: 'Invalid quota metric' }, 400);
         }
+        // Security (AI-001): Clients must NEVER seed `quota_turn_dedup` via /public/commercial/quota.
+        // Only POST /public/ai/gemini may mint turn-dedup rows after server-side tier verification.
         if (turnId) {
-          const hasFiniteLimit = typeof q?.maxLimit === 'number' && Number.isFinite(q.maxLimit);
-          const maxLimit = hasFiniteLimit ? Math.max(0, Math.floor(q!.maxLimit!)) : 1_000_000_000;
-          const maxClausesPerTurn =
-            typeof q?.maxClausesPerTurn === 'number' && Number.isFinite(q.maxClausesPerTurn)
-              ? Math.max(1, Math.min(32, Math.floor(q.maxClausesPerTurn)))
-              : 8;
-          const dedup = await consumeQuotaWithTurnDedupD1(env.DB, {
-            userId: auth.user.id,
-            periodKey,
-            metric,
-            turnId,
-            maxLimit,
-            maxClausesPerTurn,
-          });
-          const remaining = hasFiniteLimit
-            ? Math.max(0, maxLimit - dedup.usedCount)
-            : Number.MAX_SAFE_INTEGER;
-          return jsonResponse({
-            ok: true,
-            allowed: dedup.consumed,
-            consumed: dedup.consumed,
-            used: dedup.usedCount,
-            usedCount: dedup.usedCount,
-            limit: maxLimit,
-            remaining,
-            deduplicated: dedup.deduplicated,
-          });
+          return jsonResponse(
+            {
+              error: 'turnId quota deduplication is managed exclusively by the AI proxy.',
+              code: 'FORBIDDEN_TURN_SEED',
+            },
+            403
+          );
         }
         if (typeof q?.maxLimit === 'number' && Number.isFinite(q.maxLimit)) {
           const atomic = await consumeQuotaAtomicD1(env.DB, {
@@ -418,7 +411,10 @@ export async function handlePublicRoutes(
       const auth = await authenticateBearerUser(request, env);
       if (!auth.ok) return authErrorResponse(auth);
       await ensureCommercialTables(env.DB);
-      const maxDevices = getMaxActiveDevicesForTier(resolveEffectivePlanTierWorker(auth.user));
+      const maxDevices =
+        auth.user.role === 'admin'
+          ? ADMIN_MAX_ACTIVE_DEVICES
+          : getMaxActiveDevicesForTier(resolveEffectivePlanTierWorker(auth.user));
 
       if (request.method === 'GET') {
         const { results } = await env.DB.prepare(
@@ -633,11 +629,24 @@ export async function handlePublicRoutes(
         );
       }
 
-      const body = (await request.json().catch(() => null)) as {
+      const rawRedeemBody = await request.text();
+      if (rawRedeemBody.length > 16 * 1024) {
+        return jsonResponse({ ok: false, error: 'Dữ liệu yêu cầu quá lớn.' }, 413);
+      }
+      let body: {
         code?: string;
         confirmPlanSwitch?: boolean;
         acknowledgePlanSwitch?: boolean;
-      } | null;
+      } | null = null;
+      try {
+        body = JSON.parse(rawRedeemBody) as {
+          code?: string;
+          confirmPlanSwitch?: boolean;
+          acknowledgePlanSwitch?: boolean;
+        };
+      } catch {
+        body = null;
+      }
       const cleanCode = String(body?.code || '').trim().toUpperCase();
       if (!cleanCode) {
         return jsonResponse({ ok: false, error: 'Vui lòng nhập mã kích hoạt Lớp / CLB.' }, 400);
@@ -962,6 +971,62 @@ export async function handlePublicRoutes(
       });
     }
 
+    // GET /public/system-status — Non-sensitive public maintenance/banner/flags for Web & Desktop Cloud Gateway
+    if (request.method === 'GET' && url.pathname === '/public/system-status') {
+      await ensureAppSettingsTable(env.DB);
+      const row = await env.DB.prepare('SELECT value_json, updated_at FROM app_settings WHERE key = ?')
+        .bind('system_config_v1')
+        .first<{ value_json?: string; updated_at?: string }>();
+      let value: Record<string, unknown> | null = null;
+      if (row?.value_json) {
+        try {
+          const rawCfg = JSON.parse(String(row.value_json)) as Record<string, unknown>;
+          const mm =
+            rawCfg?.maintenanceMode && typeof rawCfg.maintenanceMode === 'object'
+              ? (rawCfg.maintenanceMode as Record<string, unknown>)
+              : {};
+          const sb =
+            rawCfg?.systemBanner && typeof rawCfg.systemBanner === 'object'
+              ? (rawCfg.systemBanner as Record<string, unknown>)
+              : {};
+          const ff =
+            rawCfg?.featureFlags && typeof rawCfg.featureFlags === 'object'
+              ? (rawCfg.featureFlags as Record<string, unknown>)
+              : {};
+          // Security (SEC-003): Project only non-sensitive public fields (never expose updatedBy, limits, or allowAdminBypass)
+          value = {
+            maintenanceMode: {
+              enabled: Boolean(mm.enabled),
+              message: typeof mm.message === 'string' ? mm.message : '',
+            },
+            systemBanner: {
+              enabled: Boolean(sb.enabled),
+              level:
+                sb.level === 'warning' || sb.level === 'critical' ? sb.level : 'info',
+              title: typeof sb.title === 'string' ? sb.title : '',
+              message: typeof sb.message === 'string' ? sb.message : '',
+              ctaLabel: typeof sb.ctaLabel === 'string' ? sb.ctaLabel : '',
+              ctaUrl: typeof sb.ctaUrl === 'string' ? sb.ctaUrl : '',
+            },
+            featureFlags: {
+              enableSelfSignup: ff.enableSelfSignup !== false,
+              enableAiTutor: ff.enableAiTutor !== false,
+              enablePayosCheckout: ff.enablePayosCheckout !== false,
+              enableCommunityChat: ff.enableCommunityChat !== false,
+              enableDesktopAutoUpdate: ff.enableDesktopAutoUpdate !== false,
+            },
+          };
+        } catch {
+          value = null;
+        }
+      }
+      return jsonResponse(
+        { ok: true, value, updatedAt: row?.updated_at || null },
+        200,
+        { 'Cache-Control': 'public, max-age=15' }
+      );
+    }
+
     // POST /public/waitlist — Public waitlist signup with persistent IP rate-limiting
     if (request.method === 'POST' && url.pathname === '/public/waitlist') {
       const ip = getClientIp(request);
@@ -1002,38 +1067,31 @@ export async function handlePublicRoutes(
         (typeof w?.id === 'string' && /^wl_[a-zA-Z0-9_-]{6,40}$/.test(w.id.trim())
           ? w.id.trim()
           : `wl_${crypto.randomBytes(6).toString('hex')}`);
-      const now = new Date().toISOString();
-      const fullName = String(w?.fullName || '').replace(/[\u0000-\u001F\u007F]+/g, ' ').trim().slice(0, 80);
-      const targetTrack = String(w?.targetTrack || 'toeic_600').replace(/[\u0000-\u001F\u007F]+/g, ' ').trim().slice(0, 40) || 'toeic_600';
-      const source = String(w?.source || 'landing').replace(/[\u0000-\u001F\u007F]+/g, ' ').trim().slice(0, 40) || 'landing';
-      const rawNote = typeof w?.note === 'string'
-        ? w.note.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]+/g, ' ').trim().slice(0, 600)
-        : '';
-      const note = rawNote || null;
 
-      await env.DB.prepare(
-        `INSERT INTO waitlist (id, email, full_name, target_track, source, note, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(email) DO UPDATE SET
-           full_name = CASE WHEN excluded.full_name != '' THEN excluded.full_name ELSE waitlist.full_name END,
-           target_track = CASE WHEN excluded.target_track != '' THEN excluded.target_track ELSE waitlist.target_track END,
-           note = CASE WHEN excluded.note IS NOT NULL AND excluded.note != '' THEN excluded.note ELSE waitlist.note END`
-      )
-        .bind(id, email, fullName, targetTrack, source, note, now)
-        .run();
+      if (!alreadyRegistered) {
+        const now = new Date().toISOString();
+        const fullName = String(w?.fullName || '').replace(/[\u0000-\u001F\u007F]+/g, ' ').trim().slice(0, 80);
+        const targetTrack = String(w?.targetTrack || 'toeic_600').replace(/[\u0000-\u001F\u007F]+/g, ' ').trim().slice(0, 40) || 'toeic_600';
+        const source = String(w?.source || 'landing').replace(/[\u0000-\u001F\u007F]+/g, ' ').trim().slice(0, 40) || 'landing';
+        const rawNote = typeof w?.note === 'string'
+          ? w.note.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]+/g, ' ').trim().slice(0, 600)
+          : '';
+        const note = rawNote || null;
 
-      const saved = await env.DB.prepare('SELECT full_name, target_track, note FROM waitlist WHERE email = ?')
-        .bind(email)
-        .first<{ full_name?: string; target_track?: string; note?: string | null }>();
+        // INSERT OR IGNORE prevents unauthenticated conflict overwrites and never discloses stored PII.
+        await env.DB.prepare(
+          `INSERT OR IGNORE INTO waitlist (id, email, full_name, target_track, source, note, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(id, email, fullName, targetTrack, source, note, now)
+          .run();
+      }
 
       return jsonResponse(
         {
           ok: true,
           id,
           alreadyRegistered,
-          fullName: String(saved?.full_name ?? fullName),
-          targetTrack: String(saved?.target_track ?? targetTrack),
-          note: typeof saved?.note === 'string' && saved.note.trim() ? saved.note : null,
         },
         alreadyRegistered ? 200 : 201
       );

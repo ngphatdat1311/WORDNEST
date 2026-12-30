@@ -4,12 +4,14 @@ import {
   type SeenBankHistory,
 } from '@/lib/custom-bank-history';
 import {
+  clearAllExamDrafts,
   exportExamDraftsMap,
   exportExamDraftTombstones,
   importExamDraftsMap,
   importExamDraftTombstones,
   type ExamDraftRecord,
 } from '@/lib/exam-draft-storage';
+import { clearAllPendingGradingAttempts } from '@/lib/offline-pending-grades';
 import { deleteLocalAudioBlob } from '@/lib/storage-adapter';
 import {
   exportSwDraftsMap,
@@ -34,6 +36,7 @@ import type {
   DictationLesson,
   DictationLessonProgress,
   FolderItem,
+  LearnerLevel,
   LearningPreferences,
   PlacementProfile,
   QuizStats,
@@ -95,6 +98,7 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
         srsStability: undefined,
         srsDifficulty: undefined,
         srsLastReview: undefined,
+        srsUpdatedAt: undefined,
         updatedAt: nowIso,
       })),
       streak: { count: 0, lastDate: null, history: {}, freezes: 1, frozenDates: [] },
@@ -102,6 +106,7 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       airCombatStats: { gamesPlayed: 0, bestScore: 0, bestWave: 0, bestWpm: 0, totalDestroyed: 0 },
       dictationProgress: {},
       examHistory: [],
+      swGradingHistory: [],
       examMistakes: [],
       roadmapProgress: {
         currentWeekByTrack: {},
@@ -109,6 +114,17 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
         dailyCompletedByDate: {},
       },
     }));
+    // LEARN-012: Clear sidecar drafts, pending offline grades, and arcade localStorage so pre-reset work never reappears
+    try {
+      clearAllExamDrafts();
+      clearAllPendingGradingAttempts();
+      if (typeof window !== 'undefined') {
+        window.localStorage.removeItem('wordnest-arcade-profile-v1');
+        window.localStorage.removeItem('wordnest-arcade-scores-v1');
+      }
+    } catch {
+      // ignore storage errors
+    }
     get().showToast('Đã đặt lại toàn bộ tiến độ học tập', 'success');
   },
 
@@ -160,6 +176,8 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       teacherSettings: s.teacherSettings,
       seenTours: s.seenTours,
       starterChecklistDismissed: s.starterChecklistDismissed,
+      onboardingCompleted: s.onboardingCompleted,
+      learnerLevel: s.learnerLevel,
       ...(s.settingsUpdatedAt ? { settingsUpdatedAt: s.settingsUpdatedAt } : {}),
       ...(s.progressResetAt ? { progressResetAt: s.progressResetAt } : {}),
       ...(Object.keys(examDrafts).length > 0 ? { examDrafts } : {}),
@@ -196,6 +214,8 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
     let incomingTeacherSettings: Partial<TeacherSettings> | undefined;
     let incomingSeenTours: Record<string, boolean> | undefined;
     let incomingStarterChecklistDismissed: boolean | undefined;
+    let incomingOnboardingCompleted: boolean | undefined;
+    let incomingLearnerLevel: LearnerLevel | undefined;
     let incomingSettingsUpdatedAt: string | undefined;
     let incomingProgressResetAt: string | undefined;
     let incomingExamDrafts: Record<string, unknown> | undefined;
@@ -344,6 +364,16 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       if (typeof obj.starterChecklistDismissed === 'boolean') {
         incomingStarterChecklistDismissed = obj.starterChecklistDismissed;
       }
+      if (typeof obj.onboardingCompleted === 'boolean') {
+        incomingOnboardingCompleted = obj.onboardingCompleted;
+      }
+      if (
+        obj.learnerLevel === 'beginner' ||
+        obj.learnerLevel === 'intermediate' ||
+        obj.learnerLevel === 'advanced'
+      ) {
+        incomingLearnerLevel = obj.learnerLevel;
+      }
       if (typeof obj.settingsUpdatedAt === 'string' && obj.settingsUpdatedAt.trim()) {
         incomingSettingsUpdatedAt = obj.settingsUpdatedAt;
       }
@@ -453,6 +483,8 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
         savedExamIds: incomingSavedExamIds ?? [],
         seenTours: incomingSeenTours ?? {},
         starterChecklistDismissed: incomingStarterChecklistDismissed ?? false,
+        onboardingCompleted: incomingOnboardingCompleted ?? false,
+        learnerLevel: incomingLearnerLevel ?? 'intermediate',
         settingsUpdatedAt: incomingSettingsUpdatedAt ?? undefined,
         progressResetAt: incomingProgressResetAt ?? undefined,
         teacherSettings: incomingTeacherSettings
@@ -496,6 +528,8 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       teacherSettings: incomingTeacherSettings,
       seenTours: incomingSeenTours,
       starterChecklistDismissed: incomingStarterChecklistDismissed,
+      onboardingCompleted: incomingOnboardingCompleted,
+      learnerLevel: incomingLearnerLevel,
       settingsUpdatedAt: incomingSettingsUpdatedAt,
       ...(incomingProgressResetAt ? { progressResetAt: incomingProgressResetAt } : {}),
       ...(incomingExamDrafts ? { examDrafts: incomingExamDrafts } : {}),
@@ -578,6 +612,8 @@ export const createSettingsSlice: WordNestSliceCreator<SettingsSlice> = (set, ge
       seenTours: merged.seenTours ?? s.seenTours,
       starterChecklistDismissed:
         merged.starterChecklistDismissed ?? s.starterChecklistDismissed,
+      onboardingCompleted: merged.onboardingCompleted ?? s.onboardingCompleted,
+      learnerLevel: merged.learnerLevel ?? s.learnerLevel,
       settingsUpdatedAt: merged.settingsUpdatedAt ?? s.settingsUpdatedAt,
       progressResetAt: merged.progressResetAt ?? s.progressResetAt,
       teacherSettings: merged.teacherSettings

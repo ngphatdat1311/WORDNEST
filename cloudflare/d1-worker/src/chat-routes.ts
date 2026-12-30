@@ -708,15 +708,19 @@ async function listEligibleContactsD1(
         new Set(classList.map((c) => c.owner_user_id).filter((id) => Boolean(id) && id !== actor.id))
       );
       if (ownerIds.length > 0) {
-        const ownerPh = ownerIds.map(() => '?').join(',');
-        const { results: owners } = await db
-          .prepare(
-            `SELECT id, username, display_name, role, disabled, club_name, admin_scopes
-             FROM users WHERE disabled = 0 AND id IN (${ownerPh})`
-          )
-          .bind(...ownerIds)
-          .all<MinimalUserRow>();
-        const ownerMap = new Map((owners || []).map((o) => [o.id, o]));
+        const ownerMap = new Map<string, MinimalUserRow>();
+        for (let i = 0; i < ownerIds.length; i += 80) {
+          const chunk = ownerIds.slice(i, i + 80);
+          const ownerPh = chunk.map(() => '?').join(',');
+          const { results: owners } = await db
+            .prepare(
+              `SELECT id, username, display_name, role, disabled, club_name, admin_scopes
+               FROM users WHERE disabled = 0 AND id IN (${ownerPh})`
+            )
+            .bind(...chunk)
+            .all<MinimalUserRow>();
+          for (const o of owners || []) ownerMap.set(o.id, o);
+        }
         for (const cls of classList) {
           const owner = ownerMap.get(cls.owner_user_id);
           if (owner) {
@@ -727,20 +731,23 @@ async function listEligibleContactsD1(
 
       const classIds = classList.map((c) => c.id);
       const classNameById = new Map(classList.map((c) => [c.id, c.name]));
-      const clsPh = classIds.map(() => '?').join(',');
-      const { results: peers } = await db
-        .prepare(
-          `SELECT DISTINCT m.class_id, u.id, u.username, u.display_name, u.role, u.disabled, u.club_name, u.admin_scopes
-           FROM teacher_class_members m
-           INNER JOIN users u ON u.id = m.user_id AND u.disabled = 0
-           WHERE m.class_id IN (${clsPh}) AND m.status = 'active' AND m.user_id IS NOT NULL AND m.user_id <> ?`
-        )
-        .bind(...classIds, actor.id)
-        .all<MinimalUserRow & { class_id: string }>();
+      for (let i = 0; i < classIds.length; i += 75) {
+        const chunk = classIds.slice(i, i + 75);
+        const clsPh = chunk.map(() => '?').join(',');
+        const { results: peers } = await db
+          .prepare(
+            `SELECT DISTINCT m.class_id, u.id, u.username, u.display_name, u.role, u.disabled, u.club_name, u.admin_scopes
+             FROM teacher_class_members m
+             INNER JOIN users u ON u.id = m.user_id AND u.disabled = 0
+             WHERE m.class_id IN (${clsPh}) AND m.status = 'active' AND m.user_id IS NOT NULL AND m.user_id <> ?`
+          )
+          .bind(...chunk, actor.id)
+          .all<MinimalUserRow & { class_id: string }>();
 
-      for (const peer of peers || []) {
-        const clsName = classNameById.get(peer.class_id) || '';
-        upsertContact(peer, `Bạn cùng lớp ${clsName}`, clsName);
+        for (const peer of peers || []) {
+          const clsName = classNameById.get(peer.class_id) || '';
+          upsertContact(peer, `Bạn cùng lớp ${clsName}`, clsName);
+        }
       }
     }
   }
@@ -970,15 +977,19 @@ async function listConversationsD1(
 
   const actorClassesMap = new Map<string, { id: string; name: string; owner_user_id: string }>();
   if (needsActorClasses) {
+    // ARCH-013: Indexed UNION avoids full-table SCAN of teacher_classes caused by LEFT JOIN ... WHERE OR
     const { results: actorClassRows } = await db
       .prepare(
-        `SELECT DISTINCT c.id, c.name, c.owner_user_id
-         FROM teacher_classes c
-         LEFT JOIN teacher_class_members m
-           ON m.class_id = c.id AND m.status = 'active' AND m.user_id = ?
-         WHERE c.owner_user_id = ? OR m.user_id = ?`
+        `SELECT id, name, owner_user_id
+         FROM teacher_classes
+         WHERE owner_user_id = ?
+         UNION
+         SELECT c.id, c.name, c.owner_user_id
+         FROM teacher_class_members m
+         INNER JOIN teacher_classes c ON c.id = m.class_id
+         WHERE m.user_id = ? AND m.status = 'active'`
       )
-      .bind(actorId, actorId, actorId)
+      .bind(actorId, actorId)
       .all<{ id: string; name: string; owner_user_id: string }>();
     for (const c of actorClassRows || []) {
       actorClassesMap.set(String(c.id), {
@@ -1113,22 +1124,29 @@ async function listConversationsD1(
 
   const peerClassesByUser = new Map<string, Set<string>>();
   if (peerIdsNeedingClassCheck.size > 0 && actorClassesMap.size > 0) {
+    // Perf/Reliability (PERF-001): Chunk classIds & peerIds so total D1 bound params stay <= 80 (D1 hard cap is 100)
     const classIds = Array.from(actorClassesMap.keys());
     const peerIds = Array.from(peerIdsNeedingClassCheck);
-    const classPh = classIds.map(() => '?').join(', ');
-    const peerPh = peerIds.map(() => '?').join(', ');
-    const { results: memberRows } = await db
-      .prepare(
-        `SELECT class_id, user_id FROM teacher_class_members
-         WHERE status = 'active' AND class_id IN (${classPh}) AND user_id IN (${peerPh})`
-      )
-      .bind(...classIds, ...peerIds)
-      .all<{ class_id: string; user_id: string }>();
-    for (const m of memberRows || []) {
-      const uid = String(m.user_id);
-      const set = peerClassesByUser.get(uid) || new Set<string>();
-      set.add(String(m.class_id));
-      peerClassesByUser.set(uid, set);
+    for (let ci = 0; ci < classIds.length; ci += 40) {
+      const classChunk = classIds.slice(ci, ci + 40);
+      const classPh = classChunk.map(() => '?').join(', ');
+      for (let pi = 0; pi < peerIds.length; pi += 40) {
+        const peerChunk = peerIds.slice(pi, pi + 40);
+        const peerPh = peerChunk.map(() => '?').join(', ');
+        const { results: memberRows } = await db
+          .prepare(
+            `SELECT class_id, user_id FROM teacher_class_members
+             WHERE status = 'active' AND class_id IN (${classPh}) AND user_id IN (${peerPh})`
+          )
+          .bind(...classChunk, ...peerChunk)
+          .all<{ class_id: string; user_id: string }>();
+        for (const m of memberRows || []) {
+          const uid = String(m.user_id);
+          const set = peerClassesByUser.get(uid) || new Set<string>();
+          set.add(String(m.class_id));
+          peerClassesByUser.set(uid, set);
+        }
+      }
     }
     // Also mark class owners
     for (const cls of actorClassesMap.values()) {
@@ -2114,25 +2132,8 @@ async function handleChatAction(
 
     if (request.method === 'POST') {
       const actorRole = toRole(actor.role);
-      const target = await getUserByIdD1(db, targetUserId);
-      if (!target) {
-        if (actorRole === 'admin') {
-          return jsonResponse({ error: 'Không tìm thấy người dùng.' }, 404);
-        }
-        return jsonResponse(
-          { error: 'Bạn chỉ có thể chặn tài khoản cùng lớp, bạn bè hoặc đã có tương tác.' },
-          403
-        );
-      }
-      const targetRole = toRole(target.role);
-      if (targetRole === 'admin') {
-        return jsonResponse(
-          { error: 'Không thể chặn tài khoản Admin hỗ trợ chính thức của WordNest.' },
-          400
-        );
-      }
-      // P1-2: Prevent arbitrary user-ID enumeration via /blocks — only allow blocking peers with
-      // whom the actor shares a conversation, active class, friendship, pending request, or prior incoming invite.
+      // P1-2: Prevent arbitrary user-ID and admin-role enumeration via /blocks —
+      // for non-admin actors, verify shared relationship BEFORE inspecting target existence or role.
       if (actorRole !== 'admin') {
         const { pairKey } = buildFriendPairKey(actor.id, targetUserId);
         const [sharedConv, isFriend, relatedReq] = await Promise.all([
@@ -2168,6 +2169,23 @@ async function handleChatAction(
             );
           }
         }
+      }
+      const target = await getUserByIdD1(db, targetUserId);
+      if (!target) {
+        if (actorRole === 'admin') {
+          return jsonResponse({ error: 'Không tìm thấy người dùng.' }, 404);
+        }
+        return jsonResponse(
+          { error: 'Bạn chỉ có thể chặn tài khoản cùng lớp, bạn bè hoặc đã có tương tác.' },
+          403
+        );
+      }
+      const targetRole = toRole(target.role);
+      if (targetRole === 'admin') {
+        return jsonResponse(
+          { error: 'Không thể chặn tài khoản Admin hỗ trợ chính thức của WordNest.' },
+          400
+        );
       }
       const now = new Date().toISOString();
       await db
@@ -2257,15 +2275,18 @@ async function handleChatAction(
         return jsonResponse({ error: 'Lý do báo cáo không hợp lệ.' }, 400);
       }
 
-      const target = await getUserByIdD1(db, targetUserId);
-      if (!target) {
-        return jsonResponse({ error: 'Không tìm thấy tài khoản bị báo cáo.' }, 404);
-      }
-      if (toRole(target.role) === 'admin') {
-        return jsonResponse({ error: 'Không thể báo cáo tài khoản Quản trị viên WordNest.' }, 400);
+      // Enforce persistent rate limit BEFORE any DB lookups to prevent unthrottled user/admin enumeration
+      const rlKey = `chat_report:${actor.id}`;
+      const rl = await checkRateLimitPersistent(db, rlKey, MAX_CHAT_REPORT_PER_10M);
+      if (!rl.allowed) {
+        return jsonResponse(
+          { error: `Bạn đã gửi nhiều báo cáo gần đây. Vui lòng thử lại sau ${rl.retryAfterSec || 60} giây.` },
+          429,
+          { 'Retry-After': String(rl.retryAfterSec || 60) }
+        );
       }
 
-      // P1-2: Prevent arbitrary non-participant reporting & ensure targetUserId matches conversation/message
+      // P1-2: Verify conversation/message membership BEFORE inspecting targetUserId existence or admin role
       const actorRole = toRole(actor.role);
       let verifiedConversationId = conversationId;
       const verifiedMessageId = messageId;
@@ -2357,15 +2378,14 @@ async function handleChatAction(
         verifiedConversationId = msgRow.conversation_id;
       }
 
-      const rlKey = `chat_report:${actor.id}`;
-      const rl = await checkRateLimitPersistent(db, rlKey, MAX_CHAT_REPORT_PER_10M);
-      if (!rl.allowed) {
-        return jsonResponse(
-          { error: `Bạn đã gửi nhiều báo cáo gần đây. Vui lòng thử lại sau ${rl.retryAfterSec || 60} giây.` },
-          429,
-          { 'Retry-After': String(rl.retryAfterSec || 60) }
-        );
+      const target = await getUserByIdD1(db, targetUserId);
+      if (!target) {
+        return jsonResponse({ error: 'Không tìm thấy tài khoản bị báo cáo.' }, 404);
       }
+      if (toRole(target.role) === 'admin') {
+        return jsonResponse({ error: 'Không thể báo cáo tài khoản Quản trị viên WordNest.' }, 400);
+      }
+
       await recordRateFailurePersistent(db, rlKey, 10 * 60_000);
 
       const now = new Date().toISOString();
@@ -3126,6 +3146,32 @@ export async function handlePublicChatRoutes(
 
   const auth = await authenticateBearerUser(request, env);
   if (!auth.ok) return authErrorResponse(auth);
+
+  // Security (SEC-002): Enforce featureFlags.enableCommunityChat on Worker /public/chat/* (Admin bypass)
+  if (auth.user.role !== 'admin') {
+    try {
+      const cfgRow = await env.DB.prepare('SELECT value_json FROM app_settings WHERE key = ?')
+        .bind('system_config_v1')
+        .first<{ value_json?: string }>();
+      if (cfgRow?.value_json) {
+        const parsed = JSON.parse(String(cfgRow.value_json)) as {
+          featureFlags?: { enableCommunityChat?: boolean };
+        };
+        if (parsed?.featureFlags?.enableCommunityChat === false) {
+          return jsonResponse(
+            {
+              ok: false,
+              code: 'CHAT_DISABLED',
+              error: 'Tính năng trò chuyện cộng đồng đang tạm bảo trì. Vui lòng quay lại sau.',
+            },
+            503
+          );
+        }
+      }
+    } catch {
+      // Fail-open on malformed optional settings JSON
+    }
+  }
 
   const actor: MinimalUserRow = {
     id: auth.user.id,

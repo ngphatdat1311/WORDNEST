@@ -11,7 +11,7 @@ export const runtime = 'nodejs';
 
 export async function GET(req: NextRequest) {
   try {
-    const { user, deviceEvicted, transientError } = await resolveAuthenticatedSession(req);
+    const { user, deviceEvicted, transientError } = await resolveAuthenticatedSession(req, { bypassCache: true });
     if (transientError) {
       return NextResponse.json(
         {

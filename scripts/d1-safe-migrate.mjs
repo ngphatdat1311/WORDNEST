@@ -40,6 +40,7 @@ export const MIGRATION_CLASSIFICATION = {
   '0012_hardening_parity.sql': { kind: 'additive', idempotent: true, hazard: 'none' },
   '0013_waitlist_note.sql': { kind: 'alter-add-column', idempotent: false, hazard: 'one-shot' },
   '0014_parity_indexes.sql': { kind: 'index', idempotent: true, hazard: 'none' },
+  '0015_query_indexes.sql': { kind: 'index', idempotent: true, hazard: 'none' },
 };
 
 export function parseWranglerDbTarget(envName, tomlText = fs.readFileSync(WRANGLER_TOML, 'utf8')) {
@@ -126,7 +127,9 @@ async function main() {
   console.log(`Environment: ${cfg.envName}`);
   console.log(`Database:    ${cfg.dbName} (${cfg.databaseId})`);
   console.log(`Mode:        ${cfg.apply ? 'APPLY (LIVE)' : 'DRY-RUN (READ-ONLY)'}`);
-  console.log(`Migrations:  ${migrations.length} ordered files (0002 -> 0014)\n`);
+  const firstMig = migrations[0]?.filename.slice(0, 4) || '0000';
+  const lastMig = migrations[migrations.length - 1]?.filename.slice(0, 4) || '0000';
+  console.log(`Migrations:  ${migrations.length} ordered files (${firstMig} -> ${lastMig})\n`);
 
   for (const m of migrations) {
     console.log(`  - ${m.filename} [${m.kind} | idempotent=${m.idempotent} | hazard=${m.hazard} | sha256=${m.sha256}]`);

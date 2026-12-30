@@ -27,15 +27,30 @@ export async function POST(req: NextRequest) {
         { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    const body = JSON.parse(raw.text) as {
+    let body: {
       email?: string;
       fullName?: string;
       targetTrack?: string;
       source?: string;
       note?: string;
     };
+    try {
+      body = JSON.parse(raw.text) as typeof body;
+    } catch {
+      return NextResponse.json(
+        { ok: false, error: 'Dữ liệu đăng ký JSON không hợp lệ.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    const email = String(body?.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json(
+        { ok: false, error: 'Địa chỉ email chưa đúng định dạng.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
     const res = await commercialAddWaitlistEntry({
-      email: String(body?.email || ''),
+      email,
       fullName: body?.fullName,
       targetTrack: body?.targetTrack || 'toeic_600',
       source: body?.source || 'landing',
@@ -53,10 +68,10 @@ export async function POST(req: NextRequest) {
       { status: res.alreadyRegistered ? 200 : 201, headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Không thể đăng ký danh sách chờ lúc này.';
+    console.error('[POST /api/waitlist]', err instanceof Error ? err.name : 'UnknownError');
     return NextResponse.json(
-      { ok: false, error: msg },
-      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      { ok: false, error: 'Không thể đăng ký danh sách chờ lúc này. Vui lòng thử lại sau.' },
+      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

@@ -110,8 +110,17 @@ export const createExamSlice: WordNestSliceCreator<ExamSlice> = (set, get) => ({
   },
 
   deleteSwGradingAttempt: (id) => {
+    const deletedAt = new Date().toISOString();
     set((s) => ({
       swGradingHistory: s.swGradingHistory.filter((x) => x.id !== id),
+      deletedItems: pruneExpiredTombstones([
+        ...s.deletedItems.filter((t) => !(t.kind === 'sw_grading' && t.id === id)),
+        {
+          kind: 'sw_grading' as const,
+          id,
+          deletedAt,
+        },
+      ]),
     }));
   },
 
@@ -136,7 +145,8 @@ export const createExamSlice: WordNestSliceCreator<ExamSlice> = (set, get) => ({
       if (!target) {
         return { examMistakes: nextMistakes };
       }
-      const key = `${target.examId}:${target.questionId}`;
+      const canonicalBankId = extractCanonicalBankQuestionId(target.questionId);
+      const key = canonicalBankId ? `bank:${canonicalBankId}` : `${target.examId}:${target.questionId}`;
       const tombstone: DeletedTombstone = {
         kind: 'exam_mistake',
         id: target.id,

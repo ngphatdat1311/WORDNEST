@@ -6,7 +6,7 @@
  */
 
 let syncTail: Promise<unknown> = Promise.resolve();
-let skipAutoSyncCount = 0;
+let skipNextAutoSync = false;
 
 /**
  * Runs an async sync operation strictly serialized behind any in-flight sync.
@@ -26,18 +26,27 @@ export function runSerializedCloudSync<T>(task: () => Promise<T>): Promise<T> {
 /**
  * Signals that the immediately following store mutation came from Cloud Sync itself
  * and should NOT trigger a redundant debounced background auto-sync.
+ * Uses a bounded boolean flag (ARCH-005) so repeated remote-guarded syncs never
+ * accumulate an unbounded skip counter that silently drops subsequent user edits.
  */
 export function markSkipNextAutoSync(): void {
-  skipAutoSyncCount += 1;
+  skipNextAutoSync = true;
 }
 
 /**
  * Consumes a pending skip signal if one was recorded by a completed sync.
  */
 export function consumeSkipNextAutoSync(): boolean {
-  if (skipAutoSyncCount > 0) {
-    skipAutoSyncCount -= 1;
+  if (skipNextAutoSync) {
+    skipNextAutoSync = false;
     return true;
   }
   return false;
+}
+
+/**
+ * Clears any unconsumed skip signal (e.g. after a synchronous `runWithRemoteGuard` finishes).
+ */
+export function clearSkipNextAutoSync(): void {
+  skipNextAutoSync = false;
 }

@@ -21,6 +21,7 @@ import {
   getPlanEntitlements,
   resolveEffectivePlanTier,
 } from '@/lib/plan-entitlements';
+import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 import type { ExamPaper, ExamQuestion } from '@/types/exam';
 
 export const runtime = 'nodejs';
@@ -38,6 +39,7 @@ interface GradeRequestBody {
   mode?: 'tutor' | 'mock';
   durationSec?: number;
   customQuestionOptions?: CustomQuestionOptionPayload[];
+  questionNumbers?: number[];
 }
 
 function buildKeyedLibraryPaper(examId: string): {
@@ -132,8 +134,12 @@ function buildKeyedCustomPaper(
   const questions: ExamQuestion[] = [];
   const answerKeys: Record<string, string> = {};
 
+  const seenDescIds = new Set<string>();
   for (let i = 0; i < orderedDescriptors.length; i++) {
     const desc = orderedDescriptors[i];
+    if (!desc || typeof desc !== 'object' || typeof desc.id !== 'string' || !desc.id.trim()) continue;
+    if (seenDescIds.has(desc.id)) continue;
+    seenDescIds.add(desc.id);
     const bankItem = getServerBankQuestionById(desc.id);
     if (!bankItem) continue;
     if (!allowMiniListening && bankItem.format === 'mini_listening') continue;
@@ -282,7 +288,20 @@ export async function POST(
     );
   }
 
-  const body = (await req.json().catch(() => null)) as GradeRequestBody | null;
+  const rawBody = await readRequestTextWithByteLimit(req, 256 * 1024);
+  if (!rawBody.ok) {
+    return NextResponse.json(
+      { ok: false, error: 'Dữ liệu bài làm quá lớn hoặc không hợp lệ.' },
+      { status: rawBody.status, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+  let body: GradeRequestBody | null = null;
+  try {
+    const parsed = JSON.parse(rawBody.text || 'null');
+    body = parsed && typeof parsed === 'object' ? (parsed as GradeRequestBody) : null;
+  } catch {
+    body = null;
+  }
   if (!body || typeof body !== 'object') {
     return NextResponse.json(
       { ok: false, error: 'Thiếu dữ liệu bài làm để chấm điểm.' },
@@ -309,7 +328,17 @@ export async function POST(
       : `att_${examId}_${Date.now().toString(36)}`;
 
   const planSpec = getPlanEntitlements(tier);
-  const built = isCustom
+  const rawScopedNumbers = Array.isArray(body.questionNumbers)
+    ? Array.from(
+        new Set(
+          body.questionNumbers
+            .map((n: unknown) => Math.floor(Number(n)))
+            .filter((n: number) => Number.isFinite(n) && n >= 1 && n <= 200)
+        )
+      )
+    : [];
+
+  let built = isCustom
     ? buildKeyedCustomPaper(
         examId,
         typeof body.examTitle === 'string' ? body.examTitle.slice(0, 160) : '',
@@ -321,6 +350,34 @@ export async function POST(
         }
       )
     : buildKeyedLibraryPaper(examId);
+
+  if (built && !isCustom && rawScopedNumbers.length > 0) {
+    const allowedSet = new Set(rawScopedNumbers);
+    const scopedQuestions = built.paper.questions.filter((q) => allowedSet.has(q.number));
+    if (scopedQuestions.length === 0) {
+      return NextResponse.json(
+        { ok: false, error: 'Phạm vi câu hỏi (questionNumbers) không khớp với bộ đề này.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    const scopedAnswerKeys: Record<string, string> = {};
+    for (const q of scopedQuestions) {
+      const key = built.answerKeys[String(q.number)];
+      if (key) scopedAnswerKeys[String(q.number)] = key;
+    }
+    const scopedTitle =
+      typeof body.examTitle === 'string' && body.examTitle.trim()
+        ? body.examTitle.trim().slice(0, 160)
+        : built.paper.title;
+    built = {
+      paper: {
+        ...built.paper,
+        title: scopedTitle,
+        questions: scopedQuestions,
+      },
+      answerKeys: scopedAnswerKeys,
+    };
+  }
 
   if (!built) {
     return NextResponse.json(

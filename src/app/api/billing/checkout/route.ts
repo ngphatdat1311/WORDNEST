@@ -8,12 +8,27 @@ import {
 import { captureServerError } from '@/lib/observability.server';
 import { createVietQrCheckout } from '@/lib/payos.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
+import { getSystemConfig } from '@/lib/system-config.server';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAuthenticatedUser(req);
+  const auth = await requireAuthenticatedUser(req, { bypassCache: true });
   if (auth.errorResponse) return auth.errorResponse;
+
+  if (auth.user.role !== 'admin') {
+    const sysConfig = await getSystemConfig();
+    if (!sysConfig.featureFlags.enablePayosCheckout) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: 'CHECKOUT_DISABLED',
+          error: 'Cổng thanh toán VietQR đang tạm bảo trì. Vui lòng thử lại sau ít phút.',
+        },
+        { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+  }
 
   const rl = checkApiRateLimit(API_RATE_LIMITS.authWrite, `checkout:${auth.user.id}`);
   if (!rl.allowed) {

@@ -120,7 +120,13 @@ export async function PUT(req: NextRequest): Promise<NextResponse> {
       }
       candidateConfig = normalizeSystemConfig(targetRev.snapshot, prevConfig);
     } else {
-      candidateConfig = normalizeSystemConfig(body?.config, prevConfig);
+      if (!body?.config || typeof body.config !== 'object' || Array.isArray(body.config)) {
+        return NextResponse.json(
+          { error: 'Thiếu đối tượng cấu hình (config) hợp lệ.' },
+          { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
+      candidateConfig = normalizeSystemConfig(body.config, prevConfig);
       const togglingMaintenance =
         candidateConfig.maintenanceMode.enabled !== prevConfig.maintenanceMode.enabled ||
         candidateConfig.maintenanceMode.message !== prevConfig.maintenanceMode.message;

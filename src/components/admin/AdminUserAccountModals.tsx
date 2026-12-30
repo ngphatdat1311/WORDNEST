@@ -49,7 +49,7 @@ export function AdminCreateUserModal({
       <div
         ref={dialogRef}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border p-5 shadow-2xl space-y-4"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border p-5 shadow-2xl space-y-4"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
         <div className="flex items-center justify-between">
@@ -171,7 +171,7 @@ export function AdminResetPasswordModal({
       <div
         ref={dialogRef}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4"
+        className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-2xl border p-5 shadow-2xl space-y-4"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
         <div className="flex items-center justify-between">

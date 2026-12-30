@@ -16,6 +16,7 @@ import {
   UserRole,
 } from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -72,9 +73,10 @@ export async function GET(req: NextRequest) {
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
+    const safe = resolveSafeApiError(err, 'Không thể tải danh sách tài khoản.');
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể tải danh sách tài khoản.' },
-      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }
@@ -170,9 +172,13 @@ export async function POST(req: NextRequest) {
       { status: 201, headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
+    const safe = resolveSafeApiError(err, 'Không thể tạo tài khoản mới.', {
+      allowDomainMessage: true,
+      domainStatus: 400,
+    });
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể tạo tài khoản mới.' },
-      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

@@ -238,6 +238,7 @@ export function AppShell() {
   const {
     authState,
     setAuthState,
+    authHydratedUserId,
     adminWorkspaceMode,
     setAdminWorkspaceMode,
     isOnline,
@@ -256,9 +257,31 @@ export function AppShell() {
     onDevAutoLogin: handleDevAutoLogin,
   });
 
-  // ═══ GLOBAL AUTHENTICATED OFFLINE EXAM GRADE RECONNECT FLUSHER (F12) ═══
-  // Mounted in AppShell so navigating away from ExamStudio never strands queued offline grades.
+  // ═══ GLOBAL AUTHENTICATED OFFLINE EXAM GRADE RECONNECT FLUSHER (F12 / ARCH-002) ═══
+  // Mounted in AppShell so navigating away from ExamStudio never strands queued offline grades,
+  // gated on `authHydratedUserId === authenticatedUserId` so account-switch purge always completes first.
   const authenticatedUserId = authState.user?.id || null;
+  const activeAuthUserIdRef = useRef<string | null>(null);
+  const prevAuthUserIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    activeAuthUserIdRef.current = authenticatedUserId;
+    if (prevAuthUserIdRef.current !== null && prevAuthUserIdRef.current !== authenticatedUserId) {
+      // UX-002: Prevent transient shell/modal UI state from leaking across logout or account switches.
+      setAccountModalOpen(false);
+      setOnboardingDismissed(false);
+      setOnboardingForcedOpen(false);
+      setOnboardingInitialMode('welcome');
+      setPaletteOpen(false);
+      setQuickHelpOpen(false);
+      setActiveTourId(null);
+      setQuickLookupWord(null);
+      setChatUnreadCount(0);
+      setChatThreadActive(false);
+      setBannerDismissedKey('');
+      lastStudyTabRef.current = 'home';
+    }
+    prevAuthUserIdRef.current = authenticatedUserId;
+  }, [authenticatedUserId]);
   useEffect(() => {
     if (!hydrated || !authenticatedUserId || typeof window === 'undefined') return;
     try {
@@ -271,14 +294,27 @@ export function AppShell() {
   }, [hydrated, authenticatedUserId, setActiveTab]);
 
   useEffect(() => {
-    if (!hydrated || !authenticatedUserId) return;
+    if (!hydrated || !authenticatedUserId || authHydratedUserId !== authenticatedUserId) return;
+    const targetUid = authenticatedUserId;
     const flusher = createGlobalPendingGradesFlusher({
-      isAuthenticated: () => true,
+      isAuthenticated: () => activeAuthUserIdRef.current === targetUid,
       onGraded: (res) => {
+        if (activeAuthUserIdRef.current !== targetUid) return;
         recordExamAttempt(res.summary, res.mistakes);
+        // LEARN-010: Resolve previously recorded mistakes when offline-graded attempt succeeds on reconnect
+        const correctIds = Object.entries(res.perQuestionCorrect || {})
+          .filter(([, ok]) => ok)
+          .map(([id]) => id);
+        if (correctIds.length > 0) {
+          useWordNestStore.getState().resolveMistakesFromPractice(correctIds, {
+            examId: res.summary.examId,
+            isMistakeDrill: res.summary.examId.startsWith('wn-mistake-'),
+          });
+        }
         showToast(`Đã chấm bài lưu ngoại tuyến: ${res.summary.scoreLabel}`, 'success');
       },
       onPlanExpired: () => {
+        if (activeAuthUserIdRef.current !== targetUid) return;
         showToast('Gói trả phí đã hết hạn — gia hạn để chấm bài làm đã lưu.', 'error');
       },
     });
@@ -287,7 +323,7 @@ export function AppShell() {
       void flusher.flushIfReady();
     }
     return detach;
-  }, [hydrated, authenticatedUserId, isOnline, recordExamAttempt, showToast]);
+  }, [hydrated, authenticatedUserId, authHydratedUserId, isOnline, recordExamAttempt, showToast]);
 
   // Track last non-messages study tab so learner can jump back to studying in 1 click
   useEffect(() => {
@@ -498,7 +534,14 @@ export function AppShell() {
       : null;
     return (
       <>
-        <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
+        <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:px-4 focus:py-2 focus:rounded-xl focus:text-sm focus:font-semibold focus:shadow-lg"
+        style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+      >
+        Chuyển tới nội dung chính
+      </a>
+      <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
         <ErrorBoundary key="login-gate">
           <LoginGate
             theme={theme}
@@ -523,7 +566,14 @@ export function AppShell() {
   if (currentUser.role === 'admin' && adminWorkspaceMode === 'admin') {
     return (
       <>
-        <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
+        <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:px-4 focus:py-2 focus:rounded-xl focus:text-sm focus:font-semibold focus:shadow-lg"
+        style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+      >
+        Chuyển tới nội dung chính
+      </a>
+      <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
         <ErrorBoundary
           key="admin-portal"
           onGoHome={() => {
@@ -586,6 +636,13 @@ export function AppShell() {
 
   return (
     <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:px-4 focus:py-2 focus:rounded-xl focus:text-sm focus:font-semibold focus:shadow-lg"
+        style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+      >
+        Chuyển tới nội dung chính
+      </a>
       <SplashIntro open={hydrated && splashOpen} onFinish={handleSplashFinish} />
       <div className="min-h-dvh flex flex-col lg:flex-row">
         {/* ═══ DESKTOP SIDEBAR (>= lg) ═══ */}
@@ -631,6 +688,8 @@ export function AppShell() {
 
         {/* ═══ MAIN CONTENT CANVAS ═══ */}
         <main
+          id="main-content"
+          tabIndex={-1}
           data-zone={activeZone}
           className={`flex-1 min-w-0 lg:pl-64 ${
             shouldHideMobileBottomNav
@@ -720,7 +779,13 @@ export function AppShell() {
                 className={activeTab === 'exam' ? undefined : 'hidden'}
                 aria-hidden={activeTab !== 'exam'}
               >
-                <ErrorBoundary key="exam-active-studio" onGoHome={() => setActiveTab('home')}>
+                <ErrorBoundary
+                  key="exam-active-studio"
+                  onGoHome={() => {
+                    useWordNestStore.getState().setExamStudioActive(false);
+                    setActiveTab('home');
+                  }}
+                >
                   <ExamView />
                 </ErrorBoundary>
               </div>
@@ -872,6 +937,7 @@ export function AppShell() {
           <>
             {!hideMobileBottomNav && (
               <MobileBottomNav
+                currentUser={currentUser}
                 primaryNavItems={primaryNavItems}
                 activeTab={activeTab}
                 chatUnreadCount={chatUnreadCount}

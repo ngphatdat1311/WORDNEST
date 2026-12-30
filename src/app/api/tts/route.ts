@@ -137,7 +137,7 @@ export async function GET(req: NextRequest) {
 
   // Enforce rate limiting BEFORE cache hits to prevent bandwidth amplification
   const ip = getClientIp(req.headers);
-  const limit = ttsLimiter.allow(ip);
+  const limit = ttsLimiter.allow(`${ip}:${auth.user.id}`);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: 'Rate limit exceeded' },

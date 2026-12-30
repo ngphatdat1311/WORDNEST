@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   Coins,
@@ -61,7 +61,15 @@ export function AdminCommercialCockpit({
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
+  const onNotifyRef = useRef(onNotify);
+  useEffect(() => {
+    onNotifyRef.current = onNotify;
+  }, [onNotify]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
     try {
       const res = await fetch('/api/admin/commercial/dashboard', { cache: 'no-store' });
       const data = (await res.json().catch(() => ({}))) as {
@@ -71,15 +79,19 @@ export function AdminCommercialCockpit({
       };
       if (res.ok && data.ok && data.dashboard) {
         setDashboard(data.dashboard);
-      } else if (data.error) {
-        onNotify(data.error, 'err');
+      } else {
+        const msg = data.error || 'Không thể tải dữ liệu doanh thu lúc này.';
+        setLoadError(msg);
+        onNotifyRef.current(msg, 'err');
       }
     } catch {
-      onNotify('Không thể tải dữ liệu doanh thu lúc này.', 'err');
+      const msg = 'Không thể tải dữ liệu doanh thu lúc này.';
+      setLoadError(msg);
+      onNotifyRef.current(msg, 'err');
     } finally {
       setLoading(false);
     }
-  }, [onNotify]);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -93,12 +105,19 @@ export function AdminCommercialCockpit({
         if (!active) return;
         if (res.ok && data.ok && data.dashboard) {
           setDashboard(data.dashboard);
-        } else if (data.error) {
-          onNotify(data.error, 'err');
+          setLoadError(null);
+        } else {
+          const msg = data.error || 'Không thể tải dữ liệu doanh thu lúc này.';
+          setLoadError(msg);
+          onNotifyRef.current(msg, 'err');
         }
       })
       .catch(() => {
-        if (active) onNotify('Không thể tải dữ liệu doanh thu lúc này.', 'err');
+        if (active) {
+          const msg = 'Không thể tải dữ liệu doanh thu lúc này.';
+          setLoadError(msg);
+          onNotifyRef.current(msg, 'err');
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -106,7 +125,7 @@ export function AdminCommercialCockpit({
     return () => {
       active = false;
     };
-  }, [onNotify]);
+  }, []);
 
   const openFeedbackCount = useMemo(
     () => (dashboard?.feedback || []).filter((f) => f.status === 'open').length,
@@ -115,6 +134,28 @@ export function AdminCommercialCockpit({
 
   if (loading && !dashboard) {
     return <AdminCockpitSkeleton label="Đang tải bảng điều khiển doanh thu..." />;
+  }
+
+  if (loadError && !dashboard) {
+    return (
+      <div
+        role="alert"
+        className="rounded-2xl border p-6 text-center space-y-3"
+        style={{ backgroundColor: 'var(--red-soft)', borderColor: 'rgba(220,38,38,0.35)' }}
+      >
+        <p className="text-sm font-semibold" style={{ color: 'var(--red-text)' }}>
+          {loadError}
+        </p>
+        <button
+          type="button"
+          onClick={() => void loadDashboard()}
+          className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+          style={{ backgroundColor: 'var(--accent)' }}
+        >
+          Thử tải lại
+        </button>
+      </div>
+    );
   }
 
   const rev = dashboard?.revenue;

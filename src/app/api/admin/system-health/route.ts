@@ -86,9 +86,15 @@ export async function GET(req: NextRequest) {
 
   const aiSummary = await getSharedGeminiKeySummary();
   const mem = process.memoryUsage();
+  const d1Healthy =
+    storageMode !== 'cloudflare_d1' ||
+    (d1Status.reachable && (workerInternalHealth ? workerInternalHealth.d1Ok : true));
+  const status = d1Healthy ? 'ok' : 'degraded';
   return NextResponse.json(
     {
       ok: true,
+      status,
+      healthy: d1Healthy,
       checkedAt: new Date().toISOString(),
       storageMode,
       d1WorkerUrl: d1Url,

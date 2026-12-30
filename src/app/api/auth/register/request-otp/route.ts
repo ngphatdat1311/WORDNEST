@@ -10,12 +10,24 @@ import {
 import { commercialCreateOtp, generateSixDigitOtp } from '@/lib/commercial-db.server';
 import { checkAndRecordOtpSendRateDistributed, sendWordNestOtpEmail } from '@/lib/email-resend.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
+import { getSystemConfig } from '@/lib/system-config.server';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
   const csrfErr = verifySameOriginRequest(req);
   if (csrfErr) return csrfErr;
+
+  const sysConfig = await getSystemConfig();
+  if (!sysConfig.featureFlags.enableSelfSignup) {
+    return NextResponse.json(
+      {
+        code: 'SIGNUP_DISABLED',
+        error: 'Hệ thống đang tạm đóng đăng ký tài khoản mới. Vui lòng quay lại sau nhé.',
+      },
+      { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
 
   if (isCloudGatewayMode()) {
     const webOrigin = getPublicAppOrigin();

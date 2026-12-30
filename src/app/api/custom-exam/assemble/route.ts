@@ -18,6 +18,7 @@ import {
   stripCustomExamAnswersForMock,
 } from '@/lib/custom-question-bank.server';
 import { getPlanEntitlements, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
+import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 import type { AiExamTargetLevel, ExamMistakeRecord } from '@/types/exam';
 
 export const runtime = 'nodejs';
@@ -43,11 +44,11 @@ function sanitizeConfig(
 ): CustomExamBuilderConfig {
   const mode: 'market' | 'random' = raw?.mode === 'random' ? 'random' : 'market';
   const topics: VocabTopicId[] = Array.isArray(raw?.topics)
-    ? raw.topics.filter((t): t is VocabTopicId => typeof t === 'string' && t in VOCAB_TOPIC_MAP)
+    ? raw.topics.filter((t): t is VocabTopicId => typeof t === 'string' && Object.hasOwn(VOCAB_TOPIC_MAP, t))
     : [];
   const grammars: GrammarPatternId[] = Array.isArray(raw?.grammars)
     ? raw.grammars.filter(
-        (g): g is GrammarPatternId => typeof g === 'string' && g in GRAMMAR_PATTERN_MAP
+        (g): g is GrammarPatternId => typeof g === 'string' && Object.hasOwn(GRAMMAR_PATTERN_MAP, g)
       )
     : [];
   const levelFilter =
@@ -121,7 +122,20 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const body = (await req.json().catch(() => null)) as AssembleRequestBody | null;
+  const rawBody = await readRequestTextWithByteLimit(req, 64 * 1024);
+  if (!rawBody.ok) {
+    return NextResponse.json(
+      { ok: false, error: 'Dữ liệu cấu hình lắp đề quá lớn hoặc không hợp lệ.' },
+      { status: rawBody.status, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+  let body: AssembleRequestBody | null = null;
+  try {
+    const parsed = JSON.parse(rawBody.text || 'null');
+    body = parsed && typeof parsed === 'object' ? (parsed as AssembleRequestBody) : null;
+  } catch {
+    body = null;
+  }
   if (!body || typeof body !== 'object') {
     return NextResponse.json(
       { ok: false, error: 'Thiếu cấu hình lắp đề.' },

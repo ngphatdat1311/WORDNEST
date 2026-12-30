@@ -3,6 +3,7 @@ import { formatAdminAuditDetail } from '@/lib/admin-rbac';
 import { dbRecordAuditEvent } from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
 import { deleteAiKey, toPublicAiKey, updateAiKey } from '@/lib/gemini-key-pool.server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -54,9 +55,13 @@ export async function PATCH(
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
+    const safe = resolveSafeApiError(err, 'Không thể cập nhật Gemini Key.', {
+      allowDomainMessage: true,
+      domainStatus: 400,
+    });
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể cập nhật Gemini Key.' },
-      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }
@@ -81,9 +86,13 @@ export async function DELETE(
     });
     return NextResponse.json({ ok: true }, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
+    const safe = resolveSafeApiError(err, 'Không thể xóa Gemini Key.', {
+      allowDomainMessage: true,
+      domainStatus: 400,
+    });
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể xóa Gemini Key.' },
-      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

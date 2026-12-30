@@ -107,6 +107,8 @@ export function CommercialCouponsTab({
         'ok'
       );
       await onReloadDashboard();
+    } catch {
+      onNotify('Lỗi kết nối mạng khi tạo mã đối tác Affiliate.', 'err');
     } finally {
       setBusyAction(null);
     }
@@ -143,6 +145,8 @@ export function CommercialCouponsTab({
       setCouponCode('');
       onNotify(data.message || 'Đã tạo mã giảm giá mới!', 'ok');
       await onReloadDashboard();
+    } catch {
+      onNotify('Lỗi kết nối mạng khi tạo mã giảm giá.', 'err');
     } finally {
       setBusyAction(null);
     }
@@ -176,6 +180,8 @@ export function CommercialCouponsTab({
       setGeneratedBatch(data.codes || []);
       onNotify(data.message || 'Đã xuất loạt mã CLB thành công!', 'ok');
       await onReloadDashboard();
+    } catch {
+      onNotify('Lỗi kết nối mạng khi xuất danh sách mã CLB.', 'err');
     } finally {
       setBusyAction(null);
     }

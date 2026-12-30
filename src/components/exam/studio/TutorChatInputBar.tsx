@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Send, Square } from 'lucide-react';
+import { combineAbortSignals, createTimeoutAbortSignal } from '@/lib/abort-signal';
 import type { AvatarEmotion, ExamMode } from '@/types/exam';
 
 export const MAX_CHAT_MIC_RECORD_SEC = 60;
@@ -121,11 +122,12 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
     };
   }, [abortActiveMicSession]);
 
-  // Cancel stale chat mic recording if learner switches to a different question
+  // Cancel stale chat mic recording & in-flight STT if learner switches to a different question
   const prevQuestionNumRef = useRef(questionNumber);
   useEffect(() => {
     if (prevQuestionNumRef.current !== questionNumber) {
       prevQuestionNumRef.current = questionNumber;
+      sttAbortRef.current?.abort();
       if (listeningMic || isStartingMicRef.current) {
         abortActiveMicSession();
         onEmotionChange('idle');
@@ -142,11 +144,12 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
   }, [chatInput]);
 
   const submitCurrentInput = useCallback(() => {
+    if (thinking) return;
     const trimmed = chatInput.trim();
     if (!trimmed) return;
     setChatInput('');
     onSendMessage(trimmed);
-  }, [chatInput, onSendMessage]);
+  }, [thinking, chatInput, onSendMessage]);
 
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -277,12 +280,20 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
             const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
             if (cleanKey) headers['x-gemini-key'] = cleanKey;
 
-            const res = await fetch('/api/tutor-stt', {
-              method: 'POST',
-              headers,
-              body: form,
-              signal: AbortSignal.any([controller.signal, AbortSignal.timeout(18_000)]),
-            });
+            const sttTimeout = createTimeoutAbortSignal(18_000);
+            const sttCombined = combineAbortSignals([controller.signal, sttTimeout.signal]);
+            let res: Response;
+            try {
+              res = await fetch('/api/tutor-stt', {
+                method: 'POST',
+                headers,
+                body: form,
+                signal: sttCombined.signal,
+              });
+            } finally {
+              sttCombined.cleanup();
+              sttTimeout.cleanup();
+            }
             const data = (await res.json().catch(() => null)) as {
               transcript?: string;
               error?: string;
@@ -542,7 +553,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
             }
           }}
           placeholder={`Hỏi Cô My về câu ${questionNumber}...`}
-          className="flex-1 min-h-[40px] sm:min-h-[36px] max-h-[96px] py-2 sm:py-1.5 px-3 rounded-xl border text-xs leading-relaxed outline-none resize-none overflow-y-auto"
+          className="flex-1 min-h-[40px] sm:min-h-[36px] max-h-[96px] py-2 sm:py-1.5 px-3 rounded-xl border text-base sm:text-xs leading-relaxed outline-none resize-none overflow-y-auto"
           style={{
             borderColor: 'var(--zone-border)',
             backgroundColor: 'var(--card)',

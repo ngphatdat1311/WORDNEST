@@ -6,6 +6,7 @@ import {
   getRecommendedStartStageId,
   getRecommendedStartStageOrder,
 } from '@/lib/game-journey';
+import { getPlanEntitlements } from '@/lib/plan-entitlements';
 import { computeUpdatedStreak, localDateKey } from '@/lib/srs';
 import { VOCAB_STARTER_PACKS } from '@/lib/starter-packs';
 import { EMPTY_ROADMAP_PROGRESS, getRoadmapForTrack } from '@/lib/study-roadmaps';
@@ -128,6 +129,7 @@ export const createRoadmapSlice: WordNestSliceCreator<RoadmapSlice> = (set, get)
       return {
         placementProfile: profile,
         studyGoalTrack: nextTrack,
+        settingsUpdatedAt: new Date().toISOString(),
         roadmapProgress: {
           ...s.roadmapProgress,
           journey: {
@@ -294,9 +296,14 @@ export const createRoadmapSlice: WordNestSliceCreator<RoadmapSlice> = (set, get)
     const state = get();
     const nextFolders = [...state.folders];
     const existingSet = new Set(state.words.map((w) => w.word.toLowerCase()));
+    const maxFsrsWords = getPlanEntitlements(state.activePlanTier).maxFsrsWords;
+    const remainingSlots = Number.isFinite(maxFsrsWords)
+      ? Math.max(0, maxFsrsWords - state.words.length)
+      : Number.POSITIVE_INFINITY;
     const toAdd: WordItem[] = [];
 
     for (const packId of packIds) {
+      if (toAdd.length >= remainingSlots) break;
       const pack = VOCAB_STARTER_PACKS.find((p) => p.id === packId);
       if (!pack) continue;
       let folder = nextFolders.find(
@@ -312,6 +319,7 @@ export const createRoadmapSlice: WordNestSliceCreator<RoadmapSlice> = (set, get)
         nextFolders.push(folder);
       }
       for (const item of pack.words) {
+        if (toAdd.length >= remainingSlots) break;
         const key = item.word.trim().toLowerCase();
         if (!key || existingSet.has(key)) continue;
         existingSet.add(key);

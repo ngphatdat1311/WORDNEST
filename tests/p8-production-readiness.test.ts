@@ -61,8 +61,8 @@ test('P8: d1-safe-migrate enforces explicit env, matching UUID, and production c
 
   const ordered = listOrderedMigrations();
   assert.equal(ordered[0].filename, '0002_commercial_v3.sql');
-  assert.equal(ordered[ordered.length - 1].filename, '0014_parity_indexes.sql');
-  assert.ok(ordered.length >= 13);
+  assert.equal(ordered[ordered.length - 1].filename, '0015_query_indexes.sql');
+  assert.ok(ordered.length >= 14);
 });
 
 test('P8: d1-backup-verify restores schema.sql into disposable SQLite with integrity=ok & 0 FK violations', () => {

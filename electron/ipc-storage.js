@@ -173,6 +173,9 @@ function createStorageAndVaultIpc({
     if (backupVault && typeof backupVault.setActivePartition === 'function') {
       backupVault.setActivePartition(uidHash);
       if (approvedVaultDirs && defaultVaultBaseDir) {
+        // WN-010: Reset approvedVaultDirs on every partition switch so User B never inherits User A's paths
+        approvedVaultDirs.clear();
+        approvedVaultDirs.add(normalizeDirKey(defaultVaultBaseDir));
         approvedVaultDirs.add(normalizeDirKey(path.join(defaultVaultBaseDir, uidHash)));
         const userVaultDir = backupVault.getStatus()?.vaultDir;
         if (userVaultDir) {
@@ -215,6 +218,9 @@ function createStorageAndVaultIpc({
     secrets.setActivePartition(null);
     if (backupVault && typeof backupVault.setActivePartition === 'function') {
       backupVault.setActivePartition(null);
+    }
+    if (approvedVaultDirs) {
+      approvedVaultDirs.clear();
     }
     return { ok: true, locked: true };
   }

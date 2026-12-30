@@ -25,6 +25,15 @@ import {
   type TaggedBankQuestion,
   type VocabTopicId,
 } from './bank-expansion/types.ts';
+import {
+  CUSTOM_QUESTION_FORMATS,
+  GRAMMAR_PATTERN_MAP,
+  GRAMMAR_PATTERNS,
+  VOCAB_TOPIC_MAP,
+  VOCAB_TOPICS,
+  type GrammarPatternMeta,
+  type VocabTopicMeta,
+} from './custom-question-bank-meta.ts';
 import { resolveMediaUrl } from './media-url.ts';
 
 function assertServerOnly(moduleName: string): void {
@@ -35,126 +44,21 @@ function assertServerOnly(moduleName: string): void {
 
 assertServerOnly('custom-question-bank.server.ts');
 
-export type { CustomQuestionFormat, GrammarPatternId, TaggedBankQuestion, VocabTopicId };
-
-export const CUSTOM_QUESTION_FORMATS: ReadonlyArray<{
-  id: 'all' | CustomQuestionFormat;
-  label: string;
-  shortLabel: string;
-}> = [
-  { id: 'all', label: 'Tất cả dạng bài', shortLabel: 'Tất cả dạng' },
-  { id: 'part5', label: 'Part 5 · Câu lẻ', shortLabel: 'Part 5' },
-  { id: 'part6_cloze', label: 'Part 6 · Đoạn văn ngắn', shortLabel: 'Part 6' },
-  { id: 'part7_mini', label: 'Part 7 · Đọc hiểu ngắn', shortLabel: 'Mini-Part 7' },
-  { id: 'mini_listening', label: 'Mini-Listening · Phản xạ (MP3)', shortLabel: 'Mini-Listening' },
-] as const;
-
-export interface VocabTopicMeta {
-  id: VocabTopicId;
-  label: string;
-  shortLabel: string;
-  description: string;
-  sampleWords: string[];
-}
-
-export interface GrammarPatternMeta {
-  id: GrammarPatternId;
-  label: string;
-  shortLabel: string;
-  formula: string;
-  trapSummaryVi: string;
-}
-
-export const VOCAB_TOPICS: readonly VocabTopicMeta[] = [
-  {
-    id: 'dining_food',
-    label: 'Ăn uống & Nấu ăn',
-    shortLabel: 'Ăn uống · Nấu ăn',
-    description: 'Nhà hàng, thực đơn, nguyên liệu, chế biến & tiệc sự kiện',
-    sampleWords: ['ingredient', 'catering', 'beverage', 'reservation'],
-  },
-  {
-    id: 'construction_tech',
-    label: 'Xây dựng & Kỹ thuật',
-    shortLabel: 'Xây dựng · Kỹ thuật',
-    description: 'Công trình, bảo trì, thiết bị, an toàn lao động & cải tạo',
-    sampleWords: ['renovation', 'inspect', 'blueprint', 'maintenance'],
-  },
-  {
-    id: 'office_hr',
-    label: 'Nghề nghiệp & Văn phòng',
-    shortLabel: 'Nghề nghiệp · Văn phòng',
-    description: 'Tuyển dụng, nhân sự, lịch họp, thăng chức & nội quy công ty',
-    sampleWords: ['applicant', 'eligible', 'supervise', 'reschedule'],
-  },
-  {
-    id: 'travel_hotel',
-    label: 'Du lịch & Khách sạn',
-    shortLabel: 'Du lịch · Khách sạn',
-    description: 'Chuyến bay, đặt phòng, lịch trình công tác & tiện ích lưu trú',
-    sampleWords: ['itinerary', 'complimentary', 'accommodate', 'departure'],
-  },
-  {
-    id: 'finance_shopping',
-    label: 'Tài chính & Mua sắm',
-    shortLabel: 'Tài chính · Mua sắm',
-    description: 'Hóa đơn, ngân sách, bảo hành, hoàn tiền & đơn đặt hàng',
-    sampleWords: ['reimburse', 'warranty', 'invoice', 'shipment'],
-  },
-  {
-    id: 'health_service',
-    label: 'Y tế & Dịch vụ Khách hàng',
-    shortLabel: 'Y tế · Dịch vụ',
-    description: 'Phòng khám, lịch hẹn, chăm sóc khách hàng & phản hồi dịch vụ',
-    sampleWords: ['promptly', 'consultation', 'prescription', 'inquiry'],
-  },
-] as const;
-
-export const GRAMMAR_PATTERNS: readonly GrammarPatternMeta[] = [
-  {
-    id: 'tenses',
-    label: 'Các thì động từ (Tenses)',
-    shortLabel: 'Các thì động từ',
-    formula: 'by + mốc tương lai → will have V3 · since/for → have/has V3 · ago/yesterday → V2',
-    trapSummaryVi: 'Chú ý dấu hiệu thời gian cuối câu (by next Friday, since 2022, already) — bẫy hay trộn hiện tại hoàn thành với quá khứ đơn.',
-  },
-  {
-    id: 'word_form',
-    label: 'Từ loại (Danh · Động · Tính · Trạng)',
-    shortLabel: 'Từ loại (Word Form)',
-    formula: 'the/a/pos + (adv) + (adj) + NOUN  |  be/become + ADJ  |  V + ADV (-ly)',
-    trapSummaryVi: 'Đừng chỉ dịch nghĩa! Nhìn ngay từ đứng trước và sau chỗ trống — đặc biệt bẫy "be + ___ + V3/ADJ" luôn điền Trạng từ.',
-  },
-  {
-    id: 'prepositions_conj',
-    label: 'Giới từ & Liên từ',
-    shortLabel: 'Giới từ & Liên từ',
-    formula: 'Although / Because / While + S + V   ≠   Despite / Because of / During + N/V-ing',
-    trapSummaryVi: 'Bẫy kinh điển của đề thi thật: 2 cặp từ đồng nghĩa (Although vs Despite, Because vs Because of) chỉ khác nhau ở việc sau chỗ trống có Động từ chia thì hay không!',
-  },
-  {
-    id: 'relative_clauses',
-    label: 'Mệnh đề quan hệ & Rút gọn',
-    shortLabel: 'Mệnh đề quan hệ',
-    formula: 'Người → who/whom · Vật → which · Sở hữu → whose + N · Rút gọn: V-ing (chủ động) / V3 (bị động)',
-    trapSummaryVi: 'Nếu thấy dấu phẩy trước chỗ trống → loại ngay "that". Nếu sau chỗ trống có danh từ không mạo từ → nghĩ ngay tới "whose".',
-  },
-  {
-    id: 'conditionals_passive',
-    label: 'Câu bị động & Điều kiện',
-    shortLabel: 'Bị động & Điều kiện',
-    formula: 'Bị động: be + V3 (+ by/for/to) · Đảo ngữ ĐK loại 1: Should + S + V0, S + will/please...',
-    trapSummaryVi: 'Đề hay giấu "If" bằng cách đảo "Should + S + V0" lên đầu câu, hoặc bẫy V-ing vs V3 khi không có tân ngữ phía sau.',
-  },
-] as const;
-
-export const VOCAB_TOPIC_MAP: Record<VocabTopicId, VocabTopicMeta> = Object.fromEntries(
-  VOCAB_TOPICS.map((t) => [t.id, t])
-) as Record<VocabTopicId, VocabTopicMeta>;
-
-export const GRAMMAR_PATTERN_MAP: Record<GrammarPatternId, GrammarPatternMeta> = Object.fromEntries(
-  GRAMMAR_PATTERNS.map((g) => [g.id, g])
-) as Record<GrammarPatternId, GrammarPatternMeta>;
+export type {
+  CustomQuestionFormat,
+  GrammarPatternId,
+  GrammarPatternMeta,
+  TaggedBankQuestion,
+  VocabTopicId,
+  VocabTopicMeta,
+};
+export {
+  CUSTOM_QUESTION_FORMATS,
+  GRAMMAR_PATTERN_MAP,
+  GRAMMAR_PATTERNS,
+  VOCAB_TOPIC_MAP,
+  VOCAB_TOPICS,
+};
 
 function opts(
   a: string,
@@ -1613,7 +1517,7 @@ export function previewCustomExam(config: CustomExamBuilderConfig): CustomExamPr
       ? formatPool
       : formatPool.length >= count
         ? formatPool
-        : CUSTOM_QUESTION_BANK;
+        : allowedBank;
 
   const levelPool =
     config.levelFilter === 'all'
@@ -2074,7 +1978,8 @@ export function assembleMistakeDrillPaper(
       levelFilter: 'all',
       questionCount: targetCount - chosen.length,
       seed,
-      excludeIds: Array.from(new Set([...chosenIds, ...blockedIds])),
+      excludeIds: Array.from(chosenIds),
+      ...(blockedIds.size > 0 ? { hardExcludeIds: Array.from(blockedIds) } : {}),
     });
     const supplementUnits = buildAtomicSelectionUnits(supplement.selectedQuestions);
     for (const unit of supplementUnits) {

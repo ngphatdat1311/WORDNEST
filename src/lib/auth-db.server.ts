@@ -465,12 +465,19 @@ export async function dbUpdateUser(params: {
   }
   const nextAdminScopesCandidate =
     params.adminScopes !== undefined ? sanitizeAdminScopes(params.adminScopes) : undefined;
+  // Security (ADM-002): Resolve effective next scopes BEFORE evaluating removesOwnerScope
+  // so sending { adminScopes: null } on the sole legacy Owner cannot bypass the last-Owner check.
+  const resolvedNextAdminScopes =
+    nextAdminScopesCandidate === undefined
+      ? undefined
+      : nextAdminScopesCandidate === null
+        ? target.adminScopes ?? ['support']
+        : nextAdminScopesCandidate;
   const removesOwnerScope =
     isAdminOwner(target) &&
     ((params.role && params.role !== 'admin') ||
       params.disabled === true ||
-      (nextAdminScopesCandidate !== undefined &&
-        !(nextAdminScopesCandidate === null || nextAdminScopesCandidate.includes('owner'))));
+      (resolvedNextAdminScopes !== undefined && !resolvedNextAdminScopes.includes('owner')));
 
   if (
     target.role === 'admin' &&

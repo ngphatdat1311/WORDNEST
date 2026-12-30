@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { combineAbortSignals, createTimeoutAbortSignal } from '@/lib/abort-signal';
 import {
   ArrowLeft,
   BookmarkCheck,
@@ -162,7 +163,8 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
   const isStartingMicRef = useRef(false);
   const micSessionTokenRef = useRef(0);
   const discardNextRecordingRef = useRef(false);
-  const abortRef = useRef<AbortController | null>(null);
+  const spAbortRef = useRef<AbortController | null>(null);
+  const wrAbortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
 
   // Latest draft refs for synchronous flush on prompt switch / pagehide / unmount (T5-09)
@@ -362,7 +364,8 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      abortRef.current?.abort();
+      spAbortRef.current?.abort();
+      wrAbortRef.current?.abort();
       stopCoachTtsVoice();
       cancelActiveRecording(true);
     };
@@ -820,16 +823,19 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
   };
 
   const handleEvaluateSpeaking = async () => {
+    if (spLoading) return;
     if (!recordedBlob && !spDraftText.trim()) {
       showToast('Hãy bấm Micro trả lời (hoặc gõ nháp) trước khi nhờ Cô My chấm nhé!', 'default');
       return;
     }
-    abortRef.current?.abort();
+    spAbortRef.current?.abort();
     const controller = new AbortController();
-    abortRef.current = controller;
+    spAbortRef.current = controller;
     setSpLoading(true);
     setSpResult(null);
 
+    const reqTimeout = createTimeoutAbortSignal(25_000);
+    const reqCombined = combineAbortSignals([controller.signal, reqTimeout.signal]);
     try {
       const headers: Record<string, string> = {};
       const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
@@ -859,7 +865,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
         method: 'POST',
         headers,
         body: form,
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25_000)]),
+        signal: reqCombined.signal,
       });
       const data = (await res.json().catch(() => null)) as (SpeakingEvalResponse & { error?: string }) | null;
       if (!mountedRef.current || controller.signal.aborted) return;
@@ -903,24 +909,29 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
       if (mountedRef.current) showToast('Lỗi kết nối khi chấm IELTS Speaking.', 'error');
     } finally {
-      if (mountedRef.current && abortRef.current === controller) {
-        abortRef.current = null;
+      reqCombined.cleanup();
+      reqTimeout.cleanup();
+      if (mountedRef.current && spAbortRef.current === controller) {
+        spAbortRef.current = null;
         setSpLoading(false);
       }
     }
   };
 
   const handleEvaluateWriting = async () => {
+    if (wrLoading) return;
     if (essayWordCount < 15) {
       showToast('Viết tối thiểu 15 từ để Cô My chấm & sửa từng câu cho bạn nhé!', 'default');
       return;
     }
-    abortRef.current?.abort();
+    wrAbortRef.current?.abort();
     const controller = new AbortController();
-    abortRef.current = controller;
+    wrAbortRef.current = controller;
     setWrLoading(true);
     setWrResult(null);
 
+    const reqTimeout = createTimeoutAbortSignal(25_000);
+    const reqCombined = combineAbortSignals([controller.signal, reqTimeout.signal]);
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
@@ -929,7 +940,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
       const res = await fetch('/api/tutor-companion', {
         method: 'POST',
         headers,
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25_000)]),
+        signal: reqCombined.signal,
         body: JSON.stringify({
           mode: 'writing_eval',
           promptId: currentWr.id,
@@ -977,8 +988,10 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
       if (mountedRef.current) showToast('Lỗi kết nối khi chấm IELTS Writing.', 'error');
     } finally {
-      if (mountedRef.current && abortRef.current === controller) {
-        abortRef.current = null;
+      reqCombined.cleanup();
+      reqTimeout.cleanup();
+      if (mountedRef.current && wrAbortRef.current === controller) {
+        wrAbortRef.current = null;
         setWrLoading(false);
       }
     }
@@ -1295,7 +1308,7 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
 
         {/* 3-Tab Switcher: Speaking / Writing / History */}
         <div
-          className="inline-flex items-center gap-1 p-1 rounded-2xl border self-start sm:self-auto shrink-0"
+          className="inline-flex items-center gap-1 p-1 rounded-2xl border self-start sm:self-auto shrink-0 max-w-full overflow-x-auto"
           style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
         >
           <button

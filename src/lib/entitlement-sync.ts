@@ -418,6 +418,7 @@ export function startOrderPollingLoop(params: {
   orderCode: string;
   baseDelayMs?: number;
   maxDelayMs?: number;
+  maxDurationMs?: number;
   fetchImpl?: typeof fetch;
   onPaid: (data: OrderPollPayload) => void;
   onTerminalError: (reason: 'cancelled' | 'expired' | 'not_found', message: string) => void;
@@ -427,6 +428,8 @@ export function startOrderPollingLoop(params: {
   const fetchFn = params.fetchImpl ?? fetch;
   const baseDelayMs = params.baseDelayMs ?? 3_000;
   const maxDelayMs = params.maxDelayMs ?? 60_000;
+  const maxDurationMs = params.maxDurationMs ?? 15 * 60 * 1_000;
+  const startedAtMs = Date.now();
 
   let active = true;
   let inFlight = false;
@@ -442,10 +445,24 @@ export function startOrderPollingLoop(params: {
     }
   };
 
+  const handleVisibilityChange = () => {
+    if (!active || settled) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      void runPollOnce();
+    }
+  };
+
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+  }
+
   const stop = () => {
     active = false;
     settled = true;
     clearScheduledTimer();
+    if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    }
     if (activeController) {
       try {
         activeController.abort();
@@ -458,9 +475,20 @@ export function startOrderPollingLoop(params: {
 
   const scheduleNext = (delayMs: number) => {
     if (!active || settled) return;
+    if (Date.now() - startedAtMs >= maxDurationMs) {
+      stop();
+      params.onNotice(
+        'Đã tạm dừng tự động kiểm tra sau 15 phút. Nếu bạn vừa chuyển khoản, hãy bấm "Tôi đã chuyển khoản — kiểm tra ngay".'
+      );
+      return;
+    }
     clearScheduledTimer();
     timerId = setTimeout(() => {
       timerId = null;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        scheduleNext(Math.max(delayMs, 10_000));
+        return;
+      }
       void runPollOnce();
     }, delayMs);
   };

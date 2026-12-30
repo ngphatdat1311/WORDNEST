@@ -104,6 +104,7 @@ export interface WordItem {
   srsStability?: number; // FSRS memory stability S (days until R drops to 90%)
   srsDifficulty?: number; // FSRS card difficulty D in [1..10]
   srsLastReview?: string; // YYYY-MM-DD of last SRS review (for exact retrievability R)
+  srsUpdatedAt?: string; // ISO timestamp of latest FSRS review mutation (LEARN-002)
   sourceVideoId?: string;
 }
 
@@ -115,7 +116,7 @@ export interface FolderItem {
 }
 
 export interface DeletedTombstone {
-  kind: 'word' | 'folder' | 'lesson' | 'saved_exam' | 'exam_mistake';
+  kind: 'word' | 'folder' | 'lesson' | 'saved_exam' | 'exam_mistake' | 'sw_grading';
   id: string;
   key?: string; // normalized word text, youtubeId, savedExamId, or examId:questionId for cross-device matching
   deletedAt: string;
@@ -274,6 +275,8 @@ export interface WordNestBackupV1 {
   teacherSettings?: Partial<TeacherSettings>;
   seenTours?: Record<string, boolean>;
   starterChecklistDismissed?: boolean;
+  onboardingCompleted?: boolean;
+  learnerLevel?: LearnerLevel;
   settingsUpdatedAt?: string;
   /** Monotonic ISO timestamp of the latest explicit `resetLearningProgress()` so Cloud Sync never resurrects pre-reset progress */
   progressResetAt?: string;

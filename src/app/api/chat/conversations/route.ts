@@ -10,6 +10,7 @@ import {
   chatOpenOrCreateConversation,
 } from '@/lib/chat-db.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
+import { getSystemConfig } from '@/lib/system-config.server';
 
 export const runtime = 'nodejs';
 
@@ -50,6 +51,19 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const auth = await requireAuthenticatedUser(req);
   if (auth.errorResponse) return auth.errorResponse;
+
+  if (auth.user.role !== 'admin') {
+    const sysConfig = await getSystemConfig();
+    if (!sysConfig.featureFlags.enableCommunityChat) {
+      return NextResponse.json(
+        {
+          code: 'CHAT_DISABLED',
+          error: 'Tính năng Tin nhắn cộng đồng đang tạm bảo trì. Vui lòng thử lại sau nhé.',
+        },
+        { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+  }
 
   const rl = checkApiRateLimit(API_RATE_LIMITS.chatCreate, auth.user.id);
   if (!rl.allowed) {

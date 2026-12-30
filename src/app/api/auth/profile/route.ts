@@ -16,13 +16,14 @@ import {
   shouldUseSecureCookie,
 } from '@/lib/auth-session.server';
 import { getMaxActiveDevicesForTier, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
 const MAX_PROFILE_PATCH_BYTES = 16 * 1024;
 
 export async function GET(req: NextRequest) {
-  const auth = await requireAuthenticatedUser(req);
+  const auth = await requireAuthenticatedUser(req, { bypassCache: true });
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
@@ -136,14 +137,18 @@ export async function PATCH(req: NextRequest) {
 
     return res;
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Không thể cập nhật thông tin tài khoản.';
+    const rawMsg = err instanceof Error ? err.message : '';
     const isValidation =
-      message.includes('Tên hiển thị') ||
-      message.includes('Mật khẩu') ||
-      message.includes('Không tìm thấy');
+      rawMsg.includes('Tên hiển thị') ||
+      rawMsg.includes('Mật khẩu') ||
+      rawMsg.includes('Không tìm thấy');
+    const safe = resolveSafeApiError(err, 'Không thể cập nhật thông tin tài khoản.', {
+      allowDomainMessage: isValidation,
+      domainStatus: 400,
+    });
     return NextResponse.json(
-      { error: message },
-      { status: isValidation ? 400 : 500, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

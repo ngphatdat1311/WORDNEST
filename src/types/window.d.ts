@@ -137,10 +137,22 @@ export interface WordNestDesktopTutorBridge {
   stopBridge?: () => Promise<unknown>;
 }
 
+export interface WordNestDesktopVaultBridge {
+  getStatus: () => Promise<Record<string, unknown> | null>;
+  pickDir: () => Promise<{ canceled: boolean; path?: string; error?: string }>;
+  setup: (opts: Record<string, unknown>) => Promise<{ ok: boolean; error?: string }>;
+  backupNow: () => Promise<{ ok: boolean; error?: string }>;
+  unlock: (passphrase: string) => Promise<{ ok: boolean; error?: string }>;
+  relock: () => Promise<{ ok: boolean; error?: string }>;
+  restore: (opts: Record<string, unknown>) => Promise<{ ok: boolean; error?: string }>;
+  openFolder: () => Promise<{ ok: boolean; error?: string }>;
+}
+
 export interface WordNestDesktopBridge {
   isDesktop?: boolean;
   platform?: string;
   storage?: WordNestDesktopStorageBridge;
+  vault?: WordNestDesktopVaultBridge;
   account?: WordNestDesktopAccountBridge;
   legacyQuarantine?: WordNestDesktopLegacyQuarantineBridge;
   extension?: WordNestDesktopExtensionBridge;

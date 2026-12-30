@@ -578,11 +578,19 @@ export function AccountProfileModal({
                         </span>
                       </div>
                       <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-                        {resolvedExpiresAt
-                          ? `Hạn sử dụng: ${new Date(resolvedExpiresAt).toLocaleDateString('vi-VN')}`
-                          : resolvedTier === 'free'
+                        {(() => {
+                          const expMs = resolvedExpiresAt ? Date.parse(resolvedExpiresAt) : NaN;
+                          const isExpiredPaid = resolvedTier === 'free' && Number.isFinite(expMs);
+                          if (isExpiredPaid) {
+                            return `Gói trả phí đã hết hạn ngày ${new Date(expMs).toLocaleDateString('vi-VN')} · Toàn bộ từ vựng & lịch sử làm bài của bạn vẫn được giữ nguyên. Gia hạn để mở khóa lại 12 bộ đề & Cô My Pro.`;
+                          }
+                          if (resolvedExpiresAt) {
+                            return `Hạn sử dụng: ${new Date(resolvedExpiresAt).toLocaleDateString('vi-VN')}`;
+                          }
+                          return resolvedTier === 'free'
                             ? 'Gói Trải Nghiệm miễn phí · Mở bộ đề mẫu TOEIC 450–550 & tối đa 100 từ trong sổ ôn tập'
-                            : 'Đang mở khóa đầy đủ 12 Bộ Đề TOEIC Thực Chiến (2.400 câu) & 2.000+ từ vựng'}
+                            : 'Đang mở khóa đầy đủ 12 Bộ Đề TOEIC Thực Chiến (2.400 câu) & 2.000+ từ vựng';
+                        })()}
                       </p>
                     </div>
                   </div>
@@ -803,8 +811,9 @@ export function AccountProfileModal({
               {nameFeedback && (
                 <p
                   data-testid="profile-name-feedback"
+                  role={nameFeedback.type === 'ok' ? 'status' : 'alert'}
                   className="text-xs font-medium"
-                  style={{ color: nameFeedback.type === 'ok' ? 'var(--green-text)' : 'var(--red)' }}
+                  style={{ color: nameFeedback.type === 'ok' ? 'var(--green-text)' : 'var(--red-text)' }}
                 >
                   {nameFeedback.text}
                 </p>
@@ -853,6 +862,7 @@ export function AccountProfileModal({
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Mật khẩu hiện tại"
+                    aria-label="Mật khẩu hiện tại"
                     autoComplete="current-password"
                     className="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm outline-none"
                     style={{
@@ -867,6 +877,7 @@ export function AccountProfileModal({
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="Mật khẩu mới"
+                      aria-label="Mật khẩu mới"
                       autoComplete="new-password"
                       className="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm outline-none"
                       style={{
@@ -880,6 +891,7 @@ export function AccountProfileModal({
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Nhập lại mật khẩu mới"
+                      aria-label="Nhập lại mật khẩu mới"
                       autoComplete="new-password"
                       className="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm outline-none"
                       style={{
@@ -891,8 +903,9 @@ export function AccountProfileModal({
                   </div>
                   {passwordFeedback && (
                     <p
+                      role={passwordFeedback.type === 'ok' ? 'status' : 'alert'}
                       className="text-xs font-medium"
-                      style={{ color: passwordFeedback.type === 'ok' ? 'var(--green-text)' : 'var(--red)' }}
+                      style={{ color: passwordFeedback.type === 'ok' ? 'var(--green-text)' : 'var(--red-text)' }}
                     >
                       {passwordFeedback.text}
                     </p>
@@ -1353,6 +1366,7 @@ export function AccountProfileModal({
           open={checkoutOpen}
           onClose={() => setCheckoutOpen(false)}
           onActivated={() => {
+            setProfileReloadTick((v) => v + 1);
             void fetch('/api/auth/me', { cache: 'no-store' })
               .then(async (r) => (r.ok ? r.json() : null))
               .then((d: { user?: PublicAuthUser } | null) => {

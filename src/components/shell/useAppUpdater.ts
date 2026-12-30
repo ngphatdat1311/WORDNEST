@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { combineAbortSignals, createTimeoutAbortSignal } from '@/lib/abort-signal';
 import { GITHUB_RELEASES_LATEST_URL } from '@/lib/app-config';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type {
@@ -84,9 +85,11 @@ export function useAppUpdater(hydrated: boolean) {
       const controller = new AbortController();
       webCheckAbortRef.current = controller;
       setState((prev) => ({ ...prev, status: 'checking', manual, error: undefined }));
+      const reqTimeout = createTimeoutAbortSignal(9000);
+      const reqCombined = combineAbortSignals([controller.signal, reqTimeout.signal]);
       try {
         const res = await fetch(`/api/updates${manual ? '?force=1' : ''}`, {
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(9000)]),
+          signal: reqCombined.signal,
         });
         if (!mountedRef.current || controller.signal.aborted) return;
         if (!res.ok) {
@@ -144,6 +147,9 @@ export function useAppUpdater(hydrated: boolean) {
           error: 'Không thể kết nối máy chủ kiểm tra cập nhật.',
           manual,
         });
+      } finally {
+        reqCombined.cleanup();
+        reqTimeout.cleanup();
       }
     },
     [handleIncomingState]

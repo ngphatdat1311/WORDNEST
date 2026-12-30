@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import {
   computePasswordVersion,
   createTwoFactorSetupToken,
@@ -365,10 +366,11 @@ export async function POST(req: NextRequest) {
       { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
-    console.error('[POST /api/admin/2fa]', err);
+    const safe = resolveSafeApiError(err, 'Lỗi máy chủ khi xử lý 2FA Admin.');
+    console.error('[POST /api/admin/2fa]', safe.errorName);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Lỗi máy chủ khi xử lý 2FA Admin.' },
-      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

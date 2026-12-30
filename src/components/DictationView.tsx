@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button, PageHeader } from '@/components/ui';
+import { combineAbortSignals, createTimeoutAbortSignal } from '@/lib/abort-signal';
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
 import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import {
@@ -49,7 +50,7 @@ import {
   extractYoutubeId,
   formatTime,
 } from '@/lib/dictation-engine';
-import { getLocalAudioBlob } from '@/lib/storage-adapter';
+import { deleteLocalAudioBlob, getLocalAudioBlob } from '@/lib/storage-adapter';
 import { fetchYoutubeTranscriptWithProgress } from '@/lib/transcript-stream';
 import { isGibberishOrSparseTranscript } from '@/lib/vietsub-align';
 import { canAddCustomLesson } from '@/lib/plan-entitlements';
@@ -353,23 +354,23 @@ export function DictationView() {
       }
 
       const runOnce = () => {
-        const timeoutSignal = AbortSignal.timeout(65000);
-        const combinedSignal =
-          typeof AbortSignal.any === 'function'
-            ? AbortSignal.any([controller.signal, timeoutSignal])
-            : controller.signal;
+        const timeout = createTimeoutAbortSignal(65000);
+        const combined = combineAbortSignals([controller.signal, timeout.signal]);
         return fetchYoutubeTranscriptWithProgress(
           `/api/youtube/transcript?url=${encodeURIComponent(vid)}`,
           {
             headers,
-            signal: combinedSignal,
+            signal: combined.signal,
             onProgress: (pct, stage) => {
               if (!mountedRef.current || controller.signal.aborted) return;
               setLoadProgress((prev) => Math.max(prev, pct));
               if (stage) setLoadStage(stage);
             },
           }
-        );
+        ).finally(() => {
+          combined.cleanup();
+          timeout.cleanup();
+        });
       };
 
       let result = await runOnce().catch((err) => {
@@ -408,6 +409,19 @@ export function DictationView() {
         return;
       }
 
+      const parsedSegments = Array.isArray(parsed.segments)
+        ? (parsed.segments as DictationLesson['segments'])
+        : [];
+      // PERF-003: Do not consume a Free custom-lesson slot for a 0-segment unusable YouTube import
+      if (parsedSegments.length === 0) {
+        const warnMsg =
+          typeof parsed.warning === 'string' && parsed.warning
+            ? parsed.warning
+            : 'Video này chưa có phụ đề tiếng Anh để tạo bài luyện nghe chép chính tả.';
+        showToast(warnMsg, 'error');
+        return;
+      }
+
       const newLesson: DictationLesson = {
         id: `yt_${vid}`,
         youtubeId: vid,
@@ -421,7 +435,7 @@ export function DictationView() {
           typeof parsed.thumbnail === 'string'
             ? parsed.thumbnail
             : `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
-        segments: Array.isArray(parsed.segments) ? (parsed.segments as DictationLesson['segments']) : [],
+        segments: parsedSegments,
         isCustom: true,
         addedAt: new Date().toISOString(),
       };
@@ -1249,6 +1263,14 @@ export function DictationView() {
           onCreated={(audioLesson, liveAudioUrl) => {
             const added = addCustomLesson(audioLesson);
             if (!added) {
+              if (liveAudioUrl) {
+                try {
+                  URL.revokeObjectURL(liveAudioUrl);
+                } catch {
+                  // ignore
+                }
+              }
+              void deleteLocalAudioBlob(audioLesson.id).catch(() => {});
               setShowAudioModal(false);
               return;
             }

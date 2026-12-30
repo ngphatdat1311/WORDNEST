@@ -558,7 +558,7 @@ export async function fulfillPaidOrderAtomicD1(
     requireCouponAvailable?: boolean;
     actor?: string;
     nowMs?: number;
-    /** Allow rescuing late-settled orders marked expired/cancelled (ONLY for HMAC-verified webhooks & Admin manual-fulfill) */
+    /** Allow rescuing late-settled orders marked expired/cancelled (ONLY for Admin manual-fulfill; automated webhooks return 422 per MEDIUM-5) */
     allowRescueFromExpired?: boolean;
     /** Internal test hook ONLY: invoked immediately before `db.batch()` to test race conditions */
     _beforeBatchHook?: () => Promise<void>;
@@ -1120,6 +1120,32 @@ export async function fulfillPaidOrderAtomicD1(
 
 // ═══ ROUTE HANDLERS ═══
 
+let cachedWorkerCheckoutEnabled: { value: boolean; expiresAt: number } | null = null;
+
+async function isWorkerPayosCheckoutEnabled(db: D1Database): Promise<boolean> {
+  const now = Date.now();
+  if (cachedWorkerCheckoutEnabled && cachedWorkerCheckoutEnabled.expiresAt > now) {
+    return cachedWorkerCheckoutEnabled.value;
+  }
+  try {
+    const row = await db
+      .prepare('SELECT value_json FROM app_settings WHERE key = ?')
+      .bind('system_config_v1')
+      .first<{ value_json?: string }>();
+    let enabled = true;
+    if (row?.value_json) {
+      const parsed = JSON.parse(row.value_json) as { featureFlags?: { enablePayosCheckout?: boolean } };
+      if (parsed?.featureFlags?.enablePayosCheckout === false) {
+        enabled = false;
+      }
+    }
+    cachedWorkerCheckoutEnabled = { value: enabled, expiresAt: now + 15_000 };
+    return enabled;
+  } catch {
+    return true;
+  }
+}
+
 /**
  * `POST /public/billing/checkout` (Bearer authenticated learner/admin)
  */
@@ -1130,6 +1156,21 @@ export async function handlePublicBillingCheckout(
 ): Promise<Response> {
   const auth = await authenticateBearerUser(request, env);
   if (!auth.ok) return authErrorResponse(auth);
+
+  // Security (BILL-001 / TD-001): Enforce Admin featureFlags.enablePayosCheckout symmetrically on Worker
+  if (auth.user.role !== 'admin') {
+    const checkoutEnabled = await isWorkerPayosCheckoutEnabled(env.DB);
+    if (!checkoutEnabled) {
+      return jsonResponse(
+        {
+          ok: false,
+          code: 'CHECKOUT_DISABLED',
+          error: 'Cổng thanh toán VietQR đang tạm bảo trì. Vui lòng thử lại sau ít phút.',
+        },
+        503
+      );
+    }
+  }
 
   const checkoutKey = `checkout::${auth.user.id}`;
   const rl = await checkRateLimitPersistent(env.DB, checkoutKey, MAX_PUBLIC_CHECKOUT_PER_WINDOW);
@@ -1946,7 +1987,8 @@ export async function reconcilePendingPayosOrdersWorker(
   };
 
   for (const ord of selected) {
-    const live = await queryPayosOrderLiveStatusWorker(payosCfg, ord.order_code);
+    try {
+      const live = await queryPayosOrderLiveStatusWorker(payosCfg, ord.order_code);
 
     if (live.kind === 'PAID') {
       const fulfilled = await fulfillPaidOrderAtomicD1(env.DB, {
@@ -2068,6 +2110,35 @@ export async function reconcilePendingPayosOrdersWorker(
       });
     }
     summary.pendingKept += 1;
+    } catch (err) {
+      summary.errors += 1;
+      summary.results.push({
+        orderCode: ord.order_code,
+        action: 'error',
+        detail: err instanceof Error ? err.name : 'UnknownError',
+      });
+    }
+  }
+
+  // BILL-004: Expire stale pending PayOS orders older than 72h so users are never permanently locked
+  // out of single-use coupons via idx_orders_pending_user_coupon (409 COUPON_ORDER_PENDING).
+  try {
+    const staleCutoffIso = new Date(nowMs - 72 * 60 * 60 * 1000).toISOString();
+    const staleRes = await env.DB.prepare(
+      `UPDATE orders
+         SET status = 'expired', updated_at = ?
+       WHERE status = 'pending'
+         AND payment_provider = 'payos'
+         AND created_at < ?`
+    )
+      .bind(nowIso, staleCutoffIso)
+      .run();
+    const expiredCount = Number(staleRes?.meta?.changes || 0);
+    if (expiredCount > 0) {
+      summary.expired += expiredCount;
+    }
+  } catch {
+    // Non-fatal cleanup
   }
 
   return summary;

@@ -13,7 +13,9 @@ import {
   findOrCreateGoogleUser,
   GOOGLE_OAUTH_STATE_COOKIE,
 } from '@/lib/auth-self-signup.server';
+import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import {
+  getClientIp,
   PRIVATE_NO_STORE_HEADERS,
   resolvePublicAppOrigin,
   shouldUseSecureCookie,
@@ -33,6 +35,10 @@ function redirectWithAuthError(req: NextRequest, code: string): NextResponse {
 }
 
 export async function GET(req: NextRequest) {
+  const rl = checkApiRateLimit(API_RATE_LIMITS.oauthFlow, getClientIp(req));
+  if (!rl.allowed) {
+    return redirectWithAuthError(req, 'rate_limited');
+  }
   const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
   const clientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
   if (!clientId || !clientSecret) {

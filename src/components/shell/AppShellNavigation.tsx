@@ -703,6 +703,7 @@ export function MobileTopHeader({
 }
 
 interface MobileBottomNavProps {
+  currentUser?: PublicAuthUser | null;
   primaryNavItems: PrimaryNavItem[];
   activeTab: NavTab;
   chatUnreadCount: number;
@@ -715,6 +716,7 @@ interface MobileBottomNavProps {
 }
 
 export function MobileBottomNav({
+  currentUser,
   primaryNavItems,
   activeTab,
   chatUnreadCount,
@@ -772,7 +774,7 @@ export function MobileBottomNav({
           <div
             ref={moreSheetRef}
             data-testid="mobile-more-nav-sheet"
-            className="w-full rounded-t-3xl border-t p-4 pb-safe space-y-4 shadow-2xl"
+            className="w-full max-h-[85dvh] overflow-y-auto rounded-t-3xl border-t p-4 pb-safe space-y-4 shadow-2xl"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -955,6 +957,24 @@ export function MobileBottomNav({
                       </button>
                     );
                   })}
+                  {(currentUser?.role === 'teacher' ||
+                    currentUser?.role === 'club_leader' ||
+                    currentUser?.role === 'admin') && (
+                    <Link
+                      href="/giao-vien"
+                      data-testid="mobile-nav-teacher-portal"
+                      onClick={() => setMoreOpen(false)}
+                      className="min-h-[52px] px-3 py-2.5 rounded-2xl border flex items-center gap-2.5 text-left cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--bg)',
+                        borderColor: 'var(--border)',
+                        color: 'var(--text)',
+                      }}
+                    >
+                      <Users className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                      <span className="text-xs font-semibold leading-tight">Lớp học / CLB</span>
+                    </Link>
+                  )}
                   <button
                     type="button"
                     data-testid="mobile-more-nav-settings"

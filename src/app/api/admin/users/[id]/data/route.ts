@@ -14,6 +14,7 @@ import {
   toPublicUser,
 } from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -78,9 +79,10 @@ export async function GET(
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
+    const safe = resolveSafeApiError(err, 'Không thể đọc dữ liệu DB của người dùng.');
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể đọc dữ liệu DB của người dùng.' },
-      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }
@@ -183,20 +185,23 @@ export async function PUT(
     return NextResponse.json(responseBody, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
     if (claim?.kind === 'proceed') await claim.release();
-    const msg = err instanceof Error ? err.message : 'Không thể lưu dữ liệu DB.';
+    const safe = resolveSafeApiError(err, 'Không thể lưu dữ liệu DB.', {
+      allowDomainMessage: true,
+      domainStatus: 400,
+    });
     await dbRecordAuditEvent({
       actor: auth.user.username,
       action: 'admin_edit_data',
       target: id,
       detail: formatAdminAuditDetail({
         result: 'failed',
-        summary: `Ghi đè dữ liệu tiến độ thất bại (${msg}).`,
+        summary: `Ghi đè dữ liệu tiến độ thất bại (${safe.message}).`,
         reason: auditReason,
       }),
     });
     return NextResponse.json(
-      { error: msg },
-      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }
@@ -261,20 +266,23 @@ export async function DELETE(
     return NextResponse.json(responseBody, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
     if (claim?.kind === 'proceed') await claim.release();
-    const msg = err instanceof Error ? err.message : 'Không thể đặt lại dữ liệu DB.';
+    const safe = resolveSafeApiError(err, 'Không thể đặt lại dữ liệu DB.', {
+      allowDomainMessage: true,
+      domainStatus: 400,
+    });
     await dbRecordAuditEvent({
       actor: auth.user.username,
       action: 'admin_reset_data',
       target: id,
       detail: formatAdminAuditDetail({
         result: 'failed',
-        summary: `Đặt lại dữ liệu học thất bại (${msg}).`,
+        summary: `Đặt lại dữ liệu học thất bại (${safe.message}).`,
         reason: auditReason,
       }),
     });
     return NextResponse.json(
-      { error: msg },
-      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

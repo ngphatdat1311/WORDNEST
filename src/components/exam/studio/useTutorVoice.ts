@@ -77,6 +77,8 @@ export function useTutorVoice({
     };
   }, [revokeQueuedItems]);
 
+  const activePlaybackSettleRef = useRef<(() => void) | null>(null);
+
   const stopTutorVoice = useCallback(() => {
     const q = voiceQueueRef.current;
     q.sessionId += 1;
@@ -90,6 +92,11 @@ export function useTutorVoice({
       tutorAudioRef.current?.pause();
     } catch {
       // ignore
+    }
+    if (activePlaybackSettleRef.current) {
+      const settle = activePlaybackSettleRef.current;
+      activePlaybackSettleRef.current = null;
+      settle();
     }
     tutorAudioRef.current = null;
     if (tutorAudioUrlRef.current) {
@@ -198,8 +205,15 @@ export function useTutorVoice({
           setVoicePlayingMsgId(msgId);
 
           await new Promise<void>((resolve) => {
-            settlePlayback = resolve;
+            settlePlayback = () => {
+              if (activePlaybackSettleRef.current === finishPlayback) {
+                activePlaybackSettleRef.current = null;
+              }
+              resolve();
+            };
+            activePlaybackSettleRef.current = finishPlayback;
             if (playbackSettled) {
+              activePlaybackSettleRef.current = null;
               resolve();
               return;
             }

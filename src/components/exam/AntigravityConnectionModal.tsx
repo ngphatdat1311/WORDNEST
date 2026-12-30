@@ -13,6 +13,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { combineAbortSignals, createTimeoutAbortSignal } from '@/lib/abort-signal';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type {
@@ -79,16 +80,24 @@ export function AntigravityConnectionModal({
         const cleanKey = rawKey.replace(/[^\x21-\x7E]/g, '').trim();
         if (cleanKey) headers['x-gemini-key'] = cleanKey;
 
-        const apiRes = await fetch(
-          `/api/exam-tutor?endpoint=${encodeURIComponent(settings.localEndpoint)}`,
-          {
-            method: 'GET',
-            headers,
-            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(4500)]),
-          }
-        )
-          .then((r) => (r.ok ? (r.json() as Promise<TutorConnectionStatus>) : null))
-          .catch(() => null);
+        const probeTimeout = createTimeoutAbortSignal(4500);
+        const probeCombined = combineAbortSignals([controller.signal, probeTimeout.signal]);
+        let apiRes: TutorConnectionStatus | null = null;
+        try {
+          apiRes = await fetch(
+            `/api/exam-tutor?endpoint=${encodeURIComponent(settings.localEndpoint)}`,
+            {
+              method: 'GET',
+              headers,
+              signal: probeCombined.signal,
+            }
+          )
+            .then((r) => (r.ok ? (r.json() as Promise<TutorConnectionStatus>) : null))
+            .catch(() => null);
+        } finally {
+          probeCombined.cleanup();
+          probeTimeout.cleanup();
+        }
 
         if (!mountedRef.current || controller.signal.aborted) return null;
         if (apiRes) {

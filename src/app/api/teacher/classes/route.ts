@@ -5,6 +5,7 @@ import {
   requireAuthenticatedUser,
   requireTeacherOrAdminUser,
 } from '@/lib/auth-session.server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 import {
   createTeacherClassroom,
@@ -31,6 +32,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  // ARCH-012: Enforce CSRF + authentication BEFORE buffering or parsing the 64 KB body
+  const baseAuth = await requireAuthenticatedUser(req);
+  if (baseAuth.errorResponse) return baseAuth.errorResponse;
+
   try {
     const raw = await readRequestTextWithByteLimit(req, 64 * 1024);
     if (!raw.ok) {
@@ -39,7 +44,7 @@ export async function POST(req: NextRequest) {
         { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    const body = (JSON.parse(raw.text || '{}') || {}) as {
+    let body: {
       action?: 'create' | 'join';
       name?: string;
       clubName?: string;
@@ -47,11 +52,18 @@ export async function POST(req: NextRequest) {
       joinCode?: string;
       studentCode?: string;
     };
+    try {
+      body = (JSON.parse(raw.text || '{}') || {}) as typeof body;
+    } catch {
+      return NextResponse.json(
+        { error: 'Dữ liệu JSON không hợp lệ.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
 
     // Any authenticated learner can join a class using a 6-character join code
     if (body.action === 'join') {
-      const auth = await requireAuthenticatedUser(req);
-      if (auth.errorResponse) return auth.errorResponse;
+      const auth = baseAuth;
       const rl = checkApiRateLimit(
         {
           bucket: 'teacher_join',
@@ -122,9 +134,14 @@ export async function POST(req: NextRequest) {
       { status: 201, headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
+    const safe = resolveSafeApiError(err, 'Không thể xử lý yêu cầu lớp học.', {
+      allowDomainMessage: true,
+      domainStatus: 400,
+      defaultStatus: 500,
+    });
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể xử lý yêu cầu lớp học.' },
-      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

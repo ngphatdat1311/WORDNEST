@@ -23,6 +23,7 @@ import {
   verifySessionToken,
 } from './auth-db.server';
 import { revokeOfflineAuthSession } from './auth/auth-storage.server';
+import { resolveEffectivePlanTier } from './plan-entitlements';
 import { getClientIp as resolveClientIpFromHeaders } from './server-cache';
 
 export const PRIVATE_NO_STORE_HEADERS = {
@@ -69,11 +70,11 @@ export function shouldUseSecureCookie(req: NextRequest): boolean {
 
 /**
  * Resolves the canonical public app origin for OAuth redirect_uri & PayOS returnUrl.
- * Prioritizes operator-configured NEXT_PUBLIC_APP_URL / WORDNEST_APP_URL / VERCEL_URL
- * rather than blindly trusting spoofable proxy headers.
+ * Prioritizes operator-configured WORDNEST_APP_URL / NEXT_PUBLIC_APP_URL (matching app-config.ts)
+ * and only uses VERCEL_URL in Preview deployments — never leaking `.vercel.app` into Production.
  */
 export function resolvePublicAppOrigin(req: NextRequest): string {
-  const configured = (process.env.NEXT_PUBLIC_APP_URL || process.env.WORDNEST_APP_URL || '')
+  const configured = (process.env.WORDNEST_APP_URL || process.env.NEXT_PUBLIC_APP_URL || '')
     .trim()
     .replace(/\/+$/, '');
   if (configured) {
@@ -86,9 +87,11 @@ export function resolvePublicAppOrigin(req: NextRequest): string {
       // Ignore malformed env and fall back cleanly
     }
   }
-  const vercelUrl = (process.env.VERCEL_URL || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-  if (vercelUrl && !/[\s/\\@]/.test(vercelUrl)) {
-    return `https://${vercelUrl}`;
+  if ((process.env.VERCEL_ENV || '').trim().toLowerCase() === 'preview') {
+    const vercelUrl = (process.env.VERCEL_URL || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    if (vercelUrl && !/[\s/\\@]/.test(vercelUrl)) {
+      return `https://${vercelUrl}`;
+    }
   }
   return req.nextUrl.origin;
 }
@@ -375,6 +378,18 @@ export async function requireTeacherOrAdminUser(
     return {
       errorResponse: NextResponse.json(
         { error: 'Chỉ tài khoản Giáo viên, Ban Chủ Nhiệm CLB hoặc Admin mới có quyền truy cập.' },
+        { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
+      ),
+    };
+  }
+  if (auth.user.role === 'club_leader' && resolveEffectivePlanTier(auth.user) !== 'club') {
+    return {
+      errorResponse: NextResponse.json(
+        {
+          error: 'Gói Lớp Học / CLB đã hết hạn. Vui lòng gia hạn gói CLB để tiếp tục quản lý lớp học.',
+          code: 'PLAN_EXPIRED_RENEW_REQUIRED',
+          upgradeUrl: '/bang-gia',
+        },
         { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
       ),
     };

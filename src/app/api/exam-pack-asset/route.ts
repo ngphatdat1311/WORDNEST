@@ -6,6 +6,7 @@ import {
   FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS,
   getExclusiveWordNestAssetSet,
 } from '@/lib/ai-generated-exams-meta';
+import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { getD1Config } from '@/lib/auth/auth-storage.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
@@ -330,6 +331,23 @@ async function handleExamPackAssetRequest(
     }
     authUserId = auth.user.id;
     bearerToken = auth.sessionToken;
+
+    const rl = checkApiRateLimit(API_RATE_LIMITS.examPackAssetRead, auth.user.id);
+    if (!rl.allowed) {
+      return toHeadCompatibleError(
+        NextResponse.json(
+          { error: `Bạn tải tài nguyên quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.` },
+          {
+            status: 429,
+            headers: {
+              ...PRIVATE_ASSET_HEADERS,
+              'Retry-After': String(rl.retryAfterSec),
+            },
+          }
+        ),
+        method
+      );
+    }
 
     const tier = resolveEffectivePlanTier(auth.user);
     effectiveTier = tier;

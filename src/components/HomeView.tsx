@@ -37,7 +37,7 @@ import {
   savePendingBuilderPreset,
 } from '@/lib/knowledge-links';
 import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
-import { getEffectiveStreakCount, isSrsDue, localDateKey } from '@/lib/srs';
+import { addDaysToDateKey, getEffectiveStreakCount, isSrsDue, localDateKey } from '@/lib/srs';
 import { buildDailyMissions, type DailyMissionItem } from '@/lib/study-roadmaps';
 import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -60,14 +60,14 @@ function getLast7Days(
 ): Array<{ key: string; label: string; count: number; isToday: boolean }> {
   const shortDays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
   const out: Array<{ key: string; label: string; count: number; isToday: boolean }> = [];
-  const now = new Date();
+  const todayKey = localDateKey();
   for (let offset = 6; offset >= 0; offset--) {
-    const dt = new Date(now);
-    dt.setDate(now.getDate() - offset);
-    const key = localDateKey(dt);
+    const key = addDaysToDateKey(todayKey, -offset);
+    const [y, m, d] = key.split('-').map(Number);
+    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
     out.push({
       key,
-      label: shortDays[dt.getDay()],
+      label: shortDays[dow],
       count: history[key] || 0,
       isToday: offset === 0,
     });
@@ -661,7 +661,7 @@ export function HomeView() {
                 data-testid="streak-freeze-popover"
                 role="dialog"
                 aria-label="Thông tin chuỗi ngày học & Khiên bảo vệ"
-                className="absolute right-0 top-full mt-2 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border p-3.5 shadow-lg space-y-2 text-xs"
+                className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border p-3.5 shadow-lg space-y-2 text-xs"
                 style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border2)' }}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -1371,7 +1371,7 @@ export function HomeView() {
                 Tiến độ tuần này &amp; Sổ lỗi
               </div>
               <div className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
-                {words.length} từ · {examHistory.length} đề · {examMistakes.length} câu cần ôn
+                {words.length} từ · {examHistory.length} đề · {examMistakes.filter((m) => !m.resolvedAt).length} câu cần ôn
               </div>
             </div>
             {showMobileSummary ? (
@@ -1462,7 +1462,7 @@ export function HomeView() {
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold flex items-center gap-1.5">
                   <BookMarked className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-                  Sổ lỗi cần ôn ({examMistakes.length})
+                  Sổ lỗi cần ôn ({examMistakes.filter((m) => !m.resolvedAt).length})
                 </h2>
                 {examMistakes.length > 0 && (
                   <button
@@ -1477,13 +1477,18 @@ export function HomeView() {
                 )}
               </div>
 
-              {examMistakes.length === 0 ? (
+              {examMistakes.filter((m) => !m.resolvedAt).length === 0 ? (
                 <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
-                  Chưa có câu sai nào. Các câu hay nhầm khi luyện đề sẽ tự gom về đây để bạn ôn nhanh trước ngày thi.
+                  {examMistakes.length > 0
+                    ? `Tuyệt vời! Bạn đã khắc phục toàn bộ ${examMistakes.length} câu trong Sổ lỗi.`
+                    : 'Chưa có câu sai nào. Các câu hay nhầm khi luyện đề sẽ tự gom về đây để bạn ôn nhanh trước ngày thi.'}
                 </p>
               ) : (
                 <div className="space-y-2">
-                  {examMistakes.slice(0, 2).map((m) => (
+                  {examMistakes
+                    .filter((m) => !m.resolvedAt)
+                    .slice(0, 2)
+                    .map((m) => (
                     <button
                       key={m.id}
                       type="button"

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { combineAbortSignals, createTimeoutAbortSignal } from '@/lib/abort-signal';
 import { stripSpeechMarkup } from '@/lib/bilingual-speech';
 import { buildOfflineTeachingActions } from '@/lib/exam-catalog';
 import { extractQuestionWindowFromLatex } from '@/lib/latex-exam';
@@ -178,6 +179,7 @@ export function useExamTutorTurn({
 
       let activeStreamMsgId: string | null = null;
       let activeStreamedText = '';
+      let cleanupTutorSignal: (() => void) | null = null;
 
       try {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -279,34 +281,41 @@ export function useExamTutorTurn({
           dailyGoal: storeSnap.dailyGoal,
         };
 
+        const tutorTimeout = createTimeoutAbortSignal(90_000);
+        const tutorCombined = combineAbortSignals([controller.signal, tutorTimeout.signal]);
+        cleanupTutorSignal = () => {
+          tutorCombined.cleanup();
+          tutorTimeout.cleanup();
+        };
         const res = await fetch('/api/exam-tutor', {
           method: 'POST',
           headers,
-          signal: controller.signal,
-          body: JSON.stringify({
-            stream: true,
-            examId: exam.id,
-            questionId: params.question.id,
-            persona: 'minh',
-            pedagogy: teacherSettings.pedagogy,
-            backendMode: teacherSettings.backendMode,
-            speedProfile: teacherSettings.speedProfile,
-            localEndpoint: teacherSettings.localEndpoint,
-            localModel: teacherSettings.localModel,
-            trigger: params.trigger,
-            userAnswer: params.userAnswer,
-            studentMessage: params.studentMessage,
-            chatHistory: (chatMessagesRef.current || [])
-              .filter(
-                (m) =>
-                  !/^Chọn câu cần hỏi hoặc bôi đen đoạn trên đề/i.test((m.text || '').trim())
-              )
-              .slice(-8)
-              .map((m) => ({
-                role: m.role,
-                text: m.text,
-                ...(m.questionId ? { questionId: m.questionId } : {}),
-              })),
+          signal: tutorCombined.signal,
+            body: JSON.stringify({
+              stream: true,
+              examId: exam.id,
+              questionId: params.question.id,
+              persona: 'minh',
+              pedagogy: teacherSettings.pedagogy,
+              backendMode: teacherSettings.backendMode,
+              speedProfile: teacherSettings.speedProfile,
+              localEndpoint: teacherSettings.localEndpoint,
+              localModel: teacherSettings.localModel,
+              trigger: params.trigger,
+              userAnswer: params.userAnswer,
+              studentMessage: params.studentMessage,
+              chatHistory: (chatMessagesRef.current || [])
+                .filter(
+                  (m) =>
+                    m.questionId === params.question.id &&
+                    !/^Chọn câu cần hỏi hoặc bôi đen đoạn trên đề/i.test((m.text || '').trim())
+                )
+                .slice(-6)
+                .map((m) => ({
+                  role: m.role,
+                  text: m.text,
+                  questionId: m.questionId,
+                })),
             pdfPageNumber: currentPageNum,
             pdfPageText: pageText || undefined,
             pdfPageImageBase64: pageImageBase64,
@@ -549,6 +558,37 @@ export function useExamTutorTurn({
 
           if (!mountedRef.current || controller.signal.aborted) return;
 
+          // AI-007: Treat premature EOF without { type: 'done' } as an interrupted stream
+          if (!finalData && !streamInterrupted) {
+            streamInterrupted = true;
+            interruptedMessage =
+              'Kết nối tới Cô My bị gián đoạn trước khi hoàn tất. Bấm Thử lại để tiếp tục nhé.';
+            const targetId = streamMsgId;
+            if (targetId) {
+              setChatMessages((prev) =>
+                prev.map((m) =>
+                  m.id === targetId
+                    ? {
+                        ...m,
+                        text: streamedText ? stripSpeechMarkup(streamedText) : interruptedMessage,
+                        interrupted: true,
+                        questionId: params.question.id,
+                      }
+                    : m
+                )
+              );
+            } else if (params.recordInChat) {
+              appendTeacherMessage({
+                id: `t_eof_${Date.now()}`,
+                role: 'teacher',
+                text: streamedText ? stripSpeechMarkup(streamedText) : interruptedMessage,
+                interrupted: true,
+                questionId: params.question.id,
+                createdAt: new Date().toISOString(),
+              });
+            }
+          }
+
           if (streamInterrupted) {
             showToast(
               interruptedMessage || 'Kết nối tới Cô My bị gián đoạn giữa chừng.',
@@ -637,6 +677,7 @@ export function useExamTutorTurn({
                 provider: donePayload?.provider,
                 fallbackReason: donePayload?.fallbackReason,
                 latencyMs: donePayload?.latencyMs,
+                questionId: params.question.id,
                 proactive: params.trigger.startsWith('proactive'),
                 createdAt: new Date().toISOString(),
               });
@@ -665,19 +706,29 @@ export function useExamTutorTurn({
 
         if (!mountedRef.current || controller.signal.aborted) return;
         if (!res.ok || !data || !Array.isArray(data.actions)) {
-          if (res.status === 429) {
-            const msg429 =
-              data?.error ||
-              'Hệ thống hoặc khóa Gemini cá nhân đang chạm giới hạn tốc độ (429). Bạn đợi 15–30 giây rồi bấm thử lại nhé.';
+          const errMsg =
+            res.status === 429
+              ? data?.error ||
+                'Hệ thống đang bận tạm thời. Bạn đợi 15–30 giây rồi bấm thử lại nhé.'
+              : data?.error || 'Cô My tạm thời bận, bạn thử lại nhé.';
+          if (res.status === 429 || res.status === 403) {
             setFallbackNotice({
-              reason: 'gemini-rate-limited-429',
-              message: msg429,
+              reason: res.status === 403 ? 'quota-limit-403' : 'gemini-rate-limited-429',
+              message: errMsg,
               tone: 'warning',
             });
-            showToast(msg429, 'error');
-          } else {
-            showToast(data?.error || 'Cô My tạm thời bận, bạn thử lại nhé.', 'error');
           }
+          if (params.recordInChat) {
+            appendTeacherMessage({
+              id: `t_err_${Date.now()}`,
+              role: 'teacher',
+              text: errMsg,
+              interrupted: true,
+              questionId: params.question.id,
+              createdAt: new Date().toISOString(),
+            });
+          }
+          showToast(errMsg, 'error');
           setAvatarEmotion('idle');
           return;
         }
@@ -754,6 +805,7 @@ export function useExamTutorTurn({
               interrupted: true,
               interruptedMessage: networkMsg,
               fallbackReason: 'client-network-error',
+              questionId: params.question.id,
               createdAt: new Date().toISOString(),
             });
           }
@@ -761,6 +813,7 @@ export function useExamTutorTurn({
         }
         setAvatarEmotion('idle');
       } finally {
+        cleanupTutorSignal?.();
         if (mountedRef.current && tutorAbortRef.current === controller) {
           tutorAbortRef.current = null;
           setThinking(false);

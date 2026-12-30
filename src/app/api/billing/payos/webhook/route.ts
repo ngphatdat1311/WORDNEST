@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PRIVATE_NO_STORE_HEADERS } from '@/lib/auth-session.server';
+import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
+import { getClientIp, PRIVATE_NO_STORE_HEADERS } from '@/lib/auth-session.server';
 import { captureServerError } from '@/lib/observability.server';
 import {
   fulfillPaidOrderOnce,
@@ -18,6 +19,19 @@ export const runtime = 'nodejs';
  * - Idempotently fulfills paid orders (`fulfillPaidOrderOnce`) so duplicate deliveries never double-credit!
  */
 export async function POST(req: NextRequest) {
+  const rl = checkApiRateLimit(API_RATE_LIMITS.payosWebhook, getClientIp(req));
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many webhook requests' },
+      {
+        status: 429,
+        headers: {
+          ...PRIVATE_NO_STORE_HEADERS,
+          'Retry-After': String(rl.retryAfterSec),
+        },
+      }
+    );
+  }
   try {
     const raw = await readRequestTextWithByteLimit(req, 32 * 1024);
     if (!raw.ok) {

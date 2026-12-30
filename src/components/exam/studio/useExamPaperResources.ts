@@ -62,8 +62,11 @@ export function useExamPaperResources({ exam, mode, showToast }: UseExamPaperRes
     return '';
   }, [exam]);
 
+  const hasPdfSource = Boolean(exam.pdfUrl || exam.pdfStorageId);
   const isIeltsTextbookPdf = Boolean(exam.pdfUrl && /^ielts-(?:mindset|complete)-/i.test(exam.id));
   const [latexSource, setLatexSource] = useState<string>(initialLatex);
+  const [latexError, setLatexError] = useState<string | null>(null);
+  const [latexRetryTick, setLatexRetryTick] = useState<number>(0);
   const [paperMode, setPaperMode] = useState<'word' | 'pdf'>(() =>
     isIeltsTextbookPdf ? 'pdf' : initialLatex || exam.latexUrl ? 'word' : 'pdf'
   );
@@ -89,20 +92,28 @@ export function useExamPaperResources({ exam, mode, showToast }: UseExamPaperRes
     if (!exam.latexUrl || latexSource) return;
     let cancelled = false;
     const controller = new AbortController();
-    const bustUrl = `${exam.latexUrl}${exam.latexUrl.includes('?') ? '&' : '?'}v=${LATEX_CACHE_VERSION}`;
+    const bustUrl = `${exam.latexUrl}${exam.latexUrl.includes('?') ? '&' : '?'}v=${LATEX_CACHE_VERSION}${latexRetryTick > 0 ? `&r=${latexRetryTick}` : ''}`;
     fetch(bustUrl, { signal: controller.signal, cache: 'no-cache' })
       .then((res) => (res.ok ? res.text() : ''))
       .then((tex) => {
         if (cancelled) return;
         if (tex && tex.trim().length > 30) {
           setLatexSource(tex);
+          setLatexError(null);
           if (!isIeltsTextbookPdf) setPaperMode('word');
-        } else {
+        } else if (hasPdfSource) {
           setPaperMode('pdf');
+        } else {
+          setLatexError('Không thể tải nội dung đề thi. Vui lòng kiểm tra kết nối mạng và thử lại.');
         }
       })
       .catch(() => {
-        if (!cancelled) setPaperMode('pdf');
+        if (cancelled) return;
+        if (hasPdfSource) {
+          setPaperMode('pdf');
+        } else {
+          setLatexError('Kết nối bị gián đoạn khi tải đề thi. Vui lòng bấm Thử tải lại.');
+        }
       })
       .finally(() => {
         if (!cancelled) setTypesettingLatex(false);
@@ -111,7 +122,13 @@ export function useExamPaperResources({ exam, mode, showToast }: UseExamPaperRes
       cancelled = true;
       controller.abort();
     };
-  }, [exam.latexUrl, latexSource, isIeltsTextbookPdf]);
+  }, [exam.latexUrl, latexSource, isIeltsTextbookPdf, hasPdfSource, latexRetryTick]);
+
+  const retryLatex = useCallback(() => {
+    setLatexError(null);
+    setTypesettingLatex(true);
+    setLatexRetryTick((v) => v + 1);
+  }, []);
 
   // Listening transcript & per-question audio cues
   const [timedSegments, setTimedSegments] = useState<PreloadedTranscriptSegment[]>([]);
@@ -314,6 +331,8 @@ export function useExamPaperResources({ exam, mode, showToast }: UseExamPaperRes
 
   return {
     latexSource,
+    latexError,
+    retryLatex,
     paperMode,
     setPaperMode,
     typesettingLatex,

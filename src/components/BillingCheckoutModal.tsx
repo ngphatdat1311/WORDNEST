@@ -410,6 +410,7 @@ export function BillingCheckoutModal({
   };
 
   const submitCheckout = async (acknowledgePlanSwitch: boolean) => {
+    if (loading) return;
     setError(null);
     setAuthRequired(false);
     setPendingRecoveryCode(null);
@@ -1054,6 +1055,7 @@ export function BillingCheckoutModal({
                       variant="primary"
                       size="md"
                       data-testid="billing-pa3-confirm-btn"
+                      className="whitespace-normal text-center"
                       loading={loading || redeemingClub}
                       onClick={() =>
                         void (planSwitchWarning.source === 'club'
@@ -1371,6 +1373,7 @@ export function BillingCheckoutModal({
                             size="md"
                             fullWidth
                             data-testid="billing-sandbox-confirm-btn"
+                            className="whitespace-normal text-center"
                             loading={loading}
                             onClick={() => void handleSandboxConfirm()}
                             leftIcon={<Sparkles className="w-3.5 h-3.5" />}

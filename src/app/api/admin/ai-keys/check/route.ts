@@ -5,6 +5,7 @@ import {
   probeSingleGeminiKey,
   toPublicAiKey,
 } from '@/lib/gemini-key-pool.server';
+import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -13,7 +14,20 @@ export async function POST(req: NextRequest) {
   const auth = await requireAdminScope(req, 'sys_ops');
   if (auth.errorResponse) return auth.errorResponse;
   try {
-    const body = (await req.json().catch(() => ({}))) as { id?: string };
+    const rawBody = await readRequestTextWithByteLimit(req, 16 * 1024);
+    if (!rawBody.ok) {
+      return NextResponse.json(
+        { error: 'Dữ liệu yêu cầu quá lớn.' },
+        { status: rawBody.status, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    let body: { id?: string } = {};
+    try {
+      const parsed = JSON.parse(rawBody.text || '{}');
+      if (parsed && typeof parsed === 'object') body = parsed as { id?: string };
+    } catch {
+      body = {};
+    }
     const { keys, source } = await listRawAiKeys(true);
     const targets = body?.id ? keys.filter((k) => k.id === body.id) : keys;
     const checked = await Promise.all(targets.map((k) => probeSingleGeminiKey(k)));
@@ -28,9 +42,9 @@ export async function POST(req: NextRequest) {
       },
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Lỗi kiểm tra trạng thái Gemini Key.' },
+      { error: 'Lỗi kiểm tra trạng thái Gemini Key.' },
       { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }

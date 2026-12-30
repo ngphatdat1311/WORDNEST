@@ -58,6 +58,8 @@ export interface SubmitServerGradeParams {
     number: number;
     options?: Array<{ id: string; text: string }>;
   }>;
+  /** Optional single-Part scope question numbers for library exams (WN-004) */
+  questionNumbers?: number[];
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
 }
@@ -88,6 +90,9 @@ export async function submitExamForServerGrading(
         mode: params.mode,
         durationSec: params.durationSec,
         customQuestionOptions: params.customQuestionOptions,
+        ...(params.questionNumbers && params.questionNumbers.length > 0
+          ? { questionNumbers: params.questionNumbers }
+          : {}),
       }),
     });
 
@@ -217,6 +222,7 @@ async function runFlushPendingGradingAttempts(options?: {
       mode: attempt.mode,
       durationSec: attempt.elapsedSec,
       customQuestionOptions: attempt.customQuestionOptions,
+      questionNumbers: attempt.questionNumbers,
       fetchImpl: options?.fetchImpl,
     });
 
@@ -305,6 +311,7 @@ export async function submitAndReconcileExamAttempt(params: {
   elapsedSec: number;
   questions: readonly ExamQuestion[];
   isCustomExam: boolean;
+  questionNumbers?: number[];
   fetchImpl?: typeof fetch;
   storage?: StorageLike | null;
 }): Promise<ExamSubmissionOutcome> {
@@ -312,6 +319,10 @@ export async function submitAndReconcileExamAttempt(params: {
   const customQuestionOptions = params.isCustomExam
     ? extractCustomQuestionOptionsPayload(params.questions)
     : undefined;
+  const scopedQuestionNumbers =
+    !params.isCustomExam && params.questionNumbers && params.questionNumbers.length > 0
+      ? params.questionNumbers
+      : undefined;
   const res = await submitExamForServerGrading({
     examId: params.examId,
     examTitle: params.examTitle,
@@ -320,6 +331,7 @@ export async function submitAndReconcileExamAttempt(params: {
     mode: params.mode,
     durationSec: params.elapsedSec,
     customQuestionOptions,
+    questionNumbers: scopedQuestionNumbers,
     fetchImpl: params.fetchImpl,
   });
 
@@ -345,6 +357,7 @@ export async function submitAndReconcileExamAttempt(params: {
         submittedAtMs: Date.now(),
         elapsedSec: params.elapsedSec,
         customQuestionOptions,
+        ...(scopedQuestionNumbers ? { questionNumbers: scopedQuestionNumbers } : {}),
       },
       params.storage
     );
@@ -362,6 +375,7 @@ export async function submitAndReconcileExamAttempt(params: {
         submittedAtMs: Date.now(),
         elapsedSec: params.elapsedSec,
         customQuestionOptions,
+        ...(scopedQuestionNumbers ? { questionNumbers: scopedQuestionNumbers } : {}),
         status: 'plan_expired_renew_required',
         lastErrorCode: res.code,
       },

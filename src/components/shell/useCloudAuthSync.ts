@@ -686,8 +686,14 @@ export function createAuthProgressSyncController(
       getLocalSnapshot: opts.getLocalSnapshot,
       applyMergedLocal: (merged) => {
         if (purgeEpoch !== startPurgeEpoch) return;
+        // ARCH-003: If the learner edited local state while PUT was in-flight,
+        // re-merge with the fresh local snapshot so in-flight edits are NEVER clobbered.
+        const safeMerged =
+          localMutationSeq !== startSeq
+            ? mergeWordNestBackups(opts.getLocalSnapshot(), merged)
+            : merged;
         runWithRemoteGuard(() => {
-          opts.applyMergedLocal(merged);
+          opts.applyMergedLocal(safeMerged);
         });
       },
       fetchImpl: opts.fetchImpl,
@@ -1008,6 +1014,7 @@ export function useCloudAuthSync({
     deviceEvicted: false,
   });
   const [adminWorkspaceMode, setAdminWorkspaceMode] = useState<'admin' | 'learner'>('admin');
+  const [authHydratedUserId, setAuthHydratedUserId] = useState<string | null>(null);
 
   const wasOfflineRef = useRef(false);
   const syncSuccessHideTimerRef = useRef<number | null>(null);
@@ -1152,6 +1159,10 @@ export function useCloudAuthSync({
         },
         showToast,
       });
+
+      if (mountedRef.current && latestUserRef.current?.id === user.id) {
+        setAuthHydratedUserId(user.id);
+      }
 
       // P1 Startup offline-mutation flush: if prior offline edits remain pending on reload while online,
       // flush them cleanly via conflict-free CAS sync without waiting for an offline -> online event.
@@ -1529,6 +1540,7 @@ export function useCloudAuthSync({
   const handleLoginSuccess = useCallback(
     (user: PublicAuthUser, storageMode: StorageBackendMode) => {
       setAdminWorkspaceMode('admin');
+      setAuthHydratedUserId(null);
       useWordNestStore.getState().setActivePlanTier(resolveEffectivePlanTier(user));
       setAuthState({ checking: false, user, storageMode, deviceEvicted: false });
       broadcastAuthSessionChanged('login', user.id);
@@ -1568,6 +1580,7 @@ export function useCloudAuthSync({
           authSyncedUserIdRef.current = null;
           broadcastAuthSessionChanged('logout', null);
           if (mountedRef.current) {
+            setAuthHydratedUserId(null);
             setOfflineSyncMeta(readOfflineSyncMeta());
             setOfflineSyncState('idle');
             setAuthState((prev) => ({
@@ -1576,7 +1589,7 @@ export function useCloudAuthSync({
               user: null,
               deviceEvicted: false,
             }));
-            if (activeTab === 'admin') setActiveTab('home');
+            setActiveTab('home');
           }
         }
       })().finally(() => {
@@ -1587,7 +1600,6 @@ export function useCloudAuthSync({
       return run;
     },
     [
-      activeTab,
       adminWorkspaceMode,
       authState.user,
       cancelAllPendingSyncTimers,
@@ -1597,16 +1609,23 @@ export function useCloudAuthSync({
   );
 
   // Cross-tab auth session sync: if another tab logs out or switches accounts,
-  // immediately clear this tab's stale auth session so it never pushes old-account data onto the new account.
+  // immediately clear this tab's stale auth session AND in-memory Zustand store (ARCH-001)
+  // so User A's RAM state can NEVER leak or contaminate User B on subsequent login.
   useEffect(() => {
     return subscribeCrossTabAuthSync((ev) => {
       const currentUid = latestUserRef.current?.id || null;
       if (ev.event === 'logout' || (ev.event === 'login' && currentUid && ev.userId !== currentUid)) {
         cancelAllPendingSyncTimers();
-        getSyncController().bumpPurgeEpoch();
+        const controller = getSyncController();
+        controller.bumpPurgeEpoch();
         authSyncedUserIdRef.current = null;
         latestUserRef.current = null;
+        controller.runWithRemoteGuard(() => {
+          useWordNestStore.setState(buildCleanUserStoreState());
+        });
+        clearStaticExamExplanationsCache();
         if (mountedRef.current) {
+          setAuthHydratedUserId(null);
           setAuthState((prev) => ({
             ...prev,
             checking: false,
@@ -1621,6 +1640,7 @@ export function useCloudAuthSync({
   return {
     authState,
     setAuthState,
+    authHydratedUserId,
     adminWorkspaceMode,
     setAdminWorkspaceMode,
     isOnline,

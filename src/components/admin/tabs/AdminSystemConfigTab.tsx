@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   History,
@@ -41,6 +41,13 @@ export function AdminSystemConfigTab({
     null
   );
 
+  const onConfigChangedRef = useRef(onConfigChanged);
+  useEffect(() => {
+    onConfigChangedRef.current = onConfigChanged;
+  }, [onConfigChanged]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -55,17 +62,22 @@ export function AdminSystemConfigTab({
         };
         if (cancelled) return;
         if (!res.ok || !data.config) {
-          showToast(data.error || 'Không tải được cấu hình hệ thống.', 'error');
+          const msg = data.error || 'Không tải được cấu hình hệ thống.';
+          setLoadError(msg);
+          showToast(msg, 'error');
           return;
         }
+        setLoadError(null);
         setDraft(data.config);
         setSavedConfig(data.config);
         setHistory(data.history || []);
         setCanToggleMaintenance(Boolean(data.canToggleMaintenance));
-        onConfigChanged?.(data.config);
+        onConfigChangedRef.current?.(data.config);
       } catch {
         if (!cancelled) {
-          showToast('Lỗi mạng khi tải cấu hình hệ thống.', 'error');
+          const msg = 'Lỗi mạng khi tải cấu hình hệ thống.';
+          setLoadError(msg);
+          showToast(msg, 'error');
         }
       } finally {
         if (!cancelled) {
@@ -76,7 +88,7 @@ export function AdminSystemConfigTab({
     return () => {
       cancelled = true;
     };
-  }, [onConfigChanged, showToast]);
+  }, [showToast, reloadTick]);
 
   const handleConfirmMutation = async (reason: string, idempotencyKey: string) => {
     if (!confirmMode || !draft) return;
@@ -122,6 +134,32 @@ export function AdminSystemConfigTab({
       setSaving(false);
     }
   };
+
+  if (loadError && !draft) {
+    return (
+      <div
+        role="alert"
+        className="rounded-2xl border p-6 text-center space-y-3"
+        style={{ backgroundColor: 'var(--red-soft)', borderColor: 'rgba(220,38,38,0.35)' }}
+      >
+        <p className="text-sm font-semibold" style={{ color: 'var(--red-text)' }}>
+          {loadError}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setLoading(true);
+            setLoadError(null);
+            setReloadTick((v) => v + 1);
+          }}
+          className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+          style={{ backgroundColor: 'var(--accent)' }}
+        >
+          Thử tải lại
+        </button>
+      </div>
+    );
+  }
 
   if (loading || !draft) {
     return (

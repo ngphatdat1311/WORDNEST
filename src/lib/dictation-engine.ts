@@ -799,15 +799,15 @@ export function getProgressiveWordHint(targetClean: string, currentTyped: string
   }
 
   // Find longest matching prefix length in cleanTarget, advancing past trailing punctuation
-  // (e.g. apostrophes/hyphens in "I'm", "it's", "co-op") so hints NEVER get stuck in a loop!
+  // (e.g. apostrophes/hyphens in "I'm", "it's", "co-op") & Unicode loanwords ("café", "résumé")
   let matchedChars = 0;
   if (typedNorm && targetNorm.startsWith(typedNorm)) {
     let normSeen = 0;
     for (let i = 0; i < cleanTarget.length && normSeen < typedNorm.length; i++) {
-      if (/[a-zA-Z0-9]/.test(cleanTarget[i])) normSeen++;
+      if (/[\p{L}\p{N}]/u.test(cleanTarget[i])) normSeen++;
       matchedChars = i + 1;
     }
-    while (matchedChars < cleanTarget.length && !/[a-zA-Z0-9]/.test(cleanTarget[matchedChars])) {
+    while (matchedChars < cleanTarget.length && !/[\p{L}\p{N}]/u.test(cleanTarget[matchedChars])) {
       matchedChars++;
     }
   }
@@ -817,7 +817,7 @@ export function getProgressiveWordHint(targetClean: string, currentTyped: string
 
   const advancePastPunct = (pos: number) => {
     let p = Math.min(len, pos);
-    while (p < len && !/[a-zA-Z0-9]/.test(cleanTarget[p])) p++;
+    while (p < len && !/[\p{L}\p{N}]/u.test(cleanTarget[p])) p++;
     return p;
   };
 
@@ -909,13 +909,11 @@ export function evaluateShadowing(
     return { words: [], score: 0, matchedCount: 0, totalCount: 0 };
   }
 
-  // Pre-normalize apostrophe-stripped forms OUTSIDE the O(N*M) DP loop for ~10x faster shadowing scoring
-  const targetNorms = targetTokens.map((t) => t.normalized);
-  const targetNoApos = targetNorms.map((s) => s.replace(/'/g, ''));
-  const spokenNoApos = spokenNorms.map((s) => s.replace(/'/g, ''));
+  // LST-004: Canonicalize US/UK spellings & spoken numbers ("20" vs "twenty", "color" vs "colour")
+  const targetCanon = targetTokens.map((t) => canonicalizeDictationToken(t.normalized));
+  const spokenCanon = spokenNorms.map((s) => canonicalizeDictationToken(s));
   const fastMatch = (si: number, ti: number): boolean =>
-    spokenNorms[si] === targetNorms[ti] ||
-    (spokenNoApos[si].length > 0 && spokenNoApos[si] === targetNoApos[ti]);
+    spokenCanon[si].length > 0 && spokenCanon[si] === targetCanon[ti];
 
   // dp[i][j] = length of LCS between targetTokens[i..] and spokenNorms[j..]
   const dp: Uint16Array[] = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));

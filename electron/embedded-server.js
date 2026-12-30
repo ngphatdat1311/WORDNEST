@@ -311,9 +311,9 @@ function createEmbeddedServerManager({
           : null;
 
       const childEnv = {
-        ...defaultCloudEnv,
         ...desktopRuntimeEnv,
         ...process.env,
+        ...defaultCloudEnv,
         ...bridgeEnv,
         ELECTRON_RUN_AS_NODE: '1',
         WORDNEST_ELECTRON_APP: '1',

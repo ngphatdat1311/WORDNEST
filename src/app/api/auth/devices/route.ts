@@ -6,6 +6,7 @@ import {
 } from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { getMaxActiveDevicesForTier, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -91,10 +92,14 @@ export async function DELETE(req: NextRequest) {
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Không thể đăng xuất thiết bị.';
+    const safe = resolveSafeApiError(err, 'Không thể đăng xuất thiết bị.', {
+      allowDomainMessage: true,
+      domainStatus: 400,
+      defaultStatus: 500,
+    });
     return NextResponse.json(
-      { error: msg },
-      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

@@ -33,6 +33,8 @@ export interface PendingGradingAttempt {
   status: PendingGradingStatus;
   /** Optional custom exam shuffled option texts required for authoritative server replay grading */
   customQuestionOptions?: PendingCustomQuestionOption[];
+  /** Optional single-Part scope question numbers for library exams (ARCH-004) */
+  questionNumbers?: number[];
   lastErrorCode?: string;
   lastAttemptedAtMs?: number;
 }
@@ -96,7 +98,10 @@ function isValidPendingAttempt(raw: unknown): raw is PendingGradingAttempt {
     Number.isFinite(obj.elapsedSec) &&
     (obj.status === 'pending_online_grade' || obj.status === 'plan_expired_renew_required') &&
     (obj.customQuestionOptions === undefined ||
-      isValidCustomQuestionOptions(obj.customQuestionOptions))
+      isValidCustomQuestionOptions(obj.customQuestionOptions)) &&
+    (obj.questionNumbers === undefined ||
+      (Array.isArray(obj.questionNumbers) &&
+        obj.questionNumbers.every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 1 && n <= 200)))
   );
 }
 

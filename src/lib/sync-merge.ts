@@ -4,6 +4,7 @@ import type {
   TeacherSettings,
 } from '../types/exam.ts';
 import type { SeenBankHistory } from './custom-bank-history.ts';
+import { extractCanonicalBankQuestionId } from './exam-catalog.ts';
 import { mergeJourneyProgress } from './game-journey.ts';
 import {
   SW_DRAFT_SYNC_MAX_CHARS,
@@ -94,33 +95,27 @@ function pickNewerWord(a: Partial<WordItem>, b: Partial<WordItem>): Partial<Word
     ? [...pFolders]
     : Array.from(new Set([...pFolders, ...sFolders]));
 
-  // Detect explicit resetLearningProgress() on the newer record so old SRS/seen stats don't create "Frankenstein" words
-  const isExplicitProgressReset =
-    hasDistinctTimestamps &&
-    safeNum(primary.mastery) === 0 &&
-    safeNum(primary.seen) === 0 &&
-    safeNum(primary.known) === 0 &&
-    safeNum(primary.srsReps) === 0 &&
-    !primary.srsLastReview;
-
-  if (isExplicitProgressReset) {
-    return {
-      ...secondary,
-      ...primary,
-      phonetic: primary.phonetic || secondary.phonetic || '',
-      example: primary.example || secondary.example || '',
-      meaning: primary.meaning || secondary.meaning || '',
-      folderIds: mergedFolderIds,
-      mastery: 0,
-      seen: 0,
-      known: 0,
-      srsReps: 0,
-      srsInterval: undefined,
-      srsDue: undefined,
-      srsStability: undefined,
-      srsDifficulty: undefined,
-      srsLastReview: undefined,
-    };
+  // LEARN-002: Merge FSRS scheduling state independently from metadata/folder edits
+  // so a stale device organizing folders or fixing a typo NEVER overwrites newer FSRS reviews.
+  const srsTsA = parseIsoMs(a.srsUpdatedAt);
+  const srsTsB = parseIsoMs(b.srsUpdatedAt);
+  let srsWinner: Partial<WordItem>;
+  if ((srsTsA > 0 || srsTsB > 0) && srsTsA !== srsTsB) {
+    srsWinner = srsTsA > srsTsB ? a : b;
+  } else {
+    const revA = typeof a.srsLastReview === 'string' ? a.srsLastReview : '';
+    const revB = typeof b.srsLastReview === 'string' ? b.srsLastReview : '';
+    if ((revA || revB) && revA !== revB) {
+      srsWinner = revA > revB ? a : b;
+    } else {
+      const srsCountA = safeNum(a.srsReps) + safeNum(a.srsLapses);
+      const srsCountB = safeNum(b.srsReps) + safeNum(b.srsLapses);
+      if (srsCountA !== srsCountB) {
+        srsWinner = srsCountA > srsCountB ? a : b;
+      } else {
+        srsWinner = primary;
+      }
+    }
   }
 
   return {
@@ -130,6 +125,16 @@ function pickNewerWord(a: Partial<WordItem>, b: Partial<WordItem>): Partial<Word
     example: primary.example || secondary.example || '',
     meaning: primary.meaning || secondary.meaning || '',
     folderIds: mergedFolderIds,
+    mastery: srsWinner.mastery ?? primary.mastery ?? secondary.mastery ?? 0,
+    srsDue: srsWinner.srsDue,
+    srsInterval: srsWinner.srsInterval,
+    srsEase: srsWinner.srsEase,
+    srsReps: srsWinner.srsReps,
+    srsLapses: srsWinner.srsLapses,
+    srsStability: srsWinner.srsStability,
+    srsDifficulty: srsWinner.srsDifficulty,
+    srsLastReview: srsWinner.srsLastReview,
+    ...(srsWinner.srsUpdatedAt ? { srsUpdatedAt: srsWinner.srsUpdatedAt } : {}),
     seen: Math.max(safeNum(primary.seen), safeNum(secondary.seen)),
     known: Math.max(safeNum(primary.known), safeNum(secondary.known)),
   };
@@ -503,10 +508,13 @@ function mergeExamMistakes(
     if (!m || typeof m !== 'object' || typeof m.examId !== 'string' || typeof m.questionId !== 'string') {
       continue;
     }
-    const key = `${m.examId}:${m.questionId}`;
+    const canonicalBankId = extractCanonicalBankQuestionId(m.questionId);
+    const rawKey = `${m.examId}:${m.questionId}`;
+    const key = canonicalBankId ? `bank:${canonicalBankId}` : rawKey;
     const deletedMs = Math.max(
       typeof m.id === 'string' && m.id ? deletedExamMistakes.get(m.id) || 0 : 0,
-      deletedExamMistakes.get(key) || 0
+      deletedExamMistakes.get(rawKey) || 0,
+      canonicalBankId ? deletedExamMistakes.get(`bank:${canonicalBankId}`) || 0 : 0
     );
     const createdMs = parseIsoMs(m.createdAt);
     if (deletedMs > 0 && deletedMs >= createdMs) {
@@ -565,15 +573,21 @@ function mergeExamMistakes(
 
 function mergeSwGradingHistory(
   local?: SwGradingHistoryItem[],
-  remote?: SwGradingHistoryItem[]
+  remote?: SwGradingHistoryItem[],
+  deletedIds?: Map<string, number>,
+  effectiveResetMs = 0
 ): SwGradingHistoryItem[] | undefined {
   const all = [...asArray<SwGradingHistoryItem>(local), ...asArray<SwGradingHistoryItem>(remote)];
   if (all.length === 0) return local || remote ? [] : undefined;
   const byId = new Map<string, SwGradingHistoryItem>();
   for (const item of all) {
     if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !item.id.trim()) continue;
+    const itemMs = parseIsoMs(item.createdAt);
+    if (effectiveResetMs > 0 && (itemMs === 0 || itemMs <= effectiveResetMs)) continue;
+    const deletedAtMs = deletedIds?.get(item.id) || 0;
+    if (deletedAtMs > 0 && (itemMs === 0 || deletedAtMs >= itemMs)) continue;
     const prev = byId.get(item.id);
-    if (!prev || parseIsoMs(item.createdAt) >= parseIsoMs(prev.createdAt)) {
+    if (!prev || itemMs >= parseIsoMs(prev.createdAt)) {
       byId.set(item.id, item);
     }
   }
@@ -1195,6 +1209,16 @@ export function mergeWordNestBackups(
       ? Boolean(local.starterChecklistDismissed) || Boolean(remote.starterChecklistDismissed)
       : undefined;
 
+  const mergedOnboardingCompleted =
+    typeof local.onboardingCompleted === 'boolean' ||
+    typeof remote.onboardingCompleted === 'boolean'
+      ? Boolean(local.onboardingCompleted) || Boolean(remote.onboardingCompleted)
+      : undefined;
+
+  const mergedLearnerLevel = preferRemoteSettings
+    ? (remote.learnerLevel ?? local.learnerLevel)
+    : (local.learnerLevel ?? remote.learnerLevel);
+
   const mergedExamHistory = mergeExamHistory(
     filterPreResetExamHistory(local.examHistory, localIsPreReset, effectiveResetMs),
     filterPreResetExamHistory(remote.examHistory, remoteIsPreReset, effectiveResetMs)
@@ -1250,6 +1274,9 @@ export function mergeWordNestBackups(
     const tombstoneMs = parseIsoMs(mergedExamDraftDeletedAt[examId]);
     const completedMs = latestCompletedAtByExamId.get(examId) || 0;
 
+    if (effectiveResetMs > 0 && draftMs <= effectiveResetMs) {
+      continue;
+    }
     if (tombstoneMs > 0 && draftMs <= tombstoneMs) {
       continue;
     }
@@ -1317,8 +1344,23 @@ export function mergeWordNestBackups(
     customLessons: mergedCustomLessons,
     dictationProgress: mergeDictationProgress(effectiveLocalDictation, effectiveRemoteDictation),
     examHistory: mergedExamHistory,
-    ...(local.swGradingHistory !== undefined || remote.swGradingHistory !== undefined
-      ? { swGradingHistory: mergeSwGradingHistory(local.swGradingHistory, remote.swGradingHistory) }
+    ...(local.swGradingHistory !== undefined || remote.swGradingHistory !== undefined || effectiveResetMs > 0
+      ? {
+          swGradingHistory: mergeSwGradingHistory(
+            local.swGradingHistory,
+            remote.swGradingHistory,
+            (() => {
+              const map = new Map<string, number>();
+              for (const t of prunedDeletedItems) {
+                if (t.kind === 'sw_grading' && t.id) {
+                  map.set(t.id, Math.max(map.get(t.id) || 0, parseIsoMs(t.deletedAt)));
+                }
+              }
+              return map;
+            })(),
+            effectiveResetMs
+          ),
+        }
       : {}),
     examMistakes: mergedExamMistakes,
     savedExamIds: mergedSavedExamIds,
@@ -1333,6 +1375,10 @@ export function mergeWordNestBackups(
     ...(mergedStarterChecklistDismissed !== undefined
       ? { starterChecklistDismissed: mergedStarterChecklistDismissed }
       : {}),
+    ...(mergedOnboardingCompleted !== undefined
+      ? { onboardingCompleted: mergedOnboardingCompleted }
+      : {}),
+    ...(mergedLearnerLevel !== undefined ? { learnerLevel: mergedLearnerLevel } : {}),
     ...(mergedSettingsUpdatedAt !== undefined
       ? { settingsUpdatedAt: mergedSettingsUpdatedAt }
       : {}),

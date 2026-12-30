@@ -9,6 +9,7 @@ import {
   verifySameOriginRequest,
 } from '@/lib/auth-session.server';
 import { commercialVerifyOtp } from '@/lib/commercial-db.server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -133,12 +134,16 @@ export async function POST(req: NextRequest) {
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Không thể đặt lại mật khẩu lúc này.';
+    const rawMsg = err instanceof Error ? err.message : '';
     const isClient =
-      msg.includes('Mật khẩu') || msg.includes('email') || msg.includes('Không tìm thấy');
+      rawMsg.includes('Mật khẩu') || rawMsg.includes('email') || rawMsg.includes('Không tìm thấy');
+    const safe = resolveSafeApiError(err, 'Không thể đặt lại mật khẩu lúc này.', {
+      allowDomainMessage: isClient,
+      domainStatus: 400,
+    });
     return NextResponse.json(
-      { error: msg },
-      { status: isClient ? 400 : 500, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

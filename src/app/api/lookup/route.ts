@@ -416,7 +416,7 @@ export async function GET(request: NextRequest) {
   if (auth.errorResponse) return auth.errorResponse;
 
   const ip = getClientIp(request.headers);
-  const limit = lookupLimiter.allow(ip);
+  const limit = lookupLimiter.allow(`${ip}:${auth.user.id}`);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: 'Bạn tra từ quá nhanh. Vui lòng thử lại sau vài giây.' },

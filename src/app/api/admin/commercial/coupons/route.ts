@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { adminGenerateClubCodeBatch } from '@/lib/admin-commercial.server';
 import {
   claimAdminIdempotencyDistributed,
@@ -114,10 +115,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(responseBody, { status: 201, headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
     if (claim?.kind === 'proceed') await claim.release();
-    const msg = err instanceof Error ? err.message : 'Không thể tạo mã khuyến mãi.';
+    const safe = resolveSafeApiError(err, 'Không thể tạo mã khuyến mãi.', {
+      allowDomainMessage: true,
+      domainStatus: 400,
+    });
     return NextResponse.json(
-      { ok: false, error: msg },
-      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      { ok: false, error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

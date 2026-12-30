@@ -370,6 +370,7 @@ export function DictationTypingArea({
                     spellCheck={false}
                     style={{
                       width: `${widthCh}ch`,
+                      maxWidth: '100%',
                       backgroundColor: isRight ? 'var(--green-soft)' : 'var(--card)',
                       borderColor: isRight ? 'var(--green)' : 'var(--accent)',
                       color: isRight ? 'var(--green)' : 'var(--text)',
@@ -575,7 +576,14 @@ export function DictationTypingArea({
                         }
                         return;
                       }
-                      if (e.key === 'ArrowLeft' && selStart === 0 && selEnd === 0) {
+                      if (
+                        e.key === 'ArrowLeft' &&
+                        !e.altKey &&
+                        !e.ctrlKey &&
+                        !e.metaKey &&
+                        selStart === 0 &&
+                        selEnd === 0
+                      ) {
                         const prevIdx = onFindPrevEditableFullSlot(idx, fullWords);
                         if (prevIdx !== null) {
                           e.preventDefault();
@@ -585,6 +593,9 @@ export function DictationTypingArea({
                       }
                       if (
                         e.key === 'ArrowRight' &&
+                        !e.altKey &&
+                        !e.ctrlKey &&
+                        !e.metaKey &&
                         selStart === val.length &&
                         selEnd === val.length
                       ) {
@@ -601,6 +612,7 @@ export function DictationTypingArea({
                     spellCheck={false}
                     style={{
                       width: `${widthCh}ch`,
+                      maxWidth: '100%',
                       backgroundColor: isWrong
                         ? 'var(--red-soft)'
                         : isPartial || isFocusedSlot

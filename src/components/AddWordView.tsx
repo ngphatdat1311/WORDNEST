@@ -164,8 +164,15 @@ export function AddWordView({ embeddedInHub = true }: { embeddedInHub?: boolean 
       ? bulkFolderId
       : undefined;
     const res = bulkAddWords(parsed, validBulkFolderId);
+    if (res.blockedByPlanLimit && res.added === 0) {
+      // Preserve user's pasted words & keep the plan-limit error toast intact (LEARN-004)
+      return;
+    }
     // Preserve any malformed lines in the textarea so user can fix & retry without losing data
     setBulkText(invalidLines.join('\n'));
+    if (res.blockedByPlanLimit) {
+      return;
+    }
     if (res.added === 0) {
       showToast(
         invalidLines.length > 0

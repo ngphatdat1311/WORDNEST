@@ -350,6 +350,15 @@ export const createVocabSlice: WordNestSliceCreator<VocabSlice> = (set, get) => 
     }));
 
     get().showToast(`Đã chuyển "${target.word}" vào thùng rác`, 'default', () => {
+      const curState = get();
+      const capCheck = canAddFsrsWord(curState.activePlanTier, curState.words.length);
+      if (!capCheck.allowed) {
+        get().showToast(
+          capCheck.reasonVi || 'Đã đạt giới hạn 100 từ FSRS của gói Trải Nghiệm.',
+          'error'
+        );
+        return;
+      }
       set((s) => {
         // Only undo if the item is still in trash (not permanently emptied) and not duplicated
         const stillInTrash = s.trash.some(
@@ -393,6 +402,7 @@ export const createVocabSlice: WordNestSliceCreator<VocabSlice> = (set, get) => 
   },
 
   reviewWordSrs: (id, rating) => {
+    const nowIso = new Date().toISOString();
     set((s) => ({
       words: s.words.map((w) => {
         if (w.id !== id) return w;
@@ -407,7 +417,8 @@ export const createVocabSlice: WordNestSliceCreator<VocabSlice> = (set, get) => 
           srsDifficulty: next.srsDifficulty,
           srsLastReview: next.srsLastReview,
           srsLapses: rating === 'again' ? (w.srsLapses || 0) + 1 : w.srsLapses || 0,
-          updatedAt: new Date().toISOString(),
+          srsUpdatedAt: nowIso,
+          updatedAt: nowIso,
           mastery: Math.max(0, Math.min(3, (w.mastery || 0) + next.masteryDelta)),
           known: rating !== 'again' ? (w.known || 0) + 1 : w.known || 0,
         };
@@ -440,6 +451,7 @@ export const createVocabSlice: WordNestSliceCreator<VocabSlice> = (set, get) => 
                 srsDifficulty: srsPatch.srsDifficulty,
                 srsLastReview: srsPatch.srsLastReview,
                 srsLapses: !correct ? (w.srsLapses || 0) + 1 : w.srsLapses || 0,
+                srsUpdatedAt: nowIso,
               }
             : {}),
           updatedAt: nowIso,
@@ -568,6 +580,14 @@ export const createVocabSlice: WordNestSliceCreator<VocabSlice> = (set, get) => 
     if (!entry) return;
     const nowIso = new Date().toISOString();
     if (entry.kind === 'word') {
+      const capCheck = canAddFsrsWord(get().activePlanTier, get().words.length);
+      if (!capCheck.allowed) {
+        get().showToast(
+          capCheck.reasonVi || 'Đã đạt giới hạn 100 từ FSRS của gói Trải Nghiệm.',
+          'error'
+        );
+        return;
+      }
       const w = normalizeImportedWord(entry.data as WordItem);
       if (w) {
         const normWord = w.word.trim().toLowerCase();

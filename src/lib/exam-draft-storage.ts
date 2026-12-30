@@ -249,7 +249,8 @@ export function clearAllExamDraftStorage(storage?: StorageLike): void {
 
 export function saveExamDraft(
   draft: Omit<ExamDraftRecord, 'updatedAt' | 'answeredCount'>,
-  storage?: StorageLike
+  storage?: StorageLike,
+  options?: { notifySync?: boolean }
 ): ExamDraftRecord {
   const answeredCount = Object.values(draft.answers).filter((v) => String(v || '').trim().length > 0).length;
   const record: ExamDraftRecord = {
@@ -283,7 +284,9 @@ export function saveExamDraft(
     delete tombstones[draft.examId];
     writeExamDraftTombstones(tombstones, storage);
   }
-  notifySidecarChanged('exam-draft');
+  if (options?.notifySync !== false) {
+    notifySidecarChanged('exam-draft');
+  }
   return record;
 }
 
@@ -314,6 +317,11 @@ export function clearExamDraft(
   if (existed || shouldTombstone) {
     notifySidecarChanged('exam-draft');
   }
+}
+
+export function clearAllExamDrafts(storage?: StorageLike): void {
+  writeAllDrafts({}, storage);
+  notifySidecarChanged('exam-draft');
 }
 
 export function listExamDrafts(storage?: StorageLike): ExamDraftRecord[] {

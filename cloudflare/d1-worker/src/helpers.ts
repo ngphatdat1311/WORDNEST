@@ -580,6 +580,29 @@ export function mapDeviceRow(r: Record<string, unknown>): DeviceRow {
 export const ADMIN_SESSION_MAX_TTL_SEC = 60 * 60 * 24; // 24 hours (SEC-01)
 export const ADMIN_MAX_ACTIVE_DEVICES = 10; // Generous cap for tracked Admin sessions (SEC-01)
 
+/**
+ * Prevent revoked-device session resurrection (VAL-SEC-02 parity for Cloud Gateway):
+ * If `rawDeviceId` already exists in `user_devices` for this user with `revoked_at IS NOT NULL`,
+ * mint a brand-new device ID so previously revoked JWTs bound to the old `did` can NEVER be revived.
+ */
+export async function resolveFreshOrActiveDeviceIdD1(
+  db: D1Database,
+  userId: string,
+  rawDeviceId: string
+): Promise<string> {
+  const clean = rawDeviceId.trim().slice(0, 64);
+  if (clean) {
+    const existing = await db
+      .prepare('SELECT revoked_at FROM user_devices WHERE user_id = ? AND id = ?')
+      .bind(userId, clean)
+      .first<{ revoked_at?: string | null }>();
+    if (!existing || existing.revoked_at == null) {
+      return clean;
+    }
+  }
+  return `dev_${crypto.randomBytes(8).toString('hex')}`;
+}
+
 export async function upsertUserDeviceD1(
   db: D1Database,
   params: {

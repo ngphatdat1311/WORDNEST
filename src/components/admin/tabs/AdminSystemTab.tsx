@@ -252,17 +252,24 @@ export function AdminSystemTab({
             </p>
           ) : overview?.storageMode === 'cloudflare_d1' && !showD1Form ? (
             <div className="space-y-3">
+              {(() => {
+                const d1Reachable = health ? health.d1Status.reachable : null;
+                const isDegraded = d1Reachable === false;
+                return (
               <div
                 className="rounded-xl border p-3.5 text-xs space-y-1.5"
                 style={{
-                  backgroundColor: 'rgba(22,163,74,0.08)',
-                  borderColor: 'rgba(22,163,74,0.25)',
-                  color: 'var(--green-text)',
+                  backgroundColor: isDegraded ? 'var(--red-soft)' : 'rgba(22,163,74,0.08)',
+                  borderColor: isDegraded ? 'rgba(220,38,38,0.35)' : 'rgba(22,163,74,0.25)',
+                  color: isDegraded ? 'var(--red-text)' : 'var(--green-text)',
                 }}
               >
                 <div className="font-semibold">
-                  ✓ Đang kết nối ổn định với Cloudflare D1
-                  {health?.d1Status.latencyMs ? ` (${health.d1Status.latencyMs}ms)` : ''}
+                  {isDegraded
+                    ? '⚠ Mất kết nối tới Cloudflare D1 Worker — cần kiểm tra sức khỏe hệ thống'
+                    : d1Reachable === null
+                      ? 'Đang kiểm tra trạng thái kết nối Cloudflare D1...'
+                      : `✓ Đang kết nối ổn định với Cloudflare D1${health?.d1Status.latencyMs ? ` (${health.d1Status.latencyMs}ms)` : ''}`}
                 </div>
                 <div className="text-[11px] opacity-90 break-all">
                   Endpoint: <code className="font-mono">{overview.d1WorkerUrl}</code>
@@ -272,6 +279,8 @@ export function AdminSystemTab({
                   mức 5 GB miễn phí).
                 </div>
               </div>
+                );
+              })()}
               <div className="flex flex-wrap gap-2">
                 <a
                   href="/api/admin/export-all"

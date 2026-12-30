@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { useDialogA11y } from '@/lib/use-focus-trap';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 
@@ -52,18 +52,7 @@ export function Modal({
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogA11y(open, dialogRef);
-
-  useEffect(() => {
-    if (!open || !closeOnEscape) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, closeOnEscape, onClose]);
+  useModalEscape(open && closeOnEscape, onClose);
 
   if (!open || typeof document === 'undefined') return null;
 

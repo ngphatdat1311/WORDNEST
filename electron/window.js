@@ -68,10 +68,25 @@ function setupAppMenu({ app, Menu, triggerUpdateCheck }) {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+function computeInitialWindowBounds(workAreaSize) {
+  const defaultWidth = 1240;
+  const defaultHeight = 840;
+  const minWidth = 480;
+  const minHeight = 620;
+  if (!workAreaSize || !Number.isFinite(workAreaSize.width) || !Number.isFinite(workAreaSize.height)) {
+    return { width: defaultWidth, height: defaultHeight, minWidth, minHeight };
+  }
+  const safeWidth = Math.max(minWidth, Math.min(defaultWidth, Math.floor(workAreaSize.width - 32)));
+  const safeHeight = Math.max(minHeight, Math.min(defaultHeight, Math.floor(workAreaSize.height - 32)));
+  return { width: safeWidth, height: safeHeight, minWidth, minHeight };
+}
+
 function createMainWindow({
   BrowserWindow,
   Menu,
   shell,
+  screen,
+  dialog,
   appUrl,
   preloadPath = path.join(__dirname, 'preload.js'),
   assetsIconsDir = path.join(__dirname, '..', 'assets', 'icons'),
@@ -81,11 +96,20 @@ function createMainWindow({
   onClosed,
 }) {
   const iconFile = process.platform === 'win32' ? 'icon.ico' : 'icon-512.png';
+  let workAreaSize = null;
+  try {
+    if (screen && typeof screen.getPrimaryDisplay === 'function') {
+      workAreaSize = screen.getPrimaryDisplay()?.workAreaSize || null;
+    }
+  } catch {
+    workAreaSize = null;
+  }
+  const initialBounds = computeInitialWindowBounds(workAreaSize);
   const win = new BrowserWindow({
-    width: 1240,
-    height: 840,
-    minWidth: 480,
-    minHeight: 620,
+    width: initialBounds.width,
+    height: initialBounds.height,
+    minWidth: initialBounds.minWidth,
+    minHeight: initialBounds.minHeight,
     icon: path.join(assetsIconsDir, iconFile),
     backgroundColor: '#F6F2EA',
     show: false,
@@ -102,6 +126,40 @@ function createMainWindow({
     if (!win.isDestroyed()) {
       win.show();
     }
+  });
+
+  let loadRetryCount = 0;
+  const handleLoadOrRenderFailure = (reason) => {
+    if (win.isDestroyed()) return;
+    if (!win.isVisible()) {
+      win.show();
+    }
+    if (loadRetryCount < 1) {
+      loadRetryCount += 1;
+      setTimeout(() => {
+        if (!win.isDestroyed()) {
+          win.loadURL(appUrl).catch(() => {});
+        }
+      }, 600);
+      return;
+    }
+    if (dialog && typeof dialog.showErrorBox === 'function') {
+      dialog.showErrorBox(
+        'WordNest gặp sự cố hiển thị',
+        `Không thể tải giao diện ứng dụng (${reason}). Vui lòng nhấn Ctrl+R hoặc khởi động lại WordNest.`
+      );
+    }
+  };
+
+  win.webContents.on('did-fail-load', (_event, errorCode, errorDescription, _validatedURL, isMainFrame) => {
+    // Ignore benign ERR_ABORTED (-3) triggered by redirects or navigation cancellation
+    if (!isMainFrame || errorCode === -3) return;
+    handleLoadOrRenderFailure(`${errorCode}: ${errorDescription}`);
+  });
+
+  win.webContents.on('render-process-gone', (_event, details) => {
+    if (details?.reason === 'clean-exit') return;
+    handleLoadOrRenderFailure(`renderer ${details?.reason || 'crashed'}`);
   });
 
   // Open external links in system browser while allowing YouTube iframe embeds
@@ -143,9 +201,25 @@ function createMainWindow({
         win.setFullScreen(!win.isFullScreen());
         return;
       }
+      if (input.key === 'F5' && !input.alt && !input.meta) {
+        event.preventDefault();
+        if (input.control || input.shift) {
+          win.webContents.reloadIgnoringCache();
+        } else {
+          win.webContents.reload();
+        }
+        return;
+      }
       if (!input.control || input.alt || input.meta) return;
       const wc = win.webContents;
-      if (input.key === '=' || input.key === '+') {
+      if (input.key.toLowerCase() === 'r') {
+        event.preventDefault();
+        if (input.shift) {
+          wc.reloadIgnoringCache();
+        } else {
+          wc.reload();
+        }
+      } else if (input.key === '=' || input.key === '+') {
         event.preventDefault();
         const cur = wc.getZoomFactor();
         wc.setZoomFactor(Math.min(1.5, Math.round((cur + 0.1) * 10) / 10));
@@ -212,7 +286,9 @@ function createMainWindow({
     Menu.buildFromTemplate(items).popup({ window: win });
   });
 
-  win.loadURL(appUrl);
+  Promise.resolve(win.loadURL(appUrl)).catch((err) => {
+    handleLoadOrRenderFailure(err instanceof Error ? err.message : String(err));
+  });
 
   win.on('closed', () => {
     if (typeof onClosed === 'function') {
@@ -224,6 +300,7 @@ function createMainWindow({
 }
 
 module.exports = {
+  computeInitialWindowBounds,
   createMainWindow,
   setupAppMenu,
 };

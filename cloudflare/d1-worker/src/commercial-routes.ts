@@ -77,11 +77,14 @@ export async function handleCommercialRoutes(
       'question_feedback',
       'waitlist',
     ] as const;
-    const counts: Record<string, number> = {};
-    for (const tbl of tableNames) {
-      const row = await env.DB.prepare(`SELECT COUNT(*) AS cnt FROM ${tbl}`).first<{ cnt?: number }>();
-      counts[tbl] = Number(row?.cnt || 0);
-    }
+    const rows = await Promise.all(
+      tableNames.map((tbl) =>
+        env.DB.prepare(`SELECT COUNT(*) AS cnt FROM ${tbl}`)
+          .first<{ cnt?: number }>()
+          .then((row) => [tbl, Number(row?.cnt || 0)] as const)
+      )
+    );
+    const counts: Record<string, number> = Object.fromEntries(rows);
     return jsonResponse({ ok: true, schemaVersion: 'v3.0-commercial', tables: counts });
   }
 
@@ -444,7 +447,7 @@ export async function handleCommercialRoutes(
          GROUP BY plan_tier`
       ).all<Record<string, unknown>>(),
       env.DB.prepare(
-        `SELECT substr(COALESCE(paid_at, updated_at, created_at), 1, 10) AS day,
+        `SELECT substr(datetime(COALESCE(paid_at, updated_at, created_at), '+7 hours'), 1, 10) AS day,
                 COUNT(*) AS paid_count,
                 COALESCE(SUM(final_amount_vnd), 0) AS revenue_vnd
          FROM orders
@@ -607,6 +610,13 @@ export async function handleCommercialRoutes(
           ? patch.onlyIfStatus.trim()
           : null;
       const nextStatus = patch.status ?? existing.status;
+      // BILL-004: Prevent illegal downgrade/reversion of already-paid orders
+      if (existing.status === 'paid' && nextStatus !== 'paid' && nextStatus !== 'refunded') {
+        return jsonResponse(
+          { error: 'Cannot revert a paid order back to a non-paid status.' },
+          409
+        );
+      }
       const nextProviderTxId =
         patch.providerTxId !== undefined ? patch.providerTxId : existing.provider_tx_id;
       const nextCheckoutUrl =

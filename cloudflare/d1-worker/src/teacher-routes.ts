@@ -119,7 +119,7 @@ function mapMemberRow(r: TeacherMemberRow): D1TeacherClassMember {
     weeklyFsrsCards: Number(r.weekly_fsrs_cards || 0),
     weeklyAssignmentsDone: Number(r.weekly_assignments_done || 0),
     streakDays: Number(r.streak_days || 0),
-    ...(Number(r.granted_club_entitlement || 0) === 1 ? { grantedClubEntitlement: true } : {}),
+    grantedClubEntitlement: Number(r.granted_club_entitlement || 0) === 1,
     ...(r.granted_by_class_id ? { grantedByClassId: String(r.granted_by_class_id) } : {}),
   };
 }
@@ -264,7 +264,7 @@ async function listLearnerMembershipsD1(
   }));
 }
 
-async function joinClassroomAtomicD1(
+export async function joinClassroomAtomicD1(
   db: D1Database,
   params: {
     joinCode: string;
@@ -315,6 +315,33 @@ async function joinClassroomAtomicD1(
         )
         .bind(classRow.id, params.userId)
         .first<TeacherMemberRow>();
+
+  const revokedMember = normalizedEmail
+    ? await db
+        .prepare(
+          `SELECT id FROM teacher_class_members
+           WHERE class_id = ? AND status = 'revoked'
+             AND (user_id = ? OR LOWER(email) = ?)
+           LIMIT 1`
+        )
+        .bind(classRow.id, params.userId, normalizedEmail)
+        .first<{ id: string }>()
+    : await db
+        .prepare(
+          `SELECT id FROM teacher_class_members
+           WHERE class_id = ? AND status = 'revoked' AND user_id = ?
+           LIMIT 1`
+        )
+        .bind(classRow.id, params.userId)
+        .first<{ id: string }>();
+
+  if (revokedMember) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Suất học của bạn trong lớp này đã bị thu hồi. Vui lòng liên hệ giáo viên để được cấp lại.',
+    };
+  }
 
   const now = new Date().toISOString();
 
@@ -812,7 +839,10 @@ export async function handleTeacherAdminRoutes(
       );
     }
 
-    await env.DB.batch(statements);
+    // Perf/Reliability (PERF-002): Chunk D1 batch execution to <= 80 statements per batch for 500-seat classrooms
+    for (let i = 0; i < statements.length; i += 80) {
+      await env.DB.batch(statements.slice(i, i + 80));
+    }
     return jsonResponse({ ok: true, classroom: nextCls });
   }
 

@@ -88,7 +88,9 @@ export async function handleAdminRoutes(
         .bind(username, username)
         .first();
     } else if (email) {
-      row = await env.DB.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1')
+      row = await env.DB.prepare(
+        'SELECT * FROM users WHERE email IS NOT NULL AND LOWER(email) = LOWER(?) LIMIT 1'
+      )
         .bind(email)
         .first();
     } else if (googleSub) {
@@ -125,7 +127,9 @@ export async function handleAdminRoutes(
     if (scopeErr) return scopeErr;
     await ensureUsers2faColumns(env.DB);
     const email = decodeURIComponent(byEmailMatch[1]).trim().toLowerCase();
-    const row = await env.DB.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1')
+    const row = await env.DB.prepare(
+      'SELECT * FROM users WHERE email IS NOT NULL AND LOWER(email) = LOWER(?) LIMIT 1'
+    )
       .bind(email)
       .first();
     return jsonResponse({ user: projectUserForCaller(row, adminAuth, wantsPublicFields) });
@@ -195,7 +199,16 @@ export async function handleAdminRoutes(
   // POST /api/users
   if (request.method === 'POST' && url.pathname === '/api/users') {
     await ensureUsers2faColumns(env.DB);
-    const u = (await request.json()) as Record<string, unknown>;
+    let u: Record<string, unknown>;
+    try {
+      const parsed = await request.json();
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return jsonResponse({ error: 'Invalid JSON body' }, 400);
+      }
+      u = parsed as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ error: 'Invalid JSON body' }, 400);
+    }
     const wantsAdminRole = u.role === 'admin' || u.adminScopes !== undefined;
     const scopeErr = requireWorkerAdminScope(adminAuth, wantsAdminRole ? 'owner' : 'support');
     if (scopeErr) return scopeErr;
@@ -272,7 +285,16 @@ export async function handleAdminRoutes(
   if (userMatch && request.method === 'PATCH') {
     await ensureUsers2faColumns(env.DB);
     const id = decodeURIComponent(userMatch[1]);
-    const patch = (await request.json()) as Record<string, unknown>;
+    let patch: Record<string, unknown>;
+    try {
+      const parsed = await request.json();
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return jsonResponse({ error: 'Invalid JSON body' }, 400);
+      }
+      patch = parsed as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ error: 'Invalid JSON body' }, 400);
+    }
     const existing = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
     if (!existing) return jsonResponse({ error: 'User not found' }, 404);
 
@@ -634,6 +656,16 @@ export async function handleAdminRoutes(
     ]);
     const userDeleteRes = results[results.length - 1];
     const deleted = Number(userDeleteRes?.meta?.changes ?? 0) > 0;
+    if (deleted) {
+      const actorName = adminAuth.mode === 'admin_bearer' ? adminAuth.user.username : 'system';
+      await writeAuditLogSafe(
+        env.DB,
+        actorName,
+        'admin_delete_user',
+        String(targetUser?.username || id),
+        `Xóa cứng tài khoản ${String(targetUser?.username || id)} (${id})`
+      );
+    }
     return jsonResponse({ ok: true, deleted });
   }
 
@@ -652,7 +684,16 @@ export async function handleAdminRoutes(
     if (request.method === 'PUT') {
       const scopeErr = requireWorkerAdminScope(adminAuth, 'owner');
       if (scopeErr) return scopeErr;
-      const p = (await request.json()) as Record<string, unknown>;
+      let p: Record<string, unknown>;
+      try {
+        const parsed = await request.json();
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return jsonResponse({ error: 'Invalid JSON body' }, 400);
+        }
+        p = parsed as Record<string, unknown>;
+      } catch {
+        return jsonResponse({ error: 'Invalid JSON body' }, 400);
+      }
       const maxProgressBytes = resolveMaxProgressBytes(env);
       const rawPayloadJson = typeof p.payloadJson === 'string' ? p.payloadJson : '';
       const computedBytes = Buffer.byteLength(rawPayloadJson, 'utf8');
@@ -797,7 +838,16 @@ export async function handleAdminRoutes(
   if (request.method === 'POST' && url.pathname === '/api/audit') {
     const scopeErr = requireWorkerAdminScope(adminAuth, ALL_ADMIN_SCOPES);
     if (scopeErr) return scopeErr;
-    const a = (await request.json()) as Record<string, unknown>;
+    let a: Record<string, unknown>;
+    try {
+      const parsed = await request.json();
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return jsonResponse({ error: 'Invalid JSON body' }, 400);
+      }
+      a = parsed as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ error: 'Invalid JSON body' }, 400);
+    }
     // Prevent bearer caller from spoofing another Admin's actor username
     const actor =
       adminAuth.mode === 'admin_bearer'
@@ -824,20 +874,26 @@ export async function handleAdminRoutes(
     const scopeErr = requireWorkerAdminScope(adminAuth, ALL_ADMIN_SCOPES);
     if (scopeErr) return scopeErr;
     await ensureUsers2faColumns(env.DB);
-    const [usersRes, progRes, auditRes] = await Promise.all([
-      env.DB.prepare('SELECT * FROM users ORDER BY created_at ASC').all(),
-      env.DB.prepare(
-        'SELECT user_id, words_count, exams_count, lessons_count, streak_count, payload_bytes, updated_at FROM user_progress'
-      ).all(),
-      env.DB.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 60').all(),
-    ]);
-    const mappedOverviewUsers = usersRes.results.map(mapUserRow);
     const canSeeUsers =
       adminAuth.mode === 'secret' ||
       hasAdminScope(adminAuth.user, ['support', 'class_ops', 'billing_ops']);
     const canSeeAudit =
       adminAuth.mode === 'secret' ||
       hasAdminScope(adminAuth.user, ['sys_ops', 'support', 'owner']);
+    const [usersRes, progRes, auditRes] = await Promise.all([
+      canSeeUsers
+        ? env.DB.prepare('SELECT * FROM users ORDER BY created_at ASC').all()
+        : Promise.resolve({ results: [] as Record<string, unknown>[] }),
+      canSeeUsers
+        ? env.DB.prepare(
+            'SELECT user_id, words_count, exams_count, lessons_count, streak_count, payload_bytes, updated_at FROM user_progress'
+          ).all()
+        : Promise.resolve({ results: [] as Record<string, unknown>[] }),
+      canSeeAudit
+        ? env.DB.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 60').all()
+        : Promise.resolve({ results: [] as Record<string, unknown>[] }),
+    ]);
+    const mappedOverviewUsers = usersRes.results.map(mapUserRow);
     return jsonResponse({
       users: !canSeeUsers
         ? []
@@ -902,22 +958,27 @@ export async function handleAdminRoutes(
     const publicUsers = usersRes.results.map(mapUserRow).map(toPublicUser);
     const pageUserIds = publicUsers.map((u) => u.id);
 
-    let progResults: Record<string, unknown>[] = [];
-    let devResults: Record<string, unknown>[] = [];
+    const progResults: Record<string, unknown>[] = [];
+    const devResults: Record<string, unknown>[] = [];
     if (pageUserIds.length > 0) {
-      const placeholders = pageUserIds.map(() => '?').join(', ');
-      const [progRes, devicesRes] = await Promise.all([
-        env.DB.prepare(`SELECT * FROM user_progress WHERE user_id IN (${placeholders})`)
-          .bind(...pageUserIds)
-          .all(),
-        env.DB.prepare(
-          `SELECT * FROM user_devices WHERE revoked_at IS NULL AND user_id IN (${placeholders}) ORDER BY last_active_at DESC`
-        )
-          .bind(...pageUserIds)
-          .all(),
-      ]);
-      progResults = progRes.results;
-      devResults = devicesRes.results;
+      // ARCH-010: Chunk IN(...) batches to <= 80 bound params (Cloudflare D1 hard limit is 100 params/statement)
+      const CHUNK_SIZE = 80;
+      for (let i = 0; i < pageUserIds.length; i += CHUNK_SIZE) {
+        const chunk = pageUserIds.slice(i, i + CHUNK_SIZE);
+        const placeholders = chunk.map(() => '?').join(', ');
+        const [progRes, devicesRes] = await Promise.all([
+          env.DB.prepare(`SELECT * FROM user_progress WHERE user_id IN (${placeholders})`)
+            .bind(...chunk)
+            .all(),
+          env.DB.prepare(
+            `SELECT * FROM user_devices WHERE revoked_at IS NULL AND user_id IN (${placeholders}) ORDER BY last_active_at DESC`
+          )
+            .bind(...chunk)
+            .all(),
+        ]);
+        progResults.push(...progRes.results);
+        devResults.push(...devicesRes.results);
+      }
     }
 
     const progress = progResults.map(mapProgressRow);
@@ -965,7 +1026,11 @@ export async function handleAdminRoutes(
     await ensureAppSettingsTable(env.DB);
     const settingKey = decodeURIComponent(settingMatch[1]);
     if (request.method === 'GET') {
-      const scopeErr = requireWorkerAdminScope(adminAuth, ['sys_ops', 'billing_ops']);
+      const readScopes =
+        settingKey === 'system_config_v1' || settingKey === 'system_config_history_v1'
+          ? (['support', 'class_ops', 'content_ops', 'billing_ops', 'sys_ops', 'owner'] as const)
+          : (['sys_ops', 'billing_ops'] as const);
+      const scopeErr = requireWorkerAdminScope(adminAuth, readScopes);
       if (scopeErr) return scopeErr;
       const row = await env.DB.prepare('SELECT value_json, updated_at FROM app_settings WHERE key = ?')
         .bind(settingKey)
@@ -981,7 +1046,16 @@ export async function handleAdminRoutes(
       return jsonResponse({ ok: true, key: settingKey, value, updatedAt: row?.updated_at || null });
     }
     if (request.method === 'PUT') {
-      const scopeErr = requireWorkerAdminScope(adminAuth, 'sys_ops');
+      // Security (ADM-001): Direct admin_bearer writes to sensitive system config/history/cron keys
+      // require Owner scope so sys_ops cannot bypass Next.js Owner-only Maintenance Mode & Rollback locks.
+      const isOwnerOnlySettingKey =
+        settingKey === 'system_config_v1' ||
+        settingKey === 'system_config_history_v1' ||
+        settingKey === 'cron_last_run';
+      const scopeErr = requireWorkerAdminScope(
+        adminAuth,
+        adminAuth.mode === 'admin_bearer' && isOwnerOnlySettingKey ? 'owner' : 'sys_ops'
+      );
       if (scopeErr) return scopeErr;
       const body = (await request.json().catch(() => null)) as { value?: unknown } | null;
       if (!body || body.value === undefined) {
@@ -1045,9 +1119,9 @@ export async function handleAdminRoutes(
     const total = Number(countRow?.c || 0);
 
     const rowsRes = await env.DB.prepare(
-      `SELECT id, at, actor, action, target, detail
+      `SELECT id, created_at AS at, actor, action, target, detail
        FROM audit_logs ${whereSql}
-       ORDER BY at DESC
+       ORDER BY created_at DESC
        LIMIT ? OFFSET ?`
     )
       .bind(...bindings, limit, offset)

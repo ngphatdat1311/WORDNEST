@@ -87,7 +87,8 @@ export function generateClassJoinCode(prefixHint?: string): string {
   return out.slice(0, 6);
 }
 
-const STRICT_ROSTER_EMAIL_RE = /^[a-zA-Z0-9._%+-]{1,64}@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+// Disallow leading +/-/@ to prevent CWE-1236 CSV formula injection on exported rosters
+const STRICT_ROSTER_EMAIL_RE = /^[a-zA-Z0-9][a-zA-Z0-9._%+-]{0,63}@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 function sanitizeRosterField(raw: string, maxLen: number): string {
   // Neutralize spreadsheet formula prefixes (=, +, -, @, tab, CR) and control chars
@@ -101,17 +102,19 @@ function sanitizeRosterField(raw: string, maxLen: number): string {
 
 /**
  * Parses CSV/TSV classroom rosters in `Email,MSSV,Họ tên` (or `Email;MSSV;Họ tên`) format.
- * Automatically skips header rows and deduplicates by email/MSSV.
+ * Automatically strips UTF-8 BOM, skips header rows, and deduplicates by email and MSSV.
  */
 export function parseRosterCsv(rawText: string): ParsedRosterCsvRow[] {
   const lines = String(rawText || '')
+    .replace(/^\uFEFF/, '')
     .replace(/\r\n/g, '\n')
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean);
 
   const rows: ParsedRosterCsvRow[] = [];
-  const seen = new Set<string>();
+  const seenEmails = new Set<string>();
+  const seenStudentCodes = new Set<string>();
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -149,9 +152,9 @@ export function parseRosterCsv(rawText: string): ParsedRosterCsvRow[] {
     }
 
     if (!STRICT_ROSTER_EMAIL_RE.test(email) || !studentCode) continue;
-    const dedupKey = `${email}|${studentCode}`;
-    if (seen.has(dedupKey)) continue;
-    seen.add(dedupKey);
+    if (seenEmails.has(email) || seenStudentCodes.has(studentCode)) continue;
+    seenEmails.add(email);
+    seenStudentCodes.add(studentCode);
     rows.push({
       email,
       studentCode,
@@ -576,7 +579,7 @@ export async function importMembersFromCsv(params: {
         streakDays: 0,
         ...(provisionedUserId && Boolean(params.canGrantClubTier ?? params.isAdmin)
           ? { grantedClubEntitlement: true, grantedByClassId: cls.id }
-          : {}),
+          : { grantedClubEntitlement: false }),
       });
       existingMemberEmails.add(row.email);
       importedCount += 1;
@@ -753,6 +756,7 @@ export async function reallocateClassSeat(params: {
       weeklyFsrsCards: 0,
       weeklyAssignmentsDone: 0,
       streakDays: 0,
+      grantedClubEntitlement: false,
     });
     cls.updatedAt = now;
     return {
@@ -818,6 +822,15 @@ export async function joinClassByCode(params: {
         return { classroom: cls, mutated: true };
       }
       return { classroom: cls, mutated: false };
+    }
+
+    const wasRevoked = cls.members.find(
+      (m) =>
+        m.status === 'revoked' &&
+        (m.userId === params.userId || (normalizedEmail && m.email === normalizedEmail))
+    );
+    if (wasRevoked) {
+      throw new Error('Suất học của bạn trong lớp này đã bị thu hồi. Vui lòng liên hệ giáo viên để được cấp lại.');
     }
 
     const activeCount = cls.members.filter((m) => m.status === 'active').length;

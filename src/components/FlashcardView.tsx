@@ -178,6 +178,7 @@ export function FlashcardView() {
         advanceTimeoutRef.current = null;
       }
       isAdvancingRef.current = false;
+      setModeFilter(nextMode);
       setSessionIds(buildFlashcardSessionIds(words, nextMode, nextFolder, nextSeed));
       setIndex(0);
       setFlipped(false);
@@ -188,14 +189,18 @@ export function FlashcardView() {
     [words]
   );
 
-  // Auto re-init session when vocabulary transitions from empty -> populated (e.g. Starter Pack loaded)
+  // Auto re-init session when vocabulary transitions from empty -> populated (e.g. Starter Pack or IDB hydration)
   useEffect(() => {
     const prevCount = prevWordsCountRef.current;
     prevWordsCountRef.current = words.length;
     if (prevCount === 0 && words.length > 0 && sessionIds.length === 0) {
-      startSession(modeFilter, folderFilter, shuffleSeed);
+      const hydratedMode: FlashcardModeFilter =
+        modeFilter === 'all' && !restoredSession?.modeFilter && words.some((w) => !w.suspended && isSrsDue(w))
+          ? 'srs'
+          : modeFilter;
+      startSession(hydratedMode, folderFilter, shuffleSeed);
     }
-  }, [words.length, sessionIds.length, startSession, modeFilter, folderFilter, shuffleSeed]);
+  }, [words, words.length, sessionIds.length, startSession, modeFilter, folderFilter, shuffleSeed, restoredSession?.modeFilter]);
 
   const safeIndex = deck.length > 0 ? Math.min(index, deck.length - 1) : 0;
   const currentEntry = sessionDone ? undefined : deckEntries[safeIndex];
@@ -265,7 +270,21 @@ export function FlashcardView() {
     cancelPendingAdvance();
     const last = undoStack[undoStack.length - 1];
     setUndoStack((prev) => prev.slice(0, -1));
-    updateWord(last.wordSnapshot.id, last.wordSnapshot);
+    // LEARN-001: Explicitly include all 8 FSRS fields (as undefined when absent) so Undo
+    // reverts newly reviewed cards completely instead of leaving mutated srs* fields behind.
+    const snap = last.wordSnapshot;
+    updateWord(snap.id, {
+      ...snap,
+      srsDue: snap.srsDue,
+      srsInterval: snap.srsInterval,
+      srsEase: snap.srsEase,
+      srsReps: snap.srsReps,
+      srsLapses: snap.srsLapses,
+      srsStability: snap.srsStability,
+      srsDifficulty: snap.srsDifficulty,
+      srsLastReview: snap.srsLastReview,
+      srsUpdatedAt: snap.srsUpdatedAt,
+    });
     setSessionIds(last.sessionIds);
     setIndex(last.index);
     setReviewedCount(last.reviewedCount);
@@ -373,7 +392,7 @@ export function FlashcardView() {
       }
       if (sessionDone) return;
       if (e.key === ' ' || e.key === 'Enter') {
-        if (target instanceof HTMLButtonElement) return;
+        if (target instanceof HTMLButtonElement || target?.getAttribute('role') === 'button') return;
         e.preventDefault();
         setFlipped((f) => !f);
       } else if (e.key === 'ArrowLeft' && safeIndex > 0) {
@@ -843,6 +862,7 @@ export function FlashcardView() {
             if (e.target !== e.currentTarget) return;
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
+              e.stopPropagation();
               setFlipped((f) => !f);
             }
           }}

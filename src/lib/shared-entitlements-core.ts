@@ -140,7 +140,8 @@ export function resolveEffectivePlanTierCore(
   if (raw === 'free') return 'free';
   if (user.planExpiresAt) {
     const expMs = Date.parse(user.planExpiresAt);
-    if (Number.isFinite(expMs) && expMs < nowMs) {
+    // BILL-005: Fail closed to 'free' on malformed or expired planExpiresAt
+    if (!Number.isFinite(expMs) || expMs < nowMs) {
       return 'free';
     }
   }

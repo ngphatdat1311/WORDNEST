@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import {
   claimAdminIdempotencyDistributed,
   extractIdempotencyKey,
@@ -164,20 +165,23 @@ export async function PATCH(
     }
     return res;
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Không thể cập nhật tài khoản.';
+    const safe = resolveSafeApiError(err, 'Không thể cập nhật tài khoản.', {
+      allowDomainMessage: true,
+      domainStatus: 400,
+    });
     await dbRecordAuditEvent({
       actor: auth.user.username,
       action: 'update_user',
       target: id,
       detail: formatAdminAuditDetail({
         result: 'failed',
-        summary: `Cập nhật tài khoản thất bại (${msg}).`,
+        summary: `Cập nhật tài khoản thất bại (${safe.message}).`,
         reason: auditReason,
       }),
     });
     return NextResponse.json(
-      { error: msg },
-      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }
@@ -292,7 +296,10 @@ export async function DELETE(
   } catch (err) {
     if (claim?.kind === 'proceed') await claim.release();
     const isProtectedConflict = err instanceof CloudGatewayHttpError && err.status === 409;
-    const msg = err instanceof Error ? err.message : 'Không thể xóa tài khoản.';
+    const safe = resolveSafeApiError(err, 'Không thể xóa tài khoản.', {
+      allowDomainMessage: true,
+      domainStatus: isProtectedConflict ? 409 : 400,
+    });
     await dbRecordAuditEvent({
       actor: auth.user.username,
       action: 'delete_user',
@@ -300,17 +307,17 @@ export async function DELETE(
       detail: formatAdminAuditDetail({
         result: isProtectedConflict ? 'denied' : 'failed',
         summary: isProtectedConflict
-          ? `Chặn xóa cứng tài khoản do còn dữ liệu cần bảo toàn (${msg}).`
-          : `Xóa tài khoản thất bại (${msg}).`,
+          ? `Chặn xóa cứng tài khoản do còn dữ liệu cần bảo toàn (${safe.message}).`
+          : `Xóa tài khoản thất bại (${safe.message}).`,
         reason: auditReason,
       }),
     });
     return NextResponse.json(
       {
-        error: msg,
+        error: safe.message,
         ...(isProtectedConflict ? { code: 'USER_DELETE_PROTECTED_DATA' } : {}),
       },
-      { status: isProtectedConflict ? 409 : 400, headers: PRIVATE_NO_STORE_HEADERS }
+      { status: isProtectedConflict ? 409 : safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

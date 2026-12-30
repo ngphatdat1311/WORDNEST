@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerExamAnswerKeys } from '@/lib/ai-exam-answer-keys.server';
 import { FREE_OPERATIONAL_TOEIC_SAMPLE_EXAM_IDS } from '@/lib/ai-generated-exams-meta';
+import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { canAccessExam, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
 
@@ -12,6 +13,20 @@ export async function GET(
 ): Promise<NextResponse> {
   const auth = await requireAuthenticatedUser(req);
   if (auth.errorResponse) return auth.errorResponse;
+
+  const rl = checkApiRateLimit(API_RATE_LIMITS.examKeysRead, `exam-keys:${auth.user.id}`);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: `Bạn tải đáp án quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.` },
+      {
+        status: 429,
+        headers: {
+          ...PRIVATE_NO_STORE_HEADERS,
+          'Retry-After': String(rl.retryAfterSec || 30),
+        },
+      }
+    );
+  }
 
   const { id: rawId } = await context.params;
   const examId = String(rawId || '').trim();

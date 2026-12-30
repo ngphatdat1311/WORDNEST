@@ -1,7 +1,12 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { callD1WorkerJson, getStorageMode } from './auth/auth-storage.server.ts';
+import {
+  callD1WorkerJson,
+  getCloudGatewayUrl,
+  getStorageMode,
+  isCloudGatewayMode,
+} from './auth/auth-storage.server.ts';
 
 export type SystemBannerLevel = 'info' | 'warning' | 'critical';
 
@@ -91,7 +96,7 @@ export const DEFAULT_SYSTEM_CONFIG: WordNestSystemConfig = {
   },
   limits: {
     maxUploadMb: 15,
-    freeDailyTutorTurns: 8,
+    freeDailyTutorTurns: 3,
   },
   updatedAt: '',
   updatedBy: 'system',
@@ -136,12 +141,14 @@ export function normalizeSystemConfig(
   const level: SystemBannerLevel =
     rawLevel === 'warning' || rawLevel === 'critical' ? rawLevel : 'info';
 
-  const maxUploadMb = Number.isFinite(Number(limits.maxUploadMb))
-    ? Math.max(1, Math.min(50, Math.round(Number(limits.maxUploadMb))))
-    : fallback.limits.maxUploadMb;
-  const freeDailyTutorTurns = Number.isFinite(Number(limits.freeDailyTutorTurns))
-    ? Math.max(0, Math.min(50, Math.round(Number(limits.freeDailyTutorTurns))))
-    : fallback.limits.freeDailyTutorTurns;
+  const maxUploadMb =
+    typeof limits.maxUploadMb === 'number' && Number.isFinite(limits.maxUploadMb)
+      ? Math.max(1, Math.min(50, Math.round(limits.maxUploadMb)))
+      : fallback.limits.maxUploadMb;
+  const freeDailyTutorTurns =
+    typeof limits.freeDailyTutorTurns === 'number' && Number.isFinite(limits.freeDailyTutorTurns)
+      ? Math.max(0, Math.min(50, Math.round(limits.freeDailyTutorTurns)))
+      : fallback.limits.freeDailyTutorTurns;
 
   return {
     maintenanceMode: {
@@ -251,11 +258,28 @@ export async function getSystemConfig(options: { bypassCache?: boolean } = {}): 
   let config: WordNestSystemConfig = { ...DEFAULT_SYSTEM_CONFIG };
   if (getStorageMode() === 'cloudflare_d1') {
     try {
-      const res = await callD1WorkerJson<{ value?: unknown }>(`/api/admin/settings/${SYSTEM_CONFIG_KEY}`, {
-        method: 'GET',
-      });
-      if (res?.value) {
-        config = normalizeSystemConfig(res.value);
+      if (isCloudGatewayMode()) {
+        const base = getCloudGatewayUrl();
+        if (base) {
+          const r = await fetch(`${base}/public/system-status`, {
+            method: 'GET',
+            cache: 'no-store',
+            signal: AbortSignal.timeout(3000),
+          });
+          if (r.ok) {
+            const payload = (await r.json().catch(() => null)) as { value?: unknown } | null;
+            if (payload?.value) {
+              config = normalizeSystemConfig(payload.value);
+            }
+          }
+        }
+      } else {
+        const res = await callD1WorkerJson<{ value?: unknown }>(`/api/admin/settings/${SYSTEM_CONFIG_KEY}`, {
+          method: 'GET',
+        });
+        if (res?.value) {
+          config = normalizeSystemConfig(res.value);
+        }
       }
     } catch {
       // Fail-open to safe defaults if D1 Worker is temporarily unreachable

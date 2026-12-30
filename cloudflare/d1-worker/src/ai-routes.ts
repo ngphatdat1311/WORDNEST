@@ -45,6 +45,32 @@ import {
   type ExecutionContext,
 } from './types.ts';
 
+let cachedWorkerAiEnabled: { value: boolean; expiresAt: number } | null = null;
+
+async function isWorkerAiTutorEnabled(db: Env['DB']): Promise<boolean> {
+  const now = Date.now();
+  if (cachedWorkerAiEnabled && cachedWorkerAiEnabled.expiresAt > now) {
+    return cachedWorkerAiEnabled.value;
+  }
+  try {
+    const row = await db
+      .prepare('SELECT value_json FROM app_settings WHERE key = ?')
+      .bind('system_config_v1')
+      .first<{ value_json?: string }>();
+    let enabled = true;
+    if (row?.value_json) {
+      const parsed = JSON.parse(row.value_json) as { featureFlags?: { enableAiTutor?: boolean } };
+      if (parsed?.featureFlags?.enableAiTutor === false) {
+        enabled = false;
+      }
+    }
+    cachedWorkerAiEnabled = { value: enabled, expiresAt: now + 15_000 };
+    return enabled;
+  } catch {
+    return true;
+  }
+}
+
 export async function handlePublicAiRoutes(
   request: Request,
   url: URL,
@@ -55,6 +81,20 @@ export async function handlePublicAiRoutes(
   if (request.method === 'POST' && url.pathname === '/public/ai/gemini') {
     const auth = await authenticateBearerUser(request, env);
     if (!auth.ok) return authErrorResponse(auth);
+
+    // Security (AI-002): Enforce Admin featureFlags.enableAiTutor on Worker AI proxy (Admin bypasses)
+    if (auth.user.role !== 'admin') {
+      const aiEnabled = await isWorkerAiTutorEnabled(env.DB);
+      if (!aiEnabled) {
+        return jsonResponse(
+          {
+            error: 'Tính năng Gia sư AI Cô My đang tạm bảo trì. Vui lòng thử lại sau ít phút.',
+            code: 'AI_TUTOR_DISABLED',
+          },
+          503
+        );
+      }
+    }
 
     const rate = checkAiProxyUserRateLimit(auth.user.id, auth.user.role === 'admin');
     if (!rate.allowed) {
@@ -410,7 +450,6 @@ export async function handlePublicAiRoutes(
       : `https://generativelanguage.googleapis.com/v1beta/models/${encodedModel}:generateContent`;
     const serializedPayload = JSON.stringify(payload);
 
-    let lastRes: Response | null = null;
     for (let i = 0; i < ordered.length; i++) {
       const chosen = ordered[i];
       let upstream: Response;
@@ -506,25 +545,32 @@ export async function handlePublicAiRoutes(
         aiKeyCooldownUntil.set(chosen.id, Date.now() + 600_000);
       }
 
-      lastRes = upstream;
       const retryable =
         upstream.status === 429 ||
         upstream.status === 503 ||
         upstream.status === 401 ||
         upstream.status === 403;
       if (!retryable || i === ordered.length - 1) {
-        return new Response(upstream.body, {
-          status: upstream.status,
-          headers: {
-            'Content-Type': upstream.headers.get('Content-Type') || 'application/json; charset=utf-8',
-            'Cache-Control': 'no-store',
+        await upstream.body?.cancel().catch(() => {});
+        const safeStatus = upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502;
+        const safeMessage =
+          safeStatus === 429
+            ? 'Hệ thống AI đang bận, vui lòng thử lại sau ít giây.'
+            : safeStatus === 400
+              ? 'Yêu cầu gửi tới AI không hợp lệ.'
+              : 'Dịch vụ AI tạm thời gián đoạn, vui lòng thử lại sau.';
+        return jsonResponse(
+          {
+            error: safeMessage,
+            code: `UPSTREAM_GEMINI_${safeStatus}`,
           },
-        });
+          safeStatus
+        );
       }
       await upstream.body?.cancel().catch(() => {});
     }
 
-    return lastRes || jsonResponse({ error: 'Gemini proxy upstream error' }, 502);
+    return jsonResponse({ error: 'Dịch vụ AI tạm thời gián đoạn, vui lòng thử lại sau.', code: 'UPSTREAM_GEMINI_502' }, 502);
   }
 
   // GET /public/ai/aoede-turn-active — Read-only check for active multi-clause Aoede turn deduplication

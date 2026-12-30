@@ -233,11 +233,15 @@ export function gradeExamAttempt(params: {
   const hasExplLimit = typeof maxExplanations === 'number' && Number.isFinite(maxExplanations);
 
   let keyedCount = 0;
+  let answeredCount = 0;
   for (let idx = 0; idx < exam.questions.length; idx++) {
     const q = exam.questions[idx];
     const questionOrder = idx + 1;
     const hasKey = q.hasAnswerKey !== false && Boolean(q.correctAnswer.trim());
     const userAns = (answers[q.id] || '').trim();
+    if (userAns.length > 0) {
+      answeredCount++;
+    }
     if (!hasKey) {
       continue;
     }
@@ -293,7 +297,6 @@ export function gradeExamAttempt(params: {
     }
   }
 
-  const answeredCount = Object.values(answers).filter((v) => v.trim()).length;
   const unkeyed = keyedCount === 0;
   const totalCount = keyedCount > 0 ? keyedCount : exam.questions.length;
   const ratio = keyedCount > 0 ? correctCount / keyedCount : 0;

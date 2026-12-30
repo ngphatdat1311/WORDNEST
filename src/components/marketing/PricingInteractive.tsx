@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
@@ -17,6 +17,7 @@ import {
   getPricingPlanCards,
   PRO_QUARTER_SAVINGS_PCT,
 } from '@/lib/billing-catalog';
+import { broadcastEntitlementRefetch } from '@/lib/entitlement-sync';
 import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 
@@ -25,6 +26,10 @@ export function PricingInteractive() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutSku, setCheckoutSku] = useState<CheckoutSkuOption>('pro_quarter');
   const [checkoutTab, setCheckoutTab] = useState<'vietqr' | 'club'>('vietqr');
+  const [returnBanner, setReturnBanner] = useState<{
+    tone: 'ok' | 'warn' | 'info';
+    text: string;
+  } | null>(null);
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
   const [quoteOrg, setQuoteOrg] = useState('');
   const [quoteEmail, setQuoteEmail] = useState('');
@@ -87,12 +92,119 @@ export function PricingInteractive() {
     setCheckoutOpen(true);
   };
 
+  // BILL-007: Verify PayOS return/cancel URL params server-side (never trust query params alone)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    const paidCode = (sp.get('paid') || '').trim();
+    const cancelledCode = (sp.get('cancelled') || '').trim();
+    if (!paidCode && !cancelledCode) return;
+
+    const cleanUrl = `${window.location.pathname}${window.location.hash || ''}`;
+    try {
+      window.history.replaceState(null, '', cleanUrl);
+    } catch {
+      // ignore
+    }
+
+    let cancelled = false;
+    if (cancelledCode) {
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setReturnBanner({
+            tone: 'warn',
+            text: `Bạn đã hủy giao dịch #${cancelledCode}. Tài khoản chưa bị trừ tiền — bạn có thể chọn lại gói bất kỳ lúc nào.`,
+          });
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    queueMicrotask(() => {
+      if (!cancelled) {
+        setReturnBanner({
+          tone: 'info',
+          text: `Đang xác minh trạng thái thanh toán đơn #${paidCode} từ máy chủ...`,
+        });
+      }
+    });
+    void fetch(`/api/billing/orders/${encodeURIComponent(paidCode)}`, { cache: 'no-store' })
+      .then(async (r) => (r.ok ? r.json() : null))
+      .then((d: { order?: { status?: string } } | null) => {
+        if (cancelled) return;
+        const st = String(d?.order?.status || '').toLowerCase();
+        if (st === 'paid') {
+          broadcastEntitlementRefetch('paid');
+          setReturnBanner({
+            tone: 'ok',
+            text: `Thanh toán đơn #${paidCode} đã được xác nhận! Gói học của bạn đã được kích hoạt — bấm "Vào bàn học" để bắt đầu ngay.`,
+          });
+        } else if (st === 'cancelled' || st === 'expired') {
+          setReturnBanner({
+            tone: 'warn',
+            text: `Đơn hàng #${paidCode} đã hủy hoặc hết hạn thanh toán. Bạn có thể tạo mã VietQR mới bên dưới.`,
+          });
+        } else {
+          setReturnBanner({
+            tone: 'info',
+            text: `Đơn hàng #${paidCode} đang chờ ngân hàng xác nhận (thường mất 5–30 giây). Nếu đã chuyển khoản, hệ thống sẽ tự động kích hoạt gói cho bạn.`,
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setReturnBanner({
+            tone: 'info',
+            text: `Chưa kiểm tra được trạng thái đơn #${paidCode} lúc này. Vui lòng mở Hồ sơ tài khoản để kiểm tra lại.`,
+          });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const plans = getPricingPlanCards(proCycle, SHOW_IELTS_TRACK);
   const comparisonRows = getPricingComparisonRows(SHOW_IELTS_TRACK);
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="space-y-12" data-testid="pricing-grid">
+        {returnBanner && (
+          <div
+            role="status"
+            data-testid="pricing-return-banner"
+            className="rounded-2xl border px-4 py-3 text-xs sm:text-sm flex items-center justify-between gap-3"
+            style={{
+              backgroundColor:
+                returnBanner.tone === 'ok'
+                  ? 'var(--green-soft)'
+                  : returnBanner.tone === 'warn'
+                    ? 'var(--gold-soft)'
+                    : 'var(--bg2)',
+              borderColor:
+                returnBanner.tone === 'ok'
+                  ? 'var(--green)'
+                  : returnBanner.tone === 'warn'
+                    ? 'var(--gold)'
+                    : 'var(--border)',
+              color: 'var(--text)',
+            }}
+          >
+            <span>{returnBanner.text}</span>
+            <button
+              type="button"
+              onClick={() => setReturnBanner(null)}
+              className="p-1 rounded-lg opacity-70 hover:opacity-100 cursor-pointer shrink-0"
+              aria-label="Đóng thông báo thanh toán"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
         {/* Animated Billing Toggle for Gia Sư Pro */}
         <div className="flex items-center justify-center">
           <div
@@ -366,7 +478,7 @@ export function PricingInteractive() {
                 aria-labelledby="b2b-quote-modal-title"
                 data-testid="b2b-quote-modal"
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-md rounded-3xl border p-5 sm:p-6 space-y-4 shadow-2xl"
+                className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl border p-5 sm:p-6 space-y-4 shadow-2xl"
                 style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
               >
                 <div className="flex items-start justify-between gap-2">

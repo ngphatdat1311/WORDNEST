@@ -38,6 +38,7 @@ import {
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { captureServerError } from '@/lib/observability.server';
+import { getSystemConfig } from '@/lib/system-config.server';
 import {
   buildNdjsonSingleShotResponse,
   buildSmartOfflineReply,
@@ -141,7 +142,7 @@ export async function POST(request: NextRequest) {
     return await handleExamTutorPost(request);
   } catch (err) {
     captureServerError(err, { route: 'POST /api/exam-tutor' });
-    console.error('[POST /api/exam-tutor]', err);
+    console.error('[POST /api/exam-tutor]', err instanceof Error ? err.name : 'UnknownError');
     return NextResponse.json(
       { error: 'Đã xảy ra sự cố khi kết nối Cô My. Vui lòng thử lại sau.' },
       { status: 500 }
@@ -152,6 +153,19 @@ export async function POST(request: NextRequest) {
 async function handleExamTutorPost(request: NextRequest) {
   const auth = await requireAuthenticatedUser(request);
   if (auth.errorResponse) return auth.errorResponse;
+
+  if (auth.user.role !== 'admin') {
+    const sysConfig = await getSystemConfig();
+    if (!sysConfig.featureFlags.enableAiTutor) {
+      return NextResponse.json(
+        {
+          code: 'AI_TUTOR_DISABLED',
+          error: 'Gia sư AI Cô My đang tạm bảo trì ngắn. Bạn vẫn có thể xem lời giải chi tiết 4 lớp nhé.',
+        },
+        { status: 503 }
+      );
+    }
+  }
 
   const ip = getClientIp(request.headers);
   const rl = examTutorAskLimiter.allow(ip);

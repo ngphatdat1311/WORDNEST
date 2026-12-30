@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { formatAdminAuditDetail, sanitizeAuditText } from '@/lib/admin-rbac';
 import { dbRecordAuditEvent, invalidateD1UsersCache } from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -325,7 +326,8 @@ export async function POST(req: NextRequest) {
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
-    console.error('[POST /api/admin/d1-config]', err);
+    const safe = resolveSafeApiError(err, 'Lỗi lưu cấu hình Cloudflare D1.');
+    console.error('[POST /api/admin/d1-config]', safe.errorName);
     try {
       await dbRecordAuditEvent({
         actor: auth.user.username,
@@ -340,8 +342,8 @@ export async function POST(req: NextRequest) {
       // Never mask original error response
     }
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Lỗi lưu cấu hình Cloudflare D1.' },
-      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

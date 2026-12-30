@@ -379,6 +379,7 @@ export function DictationMediaPlayerCard({
   onAudioPlay,
   onAudioPause,
   onAudioEnded,
+  onAudioError,
   onPrevSegment,
   onTogglePlayPause,
   onRewindTwoSeconds,
@@ -420,7 +421,7 @@ export function DictationMediaPlayerCard({
   | 'onTriggerAiTranscribe'
   | 'onRetryLoadPlayer'
   | 'onSpeakCurrentSegmentTts'
->) {
+> & { onAudioError?: () => void }) {
   return (
     <>
       <div
@@ -457,15 +458,48 @@ export function DictationMediaPlayerCard({
               </div>
             </div>
             {lesson.audioUrl ? (
-              <audio
-                ref={audioRef}
-                src={lesson.audioUrl}
-                controls
-                onPlay={onAudioPlay}
-                onPause={onAudioPause}
-                onEnded={onAudioEnded}
-                className="w-full h-10 rounded-lg"
-              />
+              <div className="space-y-2">
+                <audio
+                  ref={audioRef}
+                  src={lesson.audioUrl}
+                  controls
+                  onPlay={onAudioPlay}
+                  onPause={onAudioPause}
+                  onEnded={onAudioEnded}
+                  onError={onAudioError}
+                  className="w-full h-10 rounded-lg"
+                />
+                {playerError && (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs"
+                    style={{ backgroundColor: 'rgba(220,38,38,0.16)', color: 'var(--inverse-text)' }}
+                  >
+                    <span>{playerError.detail}</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onRetryLoadPlayer?.();
+                          audioRef.current?.load();
+                        }}
+                        className="px-2.5 py-1 rounded-md font-semibold cursor-pointer"
+                        style={{ backgroundColor: 'var(--accent)', color: '#fff' }}
+                      >
+                        Thử lại
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onSpeakCurrentSegmentTts}
+                        className="px-2.5 py-1 rounded-md font-semibold cursor-pointer"
+                        style={{ backgroundColor: 'rgba(255,255,255,0.16)', color: 'var(--inverse-text)' }}
+                      >
+                        Đọc bằng giọng máy
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             ) : loadingAudio ? (
               <div className="flex items-center gap-2 py-2 text-xs" style={{ color: 'var(--inverse-muted)' }}>
                 <Loader2

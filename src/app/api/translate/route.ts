@@ -320,7 +320,7 @@ export async function GET(request: NextRequest) {
   if (auth.errorResponse) return auth.errorResponse;
 
   const ip = getClientIp(request.headers);
-  const limit = translateLimiter.allow(ip);
+  const limit = translateLimiter.allow(`${ip}:${auth.user.id}`);
   if (!limit.allowed) {
     return NextResponse.json(
       { vi: '', error: 'Bạn dịch quá nhanh. Vui lòng thử lại sau vài giây.' },
@@ -392,7 +392,7 @@ export async function POST(request: NextRequest) {
   if (auth.errorResponse) return auth.errorResponse;
 
   const ip = getClientIp(request.headers);
-  const limit = translateLimiter.allow(ip);
+  const limit = translateLimiter.allow(`${ip}:${auth.user.id}`);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: 'Bạn dịch quá nhanh. Vui lòng thử lại sau vài giây.' },

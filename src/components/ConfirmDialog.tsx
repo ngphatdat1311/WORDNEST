@@ -93,7 +93,7 @@ export function ConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={descId}
         data-testid={testId}
-        className="w-full max-w-md rounded-3xl border p-5 sm:p-6 shadow-2xl space-y-4"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl border p-5 sm:p-6 shadow-2xl space-y-4"
         style={{
           backgroundColor: 'var(--card)',
           borderColor: palette.borderAccent,

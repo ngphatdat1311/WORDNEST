@@ -93,7 +93,7 @@ export function AdminEditUserModal({
       <div
         ref={dialogRef}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-4"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-4"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
         <div className="flex items-start justify-between gap-3">

@@ -23,7 +23,9 @@ import {
 } from '@/lib/auth-session.server';
 import { commercialVerifyOtp } from '@/lib/commercial-db.server';
 import { captureServerError } from '@/lib/observability.server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
+import { getSystemConfig } from '@/lib/system-config.server';
 
 export const runtime = 'nodejs';
 
@@ -41,6 +43,17 @@ const REGISTER_VERIFY_EMAIL_LIMIT = {
 export async function POST(req: NextRequest) {
   const csrfErr = verifySameOriginRequest(req);
   if (csrfErr) return csrfErr;
+
+  const sysCfg = await getSystemConfig().catch(() => null);
+  if (sysCfg && sysCfg.featureFlags.enableSelfSignup === false) {
+    return NextResponse.json(
+      {
+        code: 'SIGNUP_DISABLED',
+        error: 'Hệ thống đang tạm đóng đăng ký tài khoản mới. Vui lòng quay lại sau.',
+      },
+      { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
 
   if (isCloudGatewayMode()) {
     return NextResponse.json(
@@ -180,15 +193,19 @@ export async function POST(req: NextRequest) {
     }
     return res;
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Không thể hoàn tất đăng ký tài khoản.';
+    const rawMsg = err instanceof Error ? err.message : '';
     const isClient =
-      msg.includes('Email') || msg.includes('Tên hiển thị') || msg.includes('Mật khẩu');
+      rawMsg.includes('Email') || rawMsg.includes('Tên hiển thị') || rawMsg.includes('Mật khẩu');
     if (!isClient) {
       captureServerError(err, { route: 'POST /api/auth/register/verify' });
     }
+    const safe = resolveSafeApiError(err, 'Không thể hoàn tất đăng ký tài khoản.', {
+      allowDomainMessage: isClient,
+      domainStatus: 400,
+    });
     return NextResponse.json(
-      { error: msg },
-      { status: isClient ? 400 : 500, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

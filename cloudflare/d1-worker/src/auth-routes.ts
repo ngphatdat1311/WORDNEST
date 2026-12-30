@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import {
   computePasswordVersionAsync,
   hashPasswordPbkdf2,
@@ -23,6 +22,7 @@ import {
   mapUserRow,
   recordRateFailurePersistent,
   resolveEffectivePlanTierWorker,
+  resolveFreshOrActiveDeviceIdD1,
   toPublicUser,
   upsertUserDeviceD1,
   verifyAndConsumeRecoveryCode,
@@ -86,10 +86,15 @@ export async function handlePublicAuthRoutes(
       .bind(username)
       .first();
     if (!row) {
+      row = await env.DB.prepare('SELECT * FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1')
+        .bind(username)
+        .first();
+    }
+    if (!row && username.includes('@')) {
       row = await env.DB.prepare(
-        'SELECT * FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)'
+        'SELECT * FROM users WHERE email IS NOT NULL AND LOWER(email) = LOWER(?) LIMIT 1'
       )
-        .bind(username, username)
+        .bind(username)
         .first();
     }
     const user = row ? mapUserRow(row) : null;
@@ -152,7 +157,7 @@ export async function handlePublicAuthRoutes(
         : request.headers.get('User-Agent') || '';
     let sessionDeviceId: string | undefined;
     await ensureCommercialTables(env.DB);
-    const candidateDeviceId = rawDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
+    const candidateDeviceId = await resolveFreshOrActiveDeviceIdD1(env.DB, user.id, rawDeviceId);
     const info = parseUserAgentDeviceInfo(rawUserAgent);
     const effectiveTier = resolveEffectivePlanTierWorker(user);
     const maxDevices =
@@ -307,7 +312,7 @@ export async function handlePublicAuthRoutes(
       typeof body?.userAgent === 'string' && body.userAgent.trim()
         ? body.userAgent.trim()
         : request.headers.get('User-Agent') || '';
-    const candidateDeviceId = rawDeviceId || `dev_${crypto.randomBytes(8).toString('hex')}`;
+    const candidateDeviceId = await resolveFreshOrActiveDeviceIdD1(env.DB, user.id, rawDeviceId);
     const info = parseUserAgentDeviceInfo(rawUserAgent);
     const devRes = await upsertUserDeviceD1(env.DB, {
       userId: user.id,

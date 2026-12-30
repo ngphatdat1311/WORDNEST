@@ -120,6 +120,8 @@ export function CommercialRevenueTab({
       setConfirmReasonErr(null);
       await onReloadDashboard();
       onRefreshOverview?.();
+    } catch {
+      onNotify('Lỗi kết nối mạng khi duyệt đơn hàng.', 'err');
     } finally {
       setBusyAction(null);
     }
@@ -187,6 +189,8 @@ export function CommercialRevenueTab({
       setConfirmReasonErr(null);
       await onReloadDashboard();
       onRefreshOverview?.();
+    } catch {
+      onNotify('Lỗi kết nối mạng khi duyệt đơn hàng.', 'err');
     } finally {
       setBusyAction(null);
     }
@@ -212,6 +216,8 @@ export function CommercialRevenueTab({
         'ok'
       );
       await onReloadDashboard();
+    } catch {
+      onNotify('Lỗi kết nối mạng khi đối soát đơn treo.', 'err');
     } finally {
       setBusyAction(null);
     }

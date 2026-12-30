@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { formatAdminAuditDetail } from '@/lib/admin-rbac';
 import { dbRecordAuditEvent } from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 import {
   type AiQuotaConfig,
@@ -23,9 +24,10 @@ export async function GET(request: NextRequest) {
       headers: PRIVATE_NO_STORE_HEADERS,
     });
   } catch (err) {
+    const safe = resolveSafeApiError(err, 'Không thể đọc thống kê token & dung lượng DB.');
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể đọc thống kê token & dung lượng DB.' },
-      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }
@@ -82,9 +84,10 @@ export async function PUT(request: NextRequest) {
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
+    const safe = resolveSafeApiError(err, 'Không thể lưu cấu hình hạn mức AI.');
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể lưu cấu hình hạn mức AI.' },
-      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

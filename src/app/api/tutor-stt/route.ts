@@ -52,8 +52,22 @@ export async function POST(request: NextRequest) {
   const auth = await requireAuthenticatedUser(request);
   if (auth.errorResponse) return auth.errorResponse;
 
+  if (auth.user.role !== 'admin') {
+    const { getSystemConfig } = await import('@/lib/system-config.server');
+    const sysConfig = await getSystemConfig();
+    if (!sysConfig.featureFlags.enableAiTutor) {
+      return NextResponse.json(
+        {
+          error: 'Tính năng Gia sư AI Cô My đang tạm bảo trì. Vui lòng thử lại sau ít phút.',
+          code: 'AI_TUTOR_DISABLED',
+        },
+        { status: 503 }
+      );
+    }
+  }
+
   const ip = getClientIp(request.headers);
-  const rl = tutorSttLimiter.allow(ip);
+  const rl = tutorSttLimiter.allow(`${ip}:${auth.user.id}`);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: 'Bạn ghi âm hơi nhanh, vui lòng chờ vài giây.' },

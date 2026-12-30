@@ -2,8 +2,9 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { GraduationCap, Loader2, Send, Volume2, X } from 'lucide-react';
+import { combineAbortSignals, createTimeoutAbortSignal } from '@/lib/abort-signal';
+import { claimAudioChannel, releaseAudioChannel } from '@/lib/audio-coordinator';
 import { stripSpeechMarkup } from '@/lib/bilingual-speech';
-import { speakEnglish } from '@/lib/speech';
 import { useWordNestStore } from '@/store/useWordNestStore';
 
 type InlineCoachProps =
@@ -49,20 +50,29 @@ function InlineTeacherCoachInner(props: InlineCoachProps) {
   const [speaking, setSpeaking] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
+  const ttsAbortRef = useRef<AbortController | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
 
   const stopCoachVoice = () => {
+    ttsAbortRef.current?.abort();
+    ttsAbortRef.current = null;
     try {
       audioRef.current?.pause();
       audioRef.current = null;
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current);
+        audioUrlRef.current = null;
+      }
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
     } catch {
       // ignore
     }
-    setSpeaking(false);
+    releaseAudioChannel('tutor_voice');
+    if (mountedRef.current) setSpeaking(false);
   };
 
   const handleSpeakCoach = async () => {
@@ -71,35 +81,73 @@ function InlineTeacherCoachInner(props: InlineCoachProps) {
       stopCoachVoice();
       return;
     }
+    stopCoachVoice();
+    claimAudioChannel('tutor_voice', stopCoachVoice);
     const cleanText = stripSpeechMarkup(data.mentorReplyVi).slice(0, 320);
+    const ttsController = new AbortController();
+    ttsAbortRef.current = ttsController;
     setSpeaking(true);
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
+      if (cleanKey) headers['x-gemini-key'] = cleanKey;
       const res = await fetch('/api/tutor-tts', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ text: cleanText, voiceId: 'hoaimy_vi', rate: 1.02 }),
+        signal: ttsController.signal,
       });
-      if (res.ok && mountedRef.current) {
+      if (res.ok && mountedRef.current && !ttsController.signal.aborted) {
         const blob = await res.blob();
+        if (!mountedRef.current || ttsController.signal.aborted) return;
         const url = URL.createObjectURL(blob);
+        audioUrlRef.current = url;
         const audio = new Audio(url);
         audioRef.current = audio;
         audio.onended = () => {
-          URL.revokeObjectURL(url);
+          if (audioUrlRef.current === url) {
+            URL.revokeObjectURL(url);
+            audioUrlRef.current = null;
+          }
+          releaseAudioChannel('tutor_voice');
           if (mountedRef.current) setSpeaking(false);
         };
         audio.onerror = () => {
-          URL.revokeObjectURL(url);
+          if (audioUrlRef.current === url) {
+            URL.revokeObjectURL(url);
+            audioUrlRef.current = null;
+          }
+          releaseAudioChannel('tutor_voice');
           if (mountedRef.current) setSpeaking(false);
         };
         await audio.play();
         return;
       }
     } catch {
-      // fall back to browser speech
+      if (ttsController.signal.aborted) return;
+      // fall back to Vietnamese browser speech
     }
-    if (mountedRef.current) {
-      speakEnglish(cleanText);
+    if (mountedRef.current && !ttsController.signal.aborted) {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(cleanText);
+          utter.lang = 'vi-VN';
+          utter.onend = () => {
+            releaseAudioChannel('tutor_voice');
+            if (mountedRef.current) setSpeaking(false);
+          };
+          utter.onerror = () => {
+            releaseAudioChannel('tutor_voice');
+            if (mountedRef.current) setSpeaking(false);
+          };
+          window.speechSynthesis.speak(utter);
+          return;
+        } catch {
+          // ignore
+        }
+      }
+      releaseAudioChannel('tutor_voice');
       setSpeaking(false);
     }
   };
@@ -109,11 +157,21 @@ function InlineTeacherCoachInner(props: InlineCoachProps) {
     return () => {
       mountedRef.current = false;
       abortRef.current?.abort();
+      ttsAbortRef.current?.abort();
       try {
         audioRef.current?.pause();
+        audioRef.current = null;
+        if (audioUrlRef.current) {
+          URL.revokeObjectURL(audioUrlRef.current);
+          audioUrlRef.current = null;
+        }
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
       } catch {
         // ignore
       }
+      releaseAudioChannel('tutor_voice');
     };
   }, []);
 
@@ -125,6 +183,8 @@ function InlineTeacherCoachInner(props: InlineCoachProps) {
     setLoading(true);
     setError('');
 
+    const reqTimeout = createTimeoutAbortSignal(20_000);
+    const reqCombined = combineAbortSignals([controller.signal, reqTimeout.signal]);
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       const cleanKey = (geminiApiKey || '').replace(/[^\x21-\x7E]/g, '');
@@ -149,7 +209,7 @@ function InlineTeacherCoachInner(props: InlineCoachProps) {
         method: 'POST',
         headers,
         body: JSON.stringify(body),
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]),
+        signal: reqCombined.signal,
       });
       const json = (await res.json().catch(() => null)) as (CoachData & { error?: string }) | null;
       if (!mountedRef.current || controller.signal.aborted) return;
@@ -162,6 +222,8 @@ function InlineTeacherCoachInner(props: InlineCoachProps) {
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
       if (mountedRef.current) setError('Không kết nối được với Cô My lúc này.');
     } finally {
+      reqCombined.cleanup();
+      reqTimeout.cleanup();
       if (mountedRef.current && abortRef.current === controller) {
         abortRef.current = null;
         setLoading(false);
@@ -324,7 +386,7 @@ function InlineTeacherCoachInner(props: InlineCoachProps) {
                     value={sentenceDraft}
                     onChange={(e) => setSentenceDraft(e.target.value)}
                     placeholder={`Đặt thử 1 câu với "${props.word}" để Cô My sửa...`}
-                    className="flex-1 h-8 px-2.5 rounded-xl border text-xs outline-none"
+                    className="flex-1 h-8 px-2.5 rounded-xl border text-base sm:text-xs outline-none"
                     style={{
                       backgroundColor: 'var(--card)',
                       borderColor: 'var(--border)',

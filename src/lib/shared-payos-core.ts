@@ -324,11 +324,12 @@ export function detectPlanTierSwitch(
       targetPlanTier,
       remainingDays,
       warningCode: 'PLAN_SWITCH_CONFIRMATION_REQUIRED',
-      warningMessage: `Bạn đang có gói ${currentLabel} còn ${remainingDays} ngày. Chuyển sang gói Tự Học sẽ hạ bậc gói hiện tại và không cộng dồn ngày còn lại của gói ${currentLabel}. Vui lòng xác nhận (confirmPlanSwitch) để tiếp tục.`,
+      warningMessage: `Bạn đang có gói ${currentLabel} còn ${remainingDays} ngày. Chuyển sang gói Tự Học sẽ hạ bậc gói hiện tại và không cộng dồn ngày còn lại của gói ${currentLabel}. Vui lòng bấm xác nhận để tiếp tục.`,
     };
   }
 
   if (
+    (safeCurrent === 'self_study' && targetPlanTier === 'club') ||
     (safeCurrent === 'pro' && targetPlanTier === 'club') ||
     (safeCurrent === 'club' && targetPlanTier === 'pro')
   ) {
@@ -343,7 +344,7 @@ export function detectPlanTierSwitch(
       targetPlanTier,
       remainingDays,
       warningCode: 'PLAN_SWITCH_CONFIRMATION_REQUIRED',
-      warningMessage: `Bạn đang có gói ${currentLabel} còn ${remainingDays} ngày. Chuyển sang gói ${targetLabel} sẽ thay thế gói hiện tại và tính thời hạn mới từ hôm nay (không cộng dồn ngày còn lại). Vui lòng xác nhận (confirmPlanSwitch) để tiếp tục.`,
+      warningMessage: `Bạn đang có gói ${currentLabel} còn ${remainingDays} ngày. Chuyển sang gói ${targetLabel} sẽ thay thế gói hiện tại và tính thời hạn mới từ hôm nay (không cộng dồn ngày còn lại). Vui lòng bấm xác nhận để tiếp tục.`,
     };
   }
 

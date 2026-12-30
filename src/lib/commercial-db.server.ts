@@ -741,7 +741,8 @@ function computeOrderAggregateStatsFromList(
         if (paidTs >= last7dMs) last7dVnd += o.finalAmountVnd;
         if (paidTs >= last30dMs) {
           last30dVnd += o.finalAmountVnd;
-          const day = paidIso.slice(0, 10);
+          // ADM-008: Bucket dailyRevenue by Asia/Ho_Chi_Minh (+07:00) calendar day
+          const day = new Date(paidTs + 7 * 3600_000).toISOString().slice(0, 10);
           const dayEntry = dailyMap.get(day) || { day, paidCount: 0, revenueVnd: 0 };
           dayEntry.paidCount += 1;
           dayEntry.revenueVnd += o.finalAmountVnd;

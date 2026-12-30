@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { Search, X } from 'lucide-react';
 import { canAccessAdminSection } from '@/lib/admin-rbac';
 import type { PublicAuthUser } from '@/lib/auth-db.server';
+import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { SECTION_META, type AdminSection, type AdminUserRow } from './tabs/admin-types';
 
 export interface AdminSidebarNavItem {
@@ -38,6 +39,9 @@ export function AdminGlobalSearchModal({
   onSelectSection,
   onInspectUser,
 }: AdminGlobalSearchModalProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(open, panelRef);
+  useModalEscape(open, onClose);
   if (!open) return null;
 
   const q = query.trim().toLowerCase();
@@ -76,6 +80,7 @@ export function AdminGlobalSearchModal({
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}

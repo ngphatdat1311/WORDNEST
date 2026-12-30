@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { ArrowLeft, BookOpen, Grid3X3, MessageCircle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, BookOpen, Grid3X3, MessageCircle, Sparkles } from 'lucide-react';
 import { stopAllAudioChannels } from '@/lib/audio-coordinator';
 import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
 import { listExamDrafts, loadExamDraft } from '@/lib/exam-draft-storage';
@@ -200,6 +200,80 @@ export function ExamMobilePaneToggle({
           <MessageCircle className="w-3.5 h-3.5 shrink-0" />
         )}
         <span>{isMock ? 'Phiếu tô OMR' : 'Cô My & Lời giải'}</span>
+      </button>
+    </div>
+  );
+}
+
+export function ExamPaperStatusCard({
+  mode,
+  examTitle,
+  hasPdfSource,
+  errorMessage,
+  onSwitchToPdf,
+  onRetry,
+}: {
+  mode: 'loading' | 'error';
+  examTitle: string;
+  hasPdfSource: boolean;
+  errorMessage?: string | null;
+  onSwitchToPdf: () => void;
+  onRetry: () => void;
+}) {
+  if (mode === 'loading') {
+    return (
+      <div
+        className="flex flex-col items-center justify-center h-full rounded-2xl border p-8 text-center gap-3"
+        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+      >
+        <Sparkles className="w-7 h-7 animate-pulse" style={{ color: 'var(--accent-text)' }} />
+        <div className="space-y-1">
+          <p className="text-sm font-bold">Đang tự động biên tập đề chuẩn LaTeX...</p>
+          <p className="text-xs" style={{ color: 'var(--text3)' }}>
+            Hệ thống đang trích xuất &amp; dàn trang {examTitle} để bạn làm bài trực tiếp ngay trên đề.
+          </p>
+        </div>
+        {hasPdfSource && (
+          <button
+            type="button"
+            onClick={onSwitchToPdf}
+            className="px-3.5 py-1.5 rounded-xl border text-xs font-semibold hover:opacity-85 cursor-pointer"
+            style={{
+              borderColor: 'var(--border)',
+              backgroundColor: 'var(--bg)',
+              color: 'var(--text2)',
+            }}
+          >
+            Mở ngay Bản gốc PDF
+          </button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div
+      role="alert"
+      data-testid="exam-latex-error-state"
+      className="flex flex-col items-center justify-center h-full rounded-2xl border p-8 text-center gap-3"
+      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+    >
+      <AlertTriangle className="w-7 h-7" style={{ color: 'var(--red-text)' }} />
+      <div className="space-y-1 max-w-md">
+        <p className="text-sm font-bold" style={{ color: 'var(--text)' }}>
+          Không thể tải nội dung đề thi
+        </p>
+        <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+          {errorMessage || 'Đã xảy ra sự cố khi tải nội dung đề. Vui lòng thử tải lại.'}
+        </p>
+      </div>
+      <button
+        type="button"
+        data-testid="exam-latex-retry-btn"
+        onClick={onRetry}
+        className="px-4 py-2 rounded-xl text-xs font-semibold text-white hover:opacity-90 cursor-pointer"
+        style={{ backgroundColor: 'var(--accent)' }}
+      >
+        Thử tải lại đề
       </button>
     </div>
   );

@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
       headers: PRIVATE_NO_STORE_HEADERS,
     });
   } catch (err) {
-    console.error('[POST /api/billing/sandbox-confirm]', err);
+    console.error('[POST /api/billing/sandbox-confirm]', err instanceof Error ? err.name : 'UnknownError');
     return NextResponse.json(
       { ok: false, error: 'Không thể giả lập xác nhận đơn.' },
       { status: 500, headers: PRIVATE_NO_STORE_HEADERS }

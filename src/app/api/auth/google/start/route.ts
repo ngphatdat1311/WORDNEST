@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { GOOGLE_OAUTH_STATE_COOKIE } from '@/lib/auth-self-signup.server';
 import {
+  getClientIp,
   PRIVATE_NO_STORE_HEADERS,
   resolvePublicAppOrigin,
   shouldUseSecureCookie,
@@ -10,6 +12,19 @@ import {
 export const runtime = 'nodejs';
 
 export async function GET(req: NextRequest) {
+  const rl = checkApiRateLimit(API_RATE_LIMITS.oauthFlow, getClientIp(req));
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Bạn thao tác quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.` },
+      {
+        status: 429,
+        headers: {
+          ...PRIVATE_NO_STORE_HEADERS,
+          'Retry-After': String(rl.retryAfterSec),
+        },
+      }
+    );
+  }
   const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
   const clientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
   if (!clientId || !clientSecret) {

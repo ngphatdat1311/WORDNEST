@@ -2,7 +2,6 @@ import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { formatAdminAuditDetail } from '@/lib/admin-rbac';
 import { dbRecordAuditEvent, getStorageMode } from '@/lib/auth-db.server';
-import { getD1Config } from '@/lib/auth/auth-storage.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
 import { commercialReconcilePendingOrdersWorker } from '@/lib/commercial-db.server';
 import { reconcilePendingPayosOrders } from '@/lib/payos.server';
@@ -31,7 +30,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const useWorkerReconcile = getStorageMode() === 'cloudflare_d1' && Boolean(getD1Config());
+    const useWorkerReconcile = getStorageMode() === 'cloudflare_d1';
     const stats = useWorkerReconcile
       ? await commercialReconcilePendingOrdersWorker()
       : await reconcilePendingPayosOrders();

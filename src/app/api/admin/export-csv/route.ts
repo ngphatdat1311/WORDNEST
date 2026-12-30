@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { buildAdminCommercialDashboard } from '@/lib/admin-commercial.server';
 import { formatAdminAuditDetail, type AdminScope } from '@/lib/admin-rbac';
 import { dbGetAdminOverview, dbListUsers, dbRecordAuditEvent } from '@/lib/auth-db.server';
@@ -23,7 +24,8 @@ const RESOURCE_SCOPES: Record<ExportResource, readonly AdminScope[]> = {
  */
 export function serializeSafeCsvCell(value: unknown): string {
   const raw = value === null || value === undefined ? '' : String(value);
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  const trimmedLead = raw.replace(/^[\x00-\x20]+/, '');
+  const safe = /^[\t\r\n]/.test(raw) || /^[=+\-@]/.test(trimmedLead) ? `'${raw}` : raw;
   if (/[",\r\n]/.test(safe)) {
     return `"${safe.replace(/"/g, '""')}"`;
   }
@@ -39,8 +41,12 @@ export function buildSafeCsv(headers: string[], rows: unknown[][]): string {
 }
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
+  // Security (ADM-003): Authenticate Admin BEFORE validating ?resource= to prevent unauthenticated enumeration
+  const baseAuth = await requireAdminScope(req, ['owner', 'sys_ops', 'support', 'billing_ops', 'content_ops', 'class_ops']);
+  if (baseAuth.errorResponse) return baseAuth.errorResponse;
+
   const rawResource = (req.nextUrl.searchParams.get('resource') || '').trim().toLowerCase();
-  if (!(rawResource in RESOURCE_SCOPES)) {
+  if (!Object.hasOwn(RESOURCE_SCOPES, rawResource)) {
     return NextResponse.json(
       { error: 'Tài nguyên xuất CSV không hợp lệ (hỗ trợ: users, orders, audit_logs, coupons, waitlist, feedback).' },
       { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
@@ -51,6 +57,19 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     auditDeniedAction: `admin_csv_export_${resource}`,
   });
   if (auth.errorResponse) return auth.errorResponse;
+  const rl = checkApiRateLimit(API_RATE_LIMITS.adminExport, auth.user.id);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Bạn xuất CSV quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.` },
+      {
+        status: 429,
+        headers: {
+          ...PRIVATE_NO_STORE_HEADERS,
+          'Retry-After': String(rl.retryAfterSec),
+        },
+      }
+    );
+  }
 
   try {
     let csv = '';

@@ -139,7 +139,8 @@ export function useExamDraft({
     questions.length,
   ]);
 
-  const flushDraftNow = useCallback(() => {
+  const lastPeriodicCloudNotifyMsRef = useRef(0);
+  const flushDraftNow = useCallback((opts?: { periodic?: boolean }) => {
     const cur = latestRef.current;
     if (cur.mode === 'review' || cur.pendingDraft || isEphemeralDraftExamId(cur.examId)) {
       return;
@@ -156,20 +157,38 @@ export function useExamDraft({
       liveAudioSec >= 3;
     if (answeredCount === 0 && !hasExtraMarks) return;
 
-    saveExamDraft({
-      examId: cur.examId,
-      examTitle: cur.examTitle,
-      mode: cur.initialMode,
-      answers: cur.answers,
-      flagged: cur.flagged,
-      userStruckOpts: cur.userStruckOpts,
-      wordAnnotations: cur.wordAnnotations,
-      studentHighlights: cur.studentHighlights,
-      qIndex: cur.qIndex,
-      remainingSec: liveRemainingSecRef.current,
-      totalQuestions: cur.totalQuestions,
-      ...(liveAudioSec > 0 ? { audioCurrentSec: liveAudioSec } : {}),
-    });
+    // LEARN-008: Periodic 3s timer/audio saves persist to localStorage immediately for refresh recovery,
+    // but throttle cloud sync notification to >=30s so 3.5s/5s cloud sync debounces are NEVER starved.
+    let shouldNotifySync = true;
+    if (opts?.periodic) {
+      const nowMs = Date.now();
+      if (nowMs - lastPeriodicCloudNotifyMsRef.current < 30_000) {
+        shouldNotifySync = false;
+      } else {
+        lastPeriodicCloudNotifyMsRef.current = nowMs;
+      }
+    } else {
+      lastPeriodicCloudNotifyMsRef.current = Date.now();
+    }
+
+    saveExamDraft(
+      {
+        examId: cur.examId,
+        examTitle: cur.examTitle,
+        mode: cur.initialMode,
+        answers: cur.answers,
+        flagged: cur.flagged,
+        userStruckOpts: cur.userStruckOpts,
+        wordAnnotations: cur.wordAnnotations,
+        studentHighlights: cur.studentHighlights,
+        qIndex: cur.qIndex,
+        remainingSec: liveRemainingSecRef.current,
+        totalQuestions: cur.totalQuestions,
+        ...(liveAudioSec > 0 ? { audioCurrentSec: liveAudioSec } : {}),
+      },
+      undefined,
+      { notifySync: shouldNotifySync }
+    );
   }, [audioCurrentSecRef]);
 
   const handleTimerTickSec = useCallback((sec: number) => {
@@ -201,7 +220,7 @@ export function useExamDraft({
 
     // Periodic timeLeftSec & audioCurrentSec persistence (every 3s so bus commuters never lose audio timestamp — UX-205)
     const periodicTimer = window.setInterval(() => {
-      flushDraftNow();
+      flushDraftNow({ periodic: true });
     }, 3_000);
 
     const handlePageHide = () => {

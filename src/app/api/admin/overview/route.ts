@@ -22,9 +22,9 @@ export async function GET(req: NextRequest) {
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
-    console.error('[GET /api/admin/overview]', err);
+    console.error('[GET /api/admin/overview]', err instanceof Error ? err.name : 'UnknownError');
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể tải tổng quan Database.' },
+      { error: 'Không thể tải tổng quan Database lúc này.' },
       { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }

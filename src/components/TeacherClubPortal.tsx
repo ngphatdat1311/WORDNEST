@@ -84,12 +84,19 @@ export function TeacherClubPortal() {
     user?.role === 'admin' || user?.role === 'teacher' || user?.role === 'club_leader';
 
   const loadClasses = useCallback(async () => {
-    const res = await fetch('/api/teacher/classes', { cache: 'no-store' });
-    if (!res.ok) return;
-    const data = (await res.json()) as { classes?: TeacherClassroom[] };
-    const list = data.classes || [];
-    setClasses(list);
-    setSelectedClassId((prev) => (prev && list.some((c) => c.id === prev) ? prev : list[0]?.id || ''));
+    try {
+      const res = await fetch('/api/teacher/classes', { cache: 'no-store' });
+      if (!res.ok) {
+        setNotice({ tone: 'err', text: 'Không thể tải danh sách lớp học lúc này. Vui lòng thử lại.' });
+        return;
+      }
+      const data = (await res.json()) as { classes?: TeacherClassroom[] };
+      const list = data.classes || [];
+      setClasses(list);
+      setSelectedClassId((prev) => (prev && list.some((c) => c.id === prev) ? prev : list[0]?.id || ''));
+    } catch {
+      setNotice({ tone: 'err', text: 'Mất kết nối máy chủ khi tải danh sách lớp học.' });
+    }
   }, []);
 
   useEffect(() => {
@@ -379,13 +386,20 @@ export function TeacherClubPortal() {
 
   const handleExportAccountsCsv = () => {
     if (provisionedAccounts.length === 0) return;
+    // Security (TCH-001 / CWE-1236): Neutralize spreadsheet formula prefixes & apply RFC-4180 quoting
+    const safeCell = (val: unknown): string => {
+      const raw = val === null || val === undefined ? '' : String(val);
+      const trimmedLead = raw.replace(/^[\x00-\x20]+/, '');
+      const neutralized = /^[\t\r\n]/.test(raw) || /^[=+\-@]/.test(trimmedLead) ? `'${raw}` : raw;
+      return `"${neutralized.replace(/"/g, '""')}"`;
+    };
     const lines = [
-      'Email,MSSV,Ten dang nhap,Mat khau tam',
+      ['Email', 'MSSV', 'Ten dang nhap', 'Mat khau tam'].map(safeCell).join(','),
       ...provisionedAccounts.map((a) =>
-        [a.email, a.studentCode, a.username, a.tempPassword].join(',')
+        [a.email, a.studentCode, a.username, a.tempPassword].map(safeCell).join(',')
       ),
     ];
-    const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -603,7 +617,10 @@ export function TeacherClubPortal() {
                       <button
                         key={cls.id}
                         type="button"
-                        onClick={() => setSelectedClassId(cls.id)}
+                        onClick={() => {
+                          setSelectedClassId(cls.id);
+                          setProvisionedAccounts([]);
+                        }}
                         className="w-full text-left p-3 rounded-xl border transition-all cursor-pointer"
                         style={{
                           backgroundColor: isSel ? 'var(--accent-soft)' : 'var(--bg)',

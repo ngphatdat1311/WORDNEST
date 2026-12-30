@@ -39,13 +39,14 @@ export class SpeechFirstStreamParser {
     if (!chunk) return { deltas, clauses };
 
     this.fullBuffer += chunk;
+    const lowerBuf = this.fullBuffer.toLowerCase();
 
     // 1. Stream spoken clauses from <voice>...</voice> the instant each sentence finishes!
     if (!this.voiceClosed) {
-      const vOpen = this.fullBuffer.indexOf('<voice>');
+      const vOpen = lowerBuf.indexOf('<voice>');
       if (vOpen !== -1) {
         const vStart = vOpen + '<voice>'.length;
-        const vClose = this.fullBuffer.indexOf('</voice>', vStart);
+        const vClose = lowerBuf.indexOf('</voice>', vStart);
         let vSafeEnd: number;
         if (vClose !== -1) {
           vSafeEnd = vClose;
@@ -68,7 +69,7 @@ export class SpeechFirstStreamParser {
 
     // 2. Stream visual whiteboard notes from <reply>...</reply> simultaneously!
     if (!this.replyClosed) {
-      const rOpen = this.fullBuffer.indexOf('<reply>');
+      const rOpen = lowerBuf.indexOf('<reply>');
       if (rOpen === -1) {
         // Fallback ONLY if model ignored tags completely and streamed enough plain prose
         // without any structural tag prefix (<reply, <voice, <actions, <chips).
@@ -109,13 +110,13 @@ export class SpeechFirstStreamParser {
       }
 
       const rStart = rOpen + '<reply>'.length;
-      const rClose = this.fullBuffer.indexOf('</reply>', rStart);
+      const rClose = lowerBuf.indexOf('</reply>', rStart);
       let rSafeEnd: number;
       if (rClose !== -1) {
         rSafeEnd = rClose;
         this.replyClosed = true;
       } else {
-        const hold = this.computePartialCloseHold(this.fullBuffer, '</reply>');
+        const hold = this.computePartialTagHold(this.fullBuffer, ['</reply>', '<en>', '</en>']);
         rSafeEnd = Math.max(rStart, this.fullBuffer.length - hold);
       }
 
@@ -149,10 +150,10 @@ export class SpeechFirstStreamParser {
         const cleanDelta = nextSlice.replace(/<\/?en>/gi, '');
         if (cleanDelta) deltas.push(cleanDelta);
         // Backwards-compatible fallback: if no <voice> tag exists in this stream, emit clauses from <reply>
-        if (this.fullBuffer.indexOf('<voice>') === -1) {
+        if (lowerBuf.indexOf('<voice>') === -1) {
           this.appendVoiceClauses(nextSlice, clauses, this.replyClosed);
         }
-      } else if (this.replyClosed && this.fullBuffer.indexOf('<voice>') === -1) {
+      } else if (this.replyClosed && lowerBuf.indexOf('<voice>') === -1) {
         this.flushPendingVoiceClause(clauses);
       }
     }
@@ -249,11 +250,12 @@ export class SpeechFirstStreamParser {
     if (!delta) return;
     this.voiceClausePending += delta;
 
-    // Emit completed sentences (never splitting inside an unclosed <en> tag!)
+    // Emit completed sentences (never splitting inside an unclosed <en> tag, capped at 140 chars to prevent stall!)
     while (true) {
-      const openEn = this.voiceClausePending.lastIndexOf('<en>');
-      const closeEn = this.voiceClausePending.lastIndexOf('</en>');
-      if (openEn > closeEn) break;
+      const pendingLower = this.voiceClausePending.toLowerCase();
+      const openEn = pendingLower.lastIndexOf('<en>');
+      const closeEn = pendingLower.lastIndexOf('</en>');
+      if (openEn > closeEn && this.voiceClausePending.length - openEn < 140) break;
 
       const boundary = findClauseBoundary(this.voiceClausePending);
       if (boundary === -1) break;

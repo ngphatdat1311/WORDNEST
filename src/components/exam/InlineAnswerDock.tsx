@@ -45,28 +45,47 @@ import type { ExamMode, ExamQuestion, PaperAnnotation } from '@/types/exam';
 
 let activeMiniListeningAudio: HTMLAudioElement | null = null;
 
-function playMiniListeningQuestionAudio(audioUrl: string | undefined, script: string): void {
-  if (activeMiniListeningAudio) {
-    try {
-      activeMiniListeningAudio.pause();
-      activeMiniListeningAudio.currentTime = 0;
-    } catch {
-      // ignore cleanup error
-    }
-    activeMiniListeningAudio = null;
+export function stopMiniListeningQuestionAudio(): void {
+  if (!activeMiniListeningAudio) return;
+  try {
+    activeMiniListeningAudio.pause();
+    activeMiniListeningAudio.currentTime = 0;
+  } catch {
+    // ignore cleanup error
   }
+  activeMiniListeningAudio = null;
+  releaseAudioChannel('exam_audio');
+}
+
+function playMiniListeningQuestionAudio(audioUrl: string | undefined, script: string): void {
+  stopMiniListeningQuestionAudio();
   if (audioUrl && typeof Audio !== 'undefined') {
     try {
       const el = new Audio(audioUrl);
       activeMiniListeningAudio = el;
+      claimAudioChannel('exam_audio', stopMiniListeningQuestionAudio);
+      el.onended = () => {
+        if (activeMiniListeningAudio === el) {
+          activeMiniListeningAudio = null;
+          releaseAudioChannel('exam_audio');
+        }
+      };
+      el.onerror = () => {
+        if (activeMiniListeningAudio === el) {
+          activeMiniListeningAudio = null;
+          releaseAudioChannel('exam_audio');
+        }
+      };
       const playPromise = el.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(() => {
+          stopMiniListeningQuestionAudio();
           speakEnglish(script, 0.95);
         });
       }
       return;
     } catch {
+      stopMiniListeningQuestionAudio();
       // fall through to browser speech
     }
   }
@@ -598,8 +617,8 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
               e.stopPropagation();
               onAskTeacherQuestion(qIndex, question);
             }}
-            className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-[32px] px-2.5 sm:px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer bg-white"
-            style={{ borderColor: '#D1D5DB', color: 'var(--teal-text)' }}
+            className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-[32px] px-2.5 sm:px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border2)', color: 'var(--teal-text)' }}
             title={`Hỏi Cô My giải thích & gạch đề Câu ${question.number}`}
           >
             <GraduationCap className="w-3 h-3" />
@@ -613,10 +632,10 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
         <div
           data-testid={`static-explanation-locked-${question.number}`}
           className="w-full mt-1.5 pt-2 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
-          style={{ borderColor: '#E5E7EB', color: '#374151' }}
+          style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-neutral-700">
+          <div className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold" style={{ color: 'var(--text2)' }}>
             <Lock className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
             <span>
               Lời giải chi tiết từ câu {explGate.freePreviewLimit + 1} mở từ gói Tự Học (149k/năm).
@@ -957,8 +976,16 @@ export function ListeningAudioBar({
       typeof req.endSec === 'number' && Number.isFinite(req.endSec) && req.endSec > req.startSec
         ? { startSec: Math.max(0, req.startSec), endSec: req.endSec }
         : null;
-    const clamped = Math.max(0, Math.min(globalDurationSec, req.startSec));
+    const hasKnownDuration = isMergedStream || (el.readyState >= 1 && Number.isFinite(el.duration) && el.duration > 0);
+    const clamped = hasKnownDuration
+      ? Math.max(0, Math.min(globalDurationSec, req.startSec))
+      : Math.max(0, req.startSec);
     if (!isMergedStream) {
+      if (el.readyState < 1) {
+        pendingSeekSecRef.current = clamped;
+        autoPlayNextRef.current = true;
+        return;
+      }
       seekElementSafely(el, clamped);
       safePlayAudio(el);
       return;
@@ -990,9 +1017,14 @@ export function ListeningAudioBar({
     timeline.offsets,
   ]);
 
+  const onAudioPlayStateChangeRef = useRef(controls.onAudioPlayStateChange);
   useEffect(() => {
-    controls.onAudioPlayStateChange?.(isPlaying);
-  }, [isPlaying, controls]);
+    onAudioPlayStateChangeRef.current = controls.onAudioPlayStateChange;
+  }, [controls.onAudioPlayStateChange]);
+
+  useEffect(() => {
+    onAudioPlayStateChangeRef.current?.(isPlaying);
+  }, [isPlaying]);
 
   // Web Media Session API (UX-205): lock-screen controls & metadata on mobile commuters
   const seekGlobalRef = useRef<(targetSec: number) => void>(() => {});
@@ -1043,6 +1075,8 @@ export function ListeningAudioBar({
         ms.setActionHandler('seekbackward', null);
         ms.setActionHandler('seekforward', null);
         ms.setActionHandler('seekto', null);
+        ms.metadata = null;
+        ms.playbackState = 'none';
       } catch {
         // Ignore cleanup error
       }
@@ -1054,6 +1088,7 @@ export function ListeningAudioBar({
     const el = audioRef.current;
     return () => {
       releaseAudioChannel('exam_audio');
+      stopMiniListeningQuestionAudio();
       if (el) {
         try {
           el.pause();
@@ -1277,7 +1312,7 @@ export function ListeningAudioBar({
         />
       )}
 
-      <div className="flex items-center justify-between gap-1.5 sm:gap-2 w-full min-w-0 flex-nowrap">
+      <div className="flex items-center justify-between gap-1.5 sm:gap-2 w-full min-w-0 flex-nowrap overflow-x-auto">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 flex-nowrap">
           <span
             className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold shrink-0"

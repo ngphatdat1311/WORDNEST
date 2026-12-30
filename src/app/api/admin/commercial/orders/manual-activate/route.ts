@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { adminManualGrantPlan } from '@/lib/admin-commercial.server';
 import {
   claimAdminIdempotencyDistributed,
@@ -176,20 +177,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(responseBody, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (err) {
     if (claim?.kind === 'proceed') await claim.release();
-    const msg = err instanceof Error ? err.message : 'Không thể kích hoạt gói tay lúc này.';
+    const safe = resolveSafeApiError(err, 'Không thể kích hoạt gói tay lúc này.', {
+      allowDomainMessage: true,
+      domainStatus: 400,
+    });
     await dbRecordAuditEvent({
       actor: auth.user.username,
       action: auditAction,
       target: auditTarget,
       detail: formatAdminAuditDetail({
         result: 'failed',
-        summary: `Thao tác bật gói/duyệt đơn thất bại (${msg}).`,
+        summary: `Thao tác bật gói/duyệt đơn thất bại (${safe.message}).`,
         reason: auditReason,
       }),
     });
     return NextResponse.json(
-      { ok: false, error: msg },
-      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      { ok: false, error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

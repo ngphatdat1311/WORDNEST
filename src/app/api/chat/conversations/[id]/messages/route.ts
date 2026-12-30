@@ -10,6 +10,7 @@ import {
   chatSendMessage,
 } from '@/lib/chat-db.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
+import { getSystemConfig } from '@/lib/system-config.server';
 
 export const runtime = 'nodejs';
 
@@ -19,6 +20,19 @@ export async function GET(
 ) {
   const auth = await requireAuthenticatedUser(req);
   if (auth.errorResponse) return auth.errorResponse;
+
+  if (auth.user.role !== 'admin') {
+    const sysCfg = await getSystemConfig().catch(() => null);
+    if (sysCfg && sysCfg.featureFlags.enableCommunityChat === false) {
+      return NextResponse.json(
+        {
+          code: 'CHAT_DISABLED',
+          error: 'Tính năng trò chuyện cộng đồng đang tạm bảo trì. Vui lòng quay lại sau.',
+        },
+        { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+  }
 
   const { id } = await context.params;
   const conversationId = String(id || '').trim();
@@ -70,6 +84,19 @@ export async function POST(
 ) {
   const auth = await requireAuthenticatedUser(req);
   if (auth.errorResponse) return auth.errorResponse;
+
+  if (auth.user.role !== 'admin') {
+    const sysCfg = await getSystemConfig().catch(() => null);
+    if (sysCfg && sysCfg.featureFlags.enableCommunityChat === false) {
+      return NextResponse.json(
+        {
+          code: 'CHAT_DISABLED',
+          error: 'Tính năng trò chuyện cộng đồng đang tạm bảo trì. Vui lòng quay lại sau.',
+        },
+        { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+  }
 
   const { id } = await context.params;
   const conversationId = String(id || '').trim();

@@ -133,7 +133,7 @@
   /* Tuned dark-mode Warm Walnut accent (>=4.5:1 contrast with white button text) */
   --accent: #946632;
   --accent-text: #DFB880;
-  --accent-hover: #A8763C;
+  --accent-hover: #83592B;
   --accent-soft: #2A2118;
   --accent-fg: #FFFFFF;
 
@@ -150,7 +150,7 @@
   --wood-soft: #2C2419;
   --gold: #DEB054;
   --gold-soft: #2B2416;
-  --amber: #B4690E;
+  --amber: #9C5708;
   --amber-soft: #2E2111;
   --amber-text: #FBBF24;
   --amber-border: #5E451E;
@@ -309,7 +309,7 @@
   --border2: #C2C7CF;
   --text: #18181B;
   --text2: #52525B;
-  --text3: #71717A;
+  --text3: #66666F;
   --accent: #6F4E2E;
   --accent-text: #5B3E22;
   --accent-hover: #5B3F24;
@@ -332,10 +332,10 @@
   --border2: #3C424C;
   --text: #F4F4F5;
   --text2: #A1A1AA;
-  --text3: #7E8088;
+  --text3: #8B8E98;
   --accent: #946632;
   --accent-text: #DFB880;
-  --accent-hover: #A8763C;
+  --accent-hover: #83592B;
   --accent-soft: #2A2118;
   --focus-ring: #DFB880;
   --zone-tint: #231D16;
@@ -930,6 +930,14 @@
   --amber-soft: #FEF3C7;
   --blue-text: #1E4E8C;
   --blue-soft: #EBF3FD;
+  --teal-text: #0F766E;
+  --teal-soft: #E6F7F5;
+}
+
+/* UX-001: Unlayered :focus-visible guarantees keyboard focus ring even on controls using Tailwind v4 `outline-none` */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 [data-paper-surface="sepia"] {

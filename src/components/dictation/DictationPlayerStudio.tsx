@@ -450,10 +450,11 @@ export function DictationPlayerStudio({
       vibrateLight(20);
       markSegmentComplete(lesson.id, currentSeg.id, segIndex, computedAcc);
 
-      const nextDoneCount = completedIds.has(currentSeg.id)
+      const wasAlreadyDone = completedIds.has(currentSeg.id);
+      const nextDoneCount = wasAlreadyDone
         ? completedIds.size
         : completedIds.size + 1;
-      if (nextDoneCount === lesson.segments.length && lesson.segments.length > 0) {
+      if (!wasAlreadyDone && nextDoneCount === lesson.segments.length && lesson.segments.length > 0) {
         playChime('complete');
         confetti({
           particleCount: 70,
@@ -890,7 +891,7 @@ export function DictationPlayerStudio({
     : 0;
 
   return (
-    <div className="space-y-4 pb-16 lg:pb-0">
+    <div className="space-y-4 pb-28 lg:pb-0">
       <h1 className="sr-only">{lesson.title}</h1>
 
       <DictationHeaderBar
@@ -952,11 +953,13 @@ export function DictationPlayerStudio({
             playerError={player.playerError}
             playerHostRef={player.playerHostRef}
             audioRef={player.audioRef}
-            onAudioPlay={() => player.setIsPlaying(true)}
+            onAudioPlay={() => {
+              player.setPlayerError('');
+              player.setIsPlaying(true);
+            }}
             onAudioPause={() => {
               clearAutoAdvanceTimer();
-              player.clearLoopTimer();
-              player.setIsPlaying(false);
+              player.handleAudioPause();
             }}
             onAudioEnded={() => {
               player.setIsPlaying(false);
@@ -967,6 +970,10 @@ export function DictationPlayerStudio({
                   if (studioMountedRef.current) player.playSegment();
                 }, 850);
               }
+            }}
+            onAudioError={() => {
+              player.setIsPlaying(false);
+              player.setPlayerError('Không thể tải file âm thanh lúc này. Kiểm tra kết nối mạng hoặc thử phát lại nhé.');
             }}
             onPrevSegment={handlePrevSegment}
             onTogglePlayPause={() => {

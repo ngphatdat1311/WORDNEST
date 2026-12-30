@@ -77,6 +77,7 @@ check('D1 schema.sql loads cleanly on empty SQLite DB', () => {
     '0011_operational_indexes.sql',
     '0012_hardening_parity.sql',
     '0014_parity_indexes.sql',
+    '0015_query_indexes.sql',
   ]) {
     db.exec(
       fs.readFileSync(path.join(ROOT, 'cloudflare/d1-worker/migrations', idempotentMig), 'utf8')
@@ -201,6 +202,7 @@ check('D1 migration chain 0002 -> 0014 upgrades legacy DB cleanly without losing
   db.exec(fs.readFileSync(path.join(migDir, '0011_operational_indexes.sql'), 'utf8'));
   db.exec(fs.readFileSync(path.join(migDir, '0012_hardening_parity.sql'), 'utf8'));
   db.exec(fs.readFileSync(path.join(migDir, '0014_parity_indexes.sql'), 'utf8'));
+  db.exec(fs.readFileSync(path.join(migDir, '0015_query_indexes.sql'), 'utf8'));
   const finalIndexes = db
     .prepare("SELECT name FROM sqlite_master WHERE type='index'")
     .all()

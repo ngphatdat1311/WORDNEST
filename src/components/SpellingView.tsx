@@ -189,7 +189,9 @@ export function SpellingView({ embeddedInHub = true }: { embeddedInHub?: boolean
     while (nextLen < target.length && target[nextLen - 1] === ' ') {
       nextLen++;
     }
-    nextLen = Math.min(target.length, nextLen);
+    // LEARN-004: Cap hint reveal at (length - 1) so learners cannot auto-fill 100% via hints for full FSRS 'good' credit
+    const maxHintLen = Math.max(1, target.length - 1);
+    nextLen = Math.min(maxHintLen, nextLen);
 
     const nextTyped = target.slice(0, nextLen);
     setHintLevel(nextLen);

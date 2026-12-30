@@ -22,7 +22,11 @@ function extractProgressCounts(payload: unknown): { words: number; customLessons
   }
   const obj = payload as Record<string, unknown>;
   const words = Array.isArray(obj.words) ? obj.words.length : 0;
-  const customLessons = Array.isArray(obj.customLessons) ? obj.customLessons.length : 0;
+  const customLessons = Array.isArray(obj.customLessons)
+    ? obj.customLessons.length
+    : Array.isArray(obj.dictationLessons)
+      ? obj.dictationLessons.length
+      : 0;
   return { words, customLessons };
 }
 

@@ -375,11 +375,12 @@ async function run() {
     await dialog.waitFor({ state: 'hidden', timeout: 4000 });
 
     // QA-04 / PROD-07: Verify /api/health returns 200 ok with no-store
+    const pkgVersion = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')).version;
     const healthRes = await fetch(`${baseUrl}/api/health`);
     assert.equal(healthRes.status, 200, 'Expected GET /api/health to return HTTP 200');
     const healthBody = await healthRes.json();
     assert.equal(healthBody.ok, true);
-    assert.equal(healthBody.version, '3.4.0');
+    assert.equal(healthBody.version, pkgVersion);
 
     await page.setViewportSize({ width: 1440, height: 900 });
     console.log(
@@ -622,6 +623,10 @@ async function run() {
     // 8. Progress Tab (with Weekly Schedule & 7-Part Analytics) & Desktop 0 Horizontal Overflow
     await page.locator('[data-testid="nav-progress"]').first().click();
     await page.locator('[data-testid="progress-weekly-schedule-section"]').waitFor({ state: 'visible', timeout: 8000 });
+    const expandStudySettingsBtn = page.getByRole('button', { name: /Tùy chỉnh/i }).first();
+    if (await expandStudySettingsBtn.isVisible().catch(() => false)) {
+      await expandStudySettingsBtn.click();
+    }
     await page.getByRole('button', { name: /Thiết lập lại/i }).first().waitFor({ timeout: 8000 });
     await assertNoHorizontalOverflow(page, 'Workspace Progress (Desktop 1440px)');
     console.log('PASS [8/11] Progress tab (Weekly Schedule + Analytics) & Desktop workspace 0 horizontal overflow');
@@ -659,7 +664,21 @@ async function run() {
     await assertNoHorizontalOverflow(page, 'Workspace Chat (Desktop 1440px)');
     console.log('PASS [10/11] In-App Chat, FriendsModal & NewConversationModal verified');
 
-    // 11. Mobile responsive check (390x844) + Dark mode toggle + zero horizontal overflow
+    // 11. Multi-viewport responsive matrix (320x700 -> 1920x1080) + Mobile workspace + Dark mode toggle
+    const multiViewports = [
+      { width: 320, height: 700, label: 'Mobile 320x700' },
+      { width: 360, height: 800, label: 'Mobile 360x800' },
+      { width: 390, height: 844, label: 'Mobile 390x844' },
+      { width: 768, height: 1024, label: 'Tablet 768x1024' },
+      { width: 1024, height: 768, label: 'Laptop 1024x768' },
+      { width: 1920, height: 1080, label: 'Wide 1920x1080' },
+    ];
+    for (const vp of multiViewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.waitForTimeout(150);
+      await assertNoHorizontalOverflow(page, `Workspace (${vp.label})`);
+    }
+
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileHomeBtn = page.getByRole('button', { name: /Hôm nay|Trang chủ/i }).first();
     await mobileHomeBtn.waitFor({ state: 'visible', timeout: 5000 });
@@ -667,16 +686,35 @@ async function run() {
     await page.waitForTimeout(300);
     await assertNoHorizontalOverflow(page, 'Workspace Home (Mobile 390px)');
 
-    const themeBtn = page
-      .getByRole('button', { name: /Đổi chế độ sáng tối|Đổi giao diện sáng\/tối/i })
+    // Verify Mobile Exam & Vocab tabs have 0 horizontal overflow on 390x844
+    const mobileExamBtn = page.locator('[data-testid="mobile-nav-exam"]').first();
+    if (await mobileExamBtn.isVisible().catch(() => false)) {
+      await mobileExamBtn.click();
+      await page.waitForTimeout(250);
+      await assertNoHorizontalOverflow(page, 'Workspace Exam (Mobile 390px)');
+    }
+    await mobileHomeBtn.click();
+    await page.waitForTimeout(200);
+
+    let themeBtn = page
+      .locator('button[aria-label="Đổi chế độ sáng tối"]:visible, button[aria-label="Đổi giao diện sáng/tối"]:visible')
       .first();
+    if (!(await themeBtn.isVisible().catch(() => false))) {
+      const moreBtn = page.locator('[data-testid="mobile-nav-more"]').first();
+      if (await moreBtn.isVisible().catch(() => false)) {
+        await moreBtn.click();
+      }
+      themeBtn = page
+        .locator('button[aria-label="Đổi chế độ sáng tối"]:visible, button[aria-label="Đổi giao diện sáng/tối"]:visible')
+        .first();
+    }
     await themeBtn.waitFor({ state: 'visible', timeout: 5000 });
     const beforeTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
     await themeBtn.click();
     await page.waitForTimeout(150);
     const afterTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
     assert.notEqual(beforeTheme, afterTheme, 'Theme toggle did not switch data-theme attribute');
-    console.log('PASS [11/11] Mobile 390px workspace (0 horizontal overflow) & Theme toggle');
+    console.log('PASS [11/11] Multi-viewport matrix (320/360/390/768/1024/1440/1920), Mobile Exam/Home & Theme toggle');
 
     assert.equal(pageErrors.length, 0, `Uncaught page errors:\n${pageErrors.join('\n')}`);
     assert.equal(consoleErrors.length, 0, `Console errors:\n${consoleErrors.join('\n')}`);

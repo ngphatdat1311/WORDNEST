@@ -335,7 +335,8 @@ export function useListeningMockAudioGuard({
           guard.audioEndedAtMs = null;
         } else if (
           guard.audioDurationSec > 0 &&
-          guard.audioCurrentSec >= Math.max(0, guard.audioDurationSec - 2)
+          guard.audioCurrentSec >= Math.max(0, guard.audioDurationSec - 2) &&
+          guard.audioEndedAtMs === null
         ) {
           guard.audioEndedAtMs = Date.now();
         }

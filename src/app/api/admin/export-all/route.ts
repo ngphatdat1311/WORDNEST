@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { dbExportFullSnapshot } from '@/lib/auth-db.server';
 import { SNAPSHOT_BACKUP_SCOPE } from '@/lib/auth/auth-progress.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 
 export const runtime = 'nodejs';
 
@@ -11,6 +13,19 @@ export async function GET(req: NextRequest) {
     auditTarget: 'export_all_db',
   });
   if (auth.errorResponse) return auth.errorResponse;
+  const rl = checkApiRateLimit(API_RATE_LIMITS.adminExport, auth.user.id);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Bạn xuất dữ liệu quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.` },
+      {
+        status: 429,
+        headers: {
+          ...PRIVATE_NO_STORE_HEADERS,
+          'Retry-After': String(rl.retryAfterSec),
+        },
+      }
+    );
+  }
   try {
     const rawLimit = req.nextUrl.searchParams.get('limit');
     const rawOffset = req.nextUrl.searchParams.get('offset');
@@ -31,9 +46,10 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (err) {
+    const safe = resolveSafeApiError(err, 'Không thể xuất bản sao lưu snapshot.');
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể xuất bản sao lưu snapshot.' },
-      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

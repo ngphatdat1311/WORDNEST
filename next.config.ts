@@ -6,9 +6,26 @@ const isElectronBuild =
   process.env.WORDNEST_ELECTRON_APP === '1' ||
   Boolean(process.env.ELECTRON_RUN_AS_NODE);
 const rawMediaBase = (process.env.NEXT_PUBLIC_MEDIA_BASE_URL || '').trim().replace(/\/+$/, '');
-const mediaOrigin = /^https?:\/\/[^\s/]+/i.test(rawMediaBase) ? rawMediaBase : '';
+let mediaOrigin = '';
+if (rawMediaBase) {
+  try {
+    const parsed = new URL(rawMediaBase);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      mediaOrigin = parsed.origin;
+    }
+  } catch {
+    // Ignore malformed NEXT_PUBLIC_MEDIA_BASE_URL
+  }
+}
 const mediaHosts = Array.from(
-  new Set(['https://media.wordnest.io.vn', 'https://media.wordnest.vn', mediaOrigin].filter(Boolean))
+  new Set(
+    [
+      'https://media.wordnest.io.vn',
+      'https://media-staging.wordnest.io.vn',
+      'https://media.wordnest.vn',
+      mediaOrigin,
+    ].filter(Boolean)
+  )
 ).join(' ');
 
 const CSP_DIRECTIVES = [

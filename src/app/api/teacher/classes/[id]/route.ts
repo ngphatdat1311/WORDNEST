@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { hasAdminScope } from '@/lib/admin-rbac';
 import { checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { PRIVATE_NO_STORE_HEADERS, requireTeacherOrAdminUser } from '@/lib/auth-session.server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 import {
   createClassAssignment,
@@ -44,7 +45,7 @@ export async function POST(
         { status: raw.status, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
-    const body = (JSON.parse(raw.text || '{}') || {}) as {
+    let body: {
       action?: 'import_csv' | 'create_assignment' | 'reallocate_seat';
       csvText?: string;
       title?: string;
@@ -57,6 +58,15 @@ export async function POST(
       newEmail?: string;
       newStudentCode?: string;
     };
+    try {
+      const parsed = JSON.parse(raw.text || '{}');
+      body = (parsed && typeof parsed === 'object' ? parsed : {}) as typeof body;
+    } catch {
+      return NextResponse.json(
+        { error: 'Dữ liệu JSON không hợp lệ.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
 
     if (body.action === 'import_csv') {
       const result = await importMembersFromCsv({
@@ -114,9 +124,14 @@ export async function POST(
       { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
+    const safe = resolveSafeApiError(err, 'Không thể cập nhật lớp học.', {
+      allowDomainMessage: true,
+      domainStatus: 400,
+      defaultStatus: 500,
+    });
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể cập nhật lớp học.' },
-      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

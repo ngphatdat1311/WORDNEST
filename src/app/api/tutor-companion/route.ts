@@ -406,8 +406,22 @@ export async function POST(request: NextRequest) {
   const auth = await requireAuthenticatedUser(request);
   if (auth.errorResponse) return auth.errorResponse;
 
+  if (auth.user.role !== 'admin') {
+    const { getSystemConfig } = await import('@/lib/system-config.server');
+    const sysConfig = await getSystemConfig();
+    if (!sysConfig.featureFlags.enableAiTutor) {
+      return NextResponse.json(
+        {
+          error: 'Tính năng Gia sư AI Cô My đang tạm bảo trì. Vui lòng thử lại sau ít phút.',
+          code: 'AI_TUTOR_DISABLED',
+        },
+        { status: 503 }
+      );
+    }
+  }
+
   const ip = getClientIp(request.headers);
-  const rl = companionLimiter.allow(ip);
+  const rl = companionLimiter.allow(`${ip}:${auth.user.id}`);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: 'Bạn thao tác hơi nhanh, vui lòng chờ vài giây.' },
@@ -575,7 +589,15 @@ Trả về DUY NHẤT JSON:
 
     if (ai && 'authStatus' in ai) {
       await refundQuotaIfConsumed(genQuota.consumptionReceipt);
-      return NextResponse.json({ error: 'Gemini API Key không hợp lệ hoặc bị từ chối.' }, { status: ai.authStatus });
+      return NextResponse.json(
+        {
+          error:
+            ai.authStatus === 413
+              ? 'Dữ liệu hoặc bản ghi âm vượt quá dung lượng cho phép. Vui lòng rút gọn hoặc thu âm ngắn hơn nhé.'
+              : 'Gemini API Key không hợp lệ hoặc bị từ chối.',
+        },
+        { status: ai.authStatus }
+      );
     }
     if (ai && 'text' in ai) {
       const parsed = parseJsonSafe<{
@@ -722,7 +744,15 @@ Trả về DUY NHẤT JSON:
 
     if (ai && 'authStatus' in ai) {
       await refundQuotaIfConsumed(genQuota.consumptionReceipt);
-      return NextResponse.json({ error: 'Gemini API Key bị từ chối.' }, { status: ai.authStatus });
+      return NextResponse.json(
+        {
+          error:
+            ai.authStatus === 413
+              ? 'Dữ liệu hoặc bản ghi âm vượt quá dung lượng cho phép. Vui lòng rút gọn hoặc thu âm ngắn hơn nhé.'
+              : 'Gemini API Key bị từ chối.',
+        },
+        { status: ai.authStatus }
+      );
     }
     if (ai && 'text' in ai) {
       const parsed = parseJsonSafe<{
@@ -824,7 +854,15 @@ Trả về DUY NHẤT JSON:
 
     if (ai && 'authStatus' in ai) {
       await refundQuotaIfConsumed(genQuota.consumptionReceipt);
-      return NextResponse.json({ error: 'Gemini API Key không hợp lệ.' }, { status: ai.authStatus });
+      return NextResponse.json(
+        {
+          error:
+            ai.authStatus === 413
+              ? 'Dữ liệu hoặc bản ghi âm vượt quá dung lượng cho phép. Vui lòng rút gọn hoặc thu âm ngắn hơn nhé.'
+              : 'Gemini API Key không hợp lệ.',
+        },
+        { status: ai.authStatus }
+      );
     }
     if (ai && 'text' in ai) {
       const parsed = parseJsonSafe<{
@@ -967,7 +1005,15 @@ Trả về DUY NHẤT JSON:
 
     if (ai && 'authStatus' in ai) {
       await refundQuotaIfConsumed(swQuota.consumptionReceipt);
-      return NextResponse.json({ error: 'Gemini API Key bị từ chối.' }, { status: ai.authStatus });
+      return NextResponse.json(
+        {
+          error:
+            ai.authStatus === 413
+              ? 'Dữ liệu hoặc bản ghi âm vượt quá dung lượng cho phép. Vui lòng rút gọn hoặc thu âm ngắn hơn nhé.'
+              : 'Gemini API Key bị từ chối.',
+        },
+        { status: ai.authStatus }
+      );
     }
     if (ai && 'text' in ai) {
       const parsed = parseJsonSafe<Partial<SpeakingEvalResult>>(ai.text);
@@ -1093,7 +1139,15 @@ Trả về DUY NHẤT JSON:
 
   if (ai && 'authStatus' in ai) {
     await refundQuotaIfConsumed(swQuota.consumptionReceipt);
-    return NextResponse.json({ error: 'Gemini API Key bị từ chối.' }, { status: ai.authStatus });
+    return NextResponse.json(
+      {
+        error:
+          ai.authStatus === 413
+            ? 'Dữ liệu hoặc bản ghi âm vượt quá dung lượng cho phép. Vui lòng rút gọn hoặc thu âm ngắn hơn nhé.'
+            : 'Gemini API Key bị từ chối.',
+      },
+      { status: ai.authStatus }
+    );
   }
   if (ai && 'text' in ai) {
     const parsed = parseJsonSafe<Partial<WritingEvalResult>>(ai.text);

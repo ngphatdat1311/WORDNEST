@@ -1,4 +1,4 @@
-import type { PublicAuthUser } from './auth-db.server.ts';
+import type { PublicAuthUser } from './auth/auth-types.ts';
 import {
   getMaxActiveDevicesForTier,
   resolveEffectivePlanTierCore,

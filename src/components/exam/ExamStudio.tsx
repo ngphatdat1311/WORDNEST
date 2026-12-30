@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import confetti from 'canvas-confetti';
-import { Sparkles } from 'lucide-react';
 import { installMobileAudioUnlock, stopAllAudioChannels } from '@/lib/audio-coordinator';
 import {
   gradeExamAttempt,
@@ -23,6 +22,7 @@ import {
   buildStudioLearnerProfile,
   consumePendingJourneyPracticeStage,
   ExamMobilePaneToggle,
+  ExamPaperStatusCard,
   ExamReturnToDraftBanner,
 } from './studio/ExamReturnToDraftBanner';
 import { canAccessExam, getPlanEntitlements } from '@/lib/plan-entitlements';
@@ -230,6 +230,8 @@ export function ExamStudio({
   // LaTeX, transcript segments & audio cue management
   const {
     latexSource,
+    latexError,
+    retryLatex,
     paperMode,
     setPaperMode,
     typesettingLatex,
@@ -609,12 +611,7 @@ export function ExamStudio({
       setMobilePane('sheet');
       setChatMessages((prev) => [
         ...prev,
-        {
-          id: `s_${Date.now()}`,
-          role: 'student',
-          text: userPrompt,
-          createdAt: new Date().toISOString(),
-        },
+        { id: `s_${Date.now()}`, role: 'student', text: userPrompt, questionId: curQ.id, createdAt: new Date().toISOString() },
       ]);
 
       void requestTeacherTurn({
@@ -702,14 +699,14 @@ export function ExamStudio({
             : `🎉 **Hoàn thành bài làm!** Bạn đúng **${summary.correctCount}/${summary.totalCount} (${summary.scoreLabel})**.\n\nMuốn mình mổ xẻ câu nào trước thì bấm thẳng vào câu đó để xem dẫn chứng tô vàng & bẫy gạch đỏ ngay trên đề nhé!`
           : `✅ **Đã lưu phiếu trả lời (${summary.scoreLabel})!** Bấm vào câu nào bạn muốn chữa để mình phân tích trực tiếp trên đề nhé!`;
         setAvatarEmotion(hasKeyed && ratio >= 0.7 ? 'celebrating' : 'encouraging');
-        appendTeacherMessage({ id: `sum_${Date.now()}`, role: 'teacher', text: wrapMsg, replyChips: ['Chữa giúp mình câu đang chọn chi tiết', 'Mình hay dính bẫy dạng nào nhất?'], proactive: true, createdAt: new Date().toISOString() });
+        appendTeacherMessage({ id: `sum_${Date.now()}`, role: 'teacher', text: wrapMsg, questionId: '__exam_summary__', replyChips: ['Chữa giúp mình câu đang chọn chi tiết', 'Mình hay dính bẫy dạng nào nhất?'], proactive: true, createdAt: new Date().toISOString() });
       };
       if (hasLocalKeys && rawExam.isCustomPdf) {
         const local = gradeExamAttempt({ exam: scopedExam, answers: answersRef.current, mode: initialMode, durationSec: elapsedSec, maxExplanations });
         finalizeGradedResult(local.summary, local.mistakes, local.perQuestionCorrect, true);
         return;
       }
-      void submitAndReconcileExamAttempt({ examId: scopedExam.id, examTitle: scopedExam.title, answers: answersRef.current, mode: initialMode, elapsedSec, questions: scopedExam.questions, isCustomExam }).then((outcome) => {
+      void submitAndReconcileExamAttempt({ examId: scopedExam.id, examTitle: scopedExam.title, answers: answersRef.current, mode: initialMode, elapsedSec, questions: scopedExam.questions, isCustomExam, questionNumbers: activePartScope?.questionNumbers }).then((outcome) => {
         if (outcome.kind === 'graded') {
           if (outcome.answerKeys && Object.keys(outcome.answerKeys).length > 0) setStaticKeyEntry({ examId: rawExam.id, map: outcome.answerKeys });
           finalizeGradedResult(outcome.summary, outcome.mistakes, outcome.perQuestionCorrect, outcome.hasKeyed);
@@ -921,8 +918,6 @@ export function ExamStudio({
     ]
   );
 
-  useExamShortcuts({ questions: exam.questions, qIndex, mode, isPaused, onChangeIndex: setQIndex, onSelectAnswer: handleSelectAnswer, onToggleFlag: handleToggleFlag });
-
   // Smooth Draggable Split Divider handlers
   const handleSplitPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -972,6 +967,7 @@ export function ExamStudio({
     },
     [exam.questions, paperMode, mode, abortTutorTurn, stopTutorVoice, setAnnotations]
   );
+  useExamShortcuts({ questions: exam.questions, qIndex, mode, isPaused, onChangeIndex: (fn) => selectQuestionRow(fn(qIndexRef.current)), onSelectAnswer: handleSelectAnswer, onToggleFlag: handleToggleFlag });
 
   // Decoupled from composer input state (T9-04): receives text directly from TutorChatInputBar
   const handleSendStudentChat = useCallback(
@@ -998,12 +994,7 @@ export function ExamStudio({
       setMobilePane('sheet');
       setChatMessages((prev) => [
         ...prev,
-        {
-          id: `s_${Date.now()}`,
-          role: 'student',
-          text,
-          createdAt: new Date().toISOString(),
-        },
+        { id: `s_${Date.now()}`, role: 'student', text, questionId: q.id, createdAt: new Date().toISOString() },
       ]);
 
       const audioCtx =
@@ -1190,10 +1181,10 @@ export function ExamStudio({
   const handleExtractedInfo = useCallback((info: PdfExtractedInfo) => setPdfInfo(info), []);
   const handleActivePageChange = useCallback((page: number) => setActivePdfPage(page), []);
 
-  const answeredCount = useMemo(
-    () => exam.questions.filter((q) => Boolean((answers[q.id] || '').trim())).length,
-    [exam.questions, answers]
-  );
+  const answeredCount = useMemo(() => {
+    const allowed = activePartScope?.questionNumbers.length ? new Set(activePartScope.questionNumbers) : null;
+    return exam.questions.filter((q) => (!allowed || allowed.has(q.number)) && Boolean((answers[q.id] || '').trim())).length;
+  }, [exam.questions, answers, activePartScope]);
 
   const latestTeacherMsg = useMemo(() => {
     for (let i = chatMessages.length - 1; i >= 0; i--) {
@@ -1232,16 +1223,15 @@ export function ExamStudio({
     [exam.questions, currentQuestion?.id]
   );
 
-  const handleActivePartChange = useCallback(
-    (part: { partNum: number; label: string; questionNumbers: number[] } | null) => {
-      setActivePartScope(part);
-      if (part?.questionNumbers[0] && exam.skill === 'listening') {
-        const cue = questionAudioMap[part.questionNumbers[0]];
-        if (cue) handleRestoreAudioSec(cue.startSec);
-      }
-    },
-    [exam.skill, questionAudioMap, handleRestoreAudioSec]
-  );
+  const lastPartNumRef = useRef<number | null>(null);
+  const handleActivePartChange = useCallback((part: { partNum: number; label: string; questionNumbers: number[] } | null) => {
+    setActivePartScope(part);
+    const nextPartNum = part?.partNum ?? null;
+    if (nextPartNum === lastPartNumRef.current) return;
+    lastPartNumRef.current = nextPartNum;
+    const cue = part?.questionNumbers[0] && exam.skill === 'listening' ? questionAudioMap[part.questionNumbers[0]] : null;
+    if (cue) handleRestoreAudioSec(cue.startSec);
+  }, [exam.skill, questionAudioMap, handleRestoreAudioSec]);
 
   if (!examAccess.allowed) {
     return <ExamLockedGate reasonVi={examAccess.reasonVi} onBack={onBack} />;
@@ -1362,31 +1352,22 @@ export function ExamStudio({
           style={{ '--wn-paper-width': `${paperWidthPct}%` } as React.CSSProperties}
         >
           {paperMode === 'word' && !latexSource && typesettingLatex ? (
-            <div
-              className="flex flex-col items-center justify-center h-full rounded-2xl border p-8 text-center gap-3"
-              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <Sparkles className="w-7 h-7 animate-pulse" style={{ color: 'var(--accent-text)' }} />
-              <div className="space-y-1">
-                <p className="text-sm font-bold">Đang tự động biên tập đề chuẩn LaTeX...</p>
-                <p className="text-xs" style={{ color: 'var(--text3)' }}>
-                  Hệ thống đang trích xuất &amp; dàn trang {exam.title} để bạn làm bài trực tiếp ngay
-                  trên đề.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleSwitchToPdf}
-                className="px-3.5 py-1.5 rounded-xl border text-xs font-semibold hover:opacity-85 cursor-pointer"
-                style={{
-                  borderColor: 'var(--border)',
-                  backgroundColor: 'var(--bg)',
-                  color: 'var(--text2)',
-                }}
-              >
-                Mở ngay Bản gốc PDF
-              </button>
-            </div>
+            <ExamPaperStatusCard
+              mode="loading"
+              examTitle={exam.title}
+              hasPdfSource={hasPdfSource}
+              onSwitchToPdf={handleSwitchToPdf}
+              onRetry={retryLatex}
+            />
+          ) : paperMode === 'word' && !latexSource && (latexError || !hasPdfSource) ? (
+            <ExamPaperStatusCard
+              mode="error"
+              examTitle={exam.title}
+              hasPdfSource={hasPdfSource}
+              errorMessage={latexError}
+              onSwitchToPdf={handleSwitchToPdf}
+              onRetry={retryLatex}
+            />
           ) : paperMode === 'word' && latexSource ? (
             <WordPaperEditor
               latexSource={latexSource}

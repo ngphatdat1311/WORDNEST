@@ -1,5 +1,6 @@
 const CACHE_NAME = 'wordnest-v3-offline-v3';
 const PRECACHE_URLS = [
+  '/?app=1',
   '/',
   '/manifest.json',
   '/icon.svg',
@@ -16,8 +17,13 @@ function isLocalDevHost() {
   }
 }
 
-function isProtectedShellPath(pathname) {
-  return PRECACHE_URLS.includes(pathname) || pathname.startsWith('/_next/static/');
+function isProtectedShellPath(pathname, search = '') {
+  const pathWithSearch = `${pathname}${search || ''}`;
+  return (
+    PRECACHE_URLS.includes(pathWithSearch) ||
+    PRECACHE_URLS.includes(pathname) ||
+    pathname.startsWith('/_next/static/')
+  );
 }
 
 function isResponseCacheable(res) {
@@ -33,8 +39,8 @@ async function trimCache(cache) {
     // Only count & evict mutable runtime entries; NEVER evict PRECACHE_URLS or /_next/static/ bundles
     const evictable = keys.filter((req) => {
       try {
-        const pathname = new URL(req.url, self.location.origin).pathname;
-        return !isProtectedShellPath(pathname);
+        const parsed = new URL(req.url, self.location.origin);
+        return !isProtectedShellPath(parsed.pathname, parsed.search);
       } catch {
         return true;
       }
@@ -70,7 +76,7 @@ self.addEventListener('install', (event) => {
       .then((cache) =>
         Promise.allSettled(
           PRECACHE_URLS.map((u) =>
-            cache.add(new Request(u, { cache: 'reload' })).catch(() => {})
+            cache.add(new Request(u, { cache: 'reload', credentials: 'omit' })).catch(() => {})
           )
         )
       )
@@ -116,8 +122,11 @@ self.addEventListener('message', (event) => {
         await Promise.all(
           reqs.map((req) => {
             try {
-              const pathname = new URL(req.url, self.location.origin).pathname;
+              const parsed = new URL(req.url, self.location.origin);
+              const pathname = parsed.pathname;
+              const isAnonymousAppShell = pathname === '/' && parsed.search === '?app=1';
               const isImmutableShellAsset =
+                isAnonymousAppShell ||
                 pathname.startsWith('/_next/static/') ||
                 pathname === '/manifest.json' ||
                 pathname === '/icon.svg' ||
@@ -193,7 +202,8 @@ self.addEventListener('fetch', (event) => {
 
   // Navigation requests: Network-first, cache per-pathname (never overwrite '/' with child pages)
   if (request.mode === 'navigate') {
-    const navCacheKey = url.pathname || '/';
+    const isAppStartUrl = url.pathname === '/' && url.searchParams.get('app') === '1';
+    const navCacheKey = isAppStartUrl ? '/?app=1' : url.pathname || '/';
     const networkAndCache = fetch(request).then((res) => {
       const ct = (res && res.headers ? res.headers.get('content-type') || '' : '').toLowerCase();
       if (isResponseCacheable(res) && ct.includes('text/html')) {
@@ -210,8 +220,11 @@ self.addEventListener('fetch', (event) => {
           .match(navCacheKey)
           .then((matched) => {
             if (matched) return matched;
+            if (isAppStartUrl) {
+              return caches.match('/?app=1').then((appShell) => appShell || caches.match('/'));
+            }
             if (navCacheKey !== '/') {
-              return caches.match('/');
+              return caches.match('/?app=1').then((appShell) => appShell || caches.match('/'));
             }
             return undefined;
           })

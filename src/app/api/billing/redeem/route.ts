@@ -8,7 +8,7 @@ import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAuthenticatedUser(req);
+  const auth = await requireAuthenticatedUser(req, { bypassCache: true });
   if (auth.errorResponse) return auth.errorResponse;
 
   const rl = checkApiRateLimit(API_RATE_LIMITS.authWrite, `redeem:${auth.user.id}`);
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     const result = await redeemClubActivationCode({
       user: auth.user,
       code: String(body?.code || ''),
-      confirmPlanSwitch: body?.confirmPlanSwitch === true,
+      confirmPlanSwitch: body?.confirmPlanSwitch === true || body?.acknowledgePlanSwitch === true,
       bearerToken: auth.sessionToken,
     });
 

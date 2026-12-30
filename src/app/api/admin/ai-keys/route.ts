@@ -8,6 +8,7 @@ import {
   probeSingleGeminiKey,
   toPublicAiKey,
 } from '@/lib/gemini-key-pool.server';
+import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -26,9 +27,9 @@ export async function GET(req: NextRequest) {
       },
       { headers: PRIVATE_NO_STORE_HEADERS }
     );
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể tải danh sách Gemini Key.' },
+      { error: 'Không thể tải danh sách Gemini Key.' },
       { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
@@ -78,9 +79,13 @@ export async function POST(req: NextRequest) {
       { status: 201, headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
+    const safe = resolveSafeApiError(err, 'Không thể thêm Gemini API Key.', {
+      allowDomainMessage: true,
+      domainStatus: 400,
+    });
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Không thể thêm Gemini API Key.' },
-      { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      { error: safe.message },
+      { status: safe.status, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

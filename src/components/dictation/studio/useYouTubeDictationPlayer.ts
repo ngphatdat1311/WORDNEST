@@ -151,10 +151,16 @@ export function useYouTubeDictationPlayer(params: {
   } | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
-  const playerError =
-    !isAudioLesson && youtubeId && playerErrorState?.videoId === youtubeId
-      ? playerErrorState.info
-      : null;
+  const [audioError, setAudioError] = useState('');
+
+  const playerError: YouTubePlayerErrorInfo | null =
+    isAudioLesson
+      ? audioError
+        ? { code: 0, category: 'html5_error', title: 'Lỗi tải file âm thanh', detail: audioError }
+        : null
+      : youtubeId && playerErrorState?.videoId === youtubeId
+        ? playerErrorState.info
+        : null;
 
   const playerRef = useRef<YTPlayer | null>(null);
   const playerHostRef = useRef<HTMLDivElement | null>(null);
@@ -286,17 +292,86 @@ export function useYouTubeDictationPlayer(params: {
     }
   }, [playbackRate, playerReady, isAudioLesson, audioUrl]);
 
+  const programmaticPauseRef = useRef(false);
+
+  const scheduleLoopReplay = useCallback(
+    (delayMs = 950, seg?: TranscriptSegment) => {
+      clearLoopTimer();
+      loopTimeoutRef.current = setTimeout(() => {
+        loopTimeoutRef.current = null;
+        const target = seg || currentSeg;
+        if (!target) return;
+        if (isAudioLesson) {
+          const audio = audioRef.current;
+          if (!audio) return;
+          const seekTo = Math.max(0, target.start - 0.1);
+          if (audio.readyState < 1) {
+            const onMeta = () => {
+              audio.removeEventListener('loadedmetadata', onMeta);
+              try {
+                audio.currentTime = seekTo;
+              } catch {
+                // ignore
+              }
+              audio.play().catch(() => {});
+            };
+            audio.addEventListener('loadedmetadata', onMeta, { once: true });
+            audio.load();
+          } else {
+            audio.currentTime = seekTo;
+            audio.play().catch(() => {});
+          }
+          return;
+        }
+        try {
+          playerRef.current?.seekTo(Math.max(0, target.start - 0.15), true);
+          playerRef.current?.playVideo();
+        } catch {
+          // ignore
+        }
+      }, delayMs);
+    },
+    [clearLoopTimer, currentSeg, isAudioLesson]
+  );
+
+  const handleAudioPause = useCallback(() => {
+    setIsPlaying(false);
+    // LST-001: Do NOT cancel a loop timer when pause was triggered programmatically at segment end
+    if (programmaticPauseRef.current) {
+      programmaticPauseRef.current = false;
+      return;
+    }
+    clearLoopTimer();
+  }, [clearLoopTimer]);
+
   const playSegment = useCallback(
     (seg?: TranscriptSegment) => {
       const target = seg || currentSeg;
       if (!target) return;
       clearLoopTimer();
+      programmaticPauseRef.current = false;
 
       if (isAudioLesson) {
         const audio = audioRef.current;
         if (!audio) return;
-        audio.currentTime = Math.max(0, target.start - 0.1);
-        audio.play().catch(() => {});
+        const seekTo = Math.max(0, target.start - 0.1);
+        // LST-003: Guard iOS Safari pre-metadata seek reset
+        if (audio.readyState < 1) {
+          const onMeta = () => {
+            audio.removeEventListener('loadedmetadata', onMeta);
+            try {
+              audio.currentTime = seekTo;
+            } catch {
+              // ignore
+            }
+            audio.play().catch(() => {});
+          };
+          audio.addEventListener('loadedmetadata', onMeta, { once: true });
+          audio.load();
+        } else {
+          audio.currentTime = seekTo;
+          audio.play().catch(() => {});
+        }
         return;
       }
 
@@ -380,15 +455,15 @@ export function useYouTubeDictationPlayer(params: {
       if (t >= currentSeg.end + 0.15) {
         isPlayingRef.current = false;
         setIsPlaying(false);
-        if (isAudioLesson) audioRef.current?.pause();
-        else playerRef.current?.pauseVideo();
+        if (isAudioLesson) {
+          programmaticPauseRef.current = Boolean(autoLoop && !completedNow);
+          audioRef.current?.pause();
+        } else {
+          playerRef.current?.pauseVideo();
+        }
 
         if (autoLoop && !completedNow) {
-          clearLoopTimer();
-          loopTimeoutRef.current = setTimeout(() => {
-            loopTimeoutRef.current = null;
-            playSegment(currentSeg);
-          }, 950);
+          scheduleLoopReplay(950, currentSeg);
         }
       }
     }, 60);
@@ -402,6 +477,8 @@ export function useYouTubeDictationPlayer(params: {
     autoLoop,
     completedNow,
     playSegment,
+    scheduleLoopReplay,
+    handleAudioPause,
     isAudioLesson,
     clearLoopTimer,
   ]);
@@ -417,8 +494,11 @@ export function useYouTubeDictationPlayer(params: {
     setIsPlaying,
     playerReady,
     playerError,
+    setPlayerError: setAudioError,
     retryLoadPlayer,
     playSegment,
+    scheduleLoopReplay,
+    handleAudioPause,
     togglePlayPause,
     rewindTwoSeconds,
     clearLoopTimer,

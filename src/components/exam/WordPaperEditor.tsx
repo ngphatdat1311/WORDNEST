@@ -1152,19 +1152,25 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   const effectivePartIdx =
     selectedPartIdx !== 'all' && selectedPartIdx < partSections.length ? selectedPartIdx : 'all';
 
+  const onActivePartChangeRef = useRef(onActivePartChange);
   useEffect(() => {
-    if (!onActivePartChange) return;
+    onActivePartChangeRef.current = onActivePartChange;
+  }, [onActivePartChange]);
+
+  useEffect(() => {
+    const cb = onActivePartChangeRef.current;
+    if (!cb) return;
     if (effectivePartIdx === 'all' || partSections.length < 2) {
-      onActivePartChange(null);
+      cb(null);
       return;
     }
     const sec = partSections[effectivePartIdx];
-    onActivePartChange(
+    cb(
       sec
         ? { partNum: sec.partNum, label: sec.label, questionNumbers: sec.questionNumbers }
         : null
     );
-  }, [effectivePartIdx, partSections, onActivePartChange]);
+  }, [effectivePartIdx, partSections]);
 
   const visibleBlocks = useMemo(() => {
     if (effectivePartIdx === 'all' || partSections.length < 2) return blocks;
@@ -1258,7 +1264,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
       }
       if (document.querySelector('[role="dialog"]')) return;
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         const sel = window.getSelection();

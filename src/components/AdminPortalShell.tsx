@@ -147,13 +147,22 @@ export function AdminPortalShell({
   const showToast = useWordNestStore((s) => s.showToast);
   const toast = useWordNestStore((s) => s.toast);
 
-  const [section, setSection] = useState<AdminSection>('overview');
+  const [section, setSection] = useState<AdminSection>(() => {
+    try {
+      const saved = typeof window !== 'undefined' ? (window.sessionStorage.getItem('wn_admin_section_v1') as AdminSection | null) : null;
+      return saved && saved in SECTION_META && canAccessAdminSection(currentUser, saved) ? saved : 'overview';
+    } catch { return 'overview'; }
+  });
+  useEffect(() => { try { window.sessionStorage.setItem('wn_admin_section_v1', section); } catch {} }, [section]);
   const [navTarget, setNavTarget] = useState<{
     commercialTab?: 'revenue' | 'coupons' | 'feedback' | 'waitlist';
     orderFilter?: 'all' | 'paid' | 'pending';
     userStatus?: 'all' | 'active' | 'disabled';
   } | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileDrawerRef = useRef<HTMLElement | null>(null);
+  useDialogA11y(mobileMenuOpen, mobileDrawerRef);
+  useModalEscape(mobileMenuOpen, () => setMobileMenuOpen(false));
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<AdminOverviewData | null>(null);
   const [health, setHealth] = useState<SystemHealthData | null>(null);
@@ -660,14 +669,20 @@ export function AdminPortalShell({
 
       {/* ═══ MOBILE DRAWER OVERLAY (< lg) ═══ */}
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
+        <div
+          className="lg:hidden fixed inset-0 z-50 flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu quản trị"
+        >
           <div
             className="fixed inset-0 backdrop-blur-xs"
             style={{ backgroundColor: 'var(--backdrop)' }}
             onClick={() => setMobileMenuOpen(false)}
           />
           <aside
-            className="relative w-72 max-w-[84vw] h-full border-r shadow-2xl z-10"
+            ref={mobileDrawerRef}
+            className="relative w-72 max-w-[84vw] h-full border-r shadow-2xl z-10 overflow-y-auto"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             {renderSidebarContent()}
@@ -689,7 +704,8 @@ export function AdminPortalShell({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
+              aria-expanded={mobileMenuOpen}
+              className="lg:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
               aria-label="Mở menu quản trị"
             >
@@ -819,7 +835,7 @@ export function AdminPortalShell({
         </header>
 
         {/* ═══ MAIN CONTENT CANVAS ═══ */}
-        <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
+        <main id="main-content" tabIndex={-1} className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
           {/* Default Admin Password Reminder */}
           {adminRecord?.mustChangePassword && (
             <div

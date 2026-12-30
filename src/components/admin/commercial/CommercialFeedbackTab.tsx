@@ -56,6 +56,8 @@ export function CommercialFeedbackTab({
         'ok'
       );
       await onReloadDashboard();
+    } catch {
+      onNotify('Lỗi kết nối mạng khi cập nhật trạng thái báo lỗi.', 'err');
     } finally {
       setBusyAction(null);
     }

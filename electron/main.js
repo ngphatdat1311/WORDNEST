@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, safeStorage, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, safeStorage, screen, session, shell } = require('electron');
 // QA-08: Guard optional electron-updater dependency so missing optional installs never crash app startup
 let autoUpdater = null;
 try {
@@ -161,6 +161,8 @@ function openWindow(appUrl) {
     BrowserWindow,
     Menu,
     shell,
+    screen,
+    dialog,
     appUrl,
     preloadPath: path.join(__dirname, 'preload.js'),
     assetsIconsDir: path.join(__dirname, '..', 'assets', 'icons'),
