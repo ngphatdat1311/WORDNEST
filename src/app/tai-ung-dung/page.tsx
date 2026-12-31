@@ -60,7 +60,7 @@ const DOWNLOAD_FAQ_ITEMS: readonly FaqJsonLdItem[] = [
 ];
 
 export default function TaiUngDungPage() {
-  const initialVersion = String(packageJson.version || '3.6.2');
+  const initialVersion = String(packageJson.version || '3.6.3');
   const faqJsonLd = buildFaqPageJsonLd(DOWNLOAD_FAQ_ITEMS);
 
   return (

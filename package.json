@@ -1,6 +1,6 @@
 {
   "name": "wordnest",
-  "version": "3.6.2",
+  "version": "3.6.3",
   "description": "WordNest v3.5 — Nền tảng tự học TOEIC thực chiến 450–990: 2.000+ từ vựng FSRS v5, 14 Bộ Đề Thực Chiến độc quyền 2.800 câu, 373 câu Đi chợ tự lắp đề, Hành trình 6 Chặng, Cổng Giáo viên/CLB, Chat nhóm & Gia sư 1-1 Cô My.",
   "main": "electron/main.js",
   "author": "ngphatdat1311",
