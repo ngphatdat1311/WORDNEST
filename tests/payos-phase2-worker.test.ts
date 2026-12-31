@@ -1091,15 +1091,24 @@ test('Phase 2.7: Live Poll isolation + fail-closed amount & Direct Worker 5-Minu
     // 4. Verify worker.scheduled() invokes direct Worker reconciliation cleanly
     await worker.scheduled({ cron: '*/5 * * * *' }, env);
 
-    // 5. Verify payos-routes.ts uses strictly Web-standard APIs (zero node:* / Buffer / process.)
-    const payosRoutesSrc = fs
-      .readFileSync(path.join(REPO_ROOT, 'cloudflare', 'd1-worker', 'src', 'payos-routes.ts'), 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/[^\n]*/g, '');
-    assert.ok(!/from\s+['"]node:/.test(payosRoutesSrc));
-    assert.ok(!/from\s+['"]next\//.test(payosRoutesSrc));
-    assert.ok(!/\bBuffer\b/.test(payosRoutesSrc));
-    assert.ok(!/\bprocess\./.test(payosRoutesSrc));
+    // 5. Verify payos-routes.ts and all payos/* sub-modules use strictly Web-standard APIs (zero node:* / Buffer / process.)
+    const payosModulePaths = [
+      path.join(REPO_ROOT, 'cloudflare', 'd1-worker', 'src', 'payos-routes.ts'),
+      ...fs
+        .readdirSync(path.join(REPO_ROOT, 'cloudflare', 'd1-worker', 'src', 'payos'))
+        .filter((f) => f.endsWith('.ts'))
+        .map((f) => path.join(REPO_ROOT, 'cloudflare', 'd1-worker', 'src', 'payos', f)),
+    ];
+    for (const filePath of payosModulePaths) {
+      const payosRoutesSrc = fs
+        .readFileSync(filePath, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/[^\n]*/g, '');
+      assert.ok(!/from\s+['"]node:/.test(payosRoutesSrc), `${filePath} must not import node:*`);
+      assert.ok(!/from\s+['"]next\//.test(payosRoutesSrc), `${filePath} must not import next/*`);
+      assert.ok(!/\bBuffer\b/.test(payosRoutesSrc), `${filePath} must not reference Buffer`);
+      assert.ok(!/\bprocess\./.test(payosRoutesSrc), `${filePath} must not reference process.`);
+    }
   } finally {
     globalThis.fetch = originalFetch;
     sqlite.close();

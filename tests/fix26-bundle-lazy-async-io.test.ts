@@ -173,6 +173,11 @@ describe('Fix26 (T9-06): Zero Synchronous Disk I/O in Local DBs & Exam Knowledge
     const serverFiles = [
       'src/lib/async-json-store.server.ts',
       'src/lib/auth/auth-storage.server.ts',
+      'src/lib/auth/d1-client.server.ts',
+      'src/lib/auth/local-auth-db.server.ts',
+      'src/lib/auth/offline-auth.server.ts',
+      'src/lib/auth/cloud-gateway.server.ts',
+      'src/lib/auth/distributed-rate-limit.server.ts',
       'src/lib/commercial-db.server.ts',
       'src/lib/telemetry.server.ts',
       'src/lib/exam-knowledge.server.ts',

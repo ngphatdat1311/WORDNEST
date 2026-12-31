@@ -566,9 +566,9 @@ describe('MR-14: Offline Auth Continuity — All 6 Threat-Model Pillars & Sealer
     });
   });
 
-  it('Documents Wave 2A C1 (loopback sealer bridge) and C4 (same-UID process.env / pipe boundary) specification comments in auth-storage.server.ts', () => {
+  it('Documents Wave 2A C1 (loopback sealer bridge) and C4 (same-UID process.env / pipe boundary) specification comments in offline-auth.server.ts', () => {
     const src = fs.readFileSync(
-      path.join(REPO_ROOT, 'src/lib/auth/auth-storage.server.ts'),
+      path.join(REPO_ROOT, 'src/lib/auth/offline-auth.server.ts'),
       'utf8'
     );
     assert.match(src, /\[C1\][\s\S]*127\.0\.0\.1[\s\S]*timingSafeEqual[\s\S]*Origin[\s\S]*16 KB/);

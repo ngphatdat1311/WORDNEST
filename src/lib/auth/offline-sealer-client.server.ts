@@ -1,5 +1,5 @@
 import http from 'node:http';
-import type { OfflineSnapshotSealer } from './auth-storage.server.ts';
+import type { OfflineSnapshotSealer } from './offline-auth.server.ts';
 
 const BOOTSTRAP_SYMBOL = Symbol.for('wordnest.offlineSealerBootstrap');
 const CLIENT_SINGLETON_SYMBOL = Symbol.for('wordnest.offlineSealerClientSingleton');

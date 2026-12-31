@@ -16,6 +16,7 @@ Scannable domain-by-domain map of Next.js API routes (`src/app/api/`), server li
   - Ops: `src/app/api/{health,system-status}/route.ts`
 - **Server Modules (`src/lib/`):**
   - `auth-session.server.ts`, `auth-db.server.ts`, `auth-self-signup.server.ts`, `shared-auth-core.ts`
+  - `auth/auth-storage.server.ts` *(barrel facade)* → `auth/{d1-client,local-auth-db,offline-auth,cloud-gateway,distributed-rate-limit}.server.ts`, `auth/{auth-types,auth-crypto.server,auth-devices.server,auth-progress.server,offline-sealer-client.server}.ts`
   - `admin-rbac.ts`, `admin-totp.server.ts`, `admin-idempotency.server.ts`, `system-config.server.ts`
   - `api-rate-limit.server.ts`, `email-resend.server.ts`, `safe-api-error.server.ts`, `observability.server.ts`, `telemetry.server.ts`
 - **Cloudflare D1 Worker (`cloudflare/d1-worker/src/`):**
@@ -33,7 +34,8 @@ Scannable domain-by-domain map of Next.js API routes (`src/app/api/`), server li
   - `shared-entitlements-core.ts` *(Pricing & Quota SSOT)*, `shared-payos-core.ts` *(PayOS SKU/signature SSOT)*, `app-config.ts`
   - `payos.server.ts`, `commercial-db.server.ts`, `admin-commercial.server.ts`
 - **Cloudflare D1 Worker (`cloudflare/d1-worker/src/`):**
-  - `payos-routes.ts`, `commercial-routes.ts`, `cron.ts` *(5-min order reconciliation)*
+  - `payos-routes.ts` *(barrel facade)* → `payos/{payos-shared,payos-fulfill,payos-checkout,payos-webhook,payos-reconcile}.ts`
+  - `commercial-routes.ts`, `cron.ts` *(5-min order reconciliation)*
 
 ---
 
@@ -80,7 +82,8 @@ Scannable domain-by-domain map of Next.js API routes (`src/app/api/`), server li
 - **Server Modules (`src/lib/`):**
   - `teacher-portal-db.server.ts`, `chat-db.server.ts`, `async-json-store.server.ts`
 - **Cloudflare D1 Worker (`cloudflare/d1-worker/src/`):**
-  - `teacher-routes.ts`, `chat-routes.ts`
+  - `teacher-routes.ts`
+  - `chat-routes.ts` *(router facade)* → `chat/{chat-shared,chat-conversations,chat-messages,chat-moderation,chat-friends}.ts`
 
 ---
 
@@ -92,5 +95,5 @@ Scannable domain-by-domain map of Next.js API routes (`src/app/api/`), server li
   - `storage-adapter.ts`, `sync-merge.ts`, `sync-coordinator.ts`, `cloud-sync.ts`, `exam-draft-storage.ts`
 - **Electron Desktop Main & IPC (`electron/`):**
   - Lifecycle & Server: `main.js`, `window.js`, `preload.js`, `embedded-server.js`, `standalone-bootstrap.cjs`
-  - Durable Storage & Vault: `durable-storage.js`, `ipc-storage.js`, `backup-vault.js`, `secret-store.js`, `offline-sealer-bridge.js`, `legacy-quarantine.js`
+  - Durable Storage & Vault: `durable-storage.js`, `durability-qualification.js` *(V3.11 / C-2 JCS & 10-state qualification machine)*, `ipc-storage.js`, `backup-vault.js`, `secret-store.js`, `offline-sealer-bridge.js`, `legacy-quarantine.js`
   - Updates & Extension Capture: `self-updater.js`, `updater-bridge.js`, `capture-server.js`

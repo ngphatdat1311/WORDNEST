@@ -27,7 +27,12 @@ test('P7: Staging wrangler.toml PAYOS_RETURN_BASE_URL points to Staging Worker, 
 });
 
 test('P7: Worker PayOS CAS retry supports Admin manual-fulfill rescue while automated webhook preserves MEDIUM-5', () => {
-  const payosSrc = fs.readFileSync(path.join(ROOT, 'cloudflare/d1-worker/src/payos-routes.ts'), 'utf8');
+  const payosFiles = [
+    path.join(ROOT, 'cloudflare/d1-worker/src/payos-routes.ts'),
+    path.join(ROOT, 'cloudflare/d1-worker/src/payos/payos-webhook.ts'),
+    path.join(ROOT, 'cloudflare/d1-worker/src/payos/payos-fulfill.ts'),
+  ];
+  const payosSrc = payosFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   assert.doesNotMatch(
     payosSrc,
     /actor:\s*'worker_payos_webhook'[\s\S]{0,120}allowRescueFromExpired:\s*true/,
