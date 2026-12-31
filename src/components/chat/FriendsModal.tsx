@@ -318,7 +318,7 @@ export function FriendsModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer shrink-0"
             style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
           >
             <X className="w-4 h-4" />
@@ -388,7 +388,7 @@ export function FriendsModal({
             Lời mời
             {pendingTotal > 0 && (
               <span
-                className="px-1.5 py-0.2 rounded-full text-[10px] font-bold text-white"
+                className="px-1.5 py-0.5 rounded-full text-[10px] font-bold text-white"
                 style={{
                   backgroundColor:
                     incomingRequests.length > 0 ? 'var(--accent)' : 'var(--text3)',

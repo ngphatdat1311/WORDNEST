@@ -91,7 +91,7 @@ export const MAX_CHAT_REPORT_PER_10M = 5;
 export const MAX_CHAT_FRIEND_LOOKUP_PER_10M = 15;
 export const MAX_CHAT_FRIEND_REQ_PER_10M = 10;
 export const MAX_CHAT_FRIEND_ACTION_PER_10M = 30;
-export const MAX_CHAT_JSON_BYTES = 16 * 1024;
+export const MAX_CHAT_JSON_BYTES = 1024 * 1024;
 export const SAFE_DIRECT_PEER_REASON_CLASS_ENDED =
   'Hai tài khoản hiện không còn kết bạn hoặc chung lớp học/CLB nào nên không thể gửi thêm tin nhắn mới (vẫn xem được lịch sử cũ).';
 export const SAFE_DIRECT_PEER_REASON_SUPPORT_ENDED =
@@ -450,6 +450,10 @@ export function parseStoredContentRef(row: ChatMessageRow): ChatContentRef | nul
     examId: typeof meta.examId === 'string' ? meta.examId : undefined,
     questionNumber: typeof meta.questionNumber === 'number' ? meta.questionNumber : undefined,
     word: typeof meta.word === 'string' ? meta.word : undefined,
+    imageDataUrl: typeof meta.imageDataUrl === 'string' ? meta.imageDataUrl : undefined,
+    imageWidth: typeof meta.imageWidth === 'number' ? meta.imageWidth : undefined,
+    imageHeight: typeof meta.imageHeight === 'number' ? meta.imageHeight : undefined,
+    replyTo: meta.replyTo && typeof meta.replyTo === 'object' ? meta.replyTo : undefined,
   });
 }
 

@@ -427,7 +427,7 @@ test('FINAL SUPER ADMIN AUTHORITY VERIFICATION — Owner vs Scoped Admin vs Lear
         method: 'PATCH',
         body: { id: 'fb_nonexistent', status: 'resolved' },
       }))).status,
-      200
+      404
     );
     assert.equal((await getChatReports(reqAs('http://localhost:3000/api/admin/chat/reports', ownerTok))).status, 200);
 

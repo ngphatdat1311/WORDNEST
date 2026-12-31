@@ -5,6 +5,7 @@
 import {
   buildMessagePreview,
   CHAT_LIMITS,
+  DEFAULT_ADMIN_AUTO_REPLY_BODY,
   sanitizeChatContentRef,
   sanitizeChatMessageBody,
   sanitizeClientMessageId,
@@ -192,6 +193,7 @@ export async function sendMessageD1(
 
   // 4. Re-verify peer status, mutual blocks, and live class/role eligibility on EVERY send
   const actorRole = toRole(actor.role);
+  let peerAdminId: string | null = null;
   if (conv.kind === 'direct' || conv.kind === 'support') {
     const peerPart = await db
       .prepare(
@@ -209,6 +211,9 @@ export async function sendMessageD1(
     }
     const peerDisabled = Number(peerPart.disabled || 0) === 1;
     const peerRole = toRole(peerPart.role);
+    if (actorRole !== 'admin' && peerRole === 'admin' && !peerDisabled) {
+      peerAdminId = peerPart.user_id;
+    }
 
     const blocks = await getBlockPairStatusD1(db, actor.id, peerPart.user_id);
     if (blocks.isBlockedByMe) {
@@ -275,6 +280,10 @@ export async function sendMessageD1(
         ...(contentRef.examId ? { examId: contentRef.examId } : {}),
         ...(contentRef.questionNumber ? { questionNumber: contentRef.questionNumber } : {}),
         ...(contentRef.word ? { word: contentRef.word } : {}),
+        ...(contentRef.imageDataUrl ? { imageDataUrl: contentRef.imageDataUrl } : {}),
+        ...(contentRef.imageWidth !== undefined ? { imageWidth: contentRef.imageWidth } : {}),
+        ...(contentRef.imageHeight !== undefined ? { imageHeight: contentRef.imageHeight } : {}),
+        ...(contentRef.replyTo ? { replyTo: contentRef.replyTo } : {}),
       })
     : null;
 
@@ -332,6 +341,57 @@ export async function sendMessageD1(
       }
     }
     return { ok: false, status: 500, error: 'Không thể lưu tin nhắn. Vui lòng thử lại.' };
+  }
+
+  // Auto-reply from Admin Support when a non-admin messages an admin/support thread
+  // and that admin has not replied within the cooldown window (6h).
+  if (actorRole !== 'admin' && peerAdminId) {
+    try {
+      const cutoffIso = new Date(Date.now() - CHAT_LIMITS.ADMIN_AUTO_REPLY_COOLDOWN_MS).toISOString();
+      const recentAdminMsg = await db
+        .prepare(
+          `SELECT id FROM chat_messages
+           WHERE conversation_id = ? AND sender_id = ? AND created_at >= ?
+           LIMIT 1`
+        )
+        .bind(conversationId, peerAdminId, cutoffIso)
+        .first<{ id: string }>();
+
+      if (!recentAdminMsg) {
+        const autoReplyAt = new Date(Math.max(Date.now() + 1, Date.parse(now) + 1)).toISOString();
+        const autoReplyId = `msg_${randomHexWeb(9)}`;
+        const autoReplyPreview = buildMessagePreview(DEFAULT_ADMIN_AUTO_REPLY_BODY, null);
+        const autoReplyClientMsgId = `auto_reply_${msgId}`;
+
+        await db.batch([
+          db
+            .prepare(
+              `INSERT INTO chat_messages (
+                 id, conversation_id, sender_id, body, client_msg_id,
+                 ref_type, ref_id, ref_title, ref_meta_json, created_at
+               ) VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, ?)`
+            )
+            .bind(
+              autoReplyId,
+              conversationId,
+              peerAdminId,
+              DEFAULT_ADMIN_AUTO_REPLY_BODY,
+              autoReplyClientMsgId,
+              autoReplyAt
+            ),
+          db
+            .prepare(
+              `UPDATE chat_conversations
+               SET last_message_id = ?, last_message_preview = ?, last_message_sender_id = ?,
+                   last_message_at = ?, updated_at = ?
+               WHERE id = ?`
+            )
+            .bind(autoReplyId, autoReplyPreview, peerAdminId, autoReplyAt, autoReplyAt, conversationId),
+        ]);
+      }
+    } catch {
+      // Auto-reply must never fail the user's message send
+    }
   }
 
   return {

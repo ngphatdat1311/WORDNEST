@@ -522,7 +522,7 @@ export async function ensureChatTables(db: D1Database): Promise<void> {
            sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
            body TEXT NOT NULL,
            client_msg_id TEXT,
-           ref_type TEXT CHECK (ref_type IS NULL OR ref_type IN ('word', 'exam', 'exam_question')),
+           ref_type TEXT CHECK (ref_type IS NULL OR ref_type IN ('word', 'exam', 'exam_question', 'image', 'reply')),
            ref_id TEXT,
            ref_title TEXT,
            ref_meta_json TEXT,

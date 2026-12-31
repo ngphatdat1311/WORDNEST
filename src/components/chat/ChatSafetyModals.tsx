@@ -67,12 +67,12 @@ export function ChatReportModal({
     >
       <div
         ref={dialogRef}
-        className="w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden"
+        className="w-full max-w-md max-h-[88dvh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="px-5 py-4 border-b flex items-center justify-between gap-2"
+          className="px-5 py-4 border-b flex items-center justify-between gap-2 shrink-0"
           style={{ borderColor: 'var(--border)' }}
         >
           <div className="flex items-center gap-2 min-w-0">
@@ -85,7 +85,7 @@ export function ChatReportModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer shrink-0"
             style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
           >
             <X className="w-4 h-4" />
@@ -93,7 +93,7 @@ export function ChatReportModal({
         </div>
 
         <form
-          className="p-5 space-y-4"
+          className="p-5 space-y-4 overflow-y-auto flex-1"
           onSubmit={(e) => {
             e.preventDefault();
             void onSubmit(reason, note);
@@ -253,7 +253,7 @@ export function BlockedUsersModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer shrink-0"
             style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
           >
             <X className="w-4 h-4" />

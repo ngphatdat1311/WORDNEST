@@ -130,7 +130,7 @@ export function NewConversationModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer hover:opacity-80"
+            className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer hover:opacity-80 shrink-0"
             style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
           >
             <X className="w-4 h-4" />

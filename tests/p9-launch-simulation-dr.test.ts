@@ -20,9 +20,9 @@ import {
 
 const ROOT = process.cwd();
 
-test('REL-001: d1-safe-migrate classifies 100% of migrations (0002..0015) and enforces fail-closed production guards', () => {
+test('REL-001: d1-safe-migrate classifies 100% of migrations (0002..0016) and enforces fail-closed production guards', () => {
   const ordered = listOrderedMigrations();
-  assert.ok(ordered.length >= 14, `Expected >= 14 ordered migrations, got ${ordered.length}`);
+  assert.ok(ordered.length >= 15, `Expected >= 15 ordered migrations, got ${ordered.length}`);
   const unknown = ordered.filter((m) => m.kind === 'unknown');
   assert.equal(unknown.length, 0, `Unclassified migrations found: ${unknown.map((m) => m.filename).join(', ')}`);
 
@@ -31,6 +31,11 @@ test('REL-001: d1-safe-migrate classifies 100% of migrations (0002..0015) and en
   assert.equal(mig15.kind, 'index');
   assert.equal(mig15.idempotent, true);
   assert.equal(mig15.hazard, 'none');
+
+  const mig16 = ordered.find((m) => m.filename === '0016_chat_image_reply_refs.sql');
+  assert.ok(mig16, '0016_chat_image_reply_refs.sql must be registered');
+  assert.equal(mig16.kind, 'table-rebuild');
+  assert.equal(mig16.hazard, 'table-rebuild-chat_messages');
 
   // Production guard refuses without --confirm-production-migration
   assert.throws(

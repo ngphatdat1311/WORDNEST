@@ -203,6 +203,7 @@ check('D1 migration chain 0002 -> 0014 upgrades legacy DB cleanly without losing
   db.exec(fs.readFileSync(path.join(migDir, '0012_hardening_parity.sql'), 'utf8'));
   db.exec(fs.readFileSync(path.join(migDir, '0014_parity_indexes.sql'), 'utf8'));
   db.exec(fs.readFileSync(path.join(migDir, '0015_query_indexes.sql'), 'utf8'));
+  db.exec(fs.readFileSync(path.join(migDir, '0016_chat_image_reply_refs.sql'), 'utf8'));
   const finalIndexes = db
     .prepare("SELECT name FROM sqlite_master WHERE type='index'")
     .all()

@@ -5,6 +5,8 @@ import {
   AlertCircle,
   ArrowLeft,
   Ban,
+  Bell,
+  BellOff,
   BookOpen,
   Check,
   CheckCheck,
@@ -18,10 +20,12 @@ import {
   MessageSquarePlus,
   MoreHorizontal,
   RefreshCw,
+  Reply,
   RotateCcw,
   Search,
   ShieldAlert,
   ShieldCheck,
+  SmilePlus,
   Trash2,
   UserPlus,
   Users,
@@ -42,6 +46,7 @@ import {
   type ChatFriendRequestDTO,
   type ChatMessageDTO,
   type ChatPeerSummary,
+  type ChatReplyQuote,
   type ChatReportDTO,
   type ChatReportReason,
 } from '@/lib/chat-types';
@@ -58,6 +63,20 @@ import {
   makeClientMessageId,
 } from './chat/chat-formatters';
 import { ChatComposer } from './chat/ChatComposer';
+import { ChatImageLightbox } from './chat/ChatImageLightbox';
+import {
+  isChatSoundEnabled,
+  playChatNotificationSound,
+  requestChatDesktopNotificationPermission,
+  setChatSoundEnabled,
+  showChatDesktopNotification,
+} from './chat/chat-notifications';
+import {
+  CHAT_QUICK_REACTIONS,
+  ChatStickerCard,
+  formatChatPreviewBody,
+  parseWordNestSticker,
+} from './chat/chat-stickers';
 import { BlockedUsersModal, ChatReportModal } from './chat/ChatSafetyModals';
 import { FriendsModal } from './chat/FriendsModal';
 import { NewConversationModal } from './chat/NewConversationModal';
@@ -117,6 +136,63 @@ export function ChatView({
   // Contextual overflow menus
   const [listMenuOpen, setListMenuOpen] = useState(false);
   const [threadMenuOpen, setThreadMenuOpen] = useState(false);
+
+  // Zalo-style reply, lightbox, reactions & sound notification state
+  const [replyTarget, setReplyTarget] = useState<ChatReplyQuote | null>(null);
+  const [lightboxImage, setLightboxImage] = useState<{
+    src: string;
+    title: string;
+    caption?: string;
+  } | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isChatSoundEnabled());
+  const [reactionPickerMsgId, setReactionPickerMsgId] = useState<string | null>(null);
+  const [reactionsByMsgId, setReactionsByMsgId] = useState<Record<string, string[]>>(() => {
+    if (typeof window === 'undefined') return {};
+    try {
+      const raw = window.localStorage.getItem('wn_chat_reactions_v1');
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? (parsed as Record<string, string[]>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const prevLastMsgIdsRef = useRef<Map<string, string>>(new Map());
+  const initializedConvNotifyRef = useRef(false);
+
+  const toggleMessageReaction = useCallback((messageId: string, emoji: string) => {
+    setReactionsByMsgId((prev) => {
+      const current = prev[messageId] || [];
+      const exists = current.includes(emoji);
+      const nextList = exists ? current.filter((e) => e !== emoji) : [...current.slice(-4), emoji];
+      const nextMap = { ...prev };
+      if (nextList.length === 0) {
+        delete nextMap[messageId];
+      } else {
+        nextMap[messageId] = nextList;
+      }
+      try {
+        window.localStorage.setItem('wn_chat_reactions_v1', JSON.stringify(nextMap));
+      } catch {
+        // ignore storage quota errors
+      }
+      return nextMap;
+    });
+    setReactionPickerMsgId(null);
+  }, []);
+
+  const handleToggleSound = useCallback(async () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    setChatSoundEnabled(next);
+    if (next) {
+      playChatNotificationSound();
+      await requestChatDesktopNotificationPermission();
+      showToast('Đã bật chuông & thông báo tin nhắn mới', 'success');
+    } else {
+      showToast('Đã tắt âm báo tin nhắn', 'default');
+    }
+  }, [soundEnabled, showToast]);
 
   // Contacts & modals
   const [newChatOpen, setNewChatOpen] = useState(false);
@@ -272,11 +348,44 @@ export function ChatView({
           throw new Error(data.error || 'Không thể tải danh sách cuộc trò chuyện.');
         }
         const nextList = Array.isArray(data.conversations) ? data.conversations : [];
+        // Notify user on genuinely new incoming messages from peers
+        if (initializedConvNotifyRef.current) {
+          for (const conv of nextList) {
+            const last = conv.lastMessage;
+            if (!last || last.senderId === currentUser.id) continue;
+            const prevLastId = prevLastMsgIdsRef.current.get(conv.id);
+            if (prevLastId !== last.id && conv.unreadCount > 0) {
+              const preview = formatChatPreviewBody(last.body);
+              playChatNotificationSound();
+              showChatDesktopNotification({
+                title: `${conv.title} · WordNest`,
+                body: preview,
+                tag: `wn-chat-${conv.id}`,
+                onClick: () => setSelectedId(conv.id),
+              });
+              if (selectedIdRef.current !== conv.id) {
+                showToast(`Tin nhắn mới từ ${conv.title}: ${preview.slice(0, 60)}`, 'default');
+              }
+              break;
+            }
+          }
+        } else {
+          initializedConvNotifyRef.current = true;
+        }
+        const nextMap = new Map<string, string>();
+        for (const conv of nextList) {
+          if (conv.lastMessage?.id) nextMap.set(conv.id, conv.lastMessage.id);
+        }
+        prevLastMsgIdsRef.current = nextMap;
+
         setConversations(nextList);
         setListError(null);
-        onUnreadChange?.(
-          Number(data.totalUnread || 0) + Number(data.pendingFriendRequests || 0)
-        );
+        const totalBadge = Number(data.totalUnread || 0) + Number(data.pendingFriendRequests || 0);
+        onUnreadChange?.(totalBadge);
+        if (typeof document !== 'undefined') {
+          const baseTitle = document.title.replace(/^\(\d+\)\s*/, '');
+          document.title = totalBadge > 0 ? `(${totalBadge}) ${baseTitle}` : baseTitle;
+        }
       } catch (err) {
         if (!options?.silent) {
           setListError(
@@ -289,7 +398,7 @@ export function ChatView({
         }
       }
     },
-    [onUnreadChange]
+    [currentUser.id, onUnreadChange, showToast]
   );
 
   const fetchContacts = useCallback(async () => {
@@ -372,7 +481,8 @@ export function ChatView({
             nextTotal += c.unreadCount;
             return c;
           });
-          onUnreadChange?.(nextTotal + incomingFriendReqs.length);
+          const nextBadge = nextTotal + incomingFriendReqs.length;
+          queueMicrotask(() => onUnreadChange?.(nextBadge));
           return updated;
         });
         broadcastSync('read', conversationId);
@@ -872,6 +982,13 @@ export function ChatView({
             lastLoadedCursorRef.current = { createdAt: saved.createdAt, id: saved.id };
             return next;
           });
+          if (currentUser.role !== 'admin') {
+            window.setTimeout(() => {
+              if (selectedIdRef.current === item.conversationId) {
+                void loadMessagesFull(item.conversationId, { silent: true });
+              }
+            }, 180);
+          }
         }
         setConversations((prev) => {
           const updated = prev.map((c) =>
@@ -909,7 +1026,7 @@ export function ChatView({
         );
       }
     },
-    [broadcastSync, fetchConversations, fetchFriendsOverview, isOnline, loadMessagesFull]
+    [broadcastSync, currentUser.role, fetchConversations, fetchFriendsOverview, isOnline, loadMessagesFull]
   );
 
   const handleSendNew = useCallback(
@@ -1122,12 +1239,12 @@ export function ChatView({
   }, [myHandle, showToast]);
 
   const splitPaneHeightClass = embeddedInAdmin
-    ? 'rounded-2xl border h-[min(74vh,680px)] min-h-[480px]'
+    ? 'rounded-2xl border h-[calc(100dvh-6rem)] min-h-[500px]'
     : `rounded-none border-x-0 border-t-0 border-b sm:rounded-2xl sm:border ${
         selectedId
           ? 'h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-5.5rem)]'
           : 'h-[calc(100dvh-7.5rem)] sm:h-[calc(100dvh-9.5rem)]'
-      } lg:h-[calc(100dvh-5.5rem)] lg:min-h-[520px] lg:max-h-[820px]`;
+      } lg:h-[calc(100dvh-2.5rem)] lg:min-h-[520px]`;
 
   return (
     <section
@@ -1181,14 +1298,14 @@ export function ChatView({
           <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
           {/* LEFT PANE — CONVERSATIONS LIST */}
           <div
-            className={`w-full lg:w-[320px] lg:shrink-0 lg:border-r flex-col min-h-0 min-w-0 ${
+            className={`w-full lg:w-[340px] xl:w-[370px] lg:shrink-0 lg:border-r flex-col min-h-0 min-w-0 ${
               selectedId ? 'hidden lg:flex' : 'flex flex-1 lg:flex-none'
             }`}
             style={{ borderColor: 'var(--border)' }}
           >
             {/* Compact Left Pane Header */}
             <div
-              className="px-3.5 py-2.5 border-b flex items-center justify-between gap-2 shrink-0"
+              className="px-3.5 h-[64px] border-b flex items-center justify-between gap-2 shrink-0"
               style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface-subtle)' }}
             >
               <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -1216,7 +1333,7 @@ export function ChatView({
                       data-testid="chat-copy-my-handle-btn"
                       onClick={() => void handleCopyMyHandle()}
                       title="Sao chép mã WordNest để chia sẻ kết bạn"
-                      className="inline-flex items-center gap-1 text-[11px] font-mono max-w-full cursor-pointer hover:opacity-80 transition-opacity mt-0.5"
+                      className="inline-flex items-center gap-1 text-[11px] font-mono leading-snug py-0.5 max-w-full cursor-pointer hover:opacity-80 transition-opacity"
                       style={{ color: 'var(--text3)' }}
                     >
                       <span className="truncate" style={{ color: 'var(--accent-text)' }}>
@@ -1233,6 +1350,22 @@ export function ChatView({
               </div>
 
               <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  data-testid="chat-sound-toggle-btn"
+                  onClick={() => void handleToggleSound()}
+                  title={soundEnabled ? 'Tắt chuông thông báo tin nhắn' : 'Bật chuông & thông báo tin nhắn'}
+                  aria-label={soundEnabled ? 'Tắt chuông thông báo' : 'Bật chuông thông báo'}
+                  className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center cursor-pointer transition-colors hover:opacity-90"
+                  style={{
+                    backgroundColor: soundEnabled ? 'var(--card)' : 'var(--bg2)',
+                    borderColor: 'var(--border)',
+                    color: soundEnabled ? 'var(--accent-text)' : 'var(--text3)',
+                  }}
+                >
+                  {soundEnabled ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
+                </button>
+
                 {currentUser.role === 'admin' && (
                   <button
                     type="button"
@@ -1507,12 +1640,15 @@ export function ChatView({
                   const isAdminPeer = conv.peer?.role === 'admin' || conv.kind === 'support';
                   const isClassGroup = conv.kind === 'class_group';
                   const quietRoleTag = getQuietRoleTag(conv);
+                  const rawPreviewBody = conv.lastMessage
+                    ? formatChatPreviewBody(conv.lastMessage.body)
+                    : '';
                   const previewText = conv.lastMessage
                     ? conv.lastMessage.senderId === currentUser.id
-                      ? `Bạn: ${conv.lastMessage.body}`
+                      ? `Bạn: ${rawPreviewBody}`
                       : isClassGroup && conv.lastMessage.senderDisplayName
-                        ? `${conv.lastMessage.senderDisplayName}: ${conv.lastMessage.body}`
-                        : conv.lastMessage.body
+                        ? `${conv.lastMessage.senderDisplayName}: ${rawPreviewBody}`
+                        : rawPreviewBody
                     : 'Chưa có tin nhắn nào';
 
                   return (
@@ -1707,7 +1843,7 @@ export function ChatView({
               <>
                 {/* Clean Active Thread Header */}
                 <div
-                  className="px-3 sm:px-4 py-2.5 border-b flex items-center justify-between gap-2.5 shrink-0"
+                  className="px-3 sm:px-4 h-[64px] border-b flex items-center justify-between gap-2.5 shrink-0"
                   style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -1901,7 +2037,7 @@ export function ChatView({
 
                 {/* Messages Scroll Container */}
                 <div
-                  className="flex-1 overflow-y-auto px-3 sm:px-4 py-4"
+                  className="flex-1 overflow-y-auto px-3 sm:px-5 lg:px-6 py-4"
                   style={{ backgroundColor: 'var(--surface-subtle)' }}
                   data-testid="chat-messages-list"
                 >
@@ -2050,76 +2186,314 @@ export function ChatView({
                                 </div>
                               )}
 
-                              <div className="group flex items-end gap-1.5 max-w-[82%] sm:max-w-[70%] min-w-0">
-                                <div
-                                  className={`${bubbleCornerClass} px-3.5 py-2.5 text-sm leading-[1.5] break-words [overflow-wrap:anywhere] whitespace-pre-wrap border min-w-0 max-w-full`}
-                                  style={{
-                                    backgroundColor: mine ? 'var(--accent)' : 'var(--card)',
-                                    borderColor: mine ? 'transparent' : 'var(--border)',
-                                    color: mine ? '#ffffff' : 'var(--text)',
-                                  }}
-                                >
-                                  {msg.contentRef && (
+                              {(() => {
+                                const sticker = parseWordNestSticker(msg.body);
+                                const isImageMsg =
+                                  msg.contentRef?.type === 'image' && Boolean(msg.contentRef.imageDataUrl);
+                                const replyQuote = msg.contentRef?.replyTo || null;
+                                const showLearningCard =
+                                  msg.contentRef &&
+                                  msg.contentRef.type !== 'image' &&
+                                  msg.contentRef.type !== 'reply';
+                                const msgReactions = reactionsByMsgId[msg.id] || [];
+                                const showPeerAvatar = !mine && (!prevMsg || showDateDivider || !sameSenderAsPrev);
+                                const captionText =
+                                  isImageMsg && msg.body.trim() !== '[Hình ảnh]' ? msg.body.trim() : '';
+
+                                const actionToolbar = (
+                                  <div className="relative flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0 self-center">
                                     <button
                                       type="button"
-                                      data-testid="chat-content-ref-card"
-                                      onClick={() => handleOpenContentRef(msg.contentRef!)}
-                                      className="mb-2 w-full max-w-full overflow-hidden rounded-xl px-2.5 py-2 text-left flex items-center justify-between gap-2 text-xs cursor-pointer transition-opacity hover:opacity-90 border"
-                                      style={{
-                                        backgroundColor: mine
-                                          ? 'rgba(255,255,255,0.16)'
-                                          : 'var(--accent-soft)',
-                                        borderColor: mine
-                                          ? 'rgba(255,255,255,0.28)'
-                                          : 'var(--border2)',
-                                        color: mine ? '#ffffff' : 'var(--accent-text)',
-                                      }}
+                                      data-testid="chat-reply-msg-btn"
+                                      onClick={() =>
+                                        setReplyTarget({
+                                          messageId: msg.id,
+                                          senderName: mine ? 'Bạn' : msg.senderDisplayName,
+                                          preview: formatChatPreviewBody(msg.body).slice(0, 120),
+                                        })
+                                      }
+                                      title="Trả lời tin nhắn"
+                                      aria-label="Trả lời tin nhắn"
+                                      className="p-1.5 rounded-lg hover:bg-black/[0.06] cursor-pointer"
+                                      style={{ color: 'var(--text3)' }}
                                     >
-                                      <span className="flex items-center gap-2 min-w-0">
-                                        {msg.contentRef.type === 'word' ? (
-                                          <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                                        ) : (
-                                          <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-                                        )}
-                                        <span className="min-w-0">
-                                          <span className="block font-semibold truncate">
-                                            {msg.contentRef.title}
-                                          </span>
-                                          {msg.contentRef.subtitle && (
-                                            <span className="block text-[10.5px] opacity-85 truncate">
-                                              {msg.contentRef.subtitle}
-                                            </span>
-                                          )}
-                                        </span>
-                                      </span>
-                                      <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-85" />
+                                      <Reply className="w-3.5 h-3.5" />
                                     </button>
-                                  )}
-                                  <span>{msg.body}</span>
-                                </div>
+                                    <button
+                                      type="button"
+                                      data-testid="chat-react-msg-btn"
+                                      onClick={() =>
+                                        setReactionPickerMsgId((cur) => (cur === msg.id ? null : msg.id))
+                                      }
+                                      title="Thả cảm xúc"
+                                      aria-label="Thả cảm xúc"
+                                      className="p-1.5 rounded-lg hover:bg-black/[0.06] cursor-pointer"
+                                      style={{ color: 'var(--text3)' }}
+                                    >
+                                      <SmilePlus className="w-3.5 h-3.5" />
+                                    </button>
+                                    {!sticker && !isImageMsg && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          void navigator.clipboard?.writeText(msg.body);
+                                          showToast('Đã sao chép tin nhắn', 'default');
+                                        }}
+                                        title="Sao chép"
+                                        aria-label="Sao chép tin nhắn"
+                                        className="p-1.5 rounded-lg hover:bg-black/[0.06] cursor-pointer"
+                                        style={{ color: 'var(--text3)' }}
+                                      >
+                                        <Copy className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                    {!mine && msg.senderRole !== 'admin' && (
+                                      <button
+                                        type="button"
+                                        data-testid="chat-report-msg-btn"
+                                        onClick={() =>
+                                          setReportTarget({
+                                            targetUserId: msg.senderId,
+                                            targetName: msg.senderDisplayName,
+                                            conversationId: activeConversation.id,
+                                            messageId: msg.id,
+                                            messagePreview: formatChatPreviewBody(msg.body),
+                                          })
+                                        }
+                                        title="Báo cáo tin nhắn này"
+                                        aria-label="Báo cáo tin nhắn này"
+                                        className="p-1.5 rounded-lg hover:bg-black/[0.06] cursor-pointer"
+                                        style={{ color: 'var(--text3)' }}
+                                      >
+                                        <Flag className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
 
-                                {!mine && msg.senderRole !== 'admin' && (
-                                  <button
-                                    type="button"
-                                    data-testid="chat-report-msg-btn"
-                                    onClick={() =>
-                                      setReportTarget({
-                                        targetUserId: msg.senderId,
-                                        targetName: msg.senderDisplayName,
-                                        conversationId: activeConversation.id,
-                                        messageId: msg.id,
-                                        messagePreview: msg.body,
-                                      })
-                                    }
-                                    title="Báo cáo tin nhắn này"
-                                    aria-label="Báo cáo tin nhắn này"
-                                    className="opacity-35 group-hover:opacity-100 focus:opacity-100 p-1 rounded-lg cursor-pointer transition-opacity shrink-0"
-                                    style={{ color: 'var(--text3)' }}
+                                    {reactionPickerMsgId === msg.id && (
+                                      <div
+                                        data-testid="chat-quick-reaction-bar"
+                                        className={`absolute bottom-full mb-1.5 z-30 flex items-center gap-0.5 rounded-full border px-1.5 py-1 shadow-lg ${
+                                          mine ? 'right-0' : 'left-0'
+                                        }`}
+                                        style={{
+                                          backgroundColor: 'var(--card)',
+                                          borderColor: 'var(--border2)',
+                                        }}
+                                      >
+                                        {CHAT_QUICK_REACTIONS.map((emoji) => (
+                                          <button
+                                            key={emoji}
+                                            type="button"
+                                            onClick={() => toggleMessageReaction(msg.id, emoji)}
+                                            className="w-7 h-7 rounded-full text-base flex items-center justify-center hover:scale-125 transition-transform cursor-pointer"
+                                            aria-label={`Thả ${emoji}`}
+                                          >
+                                            {emoji}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+
+                                return (
+                                  <div
+                                    className={`group flex items-end gap-2 max-w-[88%] sm:max-w-[74%] xl:max-w-[660px] min-w-0 ${
+                                      mine ? 'flex-row' : 'flex-row'
+                                    }`}
                                   >
-                                    <Flag className="w-3 h-3" />
-                                  </button>
-                                )}
-                              </div>
+                                    {!mine && (
+                                      <div className="w-8 shrink-0 self-start mt-0.5">
+                                        {showPeerAvatar && (
+                                          <div
+                                            className="w-8 h-8 rounded-full border flex items-center justify-center text-[11px] font-bold"
+                                            style={{
+                                              backgroundColor:
+                                                msg.senderRole === 'admin'
+                                                  ? 'var(--accent)'
+                                                  : 'var(--accent-soft)',
+                                              borderColor:
+                                                msg.senderRole === 'admin'
+                                                  ? 'transparent'
+                                                  : 'var(--border2)',
+                                              color:
+                                                msg.senderRole === 'admin'
+                                                  ? '#fff'
+                                                  : 'var(--accent-text)',
+                                            }}
+                                          >
+                                            {msg.senderRole === 'admin' ? (
+                                              <ShieldCheck className="w-4 h-4" />
+                                            ) : (
+                                              (msg.senderDisplayName || 'W').trim().charAt(0).toUpperCase()
+                                            )}
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
+
+                                    {mine && actionToolbar}
+
+                                    <div className="relative min-w-0 max-w-full flex flex-col">
+                                      {sticker && !showLearningCard && !replyQuote ? (
+                                        <div className="py-0.5">
+                                          <ChatStickerCard sticker={sticker} />
+                                        </div>
+                                      ) : isImageMsg && msg.contentRef?.imageDataUrl ? (
+                                        <div
+                                          className={`${bubbleCornerClass} overflow-hidden border shadow-xs max-w-[320px] sm:max-w-[360px]`}
+                                          style={{
+                                            backgroundColor: mine ? 'var(--accent)' : 'var(--card)',
+                                            borderColor: mine ? 'transparent' : 'var(--border)',
+                                            color: mine ? '#ffffff' : 'var(--text)',
+                                          }}
+                                        >
+                                          {replyQuote && (
+                                            <div
+                                              className="mx-2.5 mt-2 mb-1 rounded-lg border-l-[3px] px-2.5 py-1.5 text-[11.5px]"
+                                              style={{
+                                                backgroundColor: mine
+                                                  ? 'rgba(255,255,255,0.14)'
+                                                  : 'var(--bg)',
+                                                borderColor: mine ? '#ffffff' : 'var(--accent)',
+                                              }}
+                                            >
+                                              <div className="font-semibold truncate">
+                                                {replyQuote.senderName}
+                                              </div>
+                                              <div className="opacity-85 truncate">
+                                                {replyQuote.preview}
+                                              </div>
+                                            </div>
+                                          )}
+                                          <button
+                                            type="button"
+                                            data-testid="chat-image-msg-btn"
+                                            onClick={() =>
+                                              setLightboxImage({
+                                                src: msg.contentRef!.imageDataUrl!,
+                                                title: mine ? 'Ảnh bạn gửi' : msg.senderDisplayName,
+                                                caption: captionText || undefined,
+                                              })
+                                            }
+                                            className="group/img relative block w-full cursor-zoom-in overflow-hidden bg-black/5"
+                                          >
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img
+                                              src={msg.contentRef.imageDataUrl}
+                                              alt={captionText || msg.contentRef.title || 'Hình ảnh trong chat'}
+                                              className="w-full max-h-[340px] object-contain transition-transform duration-200 group-hover/img:scale-[1.01]"
+                                            />
+                                            <span className="pointer-events-none absolute right-2 bottom-2 rounded-lg bg-black/60 text-white text-[10.5px] font-semibold px-2 py-0.5 opacity-0 group-hover/img:opacity-100 transition-opacity">
+                                              Bấm để phóng to
+                                            </span>
+                                          </button>
+                                          {captionText && (
+                                            <div className="px-3 py-2 text-sm leading-snug break-words [overflow-wrap:anywhere] whitespace-pre-wrap">
+                                              {captionText}
+                                            </div>
+                                          )}
+                                        </div>
+                                      ) : (
+                                        <div
+                                          className={`${bubbleCornerClass} px-3.5 py-2.5 text-sm leading-[1.5] break-words [overflow-wrap:anywhere] whitespace-pre-wrap border shadow-2xs min-w-0 max-w-full`}
+                                          style={{
+                                            backgroundColor: mine ? 'var(--accent)' : 'var(--card)',
+                                            borderColor: mine ? 'transparent' : 'var(--border)',
+                                            color: mine ? '#ffffff' : 'var(--text)',
+                                          }}
+                                        >
+                                          {replyQuote && (
+                                            <div
+                                              className="mb-2 rounded-lg border-l-[3px] px-2.5 py-1.5 text-[11.5px]"
+                                              style={{
+                                                backgroundColor: mine
+                                                  ? 'rgba(255,255,255,0.14)'
+                                                  : 'var(--bg)',
+                                                borderColor: mine ? '#ffffff' : 'var(--accent)',
+                                              }}
+                                            >
+                                              <div className="font-semibold truncate">
+                                                {replyQuote.senderName}
+                                              </div>
+                                              <div className="opacity-85 truncate">
+                                                {replyQuote.preview}
+                                              </div>
+                                            </div>
+                                          )}
+                                          {showLearningCard && msg.contentRef && (
+                                            <button
+                                              type="button"
+                                              data-testid="chat-content-ref-card"
+                                              onClick={() => handleOpenContentRef(msg.contentRef!)}
+                                              className="mb-2 w-full max-w-full overflow-hidden rounded-xl px-2.5 py-2 text-left flex items-center justify-between gap-2 text-xs cursor-pointer transition-opacity hover:opacity-90 border"
+                                              style={{
+                                                backgroundColor: mine
+                                                  ? 'rgba(255,255,255,0.16)'
+                                                  : 'var(--accent-soft)',
+                                                borderColor: mine
+                                                  ? 'rgba(255,255,255,0.28)'
+                                                  : 'var(--border2)',
+                                                color: mine ? '#ffffff' : 'var(--accent-text)',
+                                              }}
+                                            >
+                                              <span className="flex items-center gap-2 min-w-0">
+                                                {msg.contentRef.type === 'word' ? (
+                                                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                                                ) : (
+                                                  <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                                                )}
+                                                <span className="min-w-0">
+                                                  <span className="block font-semibold truncate">
+                                                    {msg.contentRef.title}
+                                                  </span>
+                                                  {msg.contentRef.subtitle && (
+                                                    <span className="block text-[10.5px] opacity-85 truncate">
+                                                      {msg.contentRef.subtitle}
+                                                    </span>
+                                                  )}
+                                                </span>
+                                              </span>
+                                              <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-85" />
+                                            </button>
+                                          )}
+                                          {sticker ? (
+                                            <ChatStickerCard sticker={sticker} />
+                                          ) : (
+                                            <span>{msg.body}</span>
+                                          )}
+                                        </div>
+                                      )}
+
+                                      {msgReactions.length > 0 && (
+                                        <div
+                                          className={`flex items-center gap-1 -mt-2 z-10 px-1 ${
+                                            mine ? 'justify-end' : 'justify-start'
+                                          }`}
+                                        >
+                                          {msgReactions.map((emoji) => (
+                                            <button
+                                              key={emoji}
+                                              type="button"
+                                              onClick={() => toggleMessageReaction(msg.id, emoji)}
+                                              className="inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[11px] shadow-xs cursor-pointer hover:scale-105 transition-transform"
+                                              style={{
+                                                backgroundColor: 'var(--card)',
+                                                borderColor: 'var(--border2)',
+                                              }}
+                                              title="Bấm để gỡ cảm xúc"
+                                            >
+                                              <span>{emoji}</span>
+                                            </button>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+
+                                    {!mine && actionToolbar}
+                                  </div>
+                                );
+                              })()}
 
                               {showTimestamp && (
                                 <div
@@ -2156,24 +2530,55 @@ export function ChatView({
                       })}
 
                       {/* Optimistic Sending / Failed Messages */}
-                      {visiblePendingForThread.map((item) => (
+                      {visiblePendingForThread.map((item) => {
+                        const pendingSticker = parseWordNestSticker(item.body);
+                        const pendingImg =
+                          item.contentRef?.type === 'image' ? item.contentRef.imageDataUrl : null;
+                        return (
                         <div
                           key={item.clientMessageId}
                           data-testid={`chat-pending-${item.status}`}
                           className="flex flex-col items-end mt-2"
                         >
-                          <div
-                            className="max-w-[82%] sm:max-w-[70%] rounded-2xl px-3.5 py-2.5 text-sm leading-[1.5] break-words [overflow-wrap:anywhere] whitespace-pre-wrap border opacity-85"
-                            style={{
-                              backgroundColor:
-                                item.status === 'failed' ? 'var(--card)' : 'var(--accent)',
-                              borderColor:
-                                item.status === 'failed' ? 'var(--red)' : 'transparent',
-                              color: item.status === 'failed' ? 'var(--text)' : '#ffffff',
-                            }}
-                          >
-                            {item.body}
-                          </div>
+                          {pendingSticker ? (
+                            <div className="opacity-80">
+                              <ChatStickerCard sticker={pendingSticker} />
+                            </div>
+                          ) : pendingImg ? (
+                            <div
+                              className="max-w-[320px] sm:max-w-[360px] rounded-2xl overflow-hidden border opacity-80"
+                              style={{
+                                backgroundColor:
+                                  item.status === 'failed' ? 'var(--card)' : 'var(--accent)',
+                                borderColor:
+                                  item.status === 'failed' ? 'var(--red)' : 'transparent',
+                                color: item.status === 'failed' ? 'var(--text)' : '#ffffff',
+                              }}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={pendingImg}
+                                alt="Đang gửi hình ảnh..."
+                                className="w-full max-h-[260px] object-cover"
+                              />
+                              {item.body.trim() && item.body.trim() !== '[Hình ảnh]' && (
+                                <div className="px-3 py-2 text-sm leading-snug">{item.body}</div>
+                              )}
+                            </div>
+                          ) : (
+                            <div
+                              className="max-w-[82%] sm:max-w-[70%] xl:max-w-[640px] rounded-2xl px-3.5 py-2.5 text-sm leading-[1.5] break-words [overflow-wrap:anywhere] whitespace-pre-wrap border opacity-85"
+                              style={{
+                                backgroundColor:
+                                  item.status === 'failed' ? 'var(--card)' : 'var(--accent)',
+                                borderColor:
+                                  item.status === 'failed' ? 'var(--red)' : 'transparent',
+                                color: item.status === 'failed' ? 'var(--text)' : '#ffffff',
+                              }}
+                            >
+                              {item.body}
+                            </div>
+                          )}
                           <div className="mt-1 px-1 flex items-center gap-2 text-[11px]">
                             {item.status === 'sending' ? (
                               <span
@@ -2215,7 +2620,8 @@ export function ChatView({
                             )}
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                   <div ref={messagesEndRef} />
@@ -2229,6 +2635,9 @@ export function ChatView({
                   disabledReason={composerDisabledReason}
                   isOffline={!isOnline}
                   sending={visiblePendingForThread.some((p) => p.status === 'sending')}
+                  replyTarget={replyTarget}
+                  onCancelReply={() => setReplyTarget(null)}
+                  onNotifyError={(msg) => showToast(msg, 'error')}
                   onSend={handleSendNew}
                 />
               </>
@@ -2297,6 +2706,16 @@ export function ChatView({
         onClose={() => setBlockedModalOpen(false)}
         onUnblock={(uid) => handleToggleBlock(uid, false)}
       />
+
+      {lightboxImage && (
+        <ChatImageLightbox
+          open
+          src={lightboxImage.src}
+          title={lightboxImage.title}
+          caption={lightboxImage.caption}
+          onClose={() => setLightboxImage(null)}
+        />
+      )}
     </section>
   );
 }

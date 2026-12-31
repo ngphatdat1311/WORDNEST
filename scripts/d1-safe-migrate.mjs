@@ -41,6 +41,7 @@ export const MIGRATION_CLASSIFICATION = {
   '0013_waitlist_note.sql': { kind: 'alter-add-column', idempotent: false, hazard: 'one-shot' },
   '0014_parity_indexes.sql': { kind: 'index', idempotent: true, hazard: 'none' },
   '0015_query_indexes.sql': { kind: 'index', idempotent: true, hazard: 'none' },
+  '0016_chat_image_reply_refs.sql': { kind: 'table-rebuild', idempotent: true, hazard: 'table-rebuild-chat_messages' },
 };
 
 export function parseWranglerDbTarget(envName, tomlText = fs.readFileSync(WRANGLER_TOML, 'utf8')) {

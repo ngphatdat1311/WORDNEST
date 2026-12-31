@@ -11,7 +11,7 @@ import type { SharedUserRole } from './shared-auth-core.ts';
 
 export type ChatConversationKind = 'direct' | 'support' | 'class_group';
 export type ChatParticipantRole = 'member' | 'teacher' | 'admin';
-export type ChatContentRefType = 'word' | 'exam' | 'exam_question';
+export type ChatContentRefType = 'word' | 'exam' | 'exam_question' | 'image' | 'reply';
 export type ChatReportReason = 'spam' | 'harassment' | 'inappropriate' | 'scam' | 'other';
 export type ChatReportStatus = 'open' | 'reviewed' | 'dismissed';
 export type ChatFriendRequestStatus = 'pending' | 'accepted' | 'declined' | 'cancelled';
@@ -43,7 +43,13 @@ export const CHAT_LIMITS = {
   DECLINED_COOLDOWN_WINDOW_MS: 24 * 60 * 60 * 1000,
   MAX_CONTENT_REF_TITLE_LENGTH: 120,
   MAX_CONTENT_REF_SUBTITLE_LENGTH: 160,
+  MAX_IMAGE_DATA_URL_LENGTH: 900_000,
+  MAX_REPLY_PREVIEW_LENGTH: 140,
+  ADMIN_AUTO_REPLY_COOLDOWN_MS: 6 * 60 * 60 * 1000,
 } as const;
+
+export const DEFAULT_ADMIN_AUTO_REPLY_BODY =
+  'Chào bạn! 👋 Đội ngũ Hỗ trợ WordNest đã nhận được tin nhắn của bạn và sẽ phản hồi trong ít phút tới. Nếu cần hỏi bài TOEIC hoặc từ vựng, bạn có thể bấm nút Đính kèm (📎) hoặc gửi ảnh chụp màn hình ngay tại đây nhé!';
 
 export const CHAT_FRIEND_REQUEST_STATUS_LABELS: Record<ChatFriendRequestStatus, string> = {
   pending: 'Đang chờ',
@@ -68,6 +74,12 @@ export const CHAT_REPORT_REASON_LABELS: Record<ChatReportReason, string> = {
   other: 'Lý do khác',
 };
 
+export interface ChatReplyQuote {
+  messageId: string;
+  senderName: string;
+  preview: string;
+}
+
 export interface ChatContentRef {
   type: ChatContentRefType;
   id: string;
@@ -76,6 +88,10 @@ export interface ChatContentRef {
   examId?: string;
   questionNumber?: number;
   word?: string;
+  imageDataUrl?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  replyTo?: ChatReplyQuote;
 }
 
 export interface ChatPeerSummary {
@@ -357,11 +373,43 @@ export function sanitizeReportNote(raw: unknown): string {
     .slice(0, CHAT_LIMITS.MAX_REPORT_NOTE_LENGTH);
 }
 
+const IMAGE_DATA_URL_RE =
+  /^data:image\/(jpeg|png|webp|gif);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/;
+
+function sanitizeChatReplyQuote(raw: unknown): ChatReplyQuote | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const r = raw as Record<string, unknown>;
+  const messageId = typeof r.messageId === 'string' ? r.messageId.trim() : '';
+  if (!messageId || !SAFE_REF_ID_RE.test(messageId)) return undefined;
+  const senderName = (typeof r.senderName === 'string' ? r.senderName : '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, 60);
+  const preview = (typeof r.preview === 'string' ? r.preview : '')
+    .replace(/\s+/g, ' ')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, CHAT_LIMITS.MAX_REPLY_PREVIEW_LENGTH);
+  if (!senderName || !preview) return undefined;
+  return { messageId, senderName, preview };
+}
+
+function sanitizeImageDimension(raw: unknown): number | undefined {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 1) return undefined;
+  return Math.min(4096, Math.floor(raw));
+}
+
 export function sanitizeChatContentRef(raw: unknown): ChatContentRef | null {
   if (!raw || typeof raw !== 'object') return null;
   const rec = raw as Record<string, unknown>;
   const type = rec.type;
-  if (type !== 'word' && type !== 'exam' && type !== 'exam_question') {
+  if (
+    type !== 'word' &&
+    type !== 'exam' &&
+    type !== 'exam_question' &&
+    type !== 'image' &&
+    type !== 'reply'
+  ) {
     return null;
   }
 
@@ -369,12 +417,53 @@ export function sanitizeChatContentRef(raw: unknown): ChatContentRef | null {
   const cleanTitle = rawTitle
     .replace(/[\u0000-\u001F\u007F]/g, '')
     .slice(0, CHAT_LIMITS.MAX_CONTENT_REF_TITLE_LENGTH);
-  if (!cleanTitle) return null;
 
   const rawSubtitle = typeof rec.subtitle === 'string' ? rec.subtitle.trim() : '';
   const cleanSubtitle = rawSubtitle
     .replace(/[\u0000-\u001F\u007F]/g, '')
     .slice(0, CHAT_LIMITS.MAX_CONTENT_REF_SUBTITLE_LENGTH);
+
+  const replyTo = sanitizeChatReplyQuote(rec.replyTo);
+
+  if (type === 'reply') {
+    if (!replyTo) return null;
+    const rawId = typeof rec.id === 'string' ? rec.id.trim() : '';
+    const id = SAFE_REF_ID_RE.test(rawId) ? rawId : replyTo.messageId;
+    return {
+      type: 'reply',
+      id,
+      title: cleanTitle || 'Trả lời tin nhắn',
+      ...(cleanSubtitle ? { subtitle: cleanSubtitle } : {}),
+      replyTo,
+    };
+  }
+
+  if (type === 'image') {
+    const rawDataUrl = typeof rec.imageDataUrl === 'string' ? rec.imageDataUrl.trim() : '';
+    if (
+      !rawDataUrl ||
+      rawDataUrl.length > CHAT_LIMITS.MAX_IMAGE_DATA_URL_LENGTH ||
+      !IMAGE_DATA_URL_RE.test(rawDataUrl)
+    ) {
+      return null;
+    }
+    const imageWidth = sanitizeImageDimension(rec.imageWidth);
+    const imageHeight = sanitizeImageDimension(rec.imageHeight);
+    const rawId = typeof rec.id === 'string' ? rec.id.trim() : '';
+    const id = SAFE_REF_ID_RE.test(rawId) ? rawId : 'image';
+    return {
+      type: 'image',
+      id,
+      title: cleanTitle || 'Hình ảnh',
+      ...(cleanSubtitle ? { subtitle: cleanSubtitle } : {}),
+      imageDataUrl: rawDataUrl,
+      ...(imageWidth !== undefined ? { imageWidth } : {}),
+      ...(imageHeight !== undefined ? { imageHeight } : {}),
+      ...(replyTo ? { replyTo } : {}),
+    };
+  }
+
+  if (!cleanTitle) return null;
 
   if (type === 'word') {
     const rawWord =
@@ -391,6 +480,7 @@ export function sanitizeChatContentRef(raw: unknown): ChatContentRef | null {
       title: cleanTitle,
       ...(cleanSubtitle ? { subtitle: cleanSubtitle } : {}),
       word: cleanWord,
+      ...(replyTo ? { replyTo } : {}),
     };
   }
 
@@ -412,6 +502,7 @@ export function sanitizeChatContentRef(raw: unknown): ChatContentRef | null {
       ...(cleanSubtitle ? { subtitle: cleanSubtitle } : {}),
       examId: rawExamId,
       questionNumber: qNum,
+      ...(replyTo ? { replyTo } : {}),
     };
   }
 
@@ -421,11 +512,17 @@ export function sanitizeChatContentRef(raw: unknown): ChatContentRef | null {
     title: cleanTitle,
     ...(cleanSubtitle ? { subtitle: cleanSubtitle } : {}),
     examId: rawExamId,
+    ...(replyTo ? { replyTo } : {}),
   };
 }
 
 export function buildMessagePreview(body: string, contentRef: ChatContentRef | null): string {
   const oneLine = body.replace(/\s+/g, ' ').trim();
+  if (contentRef?.type === 'image') {
+    return oneLine && oneLine !== '[Hình ảnh]'
+      ? `🖼️ ${oneLine}`.slice(0, 110)
+      : '🖼️ Hình ảnh';
+  }
   if (oneLine) {
     return oneLine.length > 110 ? `${oneLine.slice(0, 107)}...` : oneLine;
   }

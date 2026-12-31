@@ -22,7 +22,7 @@ export function AdminChatReportsPanel({
 }: AdminChatReportsPanelProps) {
   return (
     <div
-      className="mx-3 sm:mx-0 rounded-2xl border p-4 sm:p-5 space-y-3"
+      className="rounded-2xl border p-4 sm:p-5 space-y-3 min-h-[420px]"
       style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       data-testid="admin-chat-reports-panel"
     >
@@ -64,17 +64,17 @@ export function AdminChatReportsPanel({
             <div
               key={r.id}
               data-testid={`admin-report-item-${r.id}`}
-              className="p-3 rounded-xl border space-y-2 text-xs"
+              className="p-3.5 rounded-xl border flex flex-col md:flex-row md:items-start md:justify-between gap-3 text-xs"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold">
-                  {r.reporterDisplayName || r.reporterId} báo cáo{' '}
-                  <span style={{ color: 'var(--red)' }}>
-                    {r.reportedDisplayName || r.reportedUserId}
+              <div className="space-y-1.5 min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">
+                    {r.reporterDisplayName || r.reporterId} báo cáo{' '}
+                    <span style={{ color: 'var(--red)' }}>
+                      {r.reportedDisplayName || r.reportedUserId}
+                    </span>
                   </span>
-                </span>
-                <div className="flex items-center gap-2">
                   <span
                     className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold"
                     style={{
@@ -102,14 +102,14 @@ export function AdminChatReportsPanel({
                     {formatRelativeTimeVi(r.createdAt)}
                   </span>
                 </div>
+                <div className="font-medium" style={{ color: 'var(--accent-text)' }}>
+                  Lý do: {CHAT_REPORT_REASON_LABELS[r.reason] || r.reason}
+                </div>
+                {r.note && (
+                  <div style={{ color: 'var(--text2)' }}>Ghi chú: {r.note}</div>
+                )}
               </div>
-              <div className="font-medium" style={{ color: 'var(--accent-text)' }}>
-                Lý do: {CHAT_REPORT_REASON_LABELS[r.reason] || r.reason}
-              </div>
-              {r.note && (
-                <div style={{ color: 'var(--text2)' }}>Ghi chú: {r.note}</div>
-              )}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2 shrink-0 md:pt-0.5">
                 {r.status !== 'reviewed' && (
                   <button
                     type="button"

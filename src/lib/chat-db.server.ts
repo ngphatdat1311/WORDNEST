@@ -19,6 +19,7 @@ import {
   buildFriendPairKey,
   buildMessagePreview,
   CHAT_LIMITS,
+  DEFAULT_ADMIN_AUTO_REPLY_BODY,
   formatRoleBadgeLabel,
   isValidChatReportReason,
   isValidChatReportStatus,
@@ -559,6 +560,7 @@ async function buildUsersMapLocal(): Promise<Map<string, PublicAuthUser>> {
       username: u.username,
       displayName: u.displayName,
       role: u.role,
+      ...(Array.isArray(u.adminScopes) ? { adminScopes: u.adminScopes } : {}),
       disabled: Boolean(u.disabled),
       mustChangePassword: Boolean(u.mustChangePassword),
       totpEnabled: Boolean(u.totpEnabled),
@@ -1169,7 +1171,7 @@ export async function chatListMessages(
       senderRole: sender?.role || 'learner',
       body: m.body,
       clientMessageId: m.clientMessageId,
-      contentRef: m.contentRef,
+      contentRef: m.contentRef ? sanitizeChatContentRef(m.contentRef) : null,
       createdAt: m.createdAt,
     };
   });
@@ -1328,6 +1330,49 @@ export async function chatSendMessage(
     actorPart.lastReadMessageId = msgId;
     actorPart.lastReadAt = now;
 
+    // Auto-reply from Admin Support when a non-admin messages an admin/support thread
+    // and that admin has not replied within the cooldown window (6h).
+    if (actor.role !== 'admin' && (conv.kind === 'support' || conv.kind === 'direct')) {
+      try {
+        const adminParticipant = store.participants.find((p) => {
+          if (p.conversationId !== conversationId || p.userId === actor.id || p.leftAt) return false;
+          const u = usersById.get(p.userId);
+          return Boolean(u && u.role === 'admin' && !u.disabled);
+        });
+        if (adminParticipant) {
+          const cutoffMs = Date.now() - CHAT_LIMITS.ADMIN_AUTO_REPLY_COOLDOWN_MS;
+          const hasRecentAdminReply = store.messages.some((m) => {
+            if (m.conversationId !== conversationId || m.senderId !== adminParticipant.userId) {
+              return false;
+            }
+            const ts = Date.parse(m.createdAt);
+            return Number.isFinite(ts) && ts >= cutoffMs;
+          });
+          if (!hasRecentAdminReply) {
+            const autoReplyAt = new Date(Math.max(Date.now() + 1, Date.parse(now) + 1)).toISOString();
+            const autoReplyId = `msg_${crypto.randomBytes(9).toString('hex')}`;
+            const autoReplyMsg: LocalMessageRecord = {
+              id: autoReplyId,
+              conversationId,
+              senderId: adminParticipant.userId,
+              body: DEFAULT_ADMIN_AUTO_REPLY_BODY,
+              clientMessageId: `auto_reply_${msgId}`,
+              contentRef: null,
+              createdAt: autoReplyAt,
+            };
+            store.messages.push(autoReplyMsg);
+            conv.lastMessageId = autoReplyId;
+            conv.lastMessagePreview = buildMessagePreview(DEFAULT_ADMIN_AUTO_REPLY_BODY, null);
+            conv.lastMessageSenderId = adminParticipant.userId;
+            conv.lastMessageAt = autoReplyAt;
+            conv.updatedAt = autoReplyAt;
+          }
+        }
+      } catch {
+        // Auto-reply must never fail the user's message send
+      }
+    }
+
     await writeLocalChatStore(store);
 
     return {
@@ -1391,7 +1436,13 @@ export async function chatMarkConversationRead(
     const nextReadAt = targetMsg?.createdAt || new Date().toISOString();
     const nextReadId = targetMsg?.id || actorPart.lastReadMessageId || null;
 
-    if (actorPart.lastReadAt && actorPart.lastReadAt >= nextReadAt) {
+    if (
+      actorPart.lastReadAt &&
+      (actorPart.lastReadAt > nextReadAt ||
+        (actorPart.lastReadAt === nextReadAt &&
+          (!nextReadId ||
+            (actorPart.lastReadMessageId !== null && actorPart.lastReadMessageId >= nextReadId))))
+    ) {
       return {
         lastReadAt: actorPart.lastReadAt,
         lastReadMessageId: actorPart.lastReadMessageId,

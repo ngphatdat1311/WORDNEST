@@ -108,7 +108,7 @@ export async function POST(
   }
 
   try {
-    const raw = await readRequestTextWithByteLimit(req, 16 * 1024);
+    const raw = await readRequestTextWithByteLimit(req, 1024 * 1024);
     if (!raw.ok) {
       return NextResponse.json(
         { error: 'Nội dung yêu cầu quá lớn hoặc không hợp lệ.' },
