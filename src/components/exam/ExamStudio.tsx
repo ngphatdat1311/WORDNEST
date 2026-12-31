@@ -21,9 +21,7 @@ import type { BuilderPracticePreset } from '@/lib/knowledge-links';
 import {
   buildStudioLearnerProfile,
   consumePendingJourneyPracticeStage,
-  ExamMobilePaneToggle,
   ExamPaperStatusCard,
-  ExamReturnToDraftBanner,
 } from './studio/ExamReturnToDraftBanner';
 import { canAccessExam, getPlanEntitlements } from '@/lib/plan-entitlements';
 import { trackProductEvent } from '@/lib/observability.client';
@@ -41,14 +39,12 @@ import type {
   TutorChatMessage,
   TutorConnectionStatus,
 } from '@/types/exam';
-import { ConfirmDialog } from '../ConfirmDialog';
 import { ExamWorkspaceSkeleton } from '../LoadingSkeleton';
-import { WordLookupPopover } from '../WordLookupPopover';
 import type { InteractiveExamControls } from './InlineAnswerDock';
 import type { PdfExamViewerHandle, PdfExtractedInfo } from './pdf/pdf-types';
 import { WordPaperEditor } from './WordPaperEditor';
 
-// Code-split heavy PDF.js viewer & on-demand modals out of ExamStudio initial chunk (T9-02)
+// Code-split heavy PDF.js viewer out of ExamStudio initial chunk (T9-02)
 const PdfExamViewer = dynamic(
   () => import('./PdfExamViewer').then((m) => ({ default: m.PdfExamViewer })),
   {
@@ -58,21 +54,13 @@ const PdfExamViewer = dynamic(
     ),
   }
 );
-const ExamWarmupModal = dynamic(() => import('./ExamWarmupModal').then((m) => ({ default: m.ExamWarmupModal })), { ssr: false });
-const AntigravityConnectionModal = dynamic(() => import('./AntigravityConnectionModal').then((m) => ({ default: m.AntigravityConnectionModal })), { ssr: false });
-const QuestionReportModal = dynamic(() => import('./QuestionReportModal').then((m) => ({ default: m.QuestionReportModal })), { ssr: false });
-const TeacherControlPanel = dynamic(() => import('./TeacherControlPanel').then((m) => ({ default: m.TeacherControlPanel })), { ssr: false });
-const BillingCheckoutModal = dynamic(() => import('../BillingCheckoutModal').then((m) => ({ default: m.BillingCheckoutModal })), { ssr: false });
 import { useListeningMockAudioGuard } from './studio/ExamCountdownTimer';
+import { ExamHeaderBar, ExamLockedGate } from './studio/ExamHeaderBar';
 import {
-  ExamHeaderBar,
-  ExamLockedGate,
-  ExamWelcomeSplash,
-} from './studio/ExamHeaderBar';
-import {
-  ExamDraftResumeModal,
-  ExamResultSummaryBanner,
-} from './studio/ExamResultSummaryBanner';
+  ExamStudioModals,
+  ExamStudioTopBanners,
+  useExamStudioChromeState,
+} from './studio/ExamStudioModals';
 import {
   DEFAULT_STARTER_CHIPS,
   extractTeachingStateUpdate,
@@ -86,7 +74,7 @@ import { useExamPaperResources } from './studio/useExamPaperResources';
 import { useExamShortcuts } from './studio/useExamShortcuts';
 import { useExamTutorTurn } from './studio/useExamTutorTurn';
 import { useTutorVoice } from './studio/useTutorVoice';
-import { AntiTabSwitchBanner, useAntiTabSwitchGuard } from './studio/useAntiTabSwitchGuard';
+import { useAntiTabSwitchGuard } from './studio/useAntiTabSwitchGuard';
 
 interface ExamStudioProps {
   exam: ExamPaper;
@@ -220,37 +208,22 @@ export function ExamStudio({
     [learnerLevel, words, examMistakes]
   );
 
-  // Workspace layout & fullscreen
-  const [expandedWorkspace, setExpandedWorkspace] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [paperWidthPct, setPaperWidthPct] = useState(64);
-  const [isResizingSplit, setIsResizingSplit] = useState(false);
-  const splitContainerRef = useRef<HTMLDivElement | null>(null);
+  // Workspace layout, fullscreen, split-pane & welcome splash
+  const {
+    expandedWorkspace, isFullscreen, paperWidthPct, setPaperWidthPct,
+    isResizingSplit, splitContainerRef, showExamWelcome, welcomeFading,
+    dismissExamWelcome, handleToggleExpandedWorkspace, handleToggleFullscreenClick,
+    handleSplitPointerDown, handleSplitPointerMove, handleSplitPointerUp,
+  } = useExamStudioChromeState();
 
   // LaTeX, transcript segments & audio cue management
   const {
-    latexSource,
-    latexError,
-    retryLatex,
-    paperMode,
-    setPaperMode,
-    typesettingLatex,
-    preloadedTranscriptRef,
-    preloadedSegmentsRef,
-    timedSegments,
-    listeningStateRef,
-    audioCurrentSecRef,
-    questionAudioMap,
-    audioSeekRequest,
-    playingQuestionNumber,
-    handlePlayQuestionAudio,
-    handleRestoreAudioSec,
-    stopQuestionAudio,
-    handleAudioPlayStateChange,
-    handleAudioTimeUpdate,
-    handleRequestAiTypesetSync,
-    handleUpdateLatexSourceSync,
-    handleSwitchToPdf,
+    latexSource, latexError, retryLatex, paperMode, setPaperMode, typesettingLatex,
+    preloadedTranscriptRef, preloadedSegmentsRef, timedSegments, listeningStateRef,
+    audioCurrentSecRef, questionAudioMap, audioSeekRequest, playingQuestionNumber,
+    handlePlayQuestionAudio, handleRestoreAudioSec, stopQuestionAudio,
+    handleAudioPlayStateChange, handleAudioTimeUpdate,
+    handleRequestAiTypesetSync, handleUpdateLatexSourceSync, handleSwitchToPdf,
   } = useExamPaperResources({ exam, mode, showToast });
 
   // Fetch server-gated Tier-1 static explanations ONLY in `tutor` or `review` mode (never during `mock` test or locked exams)
@@ -281,31 +254,6 @@ export function ExamStudio({
       total_questions: rawExam.questions.length,
     });
   }, [rawExam.id, rawExam.track, rawExam.questions.length, initialMode, examAccess.allowed]);
-
-  // Welcome splash
-  const [showExamWelcome, setShowExamWelcome] = useState<boolean>(true);
-  const [welcomeFading, setWelcomeFading] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (!showExamWelcome) return;
-    const fadeTimer = window.setTimeout(() => setWelcomeFading(true), 2000);
-    const hideTimer = window.setTimeout(() => {
-      setShowExamWelcome(false);
-      setWelcomeFading(false);
-    }, 2320);
-    return () => {
-      window.clearTimeout(fadeTimer);
-      window.clearTimeout(hideTimer);
-    };
-  }, [showExamWelcome]);
-
-  const dismissExamWelcome = useCallback(() => {
-    setWelcomeFading(true);
-    window.setTimeout(() => {
-      setShowExamWelcome(false);
-      setWelcomeFading(false);
-    }, 180);
-  }, []);
 
   // Question & answer state
   const [qIndex, setQIndex] = useState(() => {
@@ -409,11 +357,7 @@ export function ExamStudio({
 
   // Modular hooks: Voice TTS queue, Annotations/Marks, Draft Auto-save
   const {
-    voicePlayingMsgId,
-    voiceLoadingMsgId,
-    stopTutorVoice,
-    enqueueTutorVoiceClause,
-    playTutorVoice,
+    voicePlayingMsgId, voiceLoadingMsgId, stopTutorVoice, enqueueTutorVoiceClause, playTutorVoice,
   } = useTutorVoice({
     geminiApiKey,
     tutorVoiceId: teacherSettings.tutorVoiceId,
@@ -421,26 +365,12 @@ export function ExamStudio({
   });
 
   const {
-    flagged,
-    setFlagged,
-    userStruckOpts,
-    setUserStruckOpts,
-    pdfTeacherMarks,
-    setPdfTeacherMarks,
-    clearPdfTeacherMarks,
-    studentHighlights,
-    setStudentHighlights,
-    wordAnnotations,
-    setWordAnnotations,
-    annotations,
-    setAnnotations,
-    pushStudentAction,
-    buildStudentWorkspaceSnapshot,
-    handleWordAnnotationCreated,
-    handlePdfHighlightCreated,
-    handlePdfHighlightNoteSaved,
-    toggleOptionElimination,
-    handleToggleFlag,
+    flagged, setFlagged, userStruckOpts, setUserStruckOpts,
+    pdfTeacherMarks, setPdfTeacherMarks, clearPdfTeacherMarks,
+    studentHighlights, setStudentHighlights, wordAnnotations, setWordAnnotations,
+    annotations, setAnnotations, pushStudentAction, buildStudentWorkspaceSnapshot,
+    handleWordAnnotationCreated, handlePdfHighlightCreated, handlePdfHighlightNoteSaved,
+    toggleOptionElimination, handleToggleFlag,
   } = useExamAnnotations({
     questions: exam.questions,
     currentQuestion,
@@ -476,30 +406,6 @@ export function ExamStudio({
     audioCurrentSecRef, onRestoreAudioSec: handleRestoreAudioSec,
     onTimerReset: resetListeningAudioGuard, showToast,
   });
-
-  // Sync browser/OS Fullscreen state
-  useEffect(() => {
-    const onFsChange = () => {
-      const fs = Boolean(document.fullscreenElement);
-      setIsFullscreen(fs);
-      if (fs) setExpandedWorkspace(true);
-    };
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
-
-  const toggleFullscreen = useCallback(async () => {
-    try {
-      if (!document.fullscreenElement) {
-        setExpandedWorkspace(true);
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch {
-      setExpandedWorkspace((v) => !v);
-    }
-  }, []);
 
   // Hide Mobile Bottom Navigation while ExamStudio is mounted to reclaim vertical reading space (T2-04)
   useEffect(() => {
@@ -565,35 +471,13 @@ export function ExamStudio({
 
   // Tutor 1-on-1 NDJSON streaming & offline instant coach hook
   const {
-    requestTeacherTurn,
-    abortTutorTurn,
-    retryLastTutorTurn,
-    fallbackNotice,
-    dismissFallbackNotice,
+    requestTeacherTurn, abortTutorTurn, retryLastTutorTurn, fallbackNotice, dismissFallbackNotice,
   } = useExamTutorTurn({
-    exam,
-    geminiApiKey,
-    teacherSettings,
-    learnerProfile,
-    activePdfPage,
-    ocrPagesText,
-    pdfInfo,
-    latexSource,
-    paperMode,
-    pdfViewerRef,
-    preloadedTranscriptRef,
-    preloadedSegmentsRef,
-    listeningStateRef,
-    chatMessagesRef,
-    buildStudentWorkspaceSnapshot,
-    applyTeachingActions,
-    appendTeacherMessage,
-    setChatMessages,
-    setThinking,
-    setAvatarEmotion,
-    enqueueTutorVoiceClause,
-    playTutorVoice,
-    showToast,
+    exam, geminiApiKey, teacherSettings, learnerProfile, activePdfPage, ocrPagesText, pdfInfo,
+    latexSource, paperMode, pdfViewerRef, preloadedTranscriptRef, preloadedSegmentsRef,
+    listeningStateRef, chatMessagesRef, buildStudentWorkspaceSnapshot, applyTeachingActions,
+    appendTeacherMessage, setChatMessages, setThinking, setAvatarEmotion,
+    enqueueTutorVoiceClause, playTutorVoice, showToast,
   });
 
   const handleAskTeacherSelection = useCallback(
@@ -729,23 +613,10 @@ export function ExamStudio({
       });
     },
     [
-      exam,
-      activePartScope,
-      initialMode,
-      activePlanTier,
-      isCustomExam,
-      stopQuestionAudio,
-      stopTutorVoice,
-      abortTutorTurn,
-      getElapsedExamSec,
-      recordExamAttempt,
-      resolveMistakesFromPractice,
-      completeJourneyNode,
-      clearDraftOnSubmit,
-      appendTeacherMessage,
-      rawExam.id,
-      rawExam.isCustomPdf,
-      showToast,
+      exam, activePartScope, initialMode, activePlanTier, isCustomExam,
+      stopQuestionAudio, stopTutorVoice, abortTutorTurn, getElapsedExamSec,
+      recordExamAttempt, resolveMistakesFromPractice, completeJourneyNode,
+      clearDraftOnSubmit, appendTeacherMessage, rawExam.id, rawExam.isCustomPdf, showToast,
     ]
   );
 
@@ -918,28 +789,6 @@ export function ExamStudio({
     ]
   );
 
-  // Smooth Draggable Split Divider handlers
-  const handleSplitPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    setIsResizingSplit(true);
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-
-  const handleSplitPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isResizingSplit) return;
-    const container = splitContainerRef.current;
-    if (!container) return;
-    const rect = container.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const pct = ((e.clientX - rect.left) / rect.width) * 100;
-    setPaperWidthPct(Math.max(48, Math.min(78, Math.round(pct * 10) / 10)));
-  };
-
-  const handleSplitPointerUp = () => {
-    if (isResizingSplit) setIsResizingSplit(false);
-  };
-
   const selectQuestionRow = useCallback(
     (idx: number) => {
       const q = exam.questions[idx];
@@ -1070,34 +919,13 @@ export function ExamStudio({
       onAskTeacherQuestion: handleAskTeacherQuestion,
     }),
     [
-      displayQuestions,
-      exam.skill,
-      exam.title,
-      exam.audioUrl,
-      exam.audioTracks,
-      exam.transcriptPdfUrl,
-      exam.answerKeyPdfUrl,
-      questionAudioMap,
-      timedSegments,
-      audioSeekRequest,
-      playingQuestionNumber,
-      handlePlayQuestionAudio,
-      handleStudioAudioPlayStateChange,
-      handleStudioAudioTimeUpdate,
-      answers,
-      mode,
-      qIndex,
-      userStruckOpts,
-      flagged,
-      annotations,
-      activePlanTier,
-      isCustomExam,
-      selectQuestionRow,
-      handleSelectAnswer,
-      handleGapDraftChange,
-      toggleOptionElimination,
-      handleToggleFlag,
-      handleAskTeacherQuestion,
+      displayQuestions, exam.skill, exam.title, exam.audioUrl, exam.audioTracks,
+      exam.transcriptPdfUrl, exam.answerKeyPdfUrl, questionAudioMap, timedSegments,
+      audioSeekRequest, playingQuestionNumber, handlePlayQuestionAudio,
+      handleStudioAudioPlayStateChange, handleStudioAudioTimeUpdate, answers, mode, qIndex,
+      userStruckOpts, flagged, annotations, activePlanTier, isCustomExam, selectQuestionRow,
+      handleSelectAnswer, handleGapDraftChange, toggleOptionElimination,
+      handleToggleFlag, handleAskTeacherQuestion,
     ]
   );
 
@@ -1174,8 +1002,6 @@ export function ExamStudio({
   const handleOpenWarmup = useCallback(() => setShowWarmupModal(true), []);
   const handleOpenSettings = useCallback(() => setShowSettingsModal(true), []);
   const handleOpenReportModal = useCallback(() => setReportModalOpen(true), []);
-  const handleToggleExpandedWorkspace = useCallback(() => setExpandedWorkspace((v) => !v), []);
-  const handleToggleFullscreenClick = useCallback(() => void toggleFullscreen(), [toggleFullscreen]);
   const handleOpenShareModal = useCallback(() => setShowShareResultModal(true), []);
   const handleCloseShareModal = useCallback(() => setShowShareResultModal(false), []);
   const handleExtractedInfo = useCallback((info: PdfExtractedInfo) => setPdfInfo(info), []);
@@ -1248,19 +1074,6 @@ export function ExamStudio({
       }
       style={{ backgroundColor: 'var(--bg)' }}
     >
-      {showExamWelcome && (
-        <ExamWelcomeSplash
-          badge={exam.badge}
-          title={exam.title}
-          totalQuestions={exam.questions.length}
-          durationMin={exam.durationMin}
-          mode={mode}
-          fading={welcomeFading}
-          onDismiss={dismissExamWelcome}
-          onOpenWarmup={handleOpenWarmup}
-        />
-      )}
-
       <ExamHeaderBar
         badge={activePartScope ? `${exam.badge} · ${activePartScope.label}` : exam.badge}
         title={exam.title}
@@ -1295,44 +1108,40 @@ export function ExamStudio({
         onSubmitExam={handleManualSubmitExam}
       />
 
-      <AntiTabSwitchBanner enabled={antiTabGuard.enabled && mode !== 'review'} switchCount={antiTabGuard.switchCount} />
-
-      {mode === 'review' && attemptResult && (
-        <ExamResultSummaryBanner
-          badge={exam.badge}
-          examTitle={exam.title}
-          summary={attemptResult.summary}
-          vocabHighlightsCount={exam.vocabHighlights.length}
-          vocabImported={vocabImported}
-          showShareResultModal={showShareResultModal}
-          onOpenShareModal={handleOpenShareModal}
-          onCloseShareModal={handleCloseShareModal}
-          onImportVocab={handleImportExamVocab}
-          onPracticeMistakes={() => {
-            try {
-              window.sessionStorage.setItem('wn_exam_initial_shelf', 'builder');
-            } catch {
-              // ignore storage restrictions
-            }
-            handleRequestBack();
-          }}
-          onToast={showToast}
-        />
-      )}
-
-      <ExamReturnToDraftBanner
-        isCustomExam={isCustomExam}
+      <ExamStudioTopBanners
+        showExamWelcome={showExamWelcome}
+        welcomeFading={welcomeFading}
+        onDismissExamWelcome={dismissExamWelcome}
+        onOpenWarmup={handleOpenWarmup}
+        badge={exam.badge}
+        examTitle={exam.title}
+        totalQuestions={exam.questions.length}
+        durationMin={exam.durationMin}
         mode={mode}
+        antiTabEnabled={antiTabGuard.enabled}
+        antiTabSwitchCount={antiTabGuard.switchCount}
+        attemptSummary={attemptResult?.summary ?? null}
+        vocabHighlightsCount={exam.vocabHighlights.length}
+        vocabImported={vocabImported}
+        showShareResultModal={showShareResultModal}
+        onOpenShareModal={handleOpenShareModal}
+        onCloseShareModal={handleCloseShareModal}
+        onImportVocab={handleImportExamVocab}
+        onPracticeMistakes={() => {
+          try {
+            window.sessionStorage.setItem('wn_exam_initial_shelf', 'builder');
+          } catch {
+            // ignore storage restrictions
+          }
+          handleRequestBack();
+        }}
+        onToast={showToast}
+        isCustomExam={isCustomExam}
         onResumeDraftExam={onResumeDraftExam}
-      />
-
-      <ExamMobilePaneToggle
         mobilePane={mobilePane}
         paperMode={paperMode}
-        mode={mode}
         answeredCount={answeredCount}
-        totalQuestions={exam.questions.length}
-        onSelectPane={setMobilePane}
+        onSelectMobilePane={setMobilePane}
       />
 
       {/* ═══ MAIN RESIZABLE 2-PANE WORKSPACE ═══ */}
@@ -1483,96 +1292,45 @@ export function ExamStudio({
         />
       </div>
 
-      {/* Word Lookup Popover */}
-      {lookupCtx && <WordLookupPopover word={lookupCtx.word} contextSentence={lookupCtx.sentence} onClose={() => setLookupCtx(null)} />}
-
-      {/* Modals */}
-      {pendingDraft && mode !== 'review' && (
-        <ExamDraftResumeModal pendingDraft={pendingDraft} questions={exam.questions} onResume={handleResumeDraft} onDiscard={handleDiscardDraft} />
-      )}
-
-      {reportModalOpen && currentQuestion && (
-        <QuestionReportModal
-          examId={exam.id}
-          examTitle={exam.title}
-          questionId={currentQuestion.id}
-          questionNumber={currentQuestion.number}
-          onClose={() => setReportModalOpen(false)}
-          onSubmitted={(qNum) => {
-            setReportModalOpen(false);
-            showToast(`Cảm ơn bạn! Đã ghi nhận báo lỗi cho Câu ${qNum}.`, 'success');
-          }}
-        />
-      )}
-
-      {showWarmupModal && <ExamWarmupModal exam={exam} onClose={() => setShowWarmupModal(false)} />}
-
-      {showUpgradeModal && (
-        <BillingCheckoutModal
-          open={showUpgradeModal}
-          initialSku="self_study_year"
-          onClose={() => setShowUpgradeModal(false)}
-          onActivated={async () => {
-            try {
-              const res = await fetch('/api/auth/me', { cache: 'no-store' });
-              const data = res.ok ? ((await res.json()) as { effectivePlanTier?: typeof activePlanTier }) : null;
-              const nextTier = data?.effectivePlanTier || 'self_study';
-              setActivePlanTier(nextTier);
-              if (await loadStaticExamExplanations(rawExam.id, { planTier: nextTier })) {
-                setStaticExplRevision((v) => v + 1);
-              }
-            } catch { /* ignore */ }
-          }}
-        />
-      )}
-
-      {showSettingsModal && (
-        <TeacherControlPanel
-          open={showSettingsModal}
-          settings={teacherSettings}
-          onChange={updateTeacherSettings}
-          onClose={() => setShowSettingsModal(false)}
-        />
-      )}
-
-      {showConnectModal && (
-        <AntigravityConnectionModal
-          open={showConnectModal}
-          settings={teacherSettings}
-          geminiApiKey={geminiApiKey}
-          status={connStatus}
-          onStatusUpdate={setConnStatus}
-          onChangeSettings={updateTeacherSettings}
-          onClose={() => setShowConnectModal(false)}
-        />
-      )}
-
-      {/* T3-03: In-app Submit & Leave Mock Confirmation Dialogs */}
-      <ConfirmDialog
-        open={submitConfirmOpen && mode !== 'review'}
-        variant={(activePartScope?.questionNumbers.length || exam.questions.length) - answeredCount > 0 ? 'warning' : 'primary'}
-        title="Xác nhận nộp bài thi?"
-        description={
-          (activePartScope?.questionNumbers.length || exam.questions.length) - answeredCount > 0
-            ? `Bạn đã trả lời ${answeredCount}/${activePartScope?.questionNumbers.length || exam.questions.length} câu (còn ${Math.max(0, (activePartScope?.questionNumbers.length || exam.questions.length) - answeredCount)} câu trống). Bạn chắc chắn muốn nộp bài?`
-            : `Bạn đã trả lời đủ ${answeredCount}/${activePartScope?.questionNumbers.length || exam.questions.length} câu. Bạn chắc chắn muốn nộp bài để chấm điểm ngay?`
-        }
-        cancelLabel="Tiếp tục làm bài"
-        confirmLabel="Xác nhận nộp bài"
-        testId="exam-submit-confirm-dialog"
-        onCancel={() => setSubmitConfirmOpen(false)}
-        onConfirm={handleConfirmSubmitExam}
-      />
-      <ConfirmDialog
-        open={leaveMockConfirmOpen && hasActiveMockSession}
-        variant="warning"
-        title="Thoát phòng thi thử?"
-        description={`Bạn đang làm bài thi thử (${answeredCount}/${activePartScope?.questionNumbers.length || exam.questions.length} câu đã chọn) và chưa nộp bài. Bài làm đã được tự động lưu nháp tạm, nhưng đồng hồ đếm ngược sẽ dừng khi bạn rời phòng. Bạn chắc chắn muốn thoát?`}
-        cancelLabel="Tiếp tục làm bài"
-        confirmLabel="Thoát phòng thi"
-        testId="exam-leave-mock-confirm-dialog"
-        onCancel={() => setLeaveMockConfirmOpen(false)}
-        onConfirm={exitExamStudioNow}
+      <ExamStudioModals
+        exam={exam}
+        rawExamId={rawExam.id}
+        mode={mode}
+        currentQuestion={currentQuestion}
+        answeredCount={answeredCount}
+        scopedQuestionCount={activePartScope?.questionNumbers.length || exam.questions.length}
+        lookupCtx={lookupCtx}
+        onCloseLookup={() => setLookupCtx(null)}
+        pendingDraft={pendingDraft}
+        onResumeDraft={handleResumeDraft}
+        onDiscardDraft={handleDiscardDraft}
+        reportModalOpen={reportModalOpen}
+        onCloseReportModal={() => setReportModalOpen(false)}
+        onShowToast={showToast}
+        showWarmupModal={showWarmupModal}
+        onCloseWarmupModal={() => setShowWarmupModal(false)}
+        showUpgradeModal={showUpgradeModal}
+        onCloseUpgradeModal={() => setShowUpgradeModal(false)}
+        onPlanActivated={(nextTier, loadedExpl) => {
+          setActivePlanTier(nextTier);
+          if (loadedExpl) setStaticExplRevision((v) => v + 1);
+        }}
+        showSettingsModal={showSettingsModal}
+        teacherSettings={teacherSettings}
+        onUpdateTeacherSettings={updateTeacherSettings}
+        onCloseSettingsModal={() => setShowSettingsModal(false)}
+        showConnectModal={showConnectModal}
+        geminiApiKey={geminiApiKey}
+        connStatus={connStatus}
+        onConnStatusUpdate={setConnStatus}
+        onCloseConnectModal={() => setShowConnectModal(false)}
+        submitConfirmOpen={submitConfirmOpen}
+        onCancelSubmitConfirm={() => setSubmitConfirmOpen(false)}
+        onConfirmSubmitExam={handleConfirmSubmitExam}
+        leaveMockConfirmOpen={leaveMockConfirmOpen}
+        hasActiveMockSession={hasActiveMockSession}
+        onCancelLeaveMock={() => setLeaveMockConfirmOpen(false)}
+        onConfirmLeaveMock={exitExamStudioNow}
       />
     </div>
   );

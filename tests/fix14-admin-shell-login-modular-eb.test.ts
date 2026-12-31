@@ -238,6 +238,7 @@ test('Fix 14 (E2E Stability): Critical data-testid anchors remain intact across 
 
   const adminBundle = [
     readRel('src/components/AdminPortalShell.tsx'),
+    readRel('src/components/admin/AdminShellChrome.tsx'),
     readRel('src/components/admin/tabs/AdminOverviewTab.tsx'),
     readRel('src/components/admin/tabs/AdminUsersTab.tsx'),
     readRel('src/components/admin/tabs/AdminAiKeysTab.tsx'),

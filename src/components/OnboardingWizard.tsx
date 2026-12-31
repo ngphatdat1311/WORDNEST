@@ -35,6 +35,10 @@ import {
 import { VOCAB_STARTER_PACKS } from '@/lib/starter-packs';
 import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { speakEnglish } from '@/lib/speech';
+import {
+  PREFERRED_STUDY_MODE_LABELS as MODE_LABELS,
+  PRIORITY_SKILL_FOCUS_LABELS as SKILL_FOCUS_LABELS,
+} from '@/lib/ui-labels-vi';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type {
@@ -139,19 +143,6 @@ const SKILL_META: Record<PlacementSkill, { label: string; badge: string }> = {
   listening: { label: 'Nghe phản xạ', badge: 'Listening' },
   vocabulary: { label: 'Từ vựng ngữ cảnh', badge: 'Vocabulary' },
   grammar: { label: 'Ngữ pháp & Bẫy đề', badge: 'Grammar' },
-};
-
-const MODE_LABELS: Record<PreferredStudyMode, string> = {
-  guided_journey: 'Học theo Hành trình từng bước',
-  direct_exam: 'Vào luyện đề TOEIC trực tiếp',
-  balanced: 'Kết hợp linh hoạt',
-};
-
-const SKILL_FOCUS_LABELS: Record<PrioritySkillFocus, string> = {
-  all_round: 'Tổng hợp đều',
-  listening: 'Nghe hiểu',
-  vocab: 'Từ vựng',
-  grammar_reading: 'Ngữ pháp & Đọc',
 };
 
 const LEVEL_LABELS: Record<SelfAssessedLevel, string> = {

@@ -56,3 +56,4 @@ export { BrandLogo, type BrandLogoProps } from './BrandLogo';
 export { Modal, type ModalProps, type ModalSize } from './Modal';
 export { Accordion, type AccordionItem, type AccordionProps } from './Accordion';
 export { PaginationBar, type PaginationBarProps } from './PaginationBar';
+export { ToastBanner, type ToastBannerData, type ToastBannerProps } from './ToastBanner';

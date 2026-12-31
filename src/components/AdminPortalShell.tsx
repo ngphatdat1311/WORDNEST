@@ -2,35 +2,21 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import {
   AlertTriangle,
   BarChart3,
   Bell,
-  Cloud,
   Coins,
-  ExternalLink,
   FileJson,
-  GraduationCap,
-  HardDrive,
   KeyRound,
   LayoutDashboard,
   Loader2,
-  LogOut,
-  Menu,
   MessageCircle,
-  Moon,
-  Plus,
-  RefreshCw,
-  Search,
   Settings,
-  Shield,
   ShieldCheck,
   SlidersHorizontal,
-  Sun,
   Users,
   Wand2,
-  X,
 } from 'lucide-react';
 import {
   ADMIN_SCOPE_META,
@@ -45,14 +31,14 @@ import type { AdminTelemetrySummary } from '@/lib/telemetry.server';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { AdminGlobalSearchModal } from './admin/AdminGlobalSearchModal';
-import { BrandLogo } from './ui/BrandLogo';
+import { AdminShellChrome, type AdminSidebarGroup } from './admin/AdminShellChrome';
 import {
   AdminCreateUserModal,
   AdminResetPasswordModal,
 } from './admin/AdminUserAccountModals';
+import { ToastBanner } from './ui/ToastBanner';
 import {
   fetchAdminOpsSnapshot,
-  getInitials,
   SECTION_META,
   type AdminOpsSnapshot,
   type AdminOverviewData,
@@ -160,9 +146,6 @@ export function AdminPortalShell({
     userStatus?: 'all' | 'active' | 'disabled';
   } | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const mobileDrawerRef = useRef<HTMLElement | null>(null);
-  useDialogA11y(mobileMenuOpen, mobileDrawerRef);
-  useModalEscape(mobileMenuOpen, () => setMobileMenuOpen(false));
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<AdminOverviewData | null>(null);
   const [health, setHealth] = useState<SystemHealthData | null>(null);
@@ -396,15 +379,7 @@ export function AdminPortalShell({
     [selectSection]
   );
 
-  const sidebarGroups: Array<{
-    title: string;
-    items: Array<{
-      id: AdminSection;
-      label: string;
-      icon: React.ComponentType<{ className?: string }>;
-      badge?: string;
-    }>;
-  }> = [
+  const sidebarGroups: AdminSidebarGroup[] = [
     {
       title: 'Vận hành hằng ngày',
       items: [
@@ -460,196 +435,6 @@ export function AdminPortalShell({
     },
   ];
 
-  const renderSidebarContent = () => {
-    return (
-      <div className="flex flex-col h-full">
-        {/* Brand Block */}
-        <div
-          className="h-16 px-4 flex items-center justify-between gap-2 border-b shrink-0"
-          style={{ borderColor: 'var(--border)' }}
-        >
-          <button
-            type="button"
-            onClick={() => selectSection('overview')}
-            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
-          >
-            <BrandLogo size="sm" showWordmark={false} />
-            <div className="min-w-0">
-              <div className="font-sans font-bold tracking-tight text-base leading-none truncate">
-                WordNest
-              </div>
-              <div className="text-[11px] mt-1 truncate" style={{ color: 'var(--text3)' }}>
-                Admin Console
-              </div>
-            </div>
-          </button>
-
-          {mobileMenuOpen && (
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              className="lg:hidden p-1.5 rounded-lg cursor-pointer"
-              style={{ color: 'var(--text3)' }}
-              aria-label="Đóng menu"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-
-        {/* Grouped Navigation (filtered by server-verified Admin scopes) */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-          {sidebarGroups
-            .map((g) => ({
-              ...g,
-              items: g.items.filter((it) => canAccessAdminSection(currentUser, it.id)),
-            }))
-            .filter((g) => g.items.length > 0)
-            .map((group) => (
-            <div key={group.title}>
-              <div
-                className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider"
-                style={{ color: 'var(--text3)' }}
-              >
-                {group.title}
-              </div>
-              <div className="space-y-0.5">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const active = section === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      data-testid={`admin-nav-${item.id}`}
-                      aria-current={active ? 'page' : undefined}
-                      onClick={() => selectSection(item.id)}
-                      className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] transition-colors cursor-pointer"
-                      style={{
-                        backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                        color: active ? 'var(--accent-text)' : 'var(--text2)',
-                        fontWeight: active ? 600 : 500,
-                      }}
-                    >
-                      <span className="flex items-center gap-2.5 min-w-0 text-left">
-                        <Icon className="w-4 h-4 shrink-0" />
-                        <span className="whitespace-normal leading-tight">{item.label}</span>
-                      </span>
-                      {item.badge !== undefined && (
-                        <span
-                          className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full shrink-0 tabular-nums"
-                          style={{
-                            backgroundColor: active ? 'var(--card)' : 'var(--bg2)',
-                            color: active ? 'var(--accent-text)' : 'var(--text3)',
-                          }}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </nav>
-
-        {/* Bottom Workspace Switcher + Account Footer */}
-        <div className="p-3 border-t space-y-2.5 shrink-0" style={{ borderColor: 'var(--border)' }}>
-          {onEnterLearnerMode && (
-            <button
-              type="button"
-              data-testid="admin-enter-learner-mode"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onEnterLearnerMode();
-              }}
-              className="w-full px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors hover:opacity-90"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--text)',
-              }}
-            >
-              <span className="inline-flex items-center gap-2 truncate">
-                <GraduationCap className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-                <span className="truncate">Mở giao diện Học tập</span>
-              </span>
-              <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-65" />
-            </button>
-          )}
-
-          <Link
-            href="/giao-vien"
-            data-testid="admin-open-teacher-portal"
-            className="w-full px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 transition-colors hover:opacity-90"
-            style={{
-              backgroundColor: 'var(--bg)',
-              borderColor: 'var(--border)',
-              color: 'var(--text)',
-            }}
-          >
-            <span className="inline-flex items-center gap-2 truncate">
-              <Users className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-              <span className="truncate">Cổng Giáo viên &amp; CLB</span>
-            </span>
-            <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-65" />
-          </Link>
-
-          <div
-            className="rounded-xl border p-2.5 flex items-center justify-between gap-2"
-            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <div
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-white shrink-0"
-                style={{ backgroundColor: 'var(--accent)' }}
-              >
-                {getInitials(currentUser.displayName)}
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-semibold truncate">{currentUser.displayName}</div>
-                <div className="text-[10px] truncate" style={{ color: 'var(--text3)' }}>
-                  @{currentUser.username} · Admin
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={onToggleTheme}
-                className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer hover:opacity-80"
-                style={{
-                  backgroundColor: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--accent-text)',
-                }}
-                aria-label="Đổi giao diện sáng/tối"
-                title="Đổi giao diện sáng/tối"
-              >
-                {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => void onLogout()}
-                className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer hover:opacity-80"
-                style={{
-                  backgroundColor: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--text2)',
-                }}
-                aria-label="Đăng xuất"
-                title="Đăng xuất"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
   const activeMeta = SECTION_META[section];
 
   return (
@@ -659,183 +444,34 @@ export function AdminPortalShell({
       className="min-h-dvh flex"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
     >
-      {/* ═══ DESKTOP FIXED LEFT SIDEBAR (>= lg) ═══ */}
-      <aside
-        className="hidden lg:block lg:w-64 lg:fixed lg:inset-y-0 border-r z-30"
-        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+      <AdminShellChrome
+        currentUser={currentUser}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+        onLogout={onLogout}
+        onEnterLearnerMode={onEnterLearnerMode}
+        section={section}
+        activeMeta={activeMeta}
+        sidebarGroups={sidebarGroups}
+        mobileMenuOpen={mobileMenuOpen}
+        onSetMobileMenuOpen={setMobileMenuOpen}
+        onSelectSection={selectSection}
+        storageMode={overview?.storageMode}
+        isOwner={isOwner}
+        scopeSummaryLabel={scopeSummaryLabel}
+        liveMaintenanceOn={liveMaintenanceOn}
+        currentAdminTotpEnabled={currentAdminTotpEnabled}
+        loading={loading}
+        checkingHealth={checkingHealth}
+        canSupportUsers={canSupportUsers}
+        onOpenGlobalSearch={() => {
+          setGlobalSearchQuery('');
+          setGlobalSearchOpen(true);
+        }}
+        onOpenTwoFactorModal={() => setShowTwoFactorModal(true)}
+        onRefreshAll={() => void refreshAll()}
+        onOpenCreateModal={() => setShowCreateModal(true)}
       >
-        {renderSidebarContent()}
-      </aside>
-
-      {/* ═══ MOBILE DRAWER OVERLAY (< lg) ═══ */}
-      {mobileMenuOpen && (
-        <div
-          className="lg:hidden fixed inset-0 z-50 flex"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menu quản trị"
-        >
-          <div
-            className="fixed inset-0 backdrop-blur-xs"
-            style={{ backgroundColor: 'var(--backdrop)' }}
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <aside
-            ref={mobileDrawerRef}
-            className="relative w-72 max-w-[84vw] h-full border-r shadow-2xl z-10 overflow-y-auto"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            {renderSidebarContent()}
-          </aside>
-        </div>
-      )}
-
-      {/* ═══ RIGHT MAIN CONTENT SHELL ═══ */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        {/* Clean Minimal Sticky Top Header */}
-        <header
-          className="sticky top-0 z-20 h-16 border-b backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3"
-          style={{
-            backgroundColor: 'color-mix(in srgb, var(--card) 94%, transparent)',
-            borderColor: 'var(--border)',
-          }}
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-expanded={mobileMenuOpen}
-              className="lg:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-              aria-label="Mở menu quản trị"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <h1 className="font-sans font-bold tracking-tight text-base sm:text-lg leading-tight truncate">
-                  {activeMeta.title}
-                </h1>
-                <span
-                  data-testid="admin-env-pill"
-                  className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-semibold shrink-0"
-                  style={{
-                    backgroundColor: overview?.storageMode === 'cloudflare_d1' ? 'var(--green-soft)' : 'var(--bg2)',
-                    borderColor: overview?.storageMode === 'cloudflare_d1' ? 'var(--green-border)' : 'var(--border)',
-                    color: overview?.storageMode === 'cloudflare_d1' ? 'var(--green-text)' : 'var(--text2)',
-                  }}
-                >
-                  {overview?.storageMode === 'cloudflare_d1' ? <Cloud className="w-3 h-3" /> : <HardDrive className="w-3 h-3" />}
-                  {overview?.storageMode === 'cloudflare_d1' ? 'Cloudflare D1' : 'Local DB'}
-                </span>
-                <span
-                  data-testid="admin-scope-pill"
-                  className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-semibold shrink-0 max-w-[200px] truncate"
-                  style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--zone-border)', color: 'var(--accent-text)' }}
-                  title={`Phạm vi quyền: ${scopeSummaryLabel}`}
-                >
-                  <Shield className="w-3 h-3 shrink-0" />
-                  <span className="truncate">{isOwner ? 'Owner' : scopeSummaryLabel}</span>
-                </span>
-              </div>
-              <p className="hidden sm:block text-[11px] truncate" style={{ color: 'var(--text3)' }}>
-                {activeMeta.subtitle}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {liveMaintenanceOn && (
-              <button
-                type="button"
-                onClick={() => selectSection('config')}
-                className="hidden sm:inline-flex px-2.5 h-9 rounded-xl border text-[11px] font-bold items-center gap-1 cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--red-soft)',
-                  borderColor: 'var(--red-border)',
-                  color: 'var(--red-text)',
-                }}
-              >
-                <AlertTriangle className="w-3.5 h-3.5" />
-                BẢO TRÌ ĐANG BẬT
-              </button>
-            )}
-            <button
-              type="button"
-              data-testid="admin-global-search-btn"
-              onClick={() => {
-                setGlobalSearchQuery('');
-                setGlobalSearchOpen(true);
-              }}
-              className="px-2.5 h-9 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--text3)',
-              }}
-              title="Tìm nhanh phân khu hoặc tài khoản (Ctrl+K)"
-            >
-              <Search className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden md:inline">Tìm nhanh</span>
-              <kbd
-                className="hidden lg:inline text-[10px] px-1.5 py-0.5 rounded font-mono"
-                style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
-              >
-                Ctrl K
-              </kbd>
-            </button>
-            <button
-              type="button"
-              data-testid="admin-2fa-header-btn"
-              onClick={() => setShowTwoFactorModal(true)}
-              className="px-2.5 sm:px-3 h-9 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
-              style={{
-                backgroundColor: currentAdminTotpEnabled
-                  ? 'rgba(22,163,74,0.10)'
-                  : 'var(--amber-soft)',
-                borderColor: currentAdminTotpEnabled
-                  ? 'rgba(22,163,74,0.35)'
-                  : 'rgba(217,119,6,0.35)',
-                color: currentAdminTotpEnabled ? 'var(--green-text)' : 'var(--amber-text)',
-              }}
-              title="Bảo mật 2 lớp (Authenticator 2FA) cho tài khoản Admin"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">
-                {currentAdminTotpEnabled ? '2FA: Đang bật' : 'Bật 2FA'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void refreshAll()}
-              disabled={loading || checkingHealth}
-              className="w-9 sm:w-auto sm:px-3 h-9 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
-              title="Làm mới dữ liệu & kiểm tra sức khỏe hệ thống"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${loading || checkingHealth ? 'animate-spin' : ''}`}
-              />
-              <span className="hidden md:inline">Làm mới</span>
-            </button>
-
-            {canSupportUsers && (
-              <button
-                type="button"
-                onClick={() => setShowCreateModal(true)}
-                className="px-3 sm:px-3.5 h-9 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-92 shadow-xs"
-                style={{ backgroundColor: 'var(--accent)' }}
-              >
-                <Plus className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">Cấp tài khoản</span>
-              </button>
-            )}
-          </div>
-        </header>
-
-        {/* ═══ MAIN CONTENT CANVAS ═══ */}
-        <main id="main-content" tabIndex={-1} className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
           {/* Default Admin Password Reminder */}
           {adminRecord?.mustChangePassword && (
             <div
@@ -1081,8 +717,7 @@ export function AdminPortalShell({
               showToast={showToast}
             />
           )}
-        </main>
-      </div>
+      </AdminShellChrome>
 
       {/* ═══ GLOBAL SEARCH (Ctrl+K) MODAL ═══ */}
       <AdminGlobalSearchModal
@@ -1171,28 +806,7 @@ export function AdminPortalShell({
       )}
 
       {/* ═══ TOAST NOTIFICATION ═══ */}
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 w-max max-w-[92vw]"
-        >
-          <div
-            className="rounded-2xl px-4 py-2.5 shadow-xl text-xs sm:text-sm font-medium"
-            style={{
-              backgroundColor:
-                toast.tone === 'success'
-                  ? 'var(--green)'
-                  : toast.tone === 'error'
-                    ? 'var(--red)'
-                    : 'var(--text)',
-              color: toast.tone === 'default' ? 'var(--bg)' : '#fff',
-            }}
-          >
-            {toast.message}
-          </div>
-        </div>
-      )}
+      <ToastBanner toast={toast} placement="center" />
     </div>
   );
 }

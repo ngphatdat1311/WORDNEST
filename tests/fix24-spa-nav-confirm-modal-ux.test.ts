@@ -370,14 +370,16 @@ test('T3-08 — ConfirmDialog uses createPortal, role="alertdialog", >=40px tap 
 
 test('T3-03 — ExamStudio confirms before submitting and before leaving an active Mock Exam (+ beforeunload)', () => {
   const studioSrc = readSrc('src/components/exam/ExamStudio.tsx');
+  const modalsSrc = readSrc('src/components/exam/studio/ExamStudioModals.tsx');
 
-  assert.match(studioSrc, /import \{ ConfirmDialog \} from '\.\.\/ConfirmDialog'/);
-  assert.match(studioSrc, /exam-submit-confirm-dialog/);
-  assert.match(studioSrc, /Tiếp tục làm bài/);
-  assert.match(studioSrc, /Xác nhận nộp bài/);
-  assert.match(studioSrc, /câu trống/);
-  assert.match(studioSrc, /exam-leave-mock-confirm-dialog/);
-  assert.match(studioSrc, /Thoát phòng thi thử/);
+  assert.match(modalsSrc, /import \{ ConfirmDialog \} from '\.\.\/\.\.\/ConfirmDialog'/);
+  assert.match(modalsSrc, /exam-submit-confirm-dialog/);
+  assert.match(modalsSrc, /Tiếp tục làm bài/);
+  assert.match(modalsSrc, /Xác nhận nộp bài/);
+  assert.match(modalsSrc, /câu trống/);
+  assert.match(modalsSrc, /exam-leave-mock-confirm-dialog/);
+  assert.match(modalsSrc, /Thoát phòng thi thử/);
+  assert.match(studioSrc, /<ExamStudioModals\b/);
   assert.match(studioSrc, /window\.addEventListener\('beforeunload', onBeforeUnload\)/);
   assert.match(studioSrc, /window\.removeEventListener\('beforeunload', onBeforeUnload\)/);
 });

@@ -274,8 +274,9 @@ test('T2-06 — Eliminates ugly text truncation in BillingCheckoutModal, LoginGa
 
   // 3. Admin sidebar label is concise & wraps cleanly without truncate clipping
   const adminShell = readSrc('src/components/AdminPortalShell.tsx');
+  const adminChrome = readSrc('src/components/admin/AdminShellChrome.tsx');
   assert.match(adminShell, /label:\s*'Khóa Gemini chung'/);
-  assert.match(adminShell, /whitespace-normal leading-tight/);
+  assert.match(adminChrome, /whitespace-normal leading-tight/);
 
   // 4. Cô My quick-prompt chips wrap cleanly (never truncated/faded mid-word) and stay concise
   const chatInputBar = readSrc('src/components/exam/studio/TutorChatInputBar.tsx');

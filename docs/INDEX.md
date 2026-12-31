@@ -13,6 +13,7 @@ Use this index to locate authoritative project documentation and avoid reading a
 | `docs/launch-playbook/SESSION_HANDOFF.md` | Chronological handoff log across active sessions. |
 | `docs/ai-engineering/SYSTEM_MAP.md` | End-to-end system architecture, deployment modes, and core data flows. |
 | `docs/ai-engineering/BACKEND_MODULE_INDEX.md` | Domain-by-domain backend route & module index (Next.js API, `src/lib/`, D1 Worker, Electron). |
+| `docs/ai-engineering/FRONTEND_MODULE_INDEX.md` | Domain-by-domain frontend map: pages, components, Zustand slices, E2E selectors & ceilings. |
 | `docs/ai-engineering/TASK_BACKLOG.md` | Authoritative engineering completion backlog. |
 
 ## Active Reference Guides

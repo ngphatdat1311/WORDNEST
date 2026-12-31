@@ -8,8 +8,6 @@ import {
   GraduationCap,
   Headphones,
   Home,
-  RotateCcw,
-  X,
 } from 'lucide-react';
 import {
   resolveCanvasContainerClass,
@@ -32,6 +30,7 @@ import {
 } from './LoadingSkeleton';
 import { OfflineStatusBanner } from './OfflineStatusBanner';
 import { SplashIntro } from './SplashIntro';
+import { ToastBanner } from './ui/ToastBanner';
 import {
   DesktopSidebar,
   ExtensionInboxBanner,
@@ -956,54 +955,12 @@ export function AppShell() {
         {globalUpdateOverlay}
 
         {/* ═══ GLOBAL TOAST & 5s UNDO TOAST ═══ */}
-        {toast && (
-          <div
-            role="status"
-            aria-live="polite"
-            className={`fixed ${
-              shouldHideMobileBottomNav ? 'bottom-4' : 'bottom-20'
-            } lg:bottom-6 left-1/2 -translate-x-1/2 lg:left-auto lg:right-6 lg:translate-x-0 z-50 px-4 lg:px-0 w-max max-w-[92vw] lg:max-w-md pointer-events-none`}
-          >
-            <div
-              className="pointer-events-auto rounded-2xl px-4 py-2.5 shadow-xl border flex items-center gap-2.5 text-xs sm:text-sm font-medium"
-              style={{
-                backgroundColor:
-                  toast.tone === 'success'
-                    ? 'var(--green)'
-                    : toast.tone === 'error'
-                      ? 'var(--red)'
-                      : 'var(--text)',
-                borderColor: 'transparent',
-                color: toast.tone === 'default' ? 'var(--bg)' : '#fff',
-              }}
-            >
-              <span className="leading-snug">{toast.message}</span>
-              {toast.undoAction && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    toast.undoAction?.();
-                    clearToast();
-                  }}
-                  className="px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
-                  style={{ backgroundColor: 'var(--accent)', color: '#fff' }}
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  Hoàn tác
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={clearToast}
-                aria-label="Đóng thông báo"
-                title="Đóng"
-                className="p-1 -mr-1 rounded-lg opacity-75 hover:opacity-100 cursor-pointer shrink-0 transition-opacity"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
+        <ToastBanner
+          toast={toast}
+          onDismiss={clearToast}
+          placement="shell"
+          hideMobileBottomNav={shouldHideMobileBottomNav}
+        />
       </div>
     </>
   );

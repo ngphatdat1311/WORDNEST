@@ -43,8 +43,11 @@ import {
 import { getPlanEntitlements, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
 import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
+import {
+  PREFERRED_STUDY_MODE_LABELS as PREFERRED_MODE_LABEL,
+  PRIORITY_SKILL_FOCUS_LABELS as PRIORITY_SKILL_LABEL,
+} from '@/lib/ui-labels-vi';
 import { useWordNestStore } from '@/store/useWordNestStore';
-import type { PreferredStudyMode, PrioritySkillFocus } from '@/types/wordnest';
 import { BillingCheckoutModal } from './BillingCheckoutModal';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DesktopLegacyQuarantineSection } from './DesktopLegacyQuarantineSection';
@@ -83,19 +86,6 @@ interface AccountProfileModalProps {
 }
 
 const DAILY_GOAL_PRESETS = [10, 15, 20, 30, 50];
-
-const PREFERRED_MODE_LABEL: Record<PreferredStudyMode, string> = {
-  guided_journey: 'Học theo Hành trình từng bước',
-  direct_exam: 'Vào luyện đề TOEIC trực tiếp',
-  balanced: 'Kết hợp linh hoạt',
-};
-
-const PRIORITY_SKILL_LABEL: Record<PrioritySkillFocus, string> = {
-  all_round: 'Tổng hợp đều',
-  listening: 'Nghe hiểu',
-  vocab: 'Từ vựng',
-  grammar_reading: 'Ngữ pháp & Đọc',
-};
 
 function formatDeviceTime(iso: string): string {
   const dt = new Date(iso);

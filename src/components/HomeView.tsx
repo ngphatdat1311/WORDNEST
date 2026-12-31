@@ -40,8 +40,8 @@ import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
 import { addDaysToDateKey, getEffectiveStreakCount, isSrsDue, localDateKey } from '@/lib/srs';
 import { buildDailyMissions, type DailyMissionItem } from '@/lib/study-roadmaps';
 import { speakEnglish } from '@/lib/speech';
+import { getPreferredStudyModeShortLabel as getPreferredModeLabel } from '@/lib/ui-labels-vi';
 import { useWordNestStore } from '@/store/useWordNestStore';
-import type { PreferredStudyMode } from '@/types/wordnest';
 import { setPendingExamAntiTabSwitch } from './exam/studio/useAntiTabSwitchGuard';
 import { StarterChecklistCard } from './StarterChecklistCard';
 
@@ -73,12 +73,6 @@ function getLast7Days(
     });
   }
   return out;
-}
-
-function getPreferredModeLabel(mode?: PreferredStudyMode): string {
-  if (mode === 'guided_journey') return 'Học theo Hành trình';
-  if (mode === 'direct_exam') return 'Luyện đề trực tiếp';
-  return 'Kết hợp';
 }
 
 export function HomeView() {

@@ -2,17 +2,11 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
+import { WORD_TYPE_VI } from '@/lib/ui-labels-vi';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 import type { FolderItem, WordItem, WordLevel, WordType } from '@/types/wordnest';
 
-export const WORD_TYPE_VI: Record<WordType, string> = {
-  noun: 'Danh từ',
-  verb: 'Động từ',
-  adj: 'Tính từ',
-  adv: 'Trạng từ',
-  phrase: 'Cụm từ',
-  other: 'Khác',
-};
+export { WORD_TYPE_VI };
 
 export function BulkFolderAssignModal({
   folder,

@@ -28,19 +28,13 @@ import {
   resolveFsrsState,
 } from '@/lib/srs';
 import { playChime, speakEnglish, vibrateLight } from '@/lib/speech';
+import { WORD_TYPE_VI } from '@/lib/ui-labels-vi';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { InlineTeacherCoachButton } from './exam/InlineTeacherCoachButton';
 import { EmptyVocabState } from './EmptyVocabState';
 import { SrsRating, WordItem } from '@/types/wordnest';
 
-const TYPE_VI: Record<string, string> = {
-  noun: 'Danh từ',
-  verb: 'Động từ',
-  adj: 'Tính từ',
-  adv: 'Trạng từ',
-  phrase: 'Cụm từ',
-  other: 'Khác',
-};
+const TYPE_VI: Record<string, string> = WORD_TYPE_VI;
 
 const FLASHCARD_SESSION_STORAGE_KEY = 'wn_flashcard_session_v1';
 const MAX_UNDO_STACK = 5;

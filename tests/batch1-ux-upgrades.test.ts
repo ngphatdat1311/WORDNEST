@@ -35,9 +35,10 @@ test('UX-102 — ExamStudio Free paywall opens BillingCheckoutModal in-place ins
   const quickCardSrc = readSrc('src/components/exam/studio/QuickExplanationCard.tsx');
   const inlineDockSrc = readSrc('src/components/exam/InlineAnswerDock.tsx');
   const studioSrc = readSrc('src/components/exam/ExamStudio.tsx');
+  const modalsSrc = readSrc('src/components/exam/studio/ExamStudioModals.tsx');
   assert.ok(quickCardSrc.includes('btn-free-gate-open-checkout'));
   assert.ok(inlineDockSrc.includes('controls.onOpenUpgrade'));
-  assert.ok(studioSrc.includes('showUpgradeModal') && studioSrc.includes('BillingCheckoutModal'));
+  assert.ok(studioSrc.includes('showUpgradeModal') && modalsSrc.includes('BillingCheckoutModal'));
 });
 
 test('UX-103 — Custom Question Bank shuffles A/B/C/D evenly (22-28%) across seeds and keeps explanation letters synchronized', () => {

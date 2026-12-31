@@ -10,13 +10,9 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  ExternalLink,
-  Eye,
-  EyeOff,
   Flame,
   GraduationCap,
   Headphones,
-  KeyRound,
   Loader2,
   RotateCcw,
   Settings2,
@@ -38,17 +34,10 @@ import { getPlanEntitlements } from '@/lib/plan-entitlements';
 import { addDaysToDateKey, getEffectiveStreakCount, localDateKey } from '@/lib/srs';
 import { speakEnglish } from '@/lib/speech';
 import { buildToeicAnalyticsReport, type ToeicPartStat } from '@/lib/toeic-analytics';
+import { WORD_TYPE_VI as POS_LABELS } from '@/lib/ui-labels-vi';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { WordType } from '@/types/wordnest';
-
-const POS_LABELS: Record<WordType, string> = {
-  noun: 'Danh từ',
-  verb: 'Động từ',
-  adj: 'Tính từ',
-  adv: 'Trạng từ',
-  phrase: 'Cụm từ',
-  other: 'Khác',
-};
+import { PersonalGeminiKeyWizard } from './PersonalGeminiKeyWizard';
 
 export function ProgressView() {
   const words = useWordNestStore((s) => s.words);
@@ -62,9 +51,7 @@ export function ProgressView() {
   const examMistakes = useWordNestStore((s) => s.examMistakes);
   const dictationProgress = useWordNestStore((s) => s.dictationProgress);
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
-  const cloudSync = useWordNestStore((s) => s.cloudSync);
   const activePlanTier = useWordNestStore((s) => s.activePlanTier);
-  const updateCloudSync = useWordNestStore((s) => s.updateCloudSync);
   const canUsePersonalGeminiKey = getPlanEntitlements(activePlanTier).canUsePersonalGeminiKey;
   const bulkUpdateWords = useWordNestStore((s) => s.bulkUpdateWords);
   const resetLearningProgress = useWordNestStore((s) => s.resetLearningProgress);
@@ -81,14 +68,8 @@ export function ProgressView() {
     count: number;
     frozen: boolean;
   } | null>(null);
-  const [geminiDraft, setGeminiDraft] = useState<string | null>(null);
-  const [showGeminiKey, setShowGeminiKey] = useState(false);
-  const [testingGemini, setTestingGemini] = useState(false);
-  const [geminiStatus, setGeminiStatus] = useState<'idle' | 'ok' | 'fallback'>('idle');
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
   const batchAbortRef = useRef<AbortController | null>(null);
-
-  const effectiveGeminiDraft = geminiDraft !== null ? geminiDraft : cloudSync.geminiApiKey || '';
 
   useEffect(() => {
     return () => {
@@ -280,52 +261,6 @@ export function ProgressView() {
       if (!controller.signal.aborted) {
         showToast(`Đã tự động bổ sung phiên âm cho ${filled}/${targets.length} từ!`, 'success');
       }
-    }
-  };
-
-  const handleSaveAndTestGemini = async () => {
-    if (!canUsePersonalGeminiKey) {
-      showToast(
-        'Gói Trải Nghiệm chưa hỗ trợ gắn khóa Gemini cá nhân. Nâng cấp gói Tự Học hoặc Gia Sư Pro để mở khóa nhé!',
-        'error'
-      );
-      return;
-    }
-    const cleanKey = effectiveGeminiDraft.trim().replace(/[^\x21-\x7E]/g, '');
-    setGeminiDraft(cleanKey);
-    updateCloudSync({ geminiApiKey: cleanKey });
-    setTestingGemini(true);
-    try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (cleanKey) headers['x-gemini-key'] = cleanKey;
-      const res = await fetch('/api/ai-coach', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          mode: 'explain',
-          word: 'resilient',
-          meaning: 'kiên cường',
-          contextSentence: 'She stayed resilient through tough challenges.',
-        }),
-      });
-      const data = (await res.json()) as { provider?: string };
-      if (res.ok && data.provider === 'gemini') {
-        setGeminiStatus('ok');
-        showToast(
-          cleanKey
-            ? 'Đã lưu khóa Gemini cá nhân và kết nối thành công!'
-            : 'Cô My đang kết nối ổn định với hệ thống!',
-          'success'
-        );
-      } else {
-        setGeminiStatus('fallback');
-        showToast('Chưa kết nối được với Gemini. Hãy kiểm tra lại khóa vừa dán nhé.', 'error');
-      }
-    } catch {
-      setGeminiStatus('fallback');
-      showToast('Không thể kiểm tra kết nối lúc này. Bạn thử lại sau ít giây nhé.', 'error');
-    } finally {
-      setTestingGemini(false);
     }
   };
 
@@ -1294,72 +1229,8 @@ export function ProgressView() {
         {showAdvancedSettings && (
           <div className="px-5 pb-5 pt-4 border-t space-y-5" style={{ borderColor: 'var(--border)' }}>
             {/* Clean Gemini API Key Card */}
-            <div className="space-y-3" data-testid="gemini-key-card">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="space-y-0.5">
-                  <h2 className="font-semibold text-sm inline-flex items-center gap-1.5">
-                    <KeyRound className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-                    Khóa Gemini cá nhân (Tùy chọn)
-                  </h2>
-                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
-                    {canUsePersonalGeminiKey
-                      ? 'Mặc định Cô My đã sẵn sàng hoạt động. Nếu muốn dùng khóa Gemini miễn phí riêng, dán vào ô dưới đây rồi bấm lưu.'
-                      : 'Tính năng gắn khóa Gemini cá nhân mở khóa từ gói Tự Học (149k/năm) hoặc Gia Sư Pro trở lên.'}
-                  </p>
-                </div>
-                <a
-                  href="https://aistudio.google.com/apikey"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-semibold hover:underline shrink-0"
-                  style={{ color: 'var(--teal-text)' }}
-                >
-                  Lấy khóa miễn phí
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <div className="relative flex-1">
-                  <input
-                    type={showGeminiKey ? 'text' : 'password'}
-                    value={effectiveGeminiDraft}
-                    disabled={!canUsePersonalGeminiKey}
-                    onChange={(e) => setGeminiDraft(e.target.value)}
-                    placeholder={
-                      canUsePersonalGeminiKey
-                        ? 'Để trống để dùng mặc định, hoặc dán khóa AIza...'
-                        : 'Cần gói Tự Học hoặc Gia Sư Pro để gắn khóa cá nhân'
-                    }
-                    className="w-full h-10 rounded-xl pl-3 pr-9 text-xs border outline-none disabled:opacity-55 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-                  />
-                  <button
-                    type="button"
-                    disabled={!canUsePersonalGeminiKey}
-                    onClick={() => setShowGeminiKey((v) => !v)}
-                    aria-label={showGeminiKey ? 'Ẩn khóa' : 'Hiện khóa'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 opacity-70 hover:opacity-100 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
-                    style={{ color: 'var(--text2)' }}
-                  >
-                    {showGeminiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  disabled={testingGemini || !canUsePersonalGeminiKey}
-                  onClick={() => void handleSaveAndTestGemini()}
-                  className="h-10 px-4 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  {testingGemini ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : geminiStatus === 'ok' ? (
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                  ) : null}
-                  {geminiStatus === 'ok' ? 'Đã kết nối' : 'Lưu & kiểm tra'}
-                </button>
-              </div>
+            <div data-testid="gemini-key-card">
+              <PersonalGeminiKeyWizard canUsePersonalKey={canUsePersonalGeminiKey} />
             </div>
 
             {/* Reset Progress Row */}
