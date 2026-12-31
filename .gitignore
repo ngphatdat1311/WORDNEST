@@ -35,6 +35,7 @@ next-env.d.ts
 .wrangler/
 
 # Gate-0 Bucket C: local audit screenshots & internal pitch materials (preserved locally, not tracked in Git)
+/docs/archive/audit-v3.0/screenshots/*.png
 /docs/audit/screenshots/*.png
 /docs/pitch/*.pdf
 /docs/pitch/*.pptx

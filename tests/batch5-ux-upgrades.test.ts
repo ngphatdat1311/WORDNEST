@@ -214,7 +214,7 @@ test('UX-504: Custom Bank expanded with 36 Mini-Part 7 Qs (12 passages × 6 topi
   assert.ok(lcPaper.questions.every((q) => !q.prompt.includes(q.audioScript!)));
 
   assert.ok(
-    fs.existsSync(path.join(ROOT, 'docs', 'ux-research-300', 'OTA_EXPANSION_PLAN.md')),
+    fs.existsSync(path.join(ROOT, 'docs', 'archive', 'ux-research-300', 'OTA_EXPANSION_PLAN.md')),
     'OTA_EXPANSION_PLAN.md must exist for Wave 2 OTA sets'
   );
 });
