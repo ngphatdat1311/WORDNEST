@@ -24,7 +24,7 @@ Scannable domain-by-domain map of user-facing Next.js App Router pages (`src/app
 - **Entry Components (`src/components/`):**
   - `AppShell.tsx`, `LoginGate.tsx`, `SplashIntro.tsx`, `OnboardingWizard.tsx`, `AccountProfileModal.tsx`, `BillingCheckoutModal.tsx`, `CommandPalette.tsx`, `QuickHelpModal.tsx`, `UpdateNoticeModal.tsx`, `OfflineStatusBanner.tsx`, `GuidedTourOverlay.tsx`, `ObservabilityProvider.tsx`, `ErrorBoundary.tsx`
 - **Sub-Components (`src/components/shell/` & `src/components/auth/`):**
-  - Shell: `AppShellNavigation.tsx`, `useAppUpdater.ts`, `useCloudAuthSync.ts`, `useDesktopExtensionInbox.ts`, `useGlobalShortcuts.ts`
+  - Shell: `AppShellNavigation.tsx`, `useAppUpdater.ts`, `useCloudAuthSync.ts` *(pure sync engine in `src/lib/cloud-auth-sync-engine.ts`)*, `useDesktopExtensionInbox.ts`, `useGlobalShortcuts.ts`
   - Auth: `LoginPasswordForm.tsx`, `RegisterOtpForm.tsx`, `ForgotPasswordOtpForm.tsx`, `TwoFactorVerifyForm.tsx`, `QuickTrialModal.tsx`
 - **Zustand Slices:** `src/store/slices/uiSlice.ts`, `src/store/slices/settingsSlice.ts`
 - **Key E2E Selectors:** `splash-intro`, `login-gate`, `login-form`, `login-submit-btn`, `auth-tab-login`, `auth-tab-register`, `auth-error-banner`, `register-form`, `register-email-input`, `register-send-otp-btn`, `onboarding-wizard-dialog`, `onboarding-goal-toeic_550`, `onboarding-skip-test-btn`, `onboarding-finish-btn`, `placement-result-panel`, `nav-home`, `nav-vocab`, `nav-exam`, `nav-dictation`, `nav-progress`, `mobile-nav-exam`, `mobile-nav-more`
@@ -58,8 +58,9 @@ Scannable domain-by-domain map of user-facing Next.js App Router pages (`src/app
 
 - **Entry Components (`src/components/`):**
   - `ExamView.tsx`, `exam/ExamStudio.tsx` *(ceiling `< 1,600` lines)*
-- **Sub-Components (`src/components/exam/` & `src/components/exam/studio/` & `src/components/exam/pdf/`):**
-  - Exam Library & Tools: `CustomExamBuilderPanel.tsx`, `ExamWarmupModal.tsx`, `ExamRoadmapMindMap.tsx`, `WordPaperEditor.tsx`, `PdfExamViewer.tsx`, `InlineAnswerDock.tsx`, `InlineTeacherCoachButton.tsx`, `TeacherAvatar.tsx`, `TeacherControlPanel.tsx`, `AntigravityConnectionModal.tsx`, `QuestionReportModal.tsx`
+- **Sub-Components (`src/components/exam/` & `src/components/exam/studio/` & `src/components/exam/pdf/` & `src/components/exam/paper/`):**
+  - Exam Library & Tools: `CustomExamBuilderPanel.tsx`, `ExamWarmupModal.tsx`, `ExamRoadmapMindMap.tsx`, `WordPaperEditor.tsx`, `PdfExamViewer.tsx`, `InlineAnswerDock.tsx`, `ListeningAudioBar.tsx`, `InlineTeacherCoachButton.tsx`, `TeacherAvatar.tsx`, `TeacherControlPanel.tsx`, `AntigravityConnectionModal.tsx`, `QuestionReportModal.tsx`
+  - Paper DOM Engine (`exam/paper/`): `teacher-mark-dom.ts`
   - Studio Chrome & Hooks (`exam/studio/`): `ExamHeaderBar.tsx`, `ExamCountdownTimer.tsx`, `ExamStudioModals.tsx`, `ExamResultSummaryBanner.tsx`, `ExamReturnToDraftBanner.tsx`, `MockOmrSheet.tsx`, `QuickExplanationCard.tsx`, `EducatorPortraitCard.tsx`, `TutorDrawerPanel.tsx`, `TutorChatMessagesList.tsx`, `TutorChatInputBar.tsx`, `studio-helpers.ts`, `useExamDraft.ts`, `useExamPaperResources.ts`, `useExamAnnotations.ts`, `useExamShortcuts.ts`, `useExamTutorTurn.ts`, `useTutorVoice.ts`, `useAntiTabSwitchGuard.tsx`
   - PDF Engine (`exam/pdf/`): `PdfToolbar.tsx`, `PdfPageOverlayLayer.tsx`, `pdf-text-extraction.ts`, `pdf-types.ts`, `usePdfViewportControls.ts`
 - **Zustand Slices:** `src/store/slices/examSlice.ts`
@@ -84,7 +85,7 @@ Scannable domain-by-domain map of user-facing Next.js App Router pages (`src/app
 - **Entry Components (`src/components/`):**
   - `ChatView.tsx`, `TeacherClubPortal.tsx`
 - **Sub-Components (`src/components/chat/`):**
-  - `ChatComposer.tsx`, `FriendsModal.tsx`, `NewConversationModal.tsx`, `ChatSafetyModals.tsx`
+  - `ChatComposer.tsx`, `FriendsModal.tsx`, `NewConversationModal.tsx`, `ChatSafetyModals.tsx`, `AdminChatReportsPanel.tsx`, `chat-formatters.ts`
 - **Key E2E Selectors:** `chat-view`, `friends-modal`, `open-friends-modal-btn`, `new-conversation-modal`, `open-new-chat-btn`
 
 ---

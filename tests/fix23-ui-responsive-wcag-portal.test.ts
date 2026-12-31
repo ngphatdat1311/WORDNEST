@@ -200,8 +200,10 @@ test('T2-03 — Critical Mobile tap targets meet >= 40-44px across marketing, sh
   const answerDock = readSrc('src/components/exam/InlineAnswerDock.tsx');
   assert.match(answerDock, /min-w-\[44px\] min-h-\[40px\]/);
   assert.match(answerDock, /data-question-audio-btn[\s\S]*min-w-\[40px\] min-h-\[40px\]/);
-  assert.match(answerDock, /unified-audio-play[\s\S]*min-w-\[40px\] min-h-\[40px\]/);
-  assert.match(answerDock, /exam-audio-speed-select[\s\S]*min-h-\[40px\]/);
+
+  const listeningBar = readSrc('src/components/exam/ListeningAudioBar.tsx');
+  assert.match(listeningBar, /unified-audio-play[\s\S]*min-w-\[40px\] min-h-\[40px\]/);
+  assert.match(listeningBar, /exam-audio-speed-select[\s\S]*min-h-\[40px\]/);
 });
 
 test('T2-04 — Mobile Bottom Nav hides while ExamStudio is active, resets cleanly on exit/tab-switch, and audio bar stays single-row', () => {
@@ -251,8 +253,8 @@ test('T2-04 — Mobile Bottom Nav hides while ExamStudio is active, resets clean
   assert.match(wordPaper, /data-testid="part-filter-bar"[\s\S]*overflow-x-auto no-scrollbar/);
 
   // 4. Verify ListeningAudioBar keeps 1.0x speed + Script on the same single flex-nowrap row
-  const answerDock = readSrc('src/components/exam/InlineAnswerDock.tsx');
-  assert.match(answerDock, /flex items-center justify-between gap-1\.5 sm:gap-2 w-full min-w-0 flex-nowrap/);
+  const listeningBar = readSrc('src/components/exam/ListeningAudioBar.tsx');
+  assert.match(listeningBar, /flex items-center justify-between gap-1\.5 sm:gap-2 w-full min-w-0 flex-nowrap/);
 });
 
 test('T2-06 — Eliminates ugly text truncation in BillingCheckoutModal, LoginGate auth inputs, Admin sidebar, and Cô My prompt chips', () => {

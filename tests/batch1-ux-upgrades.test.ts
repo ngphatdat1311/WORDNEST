@@ -137,11 +137,11 @@ test('UX-104 — Cô My fixes: review follow-up enabled, preview audition free o
 
 test('UX-105 — Listening Script drawer renders timedSegments JSON + A-B loop & endSec auto-stop', () => {
   const editorSrc = readSrc('src/components/exam/WordPaperEditor.tsx');
-  const dockSrc = readSrc('src/components/exam/InlineAnswerDock.tsx');
+  const listeningBarSrc = readSrc('src/components/exam/ListeningAudioBar.tsx');
   const resHookSrc = readSrc('src/components/exam/studio/useExamPaperResources.ts');
 
   assert.ok(editorSrc.includes('listening-transcript-drawer'));
-  assert.ok(dockSrc.includes('activeClipRangeRef') && dockSrc.includes('exam-audio-ab-loop'));
+  assert.ok(listeningBarSrc.includes('activeClipRangeRef') && listeningBarSrc.includes('exam-audio-ab-loop'));
   assert.ok(resHookSrc.includes('endSec: cue.endSec'));
 });
 

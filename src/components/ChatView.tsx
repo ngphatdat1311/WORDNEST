@@ -31,7 +31,6 @@ import {
 import { FilterChip, StatusBanner } from '@/components/ui';
 import type { PublicAuthUser } from '@/lib/auth-db.server';
 import {
-  CHAT_REPORT_REASON_LABELS,
   formatRoleBadgeLabel,
   formatWordNestHandle,
   PENDING_CHAT_CLASS_ID_STORAGE_KEY,
@@ -47,6 +46,17 @@ import {
   type ChatReportReason,
 } from '@/lib/chat-types';
 import { useWordNestStore } from '@/store/useWordNestStore';
+import { AdminChatReportsPanel } from './chat/AdminChatReportsPanel';
+import {
+  formatDateDividerVi,
+  formatMessageClock,
+  formatRelativeTimeVi,
+  getLocalDayKey,
+  getQuietRoleTag,
+  getThreadSubtitle,
+  isWithinMinutes,
+  makeClientMessageId,
+} from './chat/chat-formatters';
 import { ChatComposer } from './chat/ChatComposer';
 import { BlockedUsersModal, ChatReportModal } from './chat/ChatSafetyModals';
 import { FriendsModal } from './chat/FriendsModal';
@@ -77,86 +87,6 @@ type ConversationFilter = 'all' | 'unread' | 'class_group';
 const CHAT_BROADCAST_CHANNEL = 'wordnest_chat_sync_v1';
 const ACTIVE_THREAD_POLL_MS = 4000;
 const CONVERSATIONS_POLL_MS = 15000;
-
-function formatRelativeTimeVi(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  if (diffMs < 45_000) return 'Vừa xong';
-  if (diffMs < 3600_000) return `${Math.max(1, Math.floor(diffMs / 60_000))} phút`;
-  const sameDay =
-    date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate();
-  if (sameDay) {
-    return date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-  }
-  return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
-}
-
-function formatMessageClock(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-}
-
-function getLocalDayKey(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-function formatDateDividerVi(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const now = new Date();
-  const msgKey = getLocalDayKey(iso);
-  if (msgKey === getLocalDayKey(now.toISOString())) return 'Hôm nay';
-  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  if (msgKey === getLocalDayKey(yesterday.toISOString())) return 'Hôm qua';
-  return d.toLocaleDateString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-}
-
-function isWithinMinutes(isoA: string, isoB: string, minutes: number): boolean {
-  const a = new Date(isoA).getTime();
-  const b = new Date(isoB).getTime();
-  if (Number.isNaN(a) || Number.isNaN(b)) return false;
-  return Math.abs(b - a) <= minutes * 60_000;
-}
-
-function getQuietRoleTag(conv: ChatConversationDTO): string | null {
-  if (conv.kind === 'class_group') return 'Lớp học';
-  if (conv.peer?.role === 'admin' || conv.kind === 'support') return 'Admin hỗ trợ';
-  if (conv.peer?.role === 'teacher') return 'Giáo viên';
-  if (conv.peer?.role === 'club_leader') return 'Chủ nhiệm CLB';
-  return null;
-}
-
-function getThreadSubtitle(conv: ChatConversationDTO): string {
-  if (conv.kind === 'class_group') return 'Phòng chat lớp học';
-  if (conv.peer?.role === 'admin' || conv.kind === 'support') return 'Hỗ trợ WordNest';
-  if (conv.peer) {
-    return `@${conv.peer.username} · ${conv.peer.relationLabel}`;
-  }
-  return 'Cuộc trò chuyện học tập';
-}
-
-function makeClientMessageId(): string {
-  const rand =
-    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID().replace(/-/g, '').slice(0, 16)
-      : Math.random().toString(36).slice(2, 14);
-  return `cmsg_${Date.now().toString(36)}_${rand}`;
-}
 
 export function ChatView({
   currentUser,
@@ -1225,144 +1155,13 @@ export function ChatView({
               </span>
             </div>
           )}
-          <div
-          className="mx-3 sm:mx-0 rounded-2xl border p-4 sm:p-5 space-y-3"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          data-testid="admin-chat-reports-panel"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-semibold">Báo cáo vi phạm trong Tin nhắn</h2>
-              <p className="text-xs" style={{ color: 'var(--text3)' }}>
-                Danh sách báo cáo do người học gửi lên hệ thống để Admin rà soát
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowAdminReports(false)}
-              className="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer shrink-0"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--text2)',
-              }}
-            >
-              Quay lại hộp thư
-            </button>
-          </div>
-          {loadingAdminReports ? (
-            <div
-              className="py-10 flex items-center justify-center gap-2 text-xs"
-              style={{ color: 'var(--text3)' }}
-            >
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Đang tải danh sách báo cáo...
-            </div>
-          ) : adminReports.length === 0 ? (
-            <div className="py-10 text-center text-xs" style={{ color: 'var(--text3)' }}>
-              Hiện chưa có báo cáo vi phạm nào.
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {adminReports.map((r) => (
-                <div
-                  key={r.id}
-                  data-testid={`admin-report-item-${r.id}`}
-                  className="p-3 rounded-xl border space-y-2 text-xs"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold">
-                      {r.reporterDisplayName || r.reporterId} báo cáo{' '}
-                      <span style={{ color: 'var(--red)' }}>
-                        {r.reportedDisplayName || r.reportedUserId}
-                      </span>
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold"
-                        style={{
-                          backgroundColor:
-                            r.status === 'open'
-                              ? 'var(--amber-soft)'
-                              : r.status === 'reviewed'
-                                ? 'var(--green-soft)'
-                                : 'var(--bg2)',
-                          color:
-                            r.status === 'open'
-                              ? 'var(--amber-text)'
-                              : r.status === 'reviewed'
-                                ? 'var(--green-text)'
-                                : 'var(--text3)',
-                        }}
-                      >
-                        {r.status === 'open'
-                          ? 'Chờ xử lý'
-                          : r.status === 'reviewed'
-                            ? 'Đã xử lý'
-                            : 'Bỏ qua'}
-                      </span>
-                      <span style={{ color: 'var(--text3)' }}>
-                        {formatRelativeTimeVi(r.createdAt)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="font-medium" style={{ color: 'var(--accent-text)' }}>
-                    Lý do: {CHAT_REPORT_REASON_LABELS[r.reason] || r.reason}
-                  </div>
-                  {r.note && (
-                    <div style={{ color: 'var(--text2)' }}>Ghi chú: {r.note}</div>
-                  )}
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    {r.status !== 'reviewed' && (
-                      <button
-                        type="button"
-                        data-testid={`report-mark-reviewed-${r.id}`}
-                        disabled={updatingReportId === r.id}
-                        onClick={() => void handleUpdateReportStatus(r.id, 'reviewed')}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
-                        style={{ backgroundColor: 'var(--green)' }}
-                      >
-                        Đánh dấu đã xử lý
-                      </button>
-                    )}
-                    {r.status !== 'dismissed' && (
-                      <button
-                        type="button"
-                        data-testid={`report-mark-dismissed-${r.id}`}
-                        disabled={updatingReportId === r.id}
-                        onClick={() => void handleUpdateReportStatus(r.id, 'dismissed')}
-                        className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer disabled:opacity-50"
-                        style={{
-                          backgroundColor: 'var(--card)',
-                          borderColor: 'var(--border)',
-                          color: 'var(--text2)',
-                        }}
-                      >
-                        Bỏ qua
-                      </button>
-                    )}
-                    {r.status !== 'open' && (
-                      <button
-                        type="button"
-                        disabled={updatingReportId === r.id}
-                        onClick={() => void handleUpdateReportStatus(r.id, 'open')}
-                        className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer disabled:opacity-50"
-                        style={{
-                          backgroundColor: 'var(--card)',
-                          borderColor: 'var(--border)',
-                          color: 'var(--text3)',
-                        }}
-                      >
-                        Mở lại
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+          <AdminChatReportsPanel
+            reports={adminReports}
+            loading={loadingAdminReports}
+            updatingReportId={updatingReportId}
+            onClose={() => setShowAdminReports(false)}
+            onUpdateStatus={(reportId, status) => void handleUpdateReportStatus(reportId, status)}
+          />
         </>
       ) : (
         /* Main Split-Pane Messenger Workspace (includes compact offline strip inside fixed height so ChatComposer never overflows viewport) */

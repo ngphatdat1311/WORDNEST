@@ -492,7 +492,7 @@ test('Fix 17 (T4-05): audio-coordinator & speakEnglish enforce single-channel pl
 
 test('Fix 17 (T4-05): ListeningAudioBar implements error retry, pending seek before loadedmetadata, NotAllowedError notice & unmount channel cleanup', () => {
   const dockSource = fs.readFileSync(
-    path.join(REPO_ROOT, 'src/components/exam/InlineAnswerDock.tsx'),
+    path.join(REPO_ROOT, 'src/components/exam/ListeningAudioBar.tsx'),
     'utf8'
   );
   assert.ok(dockSource.includes('pendingSeekSecRef'), 'Must queue seeks before loadedmetadata');

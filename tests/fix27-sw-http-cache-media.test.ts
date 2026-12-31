@@ -790,8 +790,8 @@ describe('Fix27 (T9-08): next.config.ts image optimization, optimize-media-image
       path.join(REPO_ROOT, 'src/components/exam/WordPaperEditor.tsx'),
       'utf8'
     );
-    const dockSrc = fs.readFileSync(
-      path.join(REPO_ROOT, 'src/components/exam/InlineAnswerDock.tsx'),
+    const listeningBarSrc = fs.readFileSync(
+      path.join(REPO_ROOT, 'src/components/exam/ListeningAudioBar.tsx'),
       'utf8'
     );
     const dictationSrc = fs.readFileSync(
@@ -807,7 +807,7 @@ describe('Fix27 (T9-08): next.config.ts image optimization, optimize-media-image
     assert.ok(examViewSrc.includes('loading="lazy"') && examViewSrc.includes('decoding="async"'));
     assert.ok(paperEditorSrc.includes('resolveMediaUrl(src)'));
     assert.ok(paperEditorSrc.includes('loading="lazy"') && paperEditorSrc.includes('decoding="async"'));
-    assert.ok(dockSrc.includes('resolveMediaUrl('));
+    assert.ok(listeningBarSrc.includes('resolveMediaUrl('));
     assert.ok(dictationSrc.includes('loading="lazy"') && dictationSrc.includes('decoding="async"'));
     assert.ok(arcadeSrc.includes("idx < 2 ? 'eager' : 'lazy'") && arcadeSrc.includes('decoding="async"'));
   });

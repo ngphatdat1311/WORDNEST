@@ -19,8 +19,8 @@ test('UX-201 — Mobile 1-hand touch targets (>=40/44px), -5s/+5s audio controls
   const tutorPanelSrc = readSrc('src/components/exam/studio/TutorDrawerPanel.tsx');
   assert.ok(tutorPanelSrc.includes('min-w-[44px] min-h-[44px]'), 'TutorDrawerPanel nav arrows must be 44x44 on Mobile');
 
-  const dockSrc = readSrc('src/components/exam/InlineAnswerDock.tsx');
-  assert.ok(dockSrc.includes('exam-audio-back-mobile') && dockSrc.includes('exam-audio-fwd-mobile'));
+  const listeningBarSrc = readSrc('src/components/exam/ListeningAudioBar.tsx');
+  assert.ok(listeningBarSrc.includes('exam-audio-back-mobile') && listeningBarSrc.includes('exam-audio-fwd-mobile'));
 
   const wordlistSrc = readSrc('src/components/WordlistView.tsx');
   assert.ok(wordlistSrc.includes('wordlist-mobile-more-btn') && wordlistSrc.includes('wordlist-mobile-action-menu'));
@@ -77,8 +77,8 @@ test('UX-204 — LoginGate hides unconfigured Google OAuth, persists OTP draft, 
 });
 
 test('UX-205 — Web Media Session API + audioCurrentSec persistence in ExamDraftStorage', () => {
-  const dockSrc = readSrc('src/components/exam/InlineAnswerDock.tsx');
-  assert.ok(dockSrc.includes('navigator.mediaSession') && dockSrc.includes('MediaMetadata'));
+  const listeningBarSrc = readSrc('src/components/exam/ListeningAudioBar.tsx');
+  assert.ok(listeningBarSrc.includes('navigator.mediaSession') && listeningBarSrc.includes('MediaMetadata'));
 
   const mem = new Map<string, string>();
   const mockStorage = {
