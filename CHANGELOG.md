@@ -9,9 +9,9 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
 
-## [3.5.2] - 2027-01-01
+## [3.5.3] - 2027-01-01
 
-Phiên bản **WordNest v3.5.2 (Tối Ưu Hiệu Năng Toàn Diện, Nâng Cấp 4 Đợt Từ 11 Phòng Ban & Đồng Bộ Giao Diện Admin Giấy Kem Ấm)** — tăng tốc mở app, xóa khựng thao tác trên máy tính & điện thoại, vá sạch lỗ hổng bảo mật `ws`, nâng cấp Cô My `gemini-3.8-flash` + kho nhớ Lượt 1, ra mắt công cụ `/tinh-diem-toeic` và Chế độ Phòng thi tập trung (Zen Exam Mode):
+Phiên bản **WordNest v3.5.3 (Tối Ưu Hiệu Năng Toàn Diện, Nâng Cấp 4 Đợt Từ 11 Phòng Ban & Đồng Bộ Giao Diện Admin Giấy Kem Ấm)** — tăng tốc mở app, xóa khựng thao tác trên máy tính & điện thoại, vá sạch lỗ hổng bảo mật `ws`, nâng cấp Cô My `gemini-3.8-flash` + kho nhớ Lượt 1, ra mắt công cụ `/tinh-diem-toeic` và Chế độ Phòng thi tập trung (Zen Exam Mode):
 
 - **Tối Ưu Hiệu Năng & Độ Mượt 60fps Toàn Ứng Dụng:**
   - Chặn serialize & ghi trùng IndexedDB khi đổi tab/hiện thông báo (`persist-storage.ts`, debounce 200ms); tải song song `HomeView`/`LoginGate` & rút ngắn màn hình chào `750ms → 450ms`; chặn bắn thừa API Chat khi chuyển tab; đổi tra cứu câu hỏi phòng thi `WordPaperEditor` từ O(N²) sang `Map` O(1) & cache phân tích đề LaTeX (LRU 30 đề); nạp trước nhẹ file đề miễn phí khi di chuột vào thẻ đề (`preloadExamLatex`).
@@ -27,6 +27,21 @@ Phiên bản **WordNest v3.5.2 (Tối Ưu Hiệu Năng Toàn Diện, Nâng Cấp
   - Ra mắt công cụ SEO miễn phí **`/tinh-diem-toeic`** (*Tính điểm TOEIC & Bảng quy đổi chuẩn*), **Dự báo tải ôn FSRS v5 trong 7 ngày tới** trên `ProgressView`, **Máy tính Báo giá B2B & Chọn gói nhanh 10 giây** trên `/bang-gia`, **Tải mẫu CSV & Xuất Báo cáo Tiến độ Lớp (`.csv`)** trên `/giao-vien`, 2 ảnh OG riêng cho `/bang-gia` & `/huong-dan`, nút Chia sẻ 1 chạm (`Web Share API`), và đồng bộ sạch 100% **`14 Bộ Đề (2.800 câu)`** toàn hệ thống.
 - **Bảo Mật & Cập Nhật Phiên Bản Công Nghệ:**
   - Vá sạch **2 lỗ hổng DoS mức Cao** của `ws` (`8.23.4`, `npm audit`: `0 Critical / 0 High`), gắn cổng tự động `npm audit --omit=dev --audit-level=high` vào GitHub Actions CI, nâng cấp cụm thư viện an toàn (`Next.js 16.5.3`, `Zustand 5.1.1`, `Lucide 1.98.0`, `Electron 43.10.1`, `Playwright 1.66.1`), bổ sung 5 thư viện OSS vào `/giay-phep`, và nâng cấp bộ 15 sự kiện Phễu Kiếm Tiền 0-PII + đo Core Web Vitals 0KB.
+
+## [3.5.2] - 2026-12-31
+
+Phiên bản **WordNest v3.5.2 (Thanh Bên Thu Gọn Mới, Chuẩn Hóa Bố Cục 3 Đợt, Chế Độ Bảo Trì / Đang Cập Nhật & Vá Trọn Vẹn Ảnh Đề Thi)** — phát hành đầy đủ toàn bộ nâng cấp từ v3.5.0/v3.5.1 kèm đợt làm mới giao diện và vận hành an toàn:
+
+- **Làm Lại Thanh Bên (Sidebar) & Tự Thu Gọn Khi Vào Phòng Thi:**
+  - Chuyển nền thanh bên sang tông kem ấm dịu đồng bộ với không gian học tập, gộp gọn còn 2 cụm điều hướng sạch (bỏ tiêu đề và mũi tên gập mở thừa), thêm nút **Thu gọn `248px ↔ 72px`** và tự động thu gọn khi mở Phòng thi để nhường tối đa không gian làm bài cùng Cô My.
+  - Gom toàn bộ tiện ích chân thanh bên vào 1 thẻ Tài khoản duy nhất (tách riêng nút Đăng xuất chống bấm nhầm) và dọn sạch mục trùng lặp trên thanh điều hướng điện thoại.
+- **Chuẩn Hóa Bố Cục Toàn Ứng Dụng (Hôm Nay, Từ Vựng, Luyện Đề, Nghe Chép, Kết Quả Học, Giáo Viên & Admin):**
+  - Xóa lặp thông số "Mục tiêu hôm nay" trên trang Hôm nay, gom gọn đầu trang Từ vựng còn 2 nút + 1 hàng tab, chuẩn hóa Luyện đề còn 3 tab cốt lõi, nén thẻ Gợi ý tuần Nghe chép thành 1 dòng mỏng giúp thấy ngay danh sách bài nghe phía trên nếp gấp.
+  - Gom gọn Cài đặt trên trang Kết quả học và đồng bộ hoàn toàn ngôn ngữ thiết kế cho Cổng Giáo viên/CLB và Cổng Admin.
+- **Chế Độ Bảo Trì & Đang Cập Nhật Chuyên Nghiệp (2 Trạng Thái · Chuẩn HTTP 503):**
+  - Bổ sung trang `/bao-tri` hỗ trợ 2 chế độ (*Đang nâng cấp phiên bản mới* & *Đang bảo trì kỹ thuật*), đồng hồ dự kiến mở lại, cam kết an toàn dữ liệu 100%, hẹn giờ báo trước 5 phút, tự lưu nháp bài thi đang làm dở, và luôn giữ thông cổng thanh toán PayOS cùng lối riêng `/admin`.
+- **Toàn Vẹn Hình Ảnh Đề Thi (14 Bộ / 2.800 Câu):**
+  - Đồng bộ đủ 180 tài nguyên đề thi (bao gồm 12 ảnh Part 1 bộ `450-t3` & `600-t5`) lên kho lưu trữ riêng Cloudflare R2, đồng thời khắc phục lỗi kẹt khung báo lỗi ảnh khi chuyển đề và nâng cấp nút thử tải lại ảnh.
 
 ## [3.5.1] - 2026-12-31
 

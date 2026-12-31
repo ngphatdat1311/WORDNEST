@@ -9,6 +9,12 @@ import {
   getMaxActiveDevicesForTier,
 } from '../../../src/lib/shared-entitlements-core.ts';
 import { detectPlanTierSwitch } from '../../../src/lib/shared-payos-core.ts';
+import {
+  applyMaintenanceEnvOverride,
+  DEFAULT_MAINTENANCE_CONFIG,
+  normalizeMaintenanceConfig,
+  toPublicMaintenanceStatus,
+} from '../../../src/lib/maintenance-mode.ts';
 import { handlePublicAiRoutes } from './ai-routes.ts';
 import { handlePublicAuthRoutes } from './auth-routes.ts';
 import {
@@ -977,53 +983,64 @@ export async function handlePublicRoutes(
       const row = await env.DB.prepare('SELECT value_json, updated_at FROM app_settings WHERE key = ?')
         .bind('system_config_v1')
         .first<{ value_json?: string; updated_at?: string }>();
-      let value: Record<string, unknown> | null = null;
+      let rawCfg: Record<string, unknown> | null = null;
       if (row?.value_json) {
         try {
-          const rawCfg = JSON.parse(String(row.value_json)) as Record<string, unknown>;
-          const mm =
-            rawCfg?.maintenanceMode && typeof rawCfg.maintenanceMode === 'object'
-              ? (rawCfg.maintenanceMode as Record<string, unknown>)
-              : {};
-          const sb =
-            rawCfg?.systemBanner && typeof rawCfg.systemBanner === 'object'
-              ? (rawCfg.systemBanner as Record<string, unknown>)
-              : {};
-          const ff =
-            rawCfg?.featureFlags && typeof rawCfg.featureFlags === 'object'
-              ? (rawCfg.featureFlags as Record<string, unknown>)
-              : {};
-          // Security (SEC-003): Project only non-sensitive public fields (never expose updatedBy, limits, or allowAdminBypass)
-          value = {
-            maintenanceMode: {
-              enabled: Boolean(mm.enabled),
-              message: typeof mm.message === 'string' ? mm.message : '',
-            },
-            systemBanner: {
-              enabled: Boolean(sb.enabled),
-              level:
-                sb.level === 'warning' || sb.level === 'critical' ? sb.level : 'info',
-              title: typeof sb.title === 'string' ? sb.title : '',
-              message: typeof sb.message === 'string' ? sb.message : '',
-              ctaLabel: typeof sb.ctaLabel === 'string' ? sb.ctaLabel : '',
-              ctaUrl: typeof sb.ctaUrl === 'string' ? sb.ctaUrl : '',
-            },
-            featureFlags: {
-              enableSelfSignup: ff.enableSelfSignup !== false,
-              enableAiTutor: ff.enableAiTutor !== false,
-              enablePayosCheckout: ff.enablePayosCheckout !== false,
-              enableCommunityChat: ff.enableCommunityChat !== false,
-              enableDesktopAutoUpdate: ff.enableDesktopAutoUpdate !== false,
-            },
-          };
+          rawCfg = JSON.parse(String(row.value_json)) as Record<string, unknown>;
         } catch {
-          value = null;
+          rawCfg = null;
         }
       }
+      const mmRaw =
+        rawCfg?.maintenanceMode && typeof rawCfg.maintenanceMode === 'object'
+          ? (rawCfg.maintenanceMode as Record<string, unknown>)
+          : null;
+      const effectiveMaintenance = applyMaintenanceEnvOverride(
+        normalizeMaintenanceConfig(mmRaw, DEFAULT_MAINTENANCE_CONFIG),
+        env
+      );
+      const publicMaintenance = toPublicMaintenanceStatus(effectiveMaintenance);
+
+      let value: Record<string, unknown> | null = null;
+      if (rawCfg || publicMaintenance.enabled) {
+        const sb =
+          rawCfg?.systemBanner && typeof rawCfg.systemBanner === 'object'
+            ? (rawCfg.systemBanner as Record<string, unknown>)
+            : {};
+        const ff =
+          rawCfg?.featureFlags && typeof rawCfg.featureFlags === 'object'
+            ? (rawCfg.featureFlags as Record<string, unknown>)
+            : {};
+        // Security (SEC-003): Project only non-sensitive public fields (never expose updatedBy, limits, or allowAdminBypass)
+        value = {
+          maintenanceMode: publicMaintenance,
+          systemBanner: {
+            enabled: Boolean(sb.enabled),
+            level:
+              sb.level === 'warning' || sb.level === 'critical' ? sb.level : 'info',
+            title: typeof sb.title === 'string' ? sb.title : '',
+            message: typeof sb.message === 'string' ? sb.message : '',
+            ctaLabel: typeof sb.ctaLabel === 'string' ? sb.ctaLabel : '',
+            ctaUrl: typeof sb.ctaUrl === 'string' ? sb.ctaUrl : '',
+          },
+          featureFlags: {
+            enableSelfSignup: ff.enableSelfSignup !== false,
+            enableAiTutor: ff.enableAiTutor !== false,
+            enablePayosCheckout: ff.enablePayosCheckout !== false,
+            enableCommunityChat: ff.enableCommunityChat !== false,
+            enableDesktopAutoUpdate: ff.enableDesktopAutoUpdate !== false,
+          },
+        };
+      }
+      const isMaintenanceFlow = publicMaintenance.active || publicMaintenance.upcoming;
       return jsonResponse(
         { ok: true, value, updatedAt: row?.updated_at || null },
         200,
-        { 'Cache-Control': 'public, max-age=15' }
+        {
+          'Cache-Control': isMaintenanceFlow
+            ? 'private, no-store, max-age=0'
+            : 'public, max-age=15',
+        }
       );
     }
 

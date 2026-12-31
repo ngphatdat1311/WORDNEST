@@ -32,7 +32,7 @@ import {
 export interface AdminSidebarItem {
   id: AdminSection;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   badge?: string;
 }
 
@@ -103,20 +103,20 @@ export function AdminShellChrome({
       <div className="flex flex-col h-full">
         {/* Brand Block */}
         <div
-          className="h-16 px-4 flex items-center justify-between gap-2 border-b shrink-0"
+          className="h-14 px-3.5 flex items-center justify-between gap-2 border-b shrink-0"
           style={{ borderColor: 'var(--border)' }}
         >
           <button
             type="button"
             onClick={() => onSelectSection('overview')}
-            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer rounded-lg p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
             <BrandLogo size="sm" showWordmark={false} />
             <div className="min-w-0">
-              <div className="font-sans font-bold tracking-tight text-base leading-none truncate">
+              <div className="font-serif-display font-bold tracking-tight text-base leading-none truncate">
                 WordNest
               </div>
-              <div className="text-[11px] mt-1 truncate" style={{ color: 'var(--text3)' }}>
+              <div className="text-[10.5px] mt-0.5 truncate" style={{ color: 'var(--text3)' }}>
                 Admin Console
               </div>
             </div>
@@ -135,8 +135,8 @@ export function AdminShellChrome({
           )}
         </div>
 
-        {/* Grouped Navigation (filtered by server-verified Admin scopes) */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        {/* Grouped Navigation (filtered by server-verified Admin scopes — unified with Learner Sidebar Option 1) */}
+        <nav className="flex-1 overflow-y-auto px-2.5 py-3.5 space-y-4">
           {sidebarGroups
             .map((g) => ({
               ...g,
@@ -146,12 +146,12 @@ export function AdminShellChrome({
             .map((group) => (
               <div key={group.title}>
                 <div
-                  className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider"
+                  className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider"
                   style={{ color: 'var(--text3)' }}
                 >
                   {group.title}
                 </div>
-                <div className="space-y-0.5">
+                <div className="space-y-1">
                   {group.items.map((item) => {
                     const Icon = item.icon;
                     const active = section === item.id;
@@ -162,22 +162,34 @@ export function AdminShellChrome({
                         data-testid={`admin-nav-${item.id}`}
                         aria-current={active ? 'page' : undefined}
                         onClick={() => onSelectSection(item.id)}
-                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] transition-colors cursor-pointer"
+                        className={`relative w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+                          active ? 'font-semibold' : 'font-medium hover:bg-[var(--bg2)]/70'
+                        }`}
                         style={{
-                          backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                          color: active ? 'var(--accent-text)' : 'var(--text2)',
-                          fontWeight: active ? 600 : 500,
+                          backgroundColor: active ? 'var(--card)' : 'transparent',
+                          color: active ? 'var(--text)' : 'var(--text2)',
+                          boxShadow: active ? 'var(--shadow-sm)' : 'none',
                         }}
                       >
+                        {active && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full"
+                            style={{ backgroundColor: 'var(--accent)' }}
+                          />
+                        )}
                         <span className="flex items-center gap-2.5 min-w-0 text-left">
-                          <Icon className="w-4 h-4 shrink-0" />
+                          <Icon
+                            className="w-4 h-4 shrink-0"
+                            style={{ color: active ? 'var(--accent)' : 'var(--text3)' }}
+                          />
                           <span className="whitespace-normal leading-tight">{item.label}</span>
                         </span>
                         {item.badge !== undefined && (
                           <span
                             className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full shrink-0 tabular-nums"
                             style={{
-                              backgroundColor: active ? 'var(--card)' : 'var(--bg2)',
+                              backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg2)',
                               color: active ? 'var(--accent-text)' : 'var(--text3)',
                             }}
                           >
@@ -193,7 +205,7 @@ export function AdminShellChrome({
         </nav>
 
         {/* Bottom Workspace Switcher + Account Footer */}
-        <div className="p-3 border-t space-y-2.5 shrink-0" style={{ borderColor: 'var(--border)' }}>
+        <div className="p-2.5 border-t space-y-2 shrink-0" style={{ borderColor: 'var(--border)' }}>
           {onEnterLearnerMode && (
             <button
               type="button"
@@ -202,9 +214,9 @@ export function AdminShellChrome({
                 onSetMobileMenuOpen(false);
                 onEnterLearnerMode();
               }}
-              className="w-full px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors hover:opacity-90"
+              className="w-full px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors hover:bg-[var(--bg2)]/60"
               style={{
-                backgroundColor: 'var(--bg)',
+                backgroundColor: 'var(--card)',
                 borderColor: 'var(--border)',
                 color: 'var(--text)',
               }}
@@ -220,9 +232,9 @@ export function AdminShellChrome({
           <Link
             href="/giao-vien"
             data-testid="admin-open-teacher-portal"
-            className="w-full px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 transition-colors hover:opacity-90"
+            className="w-full px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 transition-colors hover:bg-[var(--bg2)]/60"
             style={{
-              backgroundColor: 'var(--bg)',
+              backgroundColor: 'var(--card)',
               borderColor: 'var(--border)',
               color: 'var(--text)',
             }}
@@ -235,13 +247,17 @@ export function AdminShellChrome({
           </Link>
 
           <div
-            className="rounded-xl border p-2.5 flex items-center justify-between gap-2"
-            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            className="rounded-xl border p-2 flex items-center justify-between gap-2"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             <div className="flex items-center gap-2 min-w-0">
               <div
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-white shrink-0"
-                style={{ backgroundColor: 'var(--accent)' }}
+                className="w-8 h-8 rounded-full border flex items-center justify-center text-xs font-semibold shrink-0"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--border2)',
+                  color: 'var(--accent-text)',
+                }}
               >
                 {getInitials(currentUser.displayName)}
               </div>
@@ -256,9 +272,9 @@ export function AdminShellChrome({
               <button
                 type="button"
                 onClick={onToggleTheme}
-                className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer hover:opacity-80"
+                className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--bg2)]"
                 style={{
-                  backgroundColor: 'var(--card)',
+                  backgroundColor: 'var(--surface-subtle)',
                   borderColor: 'var(--border)',
                   color: 'var(--accent-text)',
                 }}
@@ -270,11 +286,11 @@ export function AdminShellChrome({
               <button
                 type="button"
                 onClick={() => void onLogout()}
-                className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer hover:opacity-80"
+                className="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--red-soft)]"
                 style={{
-                  backgroundColor: 'var(--card)',
+                  backgroundColor: 'var(--surface-subtle)',
                   borderColor: 'var(--border)',
-                  color: 'var(--text2)',
+                  color: 'var(--red-text)',
                 }}
                 aria-label="Đăng xuất"
                 title="Đăng xuất"
@@ -292,8 +308,8 @@ export function AdminShellChrome({
     <>
       {/* ═══ DESKTOP FIXED LEFT SIDEBAR (>= lg) ═══ */}
       <aside
-        className="hidden lg:block lg:w-64 lg:fixed lg:inset-y-0 border-r z-30"
-        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        className="hidden lg:block lg:w-[248px] lg:fixed lg:inset-y-0 border-r z-30"
+        style={{ backgroundColor: 'var(--surface-subtle)', borderColor: 'var(--border)' }}
       >
         {renderSidebarContent()}
       </aside>
@@ -314,7 +330,7 @@ export function AdminShellChrome({
           <aside
             ref={mobileDrawerRef}
             className="relative w-72 max-w-[84vw] h-full border-r shadow-2xl z-10 overflow-y-auto"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            style={{ backgroundColor: 'var(--surface-subtle)', borderColor: 'var(--border)' }}
           >
             {renderSidebarContent()}
           </aside>
@@ -322,7 +338,7 @@ export function AdminShellChrome({
       )}
 
       {/* ═══ RIGHT MAIN CONTENT SHELL ═══ */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <div className="flex-1 lg:pl-[248px] flex flex-col min-w-0">
         {/* Clean Minimal Sticky Top Header */}
         <header
           className="sticky top-0 z-20 h-16 border-b backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3"

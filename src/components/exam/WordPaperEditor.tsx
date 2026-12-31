@@ -91,8 +91,15 @@ function ExamPaperImage({
   caption?: string;
   figureClassName: string;
 }) {
+  const [trackedSrc, setTrackedSrc] = useState(src);
   const [failed, setFailed] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+
+  if (trackedSrc !== src) {
+    setTrackedSrc(src);
+    setFailed(false);
+    setRetryCount(0);
+  }
 
   const resolvedSrc = resolveMediaUrl(src) || src;
   const effectiveSrc =
@@ -108,31 +115,32 @@ function ExamPaperImage({
       {failed ? (
         <div
           data-testid="exam-image-fallback"
+          role="status"
           className="flex flex-col items-center justify-center gap-2 py-8 px-4 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 text-center font-sans"
         >
           <ImageOff className="w-6 h-6 text-neutral-400" />
           <p className="text-xs font-semibold text-neutral-700">
             Không tải được hình minh họa đề thi
           </p>
-          <p className="text-[11px] text-neutral-500">
-            Kiểm tra lại kết nối mạng rồi bấm thử tải lại nhé.
+          <p className="text-[11px] text-neutral-500 max-w-xs leading-relaxed">
+            Vui lòng kiểm tra lại kết nối mạng rồi bấm thử tải lại. Nếu phiên đăng nhập vừa hết hạn, hãy tải lại trang để tiếp tục nhé.
           </p>
           <button
             type="button"
             onClick={() => {
-              setFailed(false);
               setRetryCount((c) => c + 1);
+              setFailed(false);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-semibold text-neutral-800 hover:bg-neutral-100 cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-semibold text-neutral-800 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] cursor-pointer transition-colors"
           >
             <RotateCw className="w-3.5 h-3.5" />
-            Thử tải lại ảnh
+            {retryCount > 0 ? `Thử tải lại ảnh (lần ${retryCount + 1})` : 'Thử tải lại ảnh'}
           </button>
         </div>
       ) : (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
-          key={effectiveSrc}
+          key={`${src}_${retryCount}`}
           src={effectiveSrc}
           alt={caption || 'Hình minh họa đề thi'}
           loading="lazy"
@@ -209,7 +217,7 @@ function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.R
     if (node.kind === 'image') {
       return (
         <ExamPaperImage
-          key={key}
+          key={`${key}_${node.src}`}
           src={node.src}
           caption={node.caption}
           figureClassName="my-3 rounded-xl border border-neutral-300 bg-white p-2 shadow-xs max-w-[520px]"
@@ -283,7 +291,7 @@ function renderBlockNodes(
     if (block.kind === 'image') {
       return (
         <ExamPaperImage
-          key={block.id}
+          key={`${block.id}_${block.src}`}
           src={block.src}
           caption={block.caption}
           figureClassName="my-4 mx-auto rounded-xl border border-neutral-300 bg-white p-2.5 shadow-xs max-w-[540px]"

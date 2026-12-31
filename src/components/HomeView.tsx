@@ -9,7 +9,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   ChevronUp,
   Clock,
   Flag,
@@ -589,7 +588,7 @@ export function HomeView() {
     <div className="space-y-5" data-testid="home-editorial-desk">
       {/* ═══ 1. CALM EDITORIAL HEADER ═══ */}
       <header
-        className="pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3.5"
+        className="pb-3.5 border-b flex items-end justify-between gap-3"
         style={{ borderColor: 'var(--border)' }}
       >
         <div className="space-y-1 min-w-0">
@@ -630,43 +629,14 @@ export function HomeView() {
           </div>
         </div>
 
-        <div className="flex items-stretch gap-2 flex-wrap shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTab('progress')}
-            className="h-11 rounded-xl border px-3 flex items-center gap-2.5 cursor-pointer transition-colors hover:opacity-90 text-left"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            title={`Hôm nay bạn đã hoàn thành ${todayDone}/${dailyGoal} lượt học (mỗi thẻ từ, câu nghe chép hoặc lượt luyện tính 1 lượt)`}
-          >
-            <div className="space-y-1 min-w-[144px]">
-              <div className="flex items-center justify-between gap-2.5 text-[11px]">
-                <span style={{ color: 'var(--text3)' }}>Mục tiêu hôm nay</span>
-                <span className="font-semibold tabular-nums" style={{ color: 'var(--text)' }}>
-                  {todayDone}/{dailyGoal} lượt
-                </span>
-              </div>
-              <div
-                className="h-1.5 w-full rounded-full overflow-hidden"
-                style={{ backgroundColor: 'var(--bg3)' }}
-              >
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{
-                    width: `${goalPct}%`,
-                    backgroundColor: goalPct >= 100 ? 'var(--green)' : 'var(--accent)',
-                  }}
-                />
-              </div>
-            </div>
-          </button>
-
+        <div className="flex items-center gap-2 shrink-0">
           <div className="relative" ref={streakPopoverWrapRef}>
             <button
               type="button"
               data-testid="streak-freeze-btn"
               onClick={() => setShowStreakPopover((v) => !v)}
               aria-expanded={showStreakPopover}
-              className="h-11 rounded-xl border px-3 inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums cursor-pointer hover:opacity-90"
+              className="h-10 rounded-xl border px-3 inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums cursor-pointer hover:opacity-90"
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: showStreakPopover ? 'var(--accent)' : 'var(--border)',
@@ -692,7 +662,7 @@ export function HomeView() {
                 data-testid="streak-freeze-popover"
                 role="dialog"
                 aria-label="Thông tin chuỗi ngày học & Khiên bảo vệ"
-                className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border p-3.5 shadow-lg space-y-2 text-xs"
+                className="absolute right-0 top-full mt-2 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border p-3.5 shadow-lg space-y-2 text-xs"
                 style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border2)' }}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -1152,93 +1122,82 @@ export function HomeView() {
             </section>
           )}
 
-          {/* ═══ TIER 2: COMPACT SECONDARY SHORTCUTS (3 Quiet Mini-Cards + Optional Listening Link) ═══ */}
-          <section className="space-y-2" data-testid="home-quick-start-strip">
-            <div className="flex items-center justify-between gap-2 px-0.5">
-              <h2
-                className="text-[11px] font-semibold uppercase tracking-wider"
-                style={{ color: 'var(--text3)' }}
-              >
-                Lối tắt học tập
-              </h2>
-              {!heroLeadsWithListening && featuredLesson && (
-                <button
-                  type="button"
-                  onClick={() => openDictationLesson(featuredLesson.id)}
-                  className="min-h-[36px] sm:min-h-0 px-2 py-1 sm:py-0 rounded-lg text-xs font-medium inline-flex items-center gap-1 hover:underline cursor-pointer"
-                  style={{ color: 'var(--teal-text)' }}
-                >
-                  <Headphones className="w-3.5 h-3.5" />
-                  <span>Nghe chép</span>
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {/* ═══ TIER 2: MOBILE-ONLY COMPACT SHORTCUTS (Desktop already has persistent Sidebar) ═══ */}
+          <section className="lg:hidden space-y-2" data-testid="home-quick-start-strip">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
-                onClick={() => setActiveTab('journey')}
-                className="min-h-[52px] rounded-2xl border px-3.5 py-2.5 text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors hover:bg-black/[0.015]"
+                data-testid="home-mobile-quick-vocab"
+                onClick={openVocabWorkspace}
+                className="min-h-[48px] rounded-2xl border px-2.5 py-2 text-left flex items-center gap-2 cursor-pointer transition-colors hover:bg-black/[0.015]"
                 style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Flag className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
-                      Hành trình 6 Chặng
-                    </div>
-                    <div className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
-                      Chặng {journeySummary.activeStage.order} · Đã qua{' '}
-                      {journeySummary.clearedCount}/{journeySummary.totalStages}
-                    </div>
+                <Layers className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
+                    Từ vựng
+                  </div>
+                  <div className="text-[10.5px] truncate" style={{ color: 'var(--text3)' }}>
+                    {dueCount > 0 ? `${dueCount} thẻ` : 'Kho từ'}
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
               </button>
 
               <button
                 type="button"
                 onClick={() => openStandardExamById()}
-                className="min-h-[52px] rounded-2xl border px-3.5 py-2.5 text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors hover:bg-black/[0.015]"
+                className="min-h-[48px] rounded-2xl border px-2.5 py-2 text-left flex items-center gap-2 cursor-pointer transition-colors hover:bg-black/[0.015]"
                 style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <GraduationCap
-                    className="w-4 h-4 shrink-0"
-                    style={{ color: 'var(--accent-text)' }}
-                  />
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
-                      Luyện đề TOEIC
-                    </div>
-                    <div className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
-                      {lastExam ? `Gần nhất: ${lastExam.scoreLabel}` : 'Kho đề chuẩn'}
-                    </div>
+                <GraduationCap
+                  className="w-4 h-4 shrink-0"
+                  style={{ color: 'var(--accent-text)' }}
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
+                    Luyện đề
+                  </div>
+                  <div className="text-[10.5px] truncate" style={{ color: 'var(--text3)' }}>
+                    {lastExam ? lastExam.scoreLabel : 'Đề chuẩn'}
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
               </button>
 
-              <button
-                type="button"
-                data-testid="home-mobile-quick-vocab"
-                onClick={openVocabWorkspace}
-                className="min-h-[52px] rounded-2xl border px-3.5 py-2.5 text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors hover:bg-black/[0.015]"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Layers className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+              {!heroLeadsWithListening && featuredLesson ? (
+                <button
+                  type="button"
+                  onClick={() => openDictationLesson(featuredLesson.id)}
+                  className="min-h-[48px] rounded-2xl border px-2.5 py-2 text-left flex items-center gap-2 cursor-pointer transition-colors hover:bg-black/[0.015]"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <Headphones className="w-4 h-4 shrink-0" style={{ color: 'var(--teal-text)' }} />
                   <div className="min-w-0">
                     <div className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
-                      Từ vựng
+                      Nghe chép
                     </div>
-                    <div className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
-                      {dueCount > 0 ? `${dueCount} thẻ đến hạn` : 'Mở kho từ'}
+                    <div className="text-[10.5px] truncate" style={{ color: 'var(--text3)' }}>
+                      Mở bài
                     </div>
                   </div>
-                </div>
-                <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
-              </button>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('journey')}
+                  className="min-h-[48px] rounded-2xl border px-2.5 py-2 text-left flex items-center gap-2 cursor-pointer transition-colors hover:bg-black/[0.015]"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <Flag className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
+                      Hành trình
+                    </div>
+                    <div className="text-[10.5px] truncate" style={{ color: 'var(--text3)' }}>
+                      {journeySummary.clearedCount}/{journeySummary.totalStages} chặng
+                    </div>
+                  </div>
+                </button>
+              )}
             </div>
           </section>
 

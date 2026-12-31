@@ -6,11 +6,10 @@
 
 ---
 
-## Bàn giao 01/01/2027 (PHÁT HÀNH `v3.5.2` — Đồng Bộ Theme Admin Giấy Kem Ấm + Toàn Bộ 4 Đợt Nâng Cấp Từ 11 Phòng Ban · Phòng 06 QA 9/9 Cổng + Playwright 🟢 XANH · Đã Push `origin/main` & Tag `v3.5.2`)
+## Bàn giao 01/01/2027 (PHÁT HÀNH `v3.5.3` — Gộp Sạch `v3.5.2` + Đồng Bộ Theme Admin Giấy Kem Ấm + Toàn Bộ 4 Đợt Nâng Cấp Từ 11 Phòng Ban · Phòng 06 QA 🟢 XANH · Đã Push `origin/main` & Tag `v3.5.3`)
 - **Đồng bộ Theme Admin (`/admin`):** Chuyển `[data-zone="admin"]` trong `src/app/globals.css` từ nền xám trắng lạnh (`#F4F5F7`/`#111214`) sang đúng bảng màu **Ivory Paper & Espresso Ink** của giao diện học tập (`#F5F0E6` / `#FDFBF7` Sáng và `#141311` / `#1F1C18` Tối), đã xác minh trực tiếp qua `getComputedStyle` trên Playwright Chromium.
-- **Đóng gói phát hành `v3.5.2`:** Đồng bộ phiên bản `3.5.2` tại `package.json`, `CHANGELOG.md`, `src/app/api/health/route.ts`, `src/lib/observability-core.ts`, `src/app/api/exam-updates/route.ts`, `tests/s03-health-and-docs.test.ts` (0 chuỗi cũ `3.5.1`).
-- **Kiểm định Độc lập Tiền Phát Hành Phòng 06 (`dept-qa-security` — 🟢 XANH 9/9 cổng + Playwright):** `tsc` + Worker `tsc` (0 lỗi), `eslint` (0 lỗi), `npm test` (**895/895 PASS**), `npm audit --omit=dev --audit-level=high` (0 High/Critical), `verify:commercial` (100% PASS), `verify:toeic` (28/28 đề, 2.800/2.800 trích dẫn, 14/14 audio PASS), `preflight:prod` (PASS), `build:commercial` (87/87 trang, 152 chunks sạch), Playwright production build Desktop & Mobile (0 lỗi, 0px tràn ngang, `/api/health` trả `3.5.2`).
-- **An toàn phiên song song:** Đã kiểm tra `0` file chồng lấn với phiên song song đang tạo 4 bộ đề mới (`450-t4`, `600-t6`, `750-t4`, `850-t4`) trong `/scratch/WORDNEST`; phát hành trực tiếp từ nhánh `optimize_app_performance` lên `origin/main` + tag `v3.5.2` mà giữ nguyên 100% vùng làm việc của phiên song song.
+- **Đóng gói phát hành `v3.5.3`:** Gộp sạch 100% bản `v3.5.2` từ `origin/main` (thanh bên thu gọn mới, chế độ bảo trì HTTP 503, chuẩn hóa bố cục 3 đợt) và đồng bộ phiên bản `3.5.3` tại `package.json`, `CHANGELOG.md`, `src/app/api/health/route.ts`, `src/lib/observability-core.ts`, `src/app/api/exam-updates/route.ts`, `tests/s03-health-and-docs.test.ts`.
+- **An toàn phiên song song:** Đã kiểm tra `0` file chồng lấn với phiên song song đang tạo 4 bộ đề mới (`450-t4`, `600-t6`, `750-t4`, `850-t4`) trong `/scratch/WORDNEST`; phát hành trực tiếp từ nhánh `optimize_app_performance` lên `origin/main` + tag `v3.5.3` mà giữ nguyên 100% vùng làm việc của phiên song song.
 
 ---
 
@@ -54,6 +53,45 @@
   - Cả 11 phòng ban đã kiểm toán thực tế mã nguồn/tài liệu và gửi về **244 đề xuất nâng cấp** (22–24 đề xuất/phòng, chia rõ 4 Đợt từ nhỏ đến lớn) kèm bảng kiểm toán phiên bản công nghệ (Next.js 16.4.6→16.5.3, React 19.3.1, Tailwind 4.3.5, `ws` cần vá High, Electron 43→45, Framer Motion 14→15, ESLint 9→10, TypeScript 6→7, Gemini 3.8-flash, Aoede WAV→MP3/Opus, Mốc A/B pháp lý).
   - Xuất bản 2 tài liệu: [`docs/organization/reports/WordNest_Bao_Cao_11_Phong_Ban_2026-12-31.pptx`](../../organization/reports/WordNest_Bao_Cao_11_Phong_Ban_2026-12-31.pptx) (**30 trang**, 127 KB) và [`docs/organization/reports/BAO_CAO_11_PHONG_BAN_2026-12-31.md`](../../organization/reports/BAO_CAO_11_PHONG_BAN_2026-12-31.md).
 - **Kiểm định Độc lập Phòng 06 (`dept-qa-security`) + Xác minh sau vá `QA-01/02`:** `tsc` (0 lỗi), Worker `tsc` (0 lỗi), `eslint` (0 lỗi/0 cảnh báo), `npm test` (**869/869 PASS**), `verify:commercial` (100% PASS, 227 JS chunks sạch), `COMMERCIAL_BUILD=true npx next build --webpack` (**PASS 100%** sau vá `QA-01/02`), Playwright Chromium thật Desktop `1440×900` & Mobile `390×844` (DCL `189ms / 175ms`, FCP `228ms / 208ms`, chuyển 4 tab `67–208ms`, `0` lỗi console/page, `0px` tràn ngang). Còn `QA-03` (`ws` High) đã đưa lên ưu tiên số 1 của Đợt 1 chờ Founder duyệt chạy `npm audit fix`.
+
+---
+
+## Bàn giao 31/12/2026 (HOÀN TẤT Đợt 3: Gom Gọn Cài Đặt `ProgressView` + Đồng Bộ `TeacherClubPortal` & `AdminShellChrome` · Trọn Bộ 3 Đợt Giao Diện + Bảo Trì + R2/Worker Đạt XANH 100% · Nhánh `chao_tro_ly`)
+- **Đợt 3 (Phòng 05 — Thiết kế UI/UX):**
+  - `src/components/ProgressView.tsx`: Gom 2 thanh cài đặt rời chồng nhau thành **1 khối accordion duy nhất mặc định đóng** (`toggle-study-settings-btn`, lồng gọn `Tùy chọn nâng cao` bên trong), trả toàn bộ trang trên về báo cáo tiến độ sạch sẽ (giữ nguyên 100% selector cho `e2e-verify.mjs` & `ui-foundation-system.test.ts`).
+  - `src/components/TeacherClubPortal.tsx`: Chuyển đầu trang & hàng tab quản lý lớp sang dùng chuẩn `PageHeader` và `PageTabs` đồng bộ toàn app.
+  - `src/components/admin/AdminShellChrome.tsx`: Đồng bộ thanh bên Admin cùng ngôn ngữ thiết kế Phương án 1 (`--surface-subtle`, `248px`, thẻ chọn `--card` + vạch nhấn `3px --accent`), giữ nguyên 100% RBAC và `AdminPortalShell.tsx` dưới trần `1,200` dòng.
+- **Kiểm định độc lập Phòng 06 (XANH 100%):** `tsc` Next.js & Worker (`0` lỗi), `eslint` (`0` lỗi), `npm test` (**875/875 pass**), `verify:commercial` (`100% PASS`), Playwright Desktop `1440×900` & Mobile `390×844` trên `ProgressView` & `/giao-vien` (`0` lỗi console/page, `0px` tràn ngang).
+- **Trạng thái Git & Production:** Cloudflare R2 (`180/180` file) & Cloudflare Worker đã live; toàn bộ mã nguồn Đợt 1 + Đợt 2 + Đợt 3 đang sẵn sàng trên nhánh `chao_tro_ly`, chờ Founder duyệt gộp `main` & đẩy lên Vercel.
+
+---
+
+## Bàn giao 31/12/2026 (HOÀN TẤT Đợt 2 Dọn Bố Cục 4 Trang Chính + Đồng Bộ 180 File R2 Private & Deploy Cloudflare Worker Vá Dứt Điểm `IMG-01` · Nhánh `chao_tro_ly` · Phòng 06 Chấm XANH 100%)
+- **1. Đồng bộ Production theo phê duyệt của Founder (Phòng 03 — Công nghệ):**
+  - `npm run upload:r2:private`: Tải lên thành công **180/180 file (183.31 MB)** vào bucket `wordnest-exam-assets-private`, gồm đủ **12/12 ảnh Part 1** của 2 bộ đề mới (`toeic-ai-450-t3` & `toeic-ai-600-t5`).
+  - `wrangler deploy` (`wordnest-d1-api`, Version `4ce2bf27-df6e-4254-a99b-2c08f834b0bb`): Kiểm chứng live `/health` (`200 OK`, `r2Bound: true`) và `/public/system-status` (`200 OK`).
+- **2. Đợt 2 — Chuẩn hóa bố cục 4 trang chính (Phòng 05 — Thiết kế UI/UX):**
+  - `HomeView.tsx`: Xóa lặp thanh "Mục tiêu hôm nay" trên Header, ẩn 3 thẻ lối tắt lặp Sidebar trên Desktop (giữ gọn trên Mobile).
+  - `VocabHubView.tsx`: Gọn đầu trang còn đúng 2 nút hành động + 1 hàng `PageTabs`, bỏ nút `6 Trò chơi` trùng lặp.
+  - `ExamView.tsx`: Chuyển đầu trang sang `PageHeader` chuẩn, rút còn 3 tab lõi (bỏ tab `Hành trình` lặp + thêm nút `Xem Hành trình`).
+  - `DictationView.tsx`: Nén thẻ `Gợi ý tuần` thành 1 dòng gọn (`58px`) giúp hàng đầu tiên của lưới bài nghe hiện rõ trên nếp gấp ở cả `1440×900` và `1366×768`.
+- **3. Kiểm định độc lập Phòng 06 (XANH 100%):** `tsc`, `eslint`, `npm test` (**875/875 pass**), `verify:commercial` (`100% PASS`), Playwright Desktop `1440×900`, Laptop `1366×768` & Mobile `390×844` (`0` lỗi console/page, `0px` tràn ngang, `12/12` ảnh bìa đề thi `360×480` hiển thị đầy đủ).
+- **Trạng thái Git & Web Vercel:** Toàn bộ code Đợt 1 + Đợt 2 đang nằm an toàn trên nhánh `chao_tro_ly` (chưa gộp vào `main` / chưa đẩy lên Vercel — chờ Founder duyệt).
+
+---
+
+## Bàn giao 31/12/2026 (HOÀN TẤT Đợt 1: Thanh Bên Phương Án 1 + Chế Độ Bảo Trì / Đang Cập Nhật 2 Trạng Thái + Kiểm Định Ảnh Đề Thi & Vá `IMG-03`/`IMG-04` · Nhánh `chao_tro_ly` · Phòng 06 Chấm XANH 100%)
+- **Điều phối 3 phòng ban (`Phòng 03 Công nghệ`, `Phòng 05 Thiết kế UI/UX`, `Phòng 06 QA & Bảo mật — Độc lập`):**
+  1. **Chế độ Bảo trì / Đang Cập Nhật (`src/lib/maintenance-mode.ts`, `src/proxy.ts`, `cloudflare/d1-worker/src/index.ts`, `src/components/MaintenanceScreen.tsx`, `src/app/bao-tri/page.tsx`, `src/app/admin/page.tsx`, `AdminSystemConfigTab.tsx`, `AppShell.tsx`):**
+     - Hỗ trợ 2 chế độ *Đang nâng cấp phiên bản mới* (`updating`, xanh dịu) và *Đang bảo trì hệ thống* (`maintenance`, hổ phách dịu), có đồng hồ dự kiến mở lại, hộp cam kết an toàn dữ liệu 100%, nút Kiểm tra lại + tự kiểm tra 30s, hẹn giờ báo trước 5 phút & tự lưu nháp bài thi đang làm dở (`examStudioActive`).
+     - Bảo vệ 2 tầng: Công tắc 1 chạm trong Admin Portal + biến môi trường khẩn cấp `WORDNEST_MAINTENANCE_MODE`; luôn miễn chặn cổng thanh toán PayOS (`/api/billing/payos/webhook`, `/webhooks/payos`), `/admin`, `/bao-tri`, `/api/auth/*`, `/api/health`, `/api/system-status` và phiên Admin hợp lệ; trả đúng HTTP `503` + `Retry-After` + `Cache-Control: private, no-store, max-age=0` + `X-Robots-Tag: noindex, nofollow`.
+  2. **Làm lại Thanh bên Phương án 1 (`src/components/shell/AppShellNavigation.tsx`, `src/components/AppShell.tsx`):**
+     - Đổi nền sang `--surface-subtle`, gom còn 2 cụm sạch (bỏ 4 nhóm vụn & mũi tên gập mở thừa), thêm nút thu gọn `248px ↔ 72px` (tự động thu gọn khi vào Phòng thi), gom chân thanh bên vào 1 thẻ Tài khoản + Account Popover (hết bấm nhầm Đăng xuất), và xóa trùng mục `Tin nhắn` trên Mobile sheet `Thêm`.
+  3. **Kiểm định toàn bộ hình ảnh đề thi & vá lỗi UI (`src/components/exam/WordPaperEditor.tsx`):**
+     - Xác minh 234/234 ảnh trong 87 file `.tex` và 45/45 ảnh bìa trên đĩa nguyên vẹn 100%.
+     - Vá `IMG-03`/`IMG-04`: `ExamPaperImage` tự reset trạng thái lỗi khi đổi `src`, nút thử tải lại gửi request mới (`?retry=N`) kèm thông báo thân thiện.
+     - **Mục chờ Founder duyệt chạy trên Production (`IMG-01`):** 2 bộ đề mới `toeic-ai-450-t3` & `toeic-ai-600-t5` (12 ảnh Part 1) chưa đồng bộ lên Cloudflare Private R2 Production — cần Founder duyệt trước khi chạy `npm run upload:r2:private` + `wrangler deploy`.
+- **Kiểm định Phòng 06 (XANH 100%):** `tsc` Next.js & Worker (`0` lỗi), `eslint` (`0` lỗi), `npm test` (**875/875 pass**), `verify:commercial` (`100% PASS`), Playwright Desktop `1440×900` & Mobile `390×844` (`0` lỗi console/page, `0px` tràn ngang, `6/6` ảnh Part 1 hiển thị), và Live HTTP `503` kill-switch test PASS. Chưa chạm Production.
 
 ---
 

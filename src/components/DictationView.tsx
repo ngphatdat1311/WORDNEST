@@ -549,12 +549,13 @@ export function DictationView() {
     (sortBy !== 'recommended' ? 1 : 0);
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      {/* ═══ UNIFIED EDITORIAL HEADER (Matches HomeView, ExamView, VocabHubView) ═══ */}
+    <div className="space-y-3 sm:space-y-3.5">
+      {/* ═══ UNIFIED EDITORIAL HEADER (Compact CatalogWorkspaceLayout) ═══ */}
       <PageHeader
         bottomBorder
+        className="pb-3"
         title="Nghe chép"
-        subtitle={`${allLessons.length} bài nghe song ngữ có sẵn · Nghe chép, nói nhại & lưu từ 1 chạm vào sổ ôn`}
+        subtitle={`${allLessons.length} bài nghe song ngữ · Nghe chép, nói nhại & lưu từ 1 chạm`}
         actions={
           <div className="flex items-center gap-1.5 flex-wrap">
             <Button
@@ -706,64 +707,60 @@ export function DictationView() {
         </div>
       )}
 
-      {/* Compact Recommended Hero Strip (1 Clear Primary Action + Optional Expand for 2 More) */}
+      {/* Slim 1-Row Recommended Strip (keeps lesson grid clearly above the fold on 1366x768 & 1440x900) */}
       {primaryRecLesson && (
         <section
           data-testid="dictation-roadmap-recommended"
-          className="rounded-2xl border p-3.5 sm:p-4 space-y-3"
+          className="rounded-2xl border px-3.5 py-2.5 space-y-2.5"
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-                >
-                  <Compass className="w-3 h-3" />
-                  Gợi ý Tuần {recommendationBundle.currentWeek.week}
-                </span>
-                <span
-                  className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                  style={{
-                    backgroundColor:
-                      DICTATION_LEVEL_BADGES[primaryRecLesson.level]?.bg || DICTATION_LEVEL_BADGES.medium.bg,
-                    color:
-                      DICTATION_LEVEL_BADGES[primaryRecLesson.level]?.color ||
-                      DICTATION_LEVEL_BADGES.medium.color,
-                  }}
-                >
-                  {DICTATION_LEVEL_BADGES[primaryRecLesson.level]?.label || 'Trung cấp'}
-                </span>
-                <span className="text-[11px] tabular-nums" style={{ color: 'var(--text3)' }}>
-                  {formatTime(primaryRecLesson.durationSec)} · {primaryRecLesson.accent || 'EN'}
-                </span>
-              </div>
-              <div className="font-serif-display font-semibold text-sm sm:text-base leading-snug truncate">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="min-w-0 flex items-center gap-2 flex-wrap sm:flex-nowrap">
+              <span
+                className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0"
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+              >
+                <Compass className="w-3 h-3" />
+                Tuần {recommendationBundle.currentWeek.week}
+              </span>
+              <span
+                className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full shrink-0"
+                style={{
+                  backgroundColor:
+                    DICTATION_LEVEL_BADGES[primaryRecLesson.level]?.bg || DICTATION_LEVEL_BADGES.medium.bg,
+                  color:
+                    DICTATION_LEVEL_BADGES[primaryRecLesson.level]?.color ||
+                    DICTATION_LEVEL_BADGES.medium.color,
+                }}
+              >
+                {DICTATION_LEVEL_BADGES[primaryRecLesson.level]?.label || 'Trung cấp'}
+              </span>
+              <span className="font-serif-display font-semibold text-sm leading-snug truncate min-w-0">
                 {primaryRecLesson.title}
-              </div>
-              <p className="text-[11.5px] truncate" style={{ color: 'var(--text3)' }}>
-                {primaryRecLesson.channel} · {recommendationBundle.currentWeek.dictationFocusLabel}
-              </p>
+              </span>
+              <span className="hidden md:inline text-[11px] tabular-nums shrink-0" style={{ color: 'var(--text3)' }}>
+                · {formatTime(primaryRecLesson.durationSec)} · {primaryRecLesson.accent || 'EN'}
+              </span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 data-testid={`dictation-recommended-card-${primaryRecLesson.id}`}
                 onClick={() => openDictationLesson(primaryRecLesson.id)}
-                className="flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-92 shadow-xs"
+                className="flex-1 sm:flex-none min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-92 shadow-xs"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Nghe bài gợi ý</span>
+                <Play className="w-3 h-3 fill-current" />
+                <span>Nghe gợi ý</span>
               </button>
               {secondaryRecLessons.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setShowMoreRecs((v) => !v)}
                   aria-expanded={showMoreRecs}
-                  className="min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
+                  aria-label="Xem thêm bài nghe gợi ý"
+                  className="min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer hover:opacity-85"
                   style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
                 >
                   <span>+{secondaryRecLessons.length}</span>
@@ -812,7 +809,7 @@ export function DictationView() {
       )}
 
       {/* ═══ UNIFIED SINGLE-ROW FILTER BAR + CATEGORY STRIP (Matches ExamView) ═══ */}
-      <div className="space-y-2.5">
+      <div className="space-y-2">
         <div className="flex flex-col md:flex-row gap-2 items-stretch md:items-center justify-between">
           {/* Search + Mobile Filter Trigger */}
           <div className="flex items-center gap-2 flex-1">

@@ -27,6 +27,7 @@ import { PENDING_CHAT_CLASS_ID_STORAGE_KEY } from '@/lib/chat-types';
 import { buildSafeCsv } from '@/lib/csv-safe';
 import type { PublicAuthUser } from '@/lib/auth/auth-types';
 import type { TeacherClassroom } from '@/lib/teacher-portal-db.server';
+import { PageHeader, PageTabs } from '@/components/ui';
 import { Modal } from '@/components/ui/Modal';
 
 const DEFAULT_ASSIGNABLE_EXAMS = AI_GENERATED_EXAM_SPECS.map((spec) => ({
@@ -494,49 +495,50 @@ export function TeacherClubPortal() {
     >
       <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* Top Bar */}
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
+      <PageHeader
+        bottomBorder
+        eyebrow={
+          <div className="flex items-center gap-2 flex-wrap mb-1">
             <Link
               href="/?app=1"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border hover:opacity-80"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border hover:opacity-80 transition-opacity"
               style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'var(--text2)' }}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Về phòng học
             </Link>
             <span
-              className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+              className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
               style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
             >
               Cổng Giáo Viên &amp; CLB
             </span>
           </div>
-          <h1 className="font-serif-display text-2xl sm:text-3xl font-bold tracking-tight">
-            Quản lý Lớp học TOEIC &amp; Câu lạc bộ
-          </h1>
-        </div>
-        {user && (
-          <div
-            className="px-3.5 py-2 rounded-xl border text-xs flex items-center gap-2"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <GraduationCap className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-            <span>
-              <strong>{user.displayName}</strong> · Vai trò:{' '}
-              <span className="font-semibold">
-                {user.role === 'admin'
-                  ? 'Quản trị viên'
-                  : user.role === 'teacher'
-                    ? 'Giáo viên'
-                    : user.role === 'club_leader'
-                      ? 'Chủ nhiệm CLB'
-                      : 'Học viên'}
+        }
+        title="Quản lý Lớp học TOEIC & Câu lạc bộ"
+        actions={
+          user ? (
+            <div
+              className="px-3.5 py-2 rounded-xl border text-xs flex items-center gap-2"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <GraduationCap className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+              <span>
+                <strong>{user.displayName}</strong> ·{' '}
+                <span className="font-semibold" style={{ color: 'var(--text2)' }}>
+                  {user.role === 'admin'
+                    ? 'Quản trị viên'
+                    : user.role === 'teacher'
+                      ? 'Giáo viên'
+                      : user.role === 'club_leader'
+                        ? 'Chủ nhiệm CLB'
+                        : 'Học viên'}
+                </span>
               </span>
-            </span>
-          </div>
-        )}
-      </header>
+            </div>
+          ) : undefined
+        }
+      />
 
       {notice && (
         <div
@@ -910,34 +912,38 @@ export function TeacherClubPortal() {
                   </div>
                 </div>
 
-                {/* Tab switcher */}
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    { id: 'roster' as const, label: `Theo dõi 4 cột (${activeMembers.length})`, icon: Users },
-                    { id: 'csv' as const, label: 'Nhập CSV lớp (0đ OTP)', icon: FileSpreadsheet },
-                    { id: 'assignments' as const, label: `Bài tập tuần (${activeClass.assignments.length})`, icon: CalendarClock },
-                  ].map((item) => {
-                    const Icon = item.icon;
-                    const active = tab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        data-testid={`teacher-tab-${item.id}`}
-                        onClick={() => setTab(item.id)}
-                        className="px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all"
-                        style={{
-                          backgroundColor: active ? 'var(--accent)' : 'var(--card)',
-                          borderColor: active ? 'var(--accent)' : 'var(--border)',
-                          color: active ? '#fff' : 'var(--text2)',
-                        }}
-                      >
-                        <Icon className="w-3.5 h-3.5" />
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                {/* Tab switcher (Shared PageTabs primitive) */}
+                <PageTabs
+                  ariaLabel="Phân khu quản lý lớp học"
+                  mobileLayout="scroll"
+                  activeId={tab}
+                  onSelect={(id) => setTab(id)}
+                  tabs={[
+                    {
+                      id: 'roster',
+                      label: 'Theo dõi 4 cột',
+                      shortLabel: 'Thành viên',
+                      badge: String(activeMembers.length),
+                      icon: Users,
+                      testId: 'teacher-tab-roster',
+                    },
+                    {
+                      id: 'csv',
+                      label: 'Nhập CSV lớp (0đ OTP)',
+                      shortLabel: 'Nhập CSV',
+                      icon: FileSpreadsheet,
+                      testId: 'teacher-tab-csv',
+                    },
+                    {
+                      id: 'assignments',
+                      label: 'Bài tập tuần',
+                      shortLabel: 'Bài tập',
+                      badge: String(activeClass.assignments.length),
+                      icon: CalendarClock,
+                      testId: 'teacher-tab-assignments',
+                    },
+                  ]}
+                />
 
                 {/* TAB 1: 4-Column Monitoring Table + Search/Filter + Mobile Cards */}
                 {tab === 'roster' && (

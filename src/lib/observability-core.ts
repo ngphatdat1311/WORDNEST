@@ -7,7 +7,7 @@
  */
 
 const RAW_APP_VERSION =
-  (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_APP_VERSION) || '3.5.2';
+  (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_APP_VERSION) || '3.5.3';
 export const OBSERVABILITY_RELEASE = `wordnest@${RAW_APP_VERSION}`;
 export const OBSERVABILITY_WEB_CLIENT = `wordnest-web/${RAW_APP_VERSION}`;
 export const OBSERVABILITY_SERVER_CLIENT = `wordnest-server/${RAW_APP_VERSION}`;

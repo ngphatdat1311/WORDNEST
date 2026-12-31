@@ -276,7 +276,7 @@ export function ProgressView() {
       <PageHeader
         bottomBorder
         title="Kết quả học"
-        subtitle="Toàn bộ tiến độ, dự báo điểm TOEIC và cài đặt học tập được đồng bộ tự động."
+        subtitle="Toàn bộ tiến độ, dự báo điểm TOEIC và lịch sử luyện tập của bạn."
         actions={
           <Button
             variant="soft"
@@ -1337,82 +1337,80 @@ export function ProgressView() {
                 Thiết lập lại
               </button>
             </div>
-          </div>
-        )}
-      </section>
 
-      {/* Collapsible Advanced / Technical & Destructive Settings (BYOK Key + Reset Progress) */}
-      <div className="bg-warm-card rounded-2xl overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setShowAdvancedSettings((v) => !v)}
-          aria-expanded={showAdvancedSettings}
-          className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-black/[0.015] transition-colors"
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <Settings2 className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
-            <span className="font-semibold text-sm truncate" style={{ color: 'var(--text2)' }}>
-              Tùy chọn nâng cao (Khóa Gemini cá nhân · Đặt lại tiến độ)
-            </span>
-          </div>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold shrink-0" style={{ color: 'var(--text3)' }}>
-            <span>{showAdvancedSettings ? 'Thu gọn' : 'Mở'}</span>
-            {showAdvancedSettings ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-          </span>
-        </button>
-
-        {showAdvancedSettings && (
-          <div className="px-5 pb-5 pt-4 border-t space-y-5" style={{ borderColor: 'var(--border)' }}>
-            {/* Clean Gemini API Key Card */}
-            <div data-testid="gemini-key-card">
-              <PersonalGeminiKeyWizard canUsePersonalKey={canUsePersonalGeminiKey} />
-            </div>
-
-            {/* Reset Progress Row */}
-            <div className="pt-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3" style={{ borderColor: 'var(--border)' }}>
-              <div>
-                <h3 className="font-semibold text-sm">Đặt lại tiến độ học</h3>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-                  Xóa điểm số và chuỗi ngày, vẫn giữ nguyên sổ từ của bạn.
-                </p>
-              </div>
-              {confirmReset ? (
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(false)}
-                    className="px-2.5 py-1.5 rounded-xl border text-xs cursor-pointer"
-                    style={{ borderColor: 'var(--border)' }}
-                  >
-                    Hủy
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      resetLearningProgress();
-                      setConfirmReset(false);
-                    }}
-                    className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer"
-                    style={{ backgroundColor: 'var(--red)' }}
-                  >
-                    Xác nhận
-                  </button>
+            {/* Nested Advanced / Technical & Destructive Settings (Collapsed by default inside Study Settings) */}
+            <div style={{ borderColor: 'var(--border)' }}>
+              <button
+                type="button"
+                onClick={() => setShowAdvancedSettings((v) => !v)}
+                aria-expanded={showAdvancedSettings}
+                className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-black/[0.015] transition-colors"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Settings2 className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+                  <span className="font-semibold text-xs sm:text-sm truncate" style={{ color: 'var(--text2)' }}>
+                    Tùy chọn nâng cao (Khóa Gemini cá nhân · Đặt lại tiến độ)
+                  </span>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(true)}
-                  className="px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                  style={{ borderColor: 'var(--red)', color: 'var(--red-text)' }}
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Đặt lại
-                </button>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold shrink-0" style={{ color: 'var(--text3)' }}>
+                  <span>{showAdvancedSettings ? 'Thu gọn' : 'Mở'}</span>
+                  {showAdvancedSettings ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </span>
+              </button>
+
+              {showAdvancedSettings && (
+                <div className="px-4 sm:px-5 pb-5 pt-3 border-t space-y-5" style={{ borderColor: 'var(--border)' }}>
+                  <div data-testid="gemini-key-card">
+                    <PersonalGeminiKeyWizard canUsePersonalKey={canUsePersonalGeminiKey} />
+                  </div>
+
+                  <div className="pt-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3" style={{ borderColor: 'var(--border)' }}>
+                    <div>
+                      <h3 className="font-semibold text-sm">Đặt lại tiến độ học</h3>
+                      <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                        Xóa điểm số và chuỗi ngày, vẫn giữ nguyên sổ từ của bạn.
+                      </p>
+                    </div>
+                    {confirmReset ? (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmReset(false)}
+                          className="px-2.5 py-1.5 rounded-xl border text-xs cursor-pointer"
+                          style={{ borderColor: 'var(--border)' }}
+                        >
+                          Hủy
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            resetLearningProgress();
+                            setConfirmReset(false);
+                          }}
+                          className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                          style={{ backgroundColor: 'var(--red)' }}
+                        >
+                          Xác nhận
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmReset(true)}
+                        className="px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                        style={{ borderColor: 'var(--red)', color: 'var(--red-text)' }}
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        Đặt lại
+                      </button>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
           </div>
         )}
-      </div>
+      </section>
 
       <ShareableResultCardModal
         open={showShareModal}
