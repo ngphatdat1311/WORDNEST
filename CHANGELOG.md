@@ -9,6 +9,22 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
 
+## [3.6.1] - 2027-01-01
+
+Phiên bản **WordNest v3.6.1 (Hoàn Thiện Đợt D — Kho Nhớ AI 2 Tầng, Streaming Chấm Nói/Viết, SQL `GROUP BY` Telemetry, Preset Early-Bird An Toàn & Bộ Playbook Nội Dung 0đ)** — hoàn thiện trọn gói các hạng mục chuyên sâu từ Báo cáo Đào sâu 13 Phòng Ban Tinh Anh v2.0 (`943/943 tests PASS`):
+
+- **AI & FinOps Chuyên Sâu (`Đợt D1`):**
+  - Nâng cấp **Kho nhớ Cô My Lượt 1 hai tầng** (`tutor-qa-cache.server.ts`: RAM L1 `< 1ms` + Cloudflare D1 `exam_ai_cache` L2 timeout 1,2s non-blocking) giúp chia sẻ cache giữa các container Serverless.
+  - Bổ sung **Streaming NDJSON cho Chấm Nói & Chấm Viết 1-1** (`tutor-companion/route.ts` hỗ trợ `stream: true`, giữ nguyên 100% tương thích JSON cũ).
+  - Bổ sung **Cảnh báo FinOps Heavy User Pro (`≥ 35.000đ/tháng`)** trong `telemetry.server.ts` và hiển thị nhãn cảnh báo trên `AdminTelemetryTab.tsx`.
+- **Hạ Tầng D1, Dữ Liệu SQL Rollup & Quản Trị Khuyến Mãi (`Đợt D2`):**
+  - Mở rộng `scripts/preflight-prod-check.mjs` kiểm chứng SQLite thật trọn chuỗi migration **`0002 → 0017`**.
+  - Bổ sung endpoint **`GET /api/ai-usage/summary`** dùng SQL `GROUP BY` trực tiếp trên Cloudflare D1 (không giới hạn 2.000 dòng, tính đủ `today / last7Days / last30Days / allTime`).
+  - Bổ sung **2 nút Điền nhanh mẫu 300 suất Early-Bird an toàn biên lãi ≥ 75%** (`FOUNDERS20` -20% Tự Học & `FOUNDERSPRO15` -15% Pro) cùng cảnh báo khi giảm `> 25%` trong `CommercialCouponsTab.tsx`.
+- **Học Thuật, Giao Diện `EmptyState` & Playbook Nội Dung 0đ (`Đợt D3`):**
+  - Nâng cấp nút 1 chạm **Lưu từ vựng câu sai vào FSRS** trên `ExamResultSummaryBanner.tsx` và thay 3 khối báo trống trong `WordlistView.tsx` bằng component `<EmptyState />` chuẩn Design System.
+  - Biên soạn trọn bộ **Playbook Nội Dung 0đ 30 Ngày & 10 Kịch Bản Video Ngắn TikTok/Reels/Shorts** (`CONTENT_STUDIO_30_DAY_PLAYBOOK.md` kèm bản Word `.docx` sẵn sàng sử dụng).
+
 ## [3.6.0] - 2027-01-01
 
 Phiên bản **WordNest v3.6.0 (Hoàn Tất Toàn Bộ Kế Hoạch Đào Sâu 13 Phòng Ban Tinh Anh v2.0 — Trung Tâm Kiến Thức SEO `/kien-thuc`, Nâng Cấp B2B `/giao-vien`, Dark Mode Phòng Thi, Bảo Mật D1 Rate-Limit & Tự Động Hóa Vận Hành)** — đóng gói trọn vẹn 3 đợt nâng cấp toàn diện A–B–C trên toàn hệ thống (`935/935 tests PASS`):

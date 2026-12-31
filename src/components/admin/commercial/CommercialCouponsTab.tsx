@@ -1,7 +1,22 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check, Copy, Download, Gift, Lock, Pencil, Plus, Search, Tag, Ticket, Trash2, Unlock } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Download,
+  Gift,
+  Lock,
+  Pencil,
+  Plus,
+  Search,
+  Sparkles,
+  Tag,
+  Ticket,
+  Trash2,
+  Unlock,
+} from 'lucide-react';
 import { Button, PaginationBar } from '@/components/ui';
 import type { CouponRecord } from '@/lib/commercial-db.server';
 import { formatVnd } from '@/lib/format';
@@ -11,6 +26,40 @@ import {
   escapeCsvCell,
   formatShortTime,
 } from './commercial-shared';
+
+interface EarlyBirdCouponPreset {
+  id: string;
+  label: string;
+  code: string;
+  discountType: 'percent';
+  discountValue: number;
+  maxUses: number;
+  applicablePlan: 'self_study_year' | 'pro_quarter';
+  planHint: string;
+}
+
+const EARLY_BIRD_COUPON_PRESETS: readonly EarlyBirdCouponPreset[] = [
+  {
+    id: 'early_bird_self_study',
+    label: 'Early-Bird Tự Học (-20% · còn 119k/năm · 300 suất)',
+    code: 'FOUNDERS20',
+    discountType: 'percent',
+    discountValue: 20,
+    maxUses: 300,
+    applicablePlan: 'self_study_year',
+    planHint: 'Áp dụng dự kiến: Gói Tự Học 1 năm (149k → 119k · an toàn biên lãi ≥ 75%).',
+  },
+  {
+    id: 'early_bird_pro',
+    label: 'Early-Bird Gia Sư Pro (-15% · 59k/149k · 300 suất)',
+    code: 'FOUNDERSPRO15',
+    discountType: 'percent',
+    discountValue: 15,
+    maxUses: 300,
+    applicablePlan: 'pro_quarter',
+    planHint: 'Áp dụng dự kiến: Gói Gia Sư Pro tháng/quý (59k/149k · an toàn biên lãi AI ≥ 75%).',
+  },
+] as const;
 
 interface CommercialCouponsTabProps {
   coupons: CouponRecord[];
@@ -32,6 +81,15 @@ export function CommercialCouponsTab({
   const [couponKind, setCouponKind] = useState<'percent' | 'fixed_vnd'>('percent');
   const [couponValue, setCouponValue] = useState<number>(20);
   const [couponMaxUses, setCouponMaxUses] = useState<number>(50);
+  const [selectedPresetHint, setSelectedPresetHint] = useState<string | null>(null);
+
+  const handleApplyEarlyBirdPreset = (preset: EarlyBirdCouponPreset) => {
+    setCouponCode(preset.code);
+    setCouponKind(preset.discountType);
+    setCouponValue(preset.discountValue);
+    setCouponMaxUses(preset.maxUses);
+    setSelectedPresetHint(preset.planHint);
+  };
 
   // Club batch generator form
   const [clubPrefix, setClubPrefix] = useState('CLB2027');
@@ -331,12 +389,53 @@ export function CommercialCouponsTab({
             <Tag className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
             Tạo mã giảm giá (Khuyến mãi)
           </div>
+
+          {/* 1-click safe Early-Bird Founders presets (fill inputs only — never auto-submit) */}
+          <div
+            data-testid="early-bird-presets-box"
+            className="rounded-xl border p-2.5 space-y-2"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+          >
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: 'var(--accent-text)' }}>
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              Điền nhanh mẫu Early-Bird (An toàn biên lãi ≥ 75%)
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {EARLY_BIRD_COUPON_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  data-testid={`preset-coupon-${preset.code}`}
+                  onClick={() => handleApplyEarlyBirdPreset(preset)}
+                  className="px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors hover:opacity-90 text-left"
+                  style={{
+                    backgroundColor:
+                      couponCode === preset.code ? 'var(--accent-soft)' : 'var(--card)',
+                    borderColor:
+                      couponCode === preset.code ? 'var(--accent-border, var(--accent))' : 'var(--border2)',
+                    color: couponCode === preset.code ? 'var(--accent-text)' : 'var(--text)',
+                  }}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+            {selectedPresetHint && (
+              <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                {selectedPresetHint} Kiểm tra kỹ các ô bên dưới rồi bấm <strong>Lưu mã giảm giá</strong>.
+              </p>
+            )}
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input
               type="text"
               data-testid="admin-coupon-code-input"
               value={couponCode}
-              onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+              onChange={(e) => {
+                setCouponCode(e.target.value.toUpperCase());
+                setSelectedPresetHint(null);
+              }}
               placeholder="Mã (VD: FOUNDER300)"
               className="h-10 px-3 rounded-xl border text-xs font-mono uppercase outline-none"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
@@ -369,6 +468,26 @@ export function CommercialCouponsTab({
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border2)', color: 'var(--text)' }}
             />
           </div>
+
+          {couponKind === 'percent' && couponValue > 25 && (
+            <div
+              role="status"
+              data-testid="coupon-margin-warning"
+              className="flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px] leading-relaxed"
+              style={{
+                backgroundColor: 'var(--amber-soft, rgba(245, 158, 11, 0.12))',
+                borderColor: 'var(--amber-border, rgba(245, 158, 11, 0.35))',
+                color: 'var(--amber-text, #b45309)',
+              }}
+            >
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>
+                <strong>Lưu ý bảo vệ biên lợi nhuận AI:</strong> Mức giảm trên <strong>25%</strong> (hiện
+                nhập {couponValue}%) có thể làm giảm biên lãi gộp của gói Gia Sư Pro khi học viên dùng Cô My
+                thường xuyên. Khuyến nghị giữ tối đa 20% (Tự Học) hoặc 15% (Gia Sư Pro).
+              </span>
+            </div>
+          )}
           <Button
             type="submit"
             variant="primary"

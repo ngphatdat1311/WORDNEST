@@ -47,6 +47,12 @@ export const DEFAULT_AI_MODEL_PRICING_USD_PER_1M: Record<AiModelPricingGroup, Ai
 
 export const DEFAULT_USD_TO_VND_RATE = 25_500;
 
+/**
+ * FinOps soft-warning threshold (VND/month) for heavy Pro users.
+ * Strictly notify-only — NEVER blocks or degrades learners.
+ */
+export const HEAVY_USER_MONTHLY_COST_WARN_VND = 35_000;
+
 export interface AiQuotaConfig {
   /** System-wide daily token soft target (notify-only, NEVER blocks). Default: 1,000,000 */
   dailyTokenLimit: number;
@@ -148,6 +154,7 @@ export interface UserTokenUsageRow {
   sharePct: number;
   estimatedCostUsd: number;
   estimatedCostVnd: number;
+  heavyCostAlert: boolean;
 }
 
 export interface UserDbSizeRow {
@@ -880,6 +887,8 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
       const uReqPct = uReqLimit > 0 ? Number(((uTodayReqs / uReqLimit) * 100).toFixed(1)) : 0;
       const worstPct = Math.max(uTokenPct, uReqPct);
 
+      const estimatedCostVnd = roundEstimatedVnd(stat?.costVnd || 0);
+
       return {
         userId: u.id,
         username: u.username,
@@ -902,7 +911,8 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
         lastUsedAt: stat?.lastUsedAt || null,
         sharePct: allTotal > 0 ? Number(((total / allTotal) * 100).toFixed(1)) : 0,
         estimatedCostUsd: roundEstimatedUsd(stat?.costUsd || 0),
-        estimatedCostVnd: roundEstimatedVnd(stat?.costVnd || 0),
+        estimatedCostVnd,
+        heavyCostAlert: estimatedCostVnd >= HEAVY_USER_MONTHLY_COST_WARN_VND,
       };
     })
     .sort((a, b) => b.todayTokens - a.todayTokens || b.totalTokens - a.totalTokens || b.requests - a.requests);

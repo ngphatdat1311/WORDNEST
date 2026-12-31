@@ -3,9 +3,9 @@
  * WordNest Production Preflight Self-Check (100% Read-Only & Local-Safe)
  *
  * Verifies:
- *  1. Complete Cloudflare D1 migration chain (`schema.sql` fresh + legacy pre-0002 -> `0002`..`0014`)
+ *  1. Complete Cloudflare D1 migration chain (`schema.sql` fresh + legacy pre-0002 -> `0002`..`0017`)
  *     on an isolated in-memory SQLite DB with sample users, orders, and user_progress rows
- *     (ensuring ZERO row loss from `0005_expand_user_roles.sql` and clean additive `0009`/`0010`).
+ *     (ensuring ZERO row loss from `0005_expand_user_roles.sql` and clean additive `0009`..`0017`).
  *  2. `.vercelignore` excludes third-party copyrighted publisher assets under `public/`.
  *  3. `cloudflare/d1-worker/wrangler.toml` staging & production checklist (reports placeholders clearly).
  *  4. Placement Test free audio clips (`placement-l1..3.mp3`) and 10 TOEIC Office Dictation MP3s exist.
@@ -78,12 +78,13 @@ check('D1 schema.sql loads cleanly on empty SQLite DB', () => {
   ]) {
     assert.ok(indexes.includes(reqIdx), `Missing operational index ${reqIdx} in schema.sql`);
   }
-  // Verify 0011, 0012, 0014 forward migrations are idempotent on top of fresh schema.sql
+  // Verify 0011, 0012, 0014, 0015, 0016 forward migrations are idempotent on top of fresh schema.sql
   for (const idempotentMig of [
     '0011_operational_indexes.sql',
     '0012_hardening_parity.sql',
     '0014_parity_indexes.sql',
     '0015_query_indexes.sql',
+    '0016_chat_image_reply_refs.sql',
   ]) {
     db.exec(
       fs.readFileSync(path.join(ROOT, 'cloudflare/d1-worker/migrations', idempotentMig), 'utf8')
@@ -92,8 +93,8 @@ check('D1 schema.sql loads cleanly on empty SQLite DB', () => {
   db.close();
 });
 
-// 2. Legacy upgrade chain 0002 -> 0014 with sample data preservation
-check('D1 migration chain 0002 -> 0014 upgrades legacy DB cleanly without losing user/order/progress rows', () => {
+// 2. Legacy upgrade chain 0002 -> 0017 with sample data preservation
+check('D1 migration chain 0002 -> 0017 upgrades legacy DB cleanly without losing user/order/progress rows', () => {
   const db = new DatabaseSync(':memory:');
   db.exec(`
     PRAGMA foreign_keys = ON;
@@ -146,6 +147,8 @@ check('D1 migration chain 0002 -> 0014 upgrades legacy DB cleanly without losing
   assert.ok(migFiles.includes('0012_hardening_parity.sql'), '0012_hardening_parity.sql missing');
   assert.ok(migFiles.includes('0013_waitlist_note.sql'), '0013_waitlist_note.sql missing');
   assert.ok(migFiles.includes('0014_parity_indexes.sql'), '0014_parity_indexes.sql missing');
+  assert.ok(migFiles.includes('0015_query_indexes.sql'), '0015_query_indexes.sql missing');
+  assert.ok(migFiles.includes('0016_chat_image_reply_refs.sql'), '0016_chat_image_reply_refs.sql missing');
   assert.ok(migFiles.includes('0017_sre_indexes_and_class_lifecycle.sql'), '0017_sre_indexes_and_class_lifecycle.sql missing');
 
   // Seed legacy pre-0002 columns on users before 0002/0005 if needed
@@ -189,7 +192,7 @@ check('D1 migration chain 0002 -> 0014 upgrades legacy DB cleanly without losing
   const usersCount = Number(db.prepare('SELECT COUNT(*) AS c FROM users').get().c);
   const progressCount = Number(db.prepare('SELECT COUNT(*) AS c FROM user_progress').get().c);
   const ordersCount = Number(db.prepare('SELECT COUNT(*) AS c FROM orders').get().c);
-  assert.equal(usersCount, 2, 'Users row count must stay intact after 0002->0010');
+  assert.equal(usersCount, 2, 'Users row count must stay intact after 0002->0017');
   assert.equal(progressCount, 1, 'user_progress row must NOT be cascaded/lost by 0005');
   assert.equal(ordersCount, 1, 'orders row must NOT be cascaded/lost by 0005');
 
@@ -207,7 +210,7 @@ check('D1 migration chain 0002 -> 0014 upgrades legacy DB cleanly without losing
   assert.ok(finalTables.includes('used_totp_codes'), 'used_totp_codes table missing after 0012');
   assert.ok(finalTables.includes('rate_limit_counters'), 'rate_limit_counters table missing after 0012');
 
-  // Verify 0010, 0011, 0012, 0014 are safe to re-run (idempotent)
+  // Verify 0010, 0011, 0012, 0014, 0015, 0016 are safe to re-run (idempotent)
   db.exec(fs.readFileSync(path.join(migDir, '0010_admin_idempotency.sql'), 'utf8'));
   db.exec(fs.readFileSync(path.join(migDir, '0011_operational_indexes.sql'), 'utf8'));
   db.exec(fs.readFileSync(path.join(migDir, '0012_hardening_parity.sql'), 'utf8'));
@@ -227,6 +230,10 @@ check('D1 migration chain 0002 -> 0014 upgrades legacy DB cleanly without losing
     'idx_orders_status_provider_updated',
     'idx_orders_paid_at',
     'idx_teacher_members_lower_email',
+    'idx_users_created_at',
+    'idx_orders_created_at',
+    'idx_teacher_classes_created',
+    'idx_chat_messages_conv_created',
   ]) {
     assert.ok(finalIndexes.includes(reqIdx), `Missing operational index ${reqIdx} after 0017`);
   }
@@ -234,9 +241,9 @@ check('D1 migration chain 0002 -> 0014 upgrades legacy DB cleanly without losing
 });
 
 // 2b. Verify out-of-order hazards on SQLite:
-// (a) 0009 & 0013 fail with duplicate column if already applied (e.g. schema.sql or Worker cold-start)
+// (a) 0009, 0013 & 0017 fail with duplicate column if already applied (e.g. schema.sql or Worker cold-start)
 // (b) 0005 run AFTER admin_scopes exists STILL drops admin_scopes (known open hazard on legacy DBs)
-check('D1 out-of-order migration hazards verified (0009/0013 duplicate + 0005-after-admin_scopes drop)', () => {
+check('D1 out-of-order migration hazards verified (0009/0013/0017 duplicate + 0005-after-admin_scopes drop)', () => {
   const db = new DatabaseSync(':memory:');
   db.exec(fs.readFileSync(path.join(ROOT, 'cloudflare/d1-worker/schema.sql'), 'utf8'));
   for (const oneShotMig of ['0009_admin_scopes.sql', '0013_waitlist_note.sql', '0017_sre_indexes_and_class_lifecycle.sql']) {
@@ -264,7 +271,7 @@ check('D1 out-of-order migration hazards verified (0009/0013 duplicate + 0005-af
     'Expected 0005_expand_user_roles.sql to omit admin_scopes when run out of order'
   );
   warnings.push(
-    'MIGRATION HAZARD (DB cũ nâng cấp): Chưa có bảng theo dõi migration (d1_migrations). Phải chạy đúng thứ tự 0002 -> 0005 -> ... -> 0009 -> 0010 -> 0011 -> 0012 -> 0013 -> 0014 TRƯỚC khi deploy Worker, và TUYỆT ĐỐI không chạy lại 0005 sau khi cột admin_scopes đã tồn tại. (DB cài mới hoàn toàn chỉ chạy duy nhất schema.sql.)'
+    'MIGRATION HAZARD (DB cũ nâng cấp): Chưa có bảng theo dõi migration (d1_migrations). Phải chạy đúng thứ tự 0002 -> 0005 -> ... -> 0009 -> 0010 -> 0011 -> 0012 -> 0013 -> 0014 -> 0015 -> 0016 -> 0017 TRƯỚC khi deploy Worker, và TUYỆT ĐỐI không chạy lại 0005 sau khi cột admin_scopes đã tồn tại. (DB cài mới hoàn toàn chỉ chạy duy nhất schema.sql.)'
   );
   db.close();
 });

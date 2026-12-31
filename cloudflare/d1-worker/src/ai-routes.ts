@@ -884,6 +884,123 @@ export async function handleAdminAiRoutes(
     }
   }
 
+  // GET /api/ai-usage/summary — Uncapped SQL GROUP BY rollup for today / last7Days / last30Days / allTime
+  if (request.method === 'GET' && url.pathname === '/api/ai-usage/summary') {
+    const scopeErr = requireWorkerAdminScope(adminAuth, ['sys_ops', 'billing_ops']);
+    if (scopeErr) return scopeErr;
+    await ensureAiUsageTable(env.DB);
+
+    const now = new Date();
+    const vnOffsetMs = 7 * 60 * 60 * 1000;
+    const vnNow = new Date(now.getTime() + vnOffsetMs);
+    const todayStartIso = new Date(
+      Date.UTC(vnNow.getUTCFullYear(), vnNow.getUTCMonth(), vnNow.getUTCDate()) - vnOffsetMs
+    ).toISOString();
+    const last7DaysStartIso = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const last30DaysStartIso = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+
+    const queryWindowRollup = async (sinceIso: string | null) => {
+      const groupedSql = sinceIso
+        ? `SELECT
+             endpoint,
+             model,
+             COUNT(*) AS requests,
+             COUNT(DISTINCT user_id) AS unique_users,
+             COALESCE(SUM(prompt_tokens), 0) AS prompt_tokens,
+             COALESCE(SUM(completion_tokens), 0) AS completion_tokens,
+             COALESCE(SUM(total_tokens), 0) AS total_tokens,
+             COALESCE(SUM(latency_ms), 0) AS total_latency_ms
+           FROM ai_usage_logs
+           WHERE created_at >= ?
+           GROUP BY endpoint, model
+           ORDER BY total_tokens DESC`
+        : `SELECT
+             endpoint,
+             model,
+             COUNT(*) AS requests,
+             COUNT(DISTINCT user_id) AS unique_users,
+             COALESCE(SUM(prompt_tokens), 0) AS prompt_tokens,
+             COALESCE(SUM(completion_tokens), 0) AS completion_tokens,
+             COALESCE(SUM(total_tokens), 0) AS total_tokens,
+             COALESCE(SUM(latency_ms), 0) AS total_latency_ms
+           FROM ai_usage_logs
+           GROUP BY endpoint, model
+           ORDER BY total_tokens DESC`;
+
+      const usersSql = sinceIso
+        ? 'SELECT COUNT(DISTINCT user_id) AS unique_users FROM ai_usage_logs WHERE created_at >= ?'
+        : 'SELECT COUNT(DISTINCT user_id) AS unique_users FROM ai_usage_logs';
+
+      const [groupedRes, usersRow] = await Promise.all([
+        (sinceIso ? env.DB.prepare(groupedSql).bind(sinceIso) : env.DB.prepare(groupedSql)).all(),
+        (sinceIso ? env.DB.prepare(usersSql).bind(sinceIso) : env.DB.prepare(usersSql)).first<{
+          unique_users?: number;
+        }>(),
+      ]);
+
+      let totalRequests = 0;
+      let totalPromptTokens = 0;
+      let totalCompletionTokens = 0;
+      let totalTokens = 0;
+      let totalLatencyMs = 0;
+
+      const byEndpointModel = groupedRes.results.map((r) => {
+        const requests = Number(r.requests) || 0;
+        const promptTokens = Number(r.prompt_tokens) || 0;
+        const completionTokens = Number(r.completion_tokens) || 0;
+        const tokens = Number(r.total_tokens) || 0;
+        const sumLatencyMs = Number(r.total_latency_ms) || 0;
+        totalRequests += requests;
+        totalPromptTokens += promptTokens;
+        totalCompletionTokens += completionTokens;
+        totalTokens += tokens;
+        totalLatencyMs += sumLatencyMs;
+        return {
+          endpoint: String(r.endpoint || 'unknown'),
+          model: String(r.model || 'unknown'),
+          requests,
+          uniqueUsers: Number(r.unique_users) || 0,
+          promptTokens,
+          completionTokens,
+          totalTokens: tokens,
+          avgLatencyMs: requests > 0 ? Math.round(sumLatencyMs / requests) : 0,
+        };
+      });
+
+      return {
+        sinceIso,
+        totals: {
+          requests: totalRequests,
+          uniqueUsers: Number(usersRow?.unique_users) || 0,
+          promptTokens: totalPromptTokens,
+          completionTokens: totalCompletionTokens,
+          totalTokens,
+          avgLatencyMs: totalRequests > 0 ? Math.round(totalLatencyMs / totalRequests) : 0,
+        },
+        byEndpointModel,
+      };
+    };
+
+    const [today, last7Days, last30Days, allTime] = await Promise.all([
+      queryWindowRollup(todayStartIso),
+      queryWindowRollup(last7DaysStartIso),
+      queryWindowRollup(last30DaysStartIso),
+      queryWindowRollup(null),
+    ]);
+
+    return jsonResponse({
+      ok: true,
+      generatedAt: now.toISOString(),
+      source: 'd1_sql_group_by',
+      windows: {
+        today,
+        last7Days,
+        last30Days,
+        allTime,
+      },
+    });
+  }
+
   // GET / PUT /api/cache/exam-knowledge — Server-to-server D1 cache for extracted transcripts
   if (url.pathname === '/api/cache/exam-knowledge') {
     const scopeErr = requireWorkerAdminScope(adminAuth, 'sys_ops');

@@ -98,6 +98,50 @@ function buildAuthStatusError(authStatus: number, fallbackMsg: string) {
   );
 }
 
+const STREAM_EVAL_STATUS_MESSAGE = 'Cô My đang chấm bài theo tiêu chí chuẩn...';
+
+type CompanionStreamOutcome =
+  | { ok: true; data: unknown }
+  | { ok: false; error: string; status: number };
+
+function createCompanionNdjsonStreamResponse(
+  statusMessage: string,
+  executor: () => Promise<CompanionStreamOutcome>
+): Response {
+  const enc = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (frame: Record<string, unknown>) => {
+        controller.enqueue(enc.encode(`${JSON.stringify(frame)}\n`));
+      };
+      send({ type: 'status', message: statusMessage });
+      try {
+        const outcome = await executor();
+        if (outcome.ok) {
+          send({ type: 'result', data: outcome.data });
+          send({ type: 'done' });
+        } else {
+          send({ type: 'error', error: outcome.error, status: outcome.status });
+          send({ type: 'done', ok: false });
+        }
+      } catch {
+        send({ type: 'error', error: 'Không thể chấm bài lúc này, bạn thử lại nhé!', status: 502 });
+        send({ type: 'done', ok: false });
+      } finally {
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    status: 200,
+    headers: {
+      ...PRIVATE_NO_STORE_HEADERS,
+      'Content-Type': 'application/x-ndjson; charset=utf-8',
+    },
+  });
+}
+
 export async function POST(request: NextRequest) {
   const auth = await requireAuthenticatedUser(request);
   if (auth.errorResponse) return auth.errorResponse;
@@ -170,6 +214,10 @@ export async function POST(request: NextRequest) {
       } catch {
         payload = {};
       }
+      const streamField = form.get('stream');
+      if (streamField === 'true' || streamField === '1') {
+        payload.stream = true;
+      }
       const audioFile = form.get('audio');
       if (audioFile instanceof File && audioFile.size > 0) {
         if (audioFile.size > MAX_AUDIO_BYTES) {
@@ -211,6 +259,11 @@ export async function POST(request: NextRequest) {
 
   const personaTone = TEACHER_PERSONAS.minh.systemTonePrompt;
   const actor = { id: auth.user.id, username: auth.user.username };
+  const wantsStream =
+    payload.stream === true ||
+    payload.stream === 'true' ||
+    request.nextUrl?.searchParams?.get('stream') === '1' ||
+    request.nextUrl?.searchParams?.get('stream') === 'true';
 
   // ── 1. DICTATION CONNECTED-SPEECH COACH ───────────────────────────────────
   if (mode === 'dictation_coach') {
@@ -373,39 +426,59 @@ export async function POST(request: NextRequest) {
     const swQuota = await checkAndConsumeSwGradeQuota(auth.user, { hasValidPersonalKey: byok.hasValidPersonalKey });
     if (!swQuota.allowed) return buildSwQuotaError(swQuota);
 
-    if (!keyInfo.apiKey) {
-      await refundQuotaIfConsumed(swQuota.consumptionReceipt);
-      return NextResponse.json(evaluateSpeakingLocally(ctx.partLabel, ctx.typedAnswer, Boolean(audioInline)), {
-        headers: PRIVATE_NO_STORE_HEADERS,
+    const runSpeakingEval = async (): Promise<CompanionStreamOutcome> => {
+      if (!keyInfo.apiKey) {
+        await refundQuotaIfConsumed(swQuota.consumptionReceipt);
+        return {
+          ok: true,
+          data: evaluateSpeakingLocally(ctx.partLabel, ctx.typedAnswer, Boolean(audioInline)),
+        };
+      }
+
+      const { systemPrompt, parts } = buildSpeakingEvalPrompt(personaTone, ctx, audioInline);
+      const ai = await callCompanionGeminiJson({
+        keyInfo,
+        effectiveHeaders: byok.effectiveHeaders,
+        quotaScope: 'sw_grades',
+        isDeep: true,
+        hasAudio: Boolean(audioInline),
+        models: audioInline ? GEMINI_MULTIMODAL_MODELS : GEMINI_DEEP_MODELS,
+        systemPrompt,
+        parts,
+        temperature: 0.35,
+        maxOutputTokens: 1300,
+        signal: request.signal,
+        actor,
       });
-    }
 
-    const { systemPrompt, parts } = buildSpeakingEvalPrompt(personaTone, ctx, audioInline);
-    const ai = await callCompanionGeminiJson({
-      keyInfo,
-      effectiveHeaders: byok.effectiveHeaders,
-      quotaScope: 'sw_grades',
-      isDeep: true,
-      hasAudio: Boolean(audioInline),
-      models: audioInline ? GEMINI_MULTIMODAL_MODELS : GEMINI_DEEP_MODELS,
-      systemPrompt,
-      parts,
-      temperature: 0.35,
-      maxOutputTokens: 1300,
-      signal: request.signal,
-      actor,
-    });
-
-    if (ai && 'authStatus' in ai) {
+      if (ai && 'authStatus' in ai) {
+        await refundQuotaIfConsumed(swQuota.consumptionReceipt);
+        return {
+          ok: false,
+          status: ai.authStatus,
+          error:
+            ai.authStatus === 413
+              ? 'Dữ liệu hoặc bản ghi âm vượt quá dung lượng cho phép. Vui lòng rút gọn hoặc thu âm ngắn hơn nhé.'
+              : 'Gemini API Key bị từ chối.',
+        };
+      }
+      if (ai && 'text' in ai) {
+        const result = parseSpeakingEvalResponse(ai.text, ai.model, ctx.typedAnswer);
+        if (result) return { ok: true, data: result };
+      }
       await refundQuotaIfConsumed(swQuota.consumptionReceipt);
-      return buildAuthStatusError(ai.authStatus, 'Gemini API Key bị từ chối.');
+      return { ok: false, status: 502, error: 'Không thể chấm bài nói lúc này, bạn thử lại nhé!' };
+    };
+
+    if (wantsStream) {
+      return createCompanionNdjsonStreamResponse(STREAM_EVAL_STATUS_MESSAGE, runSpeakingEval);
     }
-    if (ai && 'text' in ai) {
-      const result = parseSpeakingEvalResponse(ai.text, ai.model, ctx.typedAnswer);
-      if (result) return NextResponse.json(result);
+
+    const outcome = await runSpeakingEval();
+    if (outcome.ok) {
+      return NextResponse.json(outcome.data, { headers: PRIVATE_NO_STORE_HEADERS });
     }
-    await refundQuotaIfConsumed(swQuota.consumptionReceipt);
-    return NextResponse.json({ error: 'Không thể chấm bài nói lúc này, bạn thử lại nhé!' }, { status: 502 });
+    return NextResponse.json({ error: outcome.error }, { status: outcome.status });
   }
 
   // ── 5. WRITING 1-1 ESSAY EVALUATOR (TOEIC S&W + IELTS) ────────────────────
@@ -420,35 +493,57 @@ export async function POST(request: NextRequest) {
   const swQuota = await checkAndConsumeSwGradeQuota(auth.user, { hasValidPersonalKey: byok.hasValidPersonalKey });
   if (!swQuota.allowed) return buildSwQuotaError(swQuota);
 
-  if (!keyInfo.apiKey) {
+  const runWritingEval = async (): Promise<CompanionStreamOutcome> => {
+    if (!keyInfo.apiKey) {
+      await refundQuotaIfConsumed(swQuota.consumptionReceipt);
+      return {
+        ok: true,
+        data: evaluateWritingLocally(ctx.taskLabel, ctx.essay, ctx.wordCount),
+      };
+    }
+
+    const { systemPrompt, parts } = buildWritingEvalPrompt(personaTone, ctx);
+    const ai = await callCompanionGeminiJson({
+      keyInfo,
+      effectiveHeaders: byok.effectiveHeaders,
+      quotaScope: 'sw_grades',
+      isDeep: true,
+      models: GEMINI_DEEP_MODELS,
+      systemPrompt,
+      parts,
+      temperature: 0.3,
+      maxOutputTokens: 1600,
+      signal: request.signal,
+      actor,
+    });
+
+    if (ai && 'authStatus' in ai) {
+      await refundQuotaIfConsumed(swQuota.consumptionReceipt);
+      return {
+        ok: false,
+        status: ai.authStatus,
+        error:
+          ai.authStatus === 413
+            ? 'Dữ liệu hoặc bản ghi âm vượt quá dung lượng cho phép. Vui lòng rút gọn hoặc thu âm ngắn hơn nhé.'
+            : 'Gemini API Key bị từ chối.',
+      };
+    }
+    if (ai && 'text' in ai) {
+      const result = parseWritingEvalResponse(ai.text, ai.model, ctx.wordCount);
+      if (result) return { ok: true, data: result };
+    }
+
     await refundQuotaIfConsumed(swQuota.consumptionReceipt);
-    return NextResponse.json(evaluateWritingLocally(ctx.taskLabel, ctx.essay, ctx.wordCount));
+    return { ok: false, status: 502, error: 'Không thể chấm bài viết lúc này, bạn thử lại nhé!' };
+  };
+
+  if (wantsStream) {
+    return createCompanionNdjsonStreamResponse(STREAM_EVAL_STATUS_MESSAGE, runWritingEval);
   }
 
-  const { systemPrompt, parts } = buildWritingEvalPrompt(personaTone, ctx);
-  const ai = await callCompanionGeminiJson({
-    keyInfo,
-    effectiveHeaders: byok.effectiveHeaders,
-    quotaScope: 'sw_grades',
-    isDeep: true,
-    models: GEMINI_DEEP_MODELS,
-    systemPrompt,
-    parts,
-    temperature: 0.3,
-    maxOutputTokens: 1600,
-    signal: request.signal,
-    actor,
-  });
-
-  if (ai && 'authStatus' in ai) {
-    await refundQuotaIfConsumed(swQuota.consumptionReceipt);
-    return buildAuthStatusError(ai.authStatus, 'Gemini API Key bị từ chối.');
+  const outcome = await runWritingEval();
+  if (outcome.ok) {
+    return NextResponse.json(outcome.data, { headers: PRIVATE_NO_STORE_HEADERS });
   }
-  if (ai && 'text' in ai) {
-    const result = parseWritingEvalResponse(ai.text, ai.model, ctx.wordCount);
-    if (result) return NextResponse.json(result, { headers: PRIVATE_NO_STORE_HEADERS });
-  }
-
-  await refundQuotaIfConsumed(swQuota.consumptionReceipt);
-  return NextResponse.json({ error: 'Không thể chấm bài viết lúc này, bạn thử lại nhé!' }, { status: 502 });
+  return NextResponse.json({ error: outcome.error }, { status: outcome.status });
 }

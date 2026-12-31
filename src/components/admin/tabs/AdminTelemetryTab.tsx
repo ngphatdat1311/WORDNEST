@@ -855,6 +855,18 @@ export function AdminTelemetryTab({
                             {statusPill.label}
                           </span>
                         )}
+                        {row.heavyCostAlert && (
+                          <span
+                            data-testid={`heavy-cost-alert-${row.userId}`}
+                            className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
+                            style={{
+                              backgroundColor: 'var(--amber-soft)',
+                              color: 'var(--amber-text)',
+                            }}
+                          >
+                            Cảnh báo chi phí cao (≥35k)
+                          </span>
+                        )}
                       </div>
                       <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
                         @{row.username}
