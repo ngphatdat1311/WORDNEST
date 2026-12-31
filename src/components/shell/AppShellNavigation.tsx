@@ -266,12 +266,6 @@ export function DesktopSidebar({
           >
             {item.badge}
           </span>
-        ) : item.active ? (
-          <span
-            aria-hidden="true"
-            className="w-2 h-2 rounded-full shrink-0"
-            style={{ backgroundColor: zoneDotColor }}
-          />
         ) : null}
       </button>
     );
@@ -437,13 +431,13 @@ export function DesktopSidebar({
       )}
 
       {/* Quiet Footer Controls */}
-      <div className="p-3 border-t space-y-2.5 shrink-0" style={{ borderColor: 'var(--border)' }}>
-        <div className="flex items-center justify-between gap-2">
+      <div className="p-3 border-t space-y-2 shrink-0" style={{ borderColor: 'var(--border)' }}>
+        <div className="space-y-2">
           <button
             type="button"
             data-testid="desktop-account-profile-btn"
             onClick={onOpenAccountModal}
-            className="flex-1 flex items-center gap-2.5 min-w-0 p-1.5 -m-1 rounded-xl text-left transition-colors hover:bg-black/[0.04] cursor-pointer"
+            className="w-full flex items-center gap-2.5 min-w-0 p-1.5 rounded-xl text-left transition-colors hover:bg-black/[0.04] cursor-pointer"
             title="Mở Hồ sơ & Cài đặt tài khoản"
             aria-label="Mở Hồ sơ và Cài đặt tài khoản"
           >
@@ -460,7 +454,7 @@ export function DesktopSidebar({
                 .charAt(0)
                 .toUpperCase()}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div
                 className="text-xs font-semibold truncate"
                 data-testid="sidebar-user-display-name"
@@ -473,12 +467,12 @@ export function DesktopSidebar({
             </div>
           </button>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="grid grid-cols-3 gap-1.5">
             <button
               type="button"
               data-testid="desktop-quick-help-btn"
               onClick={onOpenQuickHelp}
-              className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
+              className="h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
               style={{
                 backgroundColor: 'var(--bg)',
                 borderColor: 'var(--border)',
@@ -492,7 +486,7 @@ export function DesktopSidebar({
             <button
               type="button"
               onClick={onToggleTheme}
-              className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
+              className="h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
               style={{
                 backgroundColor: 'var(--bg)',
                 borderColor: 'var(--border)',
@@ -506,7 +500,7 @@ export function DesktopSidebar({
             <button
               type="button"
               onClick={onLogout}
-              className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
+              className="h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
               style={{
                 backgroundColor: 'var(--bg)',
                 borderColor: 'var(--border)',

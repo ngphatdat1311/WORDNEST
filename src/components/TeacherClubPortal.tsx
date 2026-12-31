@@ -412,10 +412,11 @@ export function TeacherClubPortal() {
     <div
       data-zone="analytics"
       data-testid="teacher-club-portal"
-      className="min-h-dvh px-4 sm:px-6 py-6 sm:py-8 max-w-6xl mx-auto space-y-6"
+      className="min-h-dvh w-full"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
     >
-      {/* Top Bar */}
+      <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        {/* Top Bar */}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
@@ -543,9 +544,9 @@ export function TeacherClubPortal() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-6 items-start">
           {/* Left sidebar: Create + Select Class */}
-          <aside className="lg:col-span-4 space-y-4">
+          <aside className="space-y-4">
             <form
               onSubmit={handleCreateClass}
               data-testid="teacher-create-class-form"
@@ -648,7 +649,7 @@ export function TeacherClubPortal() {
           </aside>
 
           {/* Main panel */}
-          <main className="lg:col-span-8 space-y-4">
+          <main className="min-w-0 space-y-4">
             {!activeClass ? (
               <div
                 className="rounded-2xl border p-8 text-center space-y-2"
@@ -1411,6 +1412,7 @@ export function TeacherClubPortal() {
           </form>
         )}
       </Modal>
+      </div>
     </div>
   );
 }

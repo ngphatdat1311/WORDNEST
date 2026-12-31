@@ -466,7 +466,11 @@ export function AdminShellChrome({
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5"
+          className={
+            section === 'messages'
+              ? 'flex-1 w-full px-4 sm:px-5 py-4 flex flex-col gap-4 min-h-0'
+              : 'flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5'
+          }
         >
           {children}
         </main>

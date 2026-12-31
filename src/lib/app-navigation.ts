@@ -125,7 +125,7 @@ export const LEARNER_NAV_REGISTRY: readonly LearnerNavEntry[] = [
     iconKey: 'vocab',
     group: 'skills',
     mobileSlot: 'primary',
-    canvasWidth: 'standard',
+    canvasWidth: 'wide',
     tier: 'core',
     matchTabs: VOCAB_HUB_MATCH_TABS,
   },
@@ -164,7 +164,7 @@ export const LEARNER_NAV_REGISTRY: readonly LearnerNavEntry[] = [
     iconKey: 'progress',
     group: 'personal',
     mobileSlot: 'more',
-    canvasWidth: 'narrow',
+    canvasWidth: 'wide',
     tier: 'core',
     matchTabs: ['progress'],
   },
@@ -207,7 +207,6 @@ export function getMobileMoreActiveLabel(activeTab: NavTab): string {
 }
 
 export function resolveCanvasWidthPreset(activeTab: NavTab): CanvasWidthPreset {
-  if (activeTab === 'game') return 'wide';
   const matched = LEARNER_NAV_REGISTRY.find((entry) => isNavEntryActive(entry, activeTab));
   return matched ? matched.canvasWidth : 'standard';
 }
@@ -215,9 +214,13 @@ export function resolveCanvasWidthPreset(activeTab: NavTab): CanvasWidthPreset {
 export function resolveCanvasContainerClass(activeTab: NavTab): string {
   const preset = resolveCanvasWidthPreset(activeTab);
   if (preset === 'full_bleed') {
-    return 'mx-auto max-w-6xl px-0 sm:px-4 lg:px-6 py-0 sm:py-4 lg:py-5';
+    return 'w-full px-0 sm:px-4 lg:px-5 py-0 sm:py-4 lg:py-5';
   }
   const widthClass =
-    preset === 'wide' ? 'max-w-6xl' : preset === 'narrow' ? 'max-w-4xl' : 'max-w-5xl';
+    preset === 'wide'
+      ? 'max-w-6xl 2xl:max-w-[1380px]'
+      : preset === 'narrow'
+        ? 'max-w-5xl'
+        : 'max-w-6xl xl:max-w-[1240px]';
   return `mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 ${widthClass}`;
 }

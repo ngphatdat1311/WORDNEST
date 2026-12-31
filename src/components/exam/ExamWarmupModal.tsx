@@ -219,7 +219,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
         aria-label="Ôn nhanh từ vựng và dạng câu trước khi thi"
         data-testid="exam-warmup-modal"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl max-h-[88vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-2xl lg:max-w-4xl max-h-[88vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
         {/* Header */}
@@ -278,7 +278,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
           style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
         >
           <div
-            className="inline-flex items-center p-1 rounded-xl border gap-1"
+            className="inline-flex items-center p-1 rounded-xl border gap-1 max-w-full overflow-x-auto no-scrollbar"
             style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
             role="tablist"
           >
@@ -288,7 +288,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
               aria-selected={tab === 'vocab'}
               data-testid="warmup-tab-vocab"
               onClick={() => setTab('vocab')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap shrink-0"
               style={{
                 backgroundColor: tab === 'vocab' ? 'var(--card)' : 'transparent',
                 color: tab === 'vocab' ? 'var(--accent-text)' : 'var(--text3)',
@@ -303,7 +303,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
               aria-selected={tab === 'structures'}
               data-testid="warmup-tab-structures"
               onClick={() => setTab('structures')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap shrink-0"
               style={{
                 backgroundColor: tab === 'structures' ? 'var(--card)' : 'transparent',
                 color: tab === 'structures' ? 'var(--accent-text)' : 'var(--text3)',
@@ -322,7 +322,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                   setTab('quiz');
                   if (quizFinished) startFreshQuiz(quizRound + 1);
                 }}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all"
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap shrink-0"
                 style={{
                   backgroundColor: tab === 'quiz' ? 'var(--card)' : 'transparent',
                   color: tab === 'quiz' ? 'var(--accent-text)' : 'var(--text3)',

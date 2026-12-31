@@ -153,7 +153,7 @@ export function LoginGate({
       style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
     >
       {/* Top Bar */}
-      <header className="w-full max-w-5xl mx-auto flex items-center justify-between gap-3">
+      <header className="w-full max-w-6xl mx-auto flex items-center justify-between gap-3">
         <Link href="/gioi-thieu" className="inline-flex items-center min-h-[40px]">
           <BrandLogo size="sm" subtitle="Hệ sinh thái học tiếng Anh" />
         </Link>
@@ -191,7 +191,7 @@ export function LoginGate({
       </header>
 
       {/* Main 2-Column Editorial Layout */}
-      <main id="main-content" tabIndex={-1} className="wn-login-enter w-full max-w-5xl mx-auto my-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+      <main id="main-content" tabIndex={-1} className="wn-login-enter w-full max-w-6xl mx-auto my-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         {/* Left Editorial Column — Deep Oxford Forest Split Panel */}
         <div
           className="hidden lg:block lg:col-span-6 rounded-3xl border p-8 xl:p-10 space-y-6 shadow-md"
@@ -263,7 +263,7 @@ export function LoginGate({
         </div>
 
         {/* Right Auth Card */}
-        <div className="lg:col-span-6 w-full max-w-[440px] mx-auto lg:ml-auto lg:mr-0">
+        <div className="lg:col-span-6 w-full max-w-[460px] mx-auto lg:ml-auto lg:mr-0">
           <div
             className="rounded-3xl border p-6 sm:p-7 shadow-sm"
             style={{
@@ -546,7 +546,7 @@ export function LoginGate({
         </div>
       </main>
 
-      <footer className="w-full max-w-5xl mx-auto text-center text-[11px]" style={{ color: 'var(--text3)' }}>
+      <footer className="w-full max-w-6xl mx-auto text-center text-[11px]" style={{ color: 'var(--text3)' }}>
         © {COPYRIGHT_YEAR} WordNest · Lưu tiến độ tự động theo tài khoản
       </footer>
 

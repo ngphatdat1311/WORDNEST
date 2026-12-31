@@ -101,7 +101,7 @@ export function DictationView() {
   const [showYoutubeImport, setShowYoutubeImport] = useState(false);
   const [showMoreRecs, setShowMoreRecs] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
-  const [visibleLessonsCount, setVisibleLessonsCount] = useState(9);
+  const [visibleLessonsCount, setVisibleLessonsCount] = useState(12);
 
   // Live ObjectURLs for persisted local audio lessons (hydrated from IndexedDB on demand)
   const [audioUrlMap, setAudioUrlMap] = useState<Record<string, string>>({});
@@ -813,7 +813,7 @@ export function DictationView() {
 
       {/* ═══ UNIFIED SINGLE-ROW FILTER BAR + CATEGORY STRIP (Matches ExamView) ═══ */}
       <div className="space-y-2.5">
-        <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center justify-between">
+        <div className="flex flex-col md:flex-row gap-2 items-stretch md:items-center justify-between">
           {/* Search + Mobile Filter Trigger */}
           <div className="flex items-center gap-2 flex-1">
             <div className="relative flex-1">
@@ -827,7 +827,7 @@ export function DictationView() {
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
-                  setVisibleLessonsCount(9);
+                  setVisibleLessonsCount(12);
                 }}
                 placeholder="Tìm bài nghe theo chủ đề, kênh học..."
                 className="w-full h-10 sm:h-9 rounded-xl pl-9 pr-8 text-xs sm:text-sm border outline-none transition-colors"
@@ -854,7 +854,7 @@ export function DictationView() {
               type="button"
               onClick={() => setShowMobileFilters((v) => !v)}
               aria-expanded={showMobileFilters}
-              className="sm:hidden h-10 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="md:hidden h-10 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
               style={{
                 backgroundColor:
                   showMobileFilters || mobileDropdownFilterCount > 0 ? 'var(--accent-soft)' : 'var(--card)',
@@ -870,13 +870,13 @@ export function DictationView() {
           </div>
 
           {/* Desktop Inline Selects (Replaces 16-chip wall!) */}
-          <div className="hidden sm:flex items-center gap-2 shrink-0 flex-wrap">
+          <div className="hidden md:flex items-center gap-2 shrink-0 flex-wrap">
             <select
               aria-label="Lọc theo trình độ"
               value={levelFilter}
               onChange={(e) => {
                 setLevelFilter(e.target.value as DictationLevelFilter);
-                setVisibleLessonsCount(9);
+                setVisibleLessonsCount(12);
               }}
               className="h-9 rounded-xl border px-3 text-xs font-medium outline-none cursor-pointer"
               style={{
@@ -897,7 +897,7 @@ export function DictationView() {
               value={durationFilter}
               onChange={(e) => {
                 setDurationFilter(e.target.value as DictationDurationFilter);
-                setVisibleLessonsCount(9);
+                setVisibleLessonsCount(12);
               }}
               className="h-9 rounded-xl border px-3 text-xs font-medium outline-none cursor-pointer"
               style={{
@@ -960,7 +960,7 @@ export function DictationView() {
               value={levelFilter}
               onChange={(e) => {
                 setLevelFilter(e.target.value as DictationLevelFilter);
-                setVisibleLessonsCount(9);
+                setVisibleLessonsCount(12);
               }}
               className="h-10 rounded-xl border px-2.5 text-xs font-medium outline-none"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
@@ -976,7 +976,7 @@ export function DictationView() {
               value={durationFilter}
               onChange={(e) => {
                 setDurationFilter(e.target.value as DictationDurationFilter);
-                setVisibleLessonsCount(9);
+                setVisibleLessonsCount(12);
               }}
               className="h-10 rounded-xl border px-2.5 text-xs font-medium outline-none"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
@@ -1014,7 +1014,7 @@ export function DictationView() {
                 data-testid={`dictation-cat-${key}`}
                 onClick={() => {
                   setCatFilter(key);
-                  setVisibleLessonsCount(9);
+                  setVisibleLessonsCount(12);
                 }}
                 className="px-3 py-1.5 min-h-[34px] rounded-full text-xs font-medium border whitespace-nowrap shrink-0 transition-all cursor-pointer flex items-center gap-1.5"
                 style={{
@@ -1241,7 +1241,7 @@ export function DictationView() {
             <div className="flex justify-center pt-1">
               <button
                 type="button"
-                onClick={() => setVisibleLessonsCount((n) => n + 9)}
+                onClick={() => setVisibleLessonsCount((n) => n + 12)}
                 className="px-5 py-2.5 rounded-xl border text-xs font-semibold hover:bg-black/[0.02] transition-colors cursor-pointer"
                 style={{
                   backgroundColor: 'var(--card)',

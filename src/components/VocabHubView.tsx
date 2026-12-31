@@ -289,7 +289,9 @@ export function VocabHubView() {
       {/* ═══ QUICK PRACTICE SUB-MODE STRIP (Quiz / Spelling / Arcade) ═══ */}
       {currentSection === 'practice' && (
         <div
-          className="p-1 rounded-2xl border grid grid-cols-3 gap-1 max-w-md"
+          className={`p-1 rounded-2xl border grid grid-cols-3 gap-1 max-w-md ${
+            effectivePracticeMode !== 'game' ? 'mx-auto' : ''
+          }`}
           style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           data-testid="vocab-practice-switcher"
         >

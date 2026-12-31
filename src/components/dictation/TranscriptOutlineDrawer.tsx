@@ -144,9 +144,9 @@ export const TranscriptOutlineDrawer = React.memo(function TranscriptOutlineDraw
       aria-label={open ? 'Danh sách câu thoại trong bài' : undefined}
       className={`${
         open
-          ? 'fixed inset-0 z-40 bg-black/45 p-4 flex items-end lg:static lg:bg-transparent lg:p-0 lg:block'
+          ? 'fixed inset-0 z-40 bg-black/45 p-4 flex items-end lg:bg-transparent lg:p-0 lg:block'
           : 'hidden lg:block'
-      } lg:col-span-4`}
+      } lg:col-span-4 lg:sticky lg:top-16`}
       onClick={onClose}
     >
       <div

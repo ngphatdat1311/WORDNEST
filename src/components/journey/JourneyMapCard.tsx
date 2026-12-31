@@ -665,7 +665,7 @@ export function JourneyMapCard({ compact = false, embeddedInPage = false }: Jour
                 borderColor: nextNode === 'lesson' ? 'var(--accent)' : 'var(--border)',
               }}
             >
-              <div className="p-3 flex items-center justify-between gap-2.5">
+              <div className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"

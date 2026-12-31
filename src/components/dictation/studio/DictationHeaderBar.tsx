@@ -518,7 +518,9 @@ export function DictationMediaPlayerCard({
           <>
             <div
               className={`relative w-full transition-all duration-300 ${
-                compactVideo ? 'h-0 opacity-0 pointer-events-none' : 'aspect-video'
+                compactVideo
+                  ? 'h-0 opacity-0 pointer-events-none'
+                  : 'aspect-video max-h-[340px] xl:max-h-[40vh] mx-auto'
               }`}
               style={{ backgroundColor: 'var(--inverse-bg)' }}
             >

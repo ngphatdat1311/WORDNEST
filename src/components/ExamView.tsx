@@ -1180,7 +1180,7 @@ export function ExamView() {
                 Chưa có lỗi sai nào được ghi nhận. Hoàn thành 1 đề để hệ thống tự gom các câu cần ôn lại cho bạn.
               </p>
             ) : (
-              <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+              <div className={`space-y-2.5 ${showAllMistakes ? 'max-h-none' : 'max-h-[560px] overflow-y-auto'} pr-1`}>
                 {(showAllMistakes ? examMistakes : examMistakes.slice(0, 8)).map((m) => (
                   <div
                     key={m.id}
@@ -1328,7 +1328,7 @@ export function ExamView() {
                 </button>
               </div>
             ) : (
-              <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+              <div className={`space-y-2.5 ${showAllHistory ? 'max-h-none' : 'max-h-[560px] overflow-y-auto'} pr-1`}>
                 {(showAllHistory ? examHistory : examHistory.slice(0, 8)).map((att) => {
                   const matchedPaper = allExams.find((e) => e.id === att.examId);
                   return (

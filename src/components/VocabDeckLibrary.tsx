@@ -262,7 +262,7 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
           })}
         </div>
 
-        <div className="relative sm:w-64 shrink-0">
+        <div className="relative md:w-64 shrink-0">
           <Search
             className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             style={{ color: 'var(--text3)' }}
@@ -307,7 +307,7 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
             {filteredDecks.slice(0, visibleDecksLimit).map((deck) => {
             const loadedWords = loadedMap[deck.id];
             const haveCount = loadedWords
@@ -336,7 +336,9 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
               <article
                 key={deck.id}
                 data-testid={`vocab-deck-card-${deck.id}`}
-                className="rounded-2xl border p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-xs"
+                className={`rounded-2xl border p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-xs ${
+                  expanded ? 'self-start' : 'h-full'
+                }`}
                 style={{
                   backgroundColor: 'var(--card)',
                   borderColor: roadmapLink?.isCurrent ? 'var(--accent)' : 'var(--border)',
@@ -446,7 +448,7 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
                 {expanded && (
                   <div
                     data-testid={`vocab-deck-preview-${deck.id}`}
-                    className="rounded-xl border max-h-60 overflow-y-auto"
+                    className="rounded-xl border max-h-60 md:max-h-80 overflow-y-auto"
                     style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                   >
                     {isLoading || !loadedWords ? (

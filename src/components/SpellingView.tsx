@@ -274,7 +274,7 @@ export function SpellingView({ embeddedInHub = true }: { embeddedInHub?: boolean
   const hasAvailableWords = words.some((w) => !w.suspended);
 
   return (
-    <div className="max-w-2xl mx-auto space-y-3.5 sm:space-y-4">
+    <div className="max-w-3xl mx-auto space-y-3.5 sm:space-y-4">
       {!embeddedInHub && (
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-serif-display text-lg sm:text-xl font-semibold">Luyện Chính Tả</h2>

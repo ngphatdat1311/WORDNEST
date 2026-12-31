@@ -356,7 +356,7 @@ export function ProgressView() {
       </div>
 
       {/* ═══ ĐỢT 18: TOEIC 990 SCORE FORECAST + 7-PART WEAKNESS BREAKDOWN ═══ */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         {/* Card 1: Score Forecast & Trend Chart */}
         <section
           data-testid="toeic-score-forecast-card"
@@ -683,7 +683,7 @@ export function ProgressView() {
                           </span>
                           {isWeakest && (
                             <span
-                              className="text-[10px] font-bold px-1.5 py-0.2 rounded-md shrink-0"
+                              className="text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0"
                               style={{ backgroundColor: 'var(--red-soft)', color: 'var(--red-text)' }}
                             >
                               Cần kéo điểm
@@ -860,13 +860,13 @@ export function ProgressView() {
               style={{ color: 'var(--text3)' }}
               aria-hidden="true"
             >
-              <span className="h-3.5 sm:h-4 flex items-center">T2</span>
-              <span className="h-3.5 sm:h-4" />
-              <span className="h-3.5 sm:h-4 flex items-center">T4</span>
-              <span className="h-3.5 sm:h-4" />
-              <span className="h-3.5 sm:h-4 flex items-center">T6</span>
-              <span className="h-3.5 sm:h-4" />
-              <span className="h-3.5 sm:h-4 flex items-center">CN</span>
+              <span className="h-3.5 sm:h-4 lg:h-5 flex items-center">T2</span>
+              <span className="h-3.5 sm:h-4 lg:h-5" />
+              <span className="h-3.5 sm:h-4 lg:h-5 flex items-center">T4</span>
+              <span className="h-3.5 sm:h-4 lg:h-5" />
+              <span className="h-3.5 sm:h-4 lg:h-5 flex items-center">T6</span>
+              <span className="h-3.5 sm:h-4 lg:h-5" />
+              <span className="h-3.5 sm:h-4 lg:h-5 flex items-center">CN</span>
             </div>
             <div
               className="grid grid-flow-col grid-rows-7 gap-1 sm:gap-1.5 w-max"
@@ -892,7 +892,7 @@ export function ProgressView() {
                     title={label}
                     aria-label={label}
                     onClick={() => setSelectedHeatmapDay(d)}
-                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-[3px] transition-transform hover:scale-125 cursor-pointer ${
+                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 lg:w-5 lg:h-5 rounded-[4px] transition-transform hover:scale-125 cursor-pointer ${
                       isSelectedDay ? 'ring-2 ring-offset-1 ring-[var(--accent)] scale-110' : ''
                     }`}
                     style={{ backgroundColor: bg }}
@@ -1184,7 +1184,7 @@ export function ProgressView() {
 
             {/* Onboarding Setup Row */}
             <div
-              className="p-4 sm:p-5 flex items-center justify-between gap-3"
+              className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               style={{ borderColor: 'var(--border)' }}
             >
               <div>
@@ -1234,7 +1234,7 @@ export function ProgressView() {
             </div>
 
             {/* Reset Progress Row */}
-            <div className="pt-4 border-t flex items-center justify-between gap-3" style={{ borderColor: 'var(--border)' }}>
+            <div className="pt-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3" style={{ borderColor: 'var(--border)' }}>
               <div>
                 <h3 className="font-semibold text-sm">Đặt lại tiến độ học</h3>
                 <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>

@@ -192,7 +192,7 @@ export function AddWordView({ embeddedInHub = true }: { embeddedInHub?: boolean 
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5 sm:space-y-6">
+    <div className="max-w-3xl mx-auto space-y-5 sm:space-y-6">
       {!embeddedInHub ? (
         <div>
           <h2 className="font-serif-display text-lg sm:text-xl font-semibold">Thêm Từ Mới</h2>

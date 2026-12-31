@@ -279,7 +279,7 @@ export function XMindCanvas({
   toolbarLeft,
   renderInspector,
   onToast,
-  heightClassName = 'h-[560px] sm:h-[640px]',
+  heightClassName = 'h-[520px] sm:h-[calc(100dvh-260px)] min-h-[560px] max-h-[920px]',
   testId,
   autoCollapseThreshold = XMIND_AUTO_COLLAPSE_THRESHOLD,
 }: XMindCanvasProps) {

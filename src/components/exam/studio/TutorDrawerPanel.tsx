@@ -129,7 +129,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
       <section
         data-teacher-chat-pane="true"
         data-zone={isMockMode ? undefined : 'tutor'}
-        className={`flex-1 flex flex-col min-h-0 h-full min-w-0 ${
+        className={`flex-1 flex flex-col min-h-0 h-full min-w-0 lg:min-w-[340px] lg:max-w-[480px] ${
           visibleOnMobile ? 'flex' : 'hidden lg:flex'
         }`}
       >
@@ -161,30 +161,32 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
             />
 
             <div className="flex items-center gap-1.5 shrink-0">
-              <span
-                data-testid="tutor-key-mode-pill"
-                className="hidden sm:inline-flex items-center gap-1 text-[9.5px] font-semibold px-1.5 py-0.5 rounded-full border"
-                style={
-                  geminiApiKey?.trim()
-                    ? {
-                        backgroundColor: 'var(--green-soft)',
-                        borderColor: 'var(--green-border)',
-                        color: 'var(--green-text)',
-                      }
-                    : {
-                        backgroundColor: 'var(--card)',
-                        borderColor: isMockMode ? 'var(--border)' : 'var(--zone-border)',
-                        color: 'var(--text3)',
-                      }
-                }
-                title={
-                  geminiApiKey?.trim()
-                    ? 'Đang dùng khóa Gemini cá nhân — không trừ lượt gói'
-                    : 'Đang dùng lượt Cô My của gói hiện tại'
-                }
-              >
-                {geminiApiKey?.trim() ? '🔑 Khóa riêng' : 'Gói sẵn'}
-              </span>
+              {!isMockMode && (
+                <span
+                  data-testid="tutor-key-mode-pill"
+                  className="hidden sm:inline-flex items-center gap-1 text-[9.5px] font-semibold px-1.5 py-0.5 rounded-full border"
+                  style={
+                    geminiApiKey?.trim()
+                      ? {
+                          backgroundColor: 'var(--green-soft)',
+                          borderColor: 'var(--green-border)',
+                          color: 'var(--green-text)',
+                        }
+                      : {
+                          backgroundColor: 'var(--card)',
+                          borderColor: 'var(--zone-border)',
+                          color: 'var(--text3)',
+                        }
+                  }
+                  title={
+                    geminiApiKey?.trim()
+                      ? 'Đang dùng khóa Gemini cá nhân — không trừ lượt gói'
+                      : 'Đang dùng lượt Cô My của gói hiện tại'
+                  }
+                >
+                  {geminiApiKey?.trim() ? '🔑 Khóa riêng' : 'Gói sẵn'}
+                </span>
+              )}
               {onToggleMobilePane && visibleOnMobile && (
                 <button
                   type="button"
@@ -201,24 +203,26 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                   <span>Về đề</span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={onToggleVoiceEnabled}
-                className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-lg border cursor-pointer transition-colors"
-                style={{
-                  borderColor: voiceEnabled ? 'var(--accent)' : 'var(--border)',
-                  backgroundColor: voiceEnabled ? 'var(--accent-soft)' : 'var(--card)',
-                  color: voiceEnabled ? 'var(--accent-text)' : 'var(--text3)',
-                }}
-                title={
-                  voiceEnabled
-                    ? 'Đang bật giọng giảng trực tiếp (bấm để tắt tự phát)'
-                    : 'Đang tắt tự phát giọng giảng (bấm để bật)'
-                }
-              >
-                {voiceEnabled ? <Volume2 className="w-3 h-3" /> : <VolumeX className="w-3 h-3" />}
-                {voiceEnabled ? 'Giọng bật' : 'Giọng tắt'}
-              </button>
+              {!isMockMode && (
+                <button
+                  type="button"
+                  onClick={onToggleVoiceEnabled}
+                  className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-lg border cursor-pointer transition-colors"
+                  style={{
+                    borderColor: voiceEnabled ? 'var(--accent)' : 'var(--border)',
+                    backgroundColor: voiceEnabled ? 'var(--accent-soft)' : 'var(--card)',
+                    color: voiceEnabled ? 'var(--accent-text)' : 'var(--text3)',
+                  }}
+                  title={
+                    voiceEnabled
+                      ? 'Đang bật giọng giảng trực tiếp (bấm để tắt tự phát)'
+                      : 'Đang tắt tự phát giọng giảng (bấm để bật)'
+                  }
+                >
+                  {voiceEnabled ? <Volume2 className="w-3 h-3" /> : <VolumeX className="w-3 h-3" />}
+                  {voiceEnabled ? 'Giọng bật' : 'Giọng tắt'}
+                </button>
+              )}
             </div>
           </div>
 

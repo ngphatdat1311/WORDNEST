@@ -1371,7 +1371,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
         interactiveExam.timedSegments.length > 0 && (
           <div
             data-testid="listening-transcript-drawer"
-            className="border-b px-3.5 py-2.5 max-h-60 overflow-y-auto space-y-2 shrink-0"
+            className="border-b px-3.5 py-2.5 max-h-[26vh] overflow-y-auto space-y-2 shrink-0"
             style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
           >
             <div className="flex items-center justify-between gap-2 text-[11px] font-bold sticky top-0 py-0.5" style={{ color: 'var(--blue-text)', backgroundColor: 'var(--card)' }}>

@@ -526,19 +526,21 @@ export function AdminTelemetryTab({
                           >
                             {day.tokens > 0 ? formatCompactTokens(day.tokens) : '0'}
                           </span>
-                          <div
-                            className="w-full max-w-[36px] rounded-t-lg transition-all"
-                            style={{
-                              height: `${heightPct}%`,
-                              backgroundColor:
-                                day.tokens === 0
-                                  ? 'var(--bg2)'
-                                  : isTodayBar
-                                    ? getQuotaBarColor(barStatus)
-                                    : 'var(--accent)',
-                              opacity: isTodayBar ? 1 : 0.72,
-                            }}
-                          />
+                          <div className="flex-1 w-full flex items-end justify-center min-h-0">
+                            <div
+                              className="w-full max-w-[36px] rounded-t-lg transition-all"
+                              style={{
+                                height: `${heightPct}%`,
+                                backgroundColor:
+                                  day.tokens === 0
+                                    ? 'var(--bg2)'
+                                    : isTodayBar
+                                      ? getQuotaBarColor(barStatus)
+                                      : 'var(--accent)',
+                                opacity: isTodayBar ? 1 : 0.72,
+                              }}
+                            />
+                          </div>
                           <span
                             className={`text-[10px] tabular-nums ${isTodayBar ? 'font-bold' : ''}`}
                             style={{ color: isTodayBar ? 'var(--text)' : 'var(--text3)' }}
@@ -559,7 +561,7 @@ export function AdminTelemetryTab({
       {/* 4 Summary Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div
-          className="rounded-2xl border border-l-[3px] p-4 space-y-1"
+          className="rounded-2xl border border-l-[3px] p-4 space-y-1 flex flex-col justify-between"
           style={{
             backgroundColor: 'var(--card)',
             borderColor: 'var(--border)',
@@ -580,7 +582,7 @@ export function AdminTelemetryTab({
         </div>
 
         <div
-          className="rounded-2xl border border-l-[3px] p-4 space-y-1"
+          className="rounded-2xl border border-l-[3px] p-4 space-y-1 flex flex-col justify-between"
           style={{
             backgroundColor: 'var(--card)',
             borderColor: 'var(--border)',
@@ -604,7 +606,7 @@ export function AdminTelemetryTab({
         </div>
 
         <div
-          className="rounded-2xl border border-l-[3px] p-4 space-y-1.5"
+          className="rounded-2xl border border-l-[3px] p-4 space-y-1.5 flex flex-col justify-between"
           style={{
             backgroundColor: 'var(--card)',
             borderColor: 'var(--border)',
@@ -633,7 +635,7 @@ export function AdminTelemetryTab({
         </div>
 
         <div
-          className="rounded-2xl border border-l-[3px] p-4 space-y-1"
+          className="rounded-2xl border border-l-[3px] p-4 space-y-1 flex flex-col justify-between"
           style={{
             backgroundColor: 'var(--card)',
             borderColor: 'var(--border)',

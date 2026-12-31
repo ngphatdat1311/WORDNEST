@@ -198,14 +198,14 @@ export const MockOmrSheet = React.memo(function MockOmrSheet({
                       {group.answeredInGroup}/{group.indices.length}
                     </span>
                   </div>
-                  <div className="grid grid-cols-5 gap-1.5">
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1.5">
                     {group.indices.map(renderCell)}
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1.5">
               {visibleIndices.map(renderCell)}
             </div>
           )}

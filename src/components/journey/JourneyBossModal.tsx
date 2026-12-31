@@ -623,7 +623,7 @@ export function JourneyBossModal({
               {/* Optional Passage Context (Part 6 / Part 7) */}
               {currentPassage && (
                 <div
-                  className="rounded-xl border p-3 max-h-36 overflow-y-auto text-xs leading-relaxed space-y-1.5"
+                  className="rounded-xl border p-3 max-h-40 sm:max-h-60 lg:max-h-72 overflow-y-auto text-xs leading-relaxed space-y-1.5"
                   style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
                 >
                   <div className="font-semibold text-[11px]" style={{ color: 'var(--text)' }}>

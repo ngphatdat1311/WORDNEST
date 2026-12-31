@@ -516,7 +516,7 @@ export function WordlistView({ embeddedInHub = true }: { embeddedInHub?: boolean
                   setPage(1);
                 }}
                 placeholder="Tìm từ tiếng Anh, nghĩa tiếng Việt..."
-                className="w-full rounded-xl pl-10 pr-4 py-2 text-sm border outline-none"
+                className="w-full h-9 rounded-xl pl-10 pr-4 text-sm border outline-none"
                 style={{
                   backgroundColor: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -531,7 +531,7 @@ export function WordlistView({ embeddedInHub = true }: { embeddedInHub?: boolean
                 setSortBy(e.target.value);
                 setPage(1);
               }}
-              className="px-3 py-2 rounded-xl text-xs border outline-none cursor-pointer"
+              className="h-9 px-3 rounded-xl text-xs border outline-none cursor-pointer"
               style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
             >
               <option value="default">Mặc định</option>
@@ -548,7 +548,7 @@ export function WordlistView({ embeddedInHub = true }: { embeddedInHub?: boolean
                 setTypeFilter(e.target.value);
                 setPage(1);
               }}
-              className="px-3 py-2 rounded-xl text-xs border outline-none cursor-pointer"
+              className="h-9 px-3 rounded-xl text-xs border outline-none cursor-pointer"
               style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
             >
               <option value="all">Tất cả loại từ</option>
@@ -829,18 +829,18 @@ export function WordlistView({ embeddedInHub = true }: { embeddedInHub?: boolean
               </div>
 
               {/* DESKTOP TABLE (>= md) */}
-              <div className="hidden md:block bg-warm-card rounded-2xl overflow-hidden">
+              <div className="hidden md:block bg-warm-card rounded-2xl overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr
                       className="border-b text-[11px] uppercase tracking-wider"
                       style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}
                     >
-                      <th className="py-3 px-4 font-semibold">Từ vựng</th>
-                      <th className="py-3 px-4 font-semibold">Nghĩa & Ví dụ</th>
-                      <th className="py-3 px-4 font-semibold">Chủ đề</th>
-                      <th className="py-3 px-4 font-semibold">Thuộc</th>
-                      <th className="py-3 px-4 font-semibold text-right">Thao tác</th>
+                      <th className="py-3 px-4 font-semibold whitespace-nowrap">Từ vựng</th>
+                      <th className="py-3 px-4 font-semibold whitespace-nowrap">Nghĩa & Ví dụ</th>
+                      <th className="py-3 px-4 font-semibold whitespace-nowrap">Chủ đề</th>
+                      <th className="py-3 px-4 font-semibold whitespace-nowrap">Thuộc</th>
+                      <th className="py-3 px-4 font-semibold whitespace-nowrap text-right">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -879,7 +879,7 @@ export function WordlistView({ embeddedInHub = true }: { embeddedInHub?: boolean
                             {TYPE_VI[w.type]}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 align-top max-w-sm">
+                        <td className="py-3.5 px-4 align-top max-w-md lg:max-w-xl">
                           {isHiddenMeaning ? (
                             <button
                               type="button"
@@ -935,7 +935,7 @@ export function WordlistView({ embeddedInHub = true }: { embeddedInHub?: boolean
                             ))}
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 align-top text-right">
+                        <td className="py-3.5 px-4 align-top text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
@@ -1074,7 +1074,7 @@ export function WordlistView({ embeddedInHub = true }: { embeddedInHub?: boolean
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
               {folders.map((f) => {
                 const count = folderCounts.get(f.id) || 0;
                 return (

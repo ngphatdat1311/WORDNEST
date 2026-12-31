@@ -103,8 +103,9 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
             <ArrowLeft className="w-4 h-4" />
           </button>
           <span
-            className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md shrink-0 hidden md:inline-block"
+            className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md shrink-0 hidden md:inline-block max-w-[170px] truncate"
             style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+            title={badge}
           >
             {badge}
           </span>
@@ -171,8 +172,8 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
               style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
               title="Bài làm được tự động lưu sau mỗi câu chọn — lỡ tải lại trang hay mất mạng vẫn giữ nguyên"
             >
-              <Save className="w-3 h-3" />
-              Đã tự lưu nháp
+              <Save className="w-3 h-3 shrink-0" />
+              <span className="hidden xl:inline">Đã tự lưu nháp</span>
             </span>
           )}
 
@@ -202,7 +203,7 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
             title="Ôn nhanh Từ vựng & Dạng câu trong đề (lưu vào sổ ôn tập)"
           >
             <BookOpen className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden md:inline">Ôn từ vựng</span>
+            <span className="hidden xl:inline">Ôn từ vựng</span>
           </button>
 
           <div

@@ -459,10 +459,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
       className="px-3 pb-3 pt-2 border-t space-y-2 shrink-0"
       style={{ borderColor: 'var(--zone-border)', backgroundColor: 'var(--zone-tint)' }}
     >
-      <div
-        className="flex flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
-        style={{ flexWrap: 'nowrap' }}
-      >
+      <div className="flex flex-wrap items-center gap-1.5 pb-0.5">
         {activeReplyChips.slice(0, 3).map((chip) => (
           <button
             key={chip}

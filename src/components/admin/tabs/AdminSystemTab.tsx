@@ -408,7 +408,7 @@ export function AdminSystemTab({
                 value={auditSearch}
                 onChange={(e) => setAuditSearch(e.target.value)}
                 placeholder="Lọc nhật ký..."
-                className="h-8 pl-8 pr-2.5 rounded-lg border text-xs outline-none w-44"
+                className="h-8 pl-8 pr-2.5 rounded-lg border text-xs outline-none w-full sm:w-48"
                 style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
               />
             </div>
@@ -453,7 +453,7 @@ export function AdminSystemTab({
           </div>
         </div>
 
-        <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+        <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
           {!canViewAuditLogs ? (
             <p className="text-xs py-6 text-center" style={{ color: 'var(--text3)' }}>
               Tài khoản quản trị của bạn chưa được cấp quyền xem Nhật ký hoạt động hệ thống.

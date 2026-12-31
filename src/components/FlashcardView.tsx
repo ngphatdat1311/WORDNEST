@@ -448,7 +448,7 @@ export function FlashcardView() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="max-w-2xl mx-auto space-y-3.5">
+    <div className="max-w-3xl mx-auto space-y-3.5">
       {/* Unified Compact Toolbar (Wraps cleanly on Mobile so chips are never clipped) */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -888,7 +888,7 @@ export function FlashcardView() {
           <motion.div
             animate={{ rotateY: flipped ? 180 : 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="grid w-full min-h-[300px] sm:min-h-[320px] preserve-3d"
+            className="grid w-full min-h-[300px] sm:min-h-[360px] lg:min-h-[400px] preserve-3d"
           >
             {/* FRONT FACE — Distraction-free focal word only */}
             <div

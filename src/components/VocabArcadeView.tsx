@@ -435,7 +435,7 @@ export function VocabArcadeView() {
       data-daily-seed={dailySeedMode ? todaySeedKey : 'off'}
     >
       {/* Compact Game Storefront Top Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="font-serif-display text-lg sm:text-xl font-semibold tracking-tight leading-none">
             Đấu Trường Game
@@ -481,7 +481,7 @@ export function VocabArcadeView() {
                 setSourceFilter(e.target.value);
                 playArcadeSfx('pop');
               }}
-              className="bg-transparent text-xs font-semibold outline-none cursor-pointer py-1.5 min-h-[34px]"
+              className="bg-transparent text-xs font-semibold outline-none cursor-pointer py-1.5 min-h-[34px] max-w-[180px] truncate"
               style={{ color: 'var(--text)' }}
             >
               <option value="all" disabled={personalActiveWords.length < 4}>

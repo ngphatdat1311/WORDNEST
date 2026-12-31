@@ -267,7 +267,7 @@ export function AdminDatabaseTab({
               <button
                 type="button"
                 onClick={() => fileImportRef.current?.click()}
-                className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                className="px-3 h-9 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
                 style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
               >
                 <Upload className="w-3.5 h-3.5" />
@@ -277,7 +277,7 @@ export function AdminDatabaseTab({
             <button
               type="button"
               onClick={handleDownloadUserJson}
-              className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+              className="px-3 h-9 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
             >
               <Download className="w-3.5 h-3.5" />
@@ -288,7 +288,7 @@ export function AdminDatabaseTab({
                 <button
                   type="button"
                   onClick={() => setPendingDbAction('reset')}
-                  className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                  className="px-3 h-9 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
                   style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--red)' }}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -298,7 +298,7 @@ export function AdminDatabaseTab({
                   type="button"
                   disabled={jsonSaving || jsonLoading}
                   onClick={handleRequestSaveUserJson}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-60"
+                  className="px-3.5 h-9 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-60"
                   style={{ backgroundColor: 'var(--accent)' }}
                 >
                   {jsonSaving ? (

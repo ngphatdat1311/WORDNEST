@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useRef } from 'react';
-import { BookmarkPlus, RotateCcw, Save, Share2 } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { BookmarkPlus, ChevronDown, ChevronUp, RotateCcw, Save, Share2 } from 'lucide-react';
 import { ShareableResultCardModal } from '@/components/ShareableResultCardModal';
 import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
 import type { ExamDraftRecord } from '@/lib/exam-draft-storage';
@@ -37,14 +37,15 @@ export const ExamResultSummaryBanner = React.memo(function ExamResultSummaryBann
   onToast,
 }: ExamResultSummaryBannerProps) {
   const wrongCount = Math.max(0, summary.totalCount - summary.correctCount);
+  const [collapsed, setCollapsed] = useState(false);
   return (
     <>
       <div
-        className="rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0"
+        className={`rounded-2xl border px-4 ${collapsed ? 'py-1.5' : 'py-2.5'} flex flex-wrap items-center justify-between gap-2.5 shrink-0`}
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
-        <div className="flex items-center gap-3 flex-wrap">
-          <span className="font-serif-display text-lg font-bold" style={{ color: 'var(--accent-text)' }}>
+        <div className="flex items-center gap-3 flex-wrap min-w-0">
+          <span className="font-serif-display text-base sm:text-lg font-bold" style={{ color: 'var(--accent-text)' }}>
             {summary.scoreLabel}
           </span>
           <span className="text-xs" style={{ color: 'var(--text2)' }}>
@@ -60,72 +61,89 @@ export const ExamResultSummaryBanner = React.memo(function ExamResultSummaryBann
               </>
             )}
           </span>
-          <div className="flex flex-wrap gap-1.5">
-            {Object.entries(summary.skillBreakdown)
-              .slice(0, 4)
-              .map(([tag, stat]) => {
-                const ok = stat.correct === stat.total;
-                return (
-                  <span
-                    key={tag}
-                    className="text-[11px] px-2 py-0.5 rounded-md font-medium"
-                    style={{
-                      backgroundColor: ok ? 'var(--green-soft)' : 'var(--red-soft)',
-                      color: ok ? 'var(--green-text)' : 'var(--red-text)',
-                    }}
-                  >
-                    {SKILL_TAG_LABELS_VI[tag] || tag} {stat.correct}/{stat.total}
-                  </span>
-                );
-              })}
-          </div>
+          {!collapsed && (
+            <div className="flex flex-wrap gap-1.5">
+              {Object.entries(summary.skillBreakdown)
+                .slice(0, 4)
+                .map(([tag, stat]) => {
+                  const ok = stat.correct === stat.total;
+                  return (
+                    <span
+                      key={tag}
+                      className="text-[11px] px-2 py-0.5 rounded-md font-medium"
+                      style={{
+                        backgroundColor: ok ? 'var(--green-soft)' : 'var(--red-soft)',
+                        color: ok ? 'var(--green-text)' : 'var(--red-text)',
+                      }}
+                    >
+                      {SKILL_TAG_LABELS_VI[tag] || tag} {stat.correct}/{stat.total}
+                    </span>
+                  );
+                })}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {!collapsed && (
+            <>
+              <button
+                type="button"
+                data-testid="btn-studio-share-card"
+                onClick={onOpenShareModal}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-90"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                Tải Thẻ Thành Tích
+              </button>
+              {!summary.unkeyed && wrongCount > 0 && onPracticeMistakes && (
+                <button
+                  type="button"
+                  data-testid="btn-studio-practice-mistakes"
+                  onClick={onPracticeMistakes}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer hover:opacity-90"
+                  style={{
+                    borderColor: 'var(--amber-border)',
+                    backgroundColor: 'var(--amber-soft)',
+                    color: 'var(--amber-text)',
+                  }}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Luyện lại lỗi sai
+                </button>
+              )}
+              {vocabHighlightsCount > 0 && (
+                <button
+                  type="button"
+                  disabled={vocabImported}
+                  onClick={onImportVocab}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors disabled:opacity-60 cursor-pointer"
+                  style={{
+                    borderColor: vocabImported ? 'var(--green-border)' : 'var(--accent)',
+                    backgroundColor: vocabImported ? 'var(--green-soft)' : 'var(--accent-soft)',
+                    color: vocabImported ? 'var(--green-text)' : 'var(--accent-text)',
+                  }}
+                >
+                  <BookmarkPlus className="w-3.5 h-3.5" />
+                  {vocabImported
+                    ? `Đã lưu ${vocabHighlightsCount} từ vào Sổ từ`
+                    : `Lưu ${vocabHighlightsCount} từ vào Sổ từ`}
+                </button>
+              )}
+            </>
+          )}
           <button
             type="button"
-            data-testid="btn-studio-share-card"
-            onClick={onOpenShareModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-90"
-            style={{ backgroundColor: 'var(--accent)' }}
+            onClick={() => setCollapsed((v) => !v)}
+            aria-expanded={!collapsed}
+            title={collapsed ? 'Mở rộng bảng kết quả' : 'Thu gọn để đọc đề rộng hơn'}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer hover:opacity-85"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
           >
-            <Share2 className="w-3.5 h-3.5" />
-            Tải Thẻ Thành Tích
+            {collapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
+            <span>{collapsed ? 'Chi tiết' : 'Thu gọn'}</span>
           </button>
-          {!summary.unkeyed && wrongCount > 0 && onPracticeMistakes && (
-            <button
-              type="button"
-              data-testid="btn-studio-practice-mistakes"
-              onClick={onPracticeMistakes}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer hover:opacity-90"
-              style={{
-                borderColor: 'var(--amber-border)',
-                backgroundColor: 'var(--amber-soft)',
-                color: 'var(--amber-text)',
-              }}
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Luyện lại lỗi sai
-            </button>
-          )}
-          {vocabHighlightsCount > 0 && (
-            <button
-              type="button"
-              disabled={vocabImported}
-              onClick={onImportVocab}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors disabled:opacity-60 cursor-pointer"
-              style={{
-                borderColor: vocabImported ? 'var(--green-border)' : 'var(--accent)',
-                backgroundColor: vocabImported ? 'var(--green-soft)' : 'var(--accent-soft)',
-                color: vocabImported ? 'var(--green-text)' : 'var(--accent-text)',
-              }}
-            >
-              <BookmarkPlus className="w-3.5 h-3.5" />
-              {vocabImported
-                ? `Đã lưu ${vocabHighlightsCount} từ vào Sổ từ`
-                : `Lưu ${vocabHighlightsCount} từ vào Sổ từ`}
-            </button>
-          )}
         </div>
       </div>
 

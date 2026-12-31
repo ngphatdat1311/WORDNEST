@@ -174,10 +174,10 @@ export function AdminUsersTab({
     <div className="space-y-4">
       {/* Filter Toolbar */}
       <div
-        className="rounded-2xl border p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3"
+        className="rounded-2xl border p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
-        <div className="relative flex-1 min-w-0">
+        <div className="relative flex-1 min-w-[240px]">
           <Search
             className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             style={{ color: 'var(--text3)' }}
@@ -298,7 +298,7 @@ export function AdminUsersTab({
                 <div
                   key={u.id}
                   data-testid={`admin-user-row-${u.username}`}
-                  className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                  className="p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3"
                   style={{ borderColor: 'var(--border)' }}
                 >
                   <div className="flex items-start gap-3 min-w-0">

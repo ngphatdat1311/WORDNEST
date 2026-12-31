@@ -694,8 +694,8 @@ export function AppShell() {
             shouldHideMobileBottomNav
               ? 'pb-0 lg:pb-6'
               : activeTab === 'messages'
-                ? 'pb-16 lg:pb-5'
-                : 'pb-24 lg:pb-12'
+                ? 'pb-16 lg:pb-0'
+                : 'pb-24 lg:pb-4'
           }`}
         >
           <div className={resolveCanvasContainerClass(activeTab)}>

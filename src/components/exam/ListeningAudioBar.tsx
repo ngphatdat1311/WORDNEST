@@ -363,6 +363,10 @@ export function ListeningAudioBar({
   // Release decoded audio buffer & audio channel cleanly on segment change / retry / unmount
   useEffect(() => {
     const el = audioRef.current;
+    if (el && effectiveSegmentSrc && el.getAttribute('src') !== effectiveSegmentSrc) {
+      el.setAttribute('src', effectiveSegmentSrc);
+      el.load();
+    }
     return () => {
       releaseAudioChannel('exam_audio');
       stopMiniListeningQuestionAudio();
@@ -645,7 +649,7 @@ export function ListeningAudioBar({
 
           {/* Unified Single-Timeline Scrubber (Mobile shows -5s/+5s + tall touch scrubber — UX-201) */}
           <div
-            className="flex items-center gap-1 sm:gap-1.5 flex-1 min-w-0 max-w-[440px] h-10 sm:h-8 px-1.5 sm:px-2 rounded-full border"
+            className="flex items-center gap-1 sm:gap-1.5 flex-1 min-w-0 max-w-[680px] h-10 sm:h-8 px-1.5 sm:px-2 rounded-full border"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             <button

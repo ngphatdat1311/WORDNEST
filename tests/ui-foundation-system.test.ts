@@ -78,13 +78,13 @@ test('UI Foundation: Mobile More active state & canvas width presets resolve con
   assert.equal(resolveCanvasWidthPreset('exam'), 'wide');
   assert.equal(resolveCanvasWidthPreset('dictation'), 'wide');
   assert.equal(resolveCanvasWidthPreset('game'), 'wide');
-  assert.equal(resolveCanvasWidthPreset('progress'), 'narrow');
+  assert.equal(resolveCanvasWidthPreset('progress'), 'wide');
   assert.equal(resolveCanvasWidthPreset('home'), 'standard');
   assert.equal(resolveCanvasWidthPreset('journey'), 'standard');
 
   assert.ok(resolveCanvasContainerClass('messages').includes('px-0'));
   assert.ok(resolveCanvasContainerClass('exam').includes('max-w-6xl'));
-  assert.ok(resolveCanvasContainerClass('progress').includes('max-w-4xl'));
+  assert.ok(resolveCanvasContainerClass('progress').includes('max-w-6xl'));
 });
 
 test('UI Foundation: globals.css defines semantic light & dark tokens, focus-visible & reduced-motion', () => {

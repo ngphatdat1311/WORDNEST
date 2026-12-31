@@ -27,6 +27,7 @@ import {
 import { Badge, Button, Card } from '@/components/ui';
 import { PENDING_CHAT_CLASS_ID_STORAGE_KEY } from '@/lib/chat-types';
 import { CURATED_LESSONS_META } from '@/lib/curated-lessons-meta';
+import { TOEIC_AUDIO_DICTATION_LESSONS } from '@/lib/toeic-audio-dictation-lessons';
 import { listExamDrafts } from '@/lib/exam-draft-storage';
 import { SHOW_IELTS_TRACK } from '@/lib/feature-flags';
 import { computeJourneySummary } from '@/lib/game-journey';
@@ -250,7 +251,7 @@ export function HomeView() {
   );
 
   const featuredLesson = useMemo(() => {
-    const all = [...customLessons, ...CURATED_LESSONS_META];
+    const all = [...customLessons, ...TOEIC_AUDIO_DICTATION_LESSONS, ...CURATED_LESSONS_META];
     const sorted = Object.values(dictationProgress).sort((a, b) =>
       (b.lastPracticedAt || '').localeCompare(a.lastPracticedAt || '')
     );
@@ -258,7 +259,7 @@ export function HomeView() {
       const found = all.find((l) => l.id === prog.lessonId);
       if (found) return found;
     }
-    return CURATED_LESSONS_META[0];
+    return CURATED_LESSONS_META[0] ?? TOEIC_AUDIO_DICTATION_LESSONS[0];
   }, [customLessons, dictationProgress]);
 
   const recentWords = useMemo(
@@ -497,7 +498,7 @@ export function HomeView() {
       };
     }
 
-    if (balancedHeroMission.key === 'listening') {
+    if (balancedHeroMission.key === 'listening' && featuredLesson) {
       return {
         badge: `Bước tiếp theo hôm nay · ${dailyPlan.completedCount}/${dailyPlan.missions.length}`,
         badgeGreen: false,
@@ -593,11 +594,11 @@ export function HomeView() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
+        <div className="flex items-stretch gap-2 flex-wrap shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('progress')}
-            className="min-h-[44px] sm:min-h-0 rounded-xl border px-3 py-2 flex items-center gap-2.5 cursor-pointer transition-colors hover:opacity-90 text-left"
+            className="h-11 rounded-xl border px-3 flex items-center gap-2.5 cursor-pointer transition-colors hover:opacity-90 text-left"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             title={`Hôm nay bạn đã hoàn thành ${todayDone}/${dailyGoal} lượt học (mỗi thẻ từ, câu nghe chép hoặc lượt luyện tính 1 lượt)`}
           >
@@ -629,7 +630,7 @@ export function HomeView() {
               data-testid="streak-freeze-btn"
               onClick={() => setShowStreakPopover((v) => !v)}
               aria-expanded={showStreakPopover}
-              className="min-h-[44px] sm:min-h-0 rounded-xl border px-3 py-2 inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums cursor-pointer hover:opacity-90"
+              className="h-11 rounded-xl border px-3 inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums cursor-pointer hover:opacity-90"
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: showStreakPopover ? 'var(--accent)' : 'var(--border)',
@@ -1124,7 +1125,7 @@ export function HomeView() {
               >
                 Lối tắt học tập
               </h2>
-              {!heroLeadsWithListening && (
+              {!heroLeadsWithListening && featuredLesson && (
                 <button
                   type="button"
                   onClick={() => openDictationLesson(featuredLesson.id)}
@@ -1302,7 +1303,7 @@ export function HomeView() {
         </div>
 
         {/* ═══ RIGHT RAIL (Desktop 4 cols; visible 7-day strip + collapsible summary on Mobile < lg) ═══ */}
-        <aside className="lg:col-span-4 space-y-3">
+        <aside className="lg:col-span-4 space-y-4">
           {/* Mobile Compact 1-Row 7-Day Activity Dot Strip (always visible on < lg) */}
           <div
             data-testid="home-mobile-7day-strip"
