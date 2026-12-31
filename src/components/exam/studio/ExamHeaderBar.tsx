@@ -522,7 +522,7 @@ export const ExamLockedGate = React.memo(function ExamLockedGate({
           </h2>
           <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
             {reasonVi ||
-              'Gói Trải Nghiệm mở miễn phí bộ đề mẫu TOEIC 450–550 · Bộ 1. Nâng cấp gói Tự Học (149k/năm) để mở toàn bộ 12 Bộ Đề Thực Chiến (2.400 câu) & 200/200 lời giải chi tiết!'}
+              'Gói Trải Nghiệm mở miễn phí bộ đề mẫu TOEIC 450–550 · Bộ 1. Nâng cấp gói Tự Học (149k/năm) để mở toàn bộ 14 Bộ Đề Thực Chiến (2.800 câu) & 200/200 lời giải chi tiết!'}
           </p>
         </div>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">

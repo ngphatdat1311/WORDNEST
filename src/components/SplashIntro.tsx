@@ -41,8 +41,8 @@ export function SplashIntro({ open, onFinish }: SplashIntroProps) {
 
   useEffect(() => {
     if (!open) return;
-    const totalMs = prefersReduced ? 350 : 750;
-    const fadeLeadMs = prefersReduced ? 80 : 180;
+    const totalMs = prefersReduced ? 220 : 450;
+    const fadeLeadMs = prefersReduced ? 60 : 140;
     const tFade = window.setTimeout(() => setExiting(true), Math.max(0, totalMs - fadeLeadMs));
     const tDone = window.setTimeout(() => onFinish(), totalMs);
     return () => {

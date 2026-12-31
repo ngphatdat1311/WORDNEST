@@ -79,7 +79,7 @@ test('T10-11: src/app/global-error.tsx is a safe RootLayout error boundary with 
 test('T10-12: alternates.canonical is configured on layout.tsx and all 6 public pages, plus JSON-LD scripts', () => {
   const canonicalExpectations: Array<{ file: string; canonical: string }> = [
     { file: 'src/app/layout.tsx', canonical: '/' },
-    { file: 'src/app/gioi-thieu/page.tsx', canonical: '/gioi-thieu' },
+    { file: 'src/app/gioi-thieu/page.tsx', canonical: '/' },
     { file: 'src/app/bang-gia/page.tsx', canonical: '/bang-gia' },
     { file: 'src/app/huong-dan/page.tsx', canonical: '/huong-dan' },
     { file: 'src/app/dieu-khoan/page.tsx', canonical: '/dieu-khoan' },

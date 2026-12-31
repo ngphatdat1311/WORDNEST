@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { motion, MotionConfig } from 'framer-motion';
+import { LazyMotion, MotionConfig, domMax, m } from 'framer-motion';
 import {
   MessageCircle,
   Settings2,
@@ -447,6 +447,7 @@ export function TeacherAvatar({
 
   return (
     <MotionConfig reducedMotion="user">
+      <LazyMotion features={domMax}>
       {/* Animated SVG Laser Pointer connecting Teacher Avatar -> Highlighted Sentence on Exam Paper */}
       {laserLine && (
         <svg
@@ -471,7 +472,7 @@ export function TeacherAvatar({
         </svg>
       )}
 
-      <motion.div
+      <m.div
         ref={cardRef}
         drag
         dragMomentum={false}
@@ -552,7 +553,7 @@ export function TeacherAvatar({
 
         {/* Portrait + Live Caption */}
         <div className="p-3.5 flex items-start gap-3">
-          <motion.div
+          <m.div
             animate={speaking ? { y: [0, -2.5, 0] } : { y: [0, -1, 0] }}
             transition={{
               repeat: Infinity,
@@ -581,7 +582,7 @@ export function TeacherAvatar({
               blinking={blinking}
               size={72}
             />
-          </motion.div>
+          </m.div>
 
           <div className="min-w-0 flex-1 space-y-2">
             <p className="text-xs leading-relaxed line-clamp-4" style={{ color: 'var(--text)' }}>
@@ -617,7 +618,8 @@ export function TeacherAvatar({
             </div>
           </div>
         </div>
-      </motion.div>
+      </m.div>
+      </LazyMotion>
     </MotionConfig>
   );
 }

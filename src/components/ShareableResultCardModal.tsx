@@ -233,7 +233,7 @@ function renderCertificateCanvas(
     }
     ctx.fillStyle = 'rgba(251, 247, 238, 0.78)';
     ctx.font = 'italic 18px Georgia, "Times New Roman", serif';
-    ctx.fillText('wordnest.vn · Luyện TOEIC cùng Cô My', lCardX + lCardW / 2, lCardY + 356);
+    ctx.fillText('wordnest.io.vn · Luyện TOEIC cùng Cô My', lCardX + lCardW / 2, lCardY + 356);
 
     ctx.textAlign = 'left';
     ctx.fillStyle = isDark ? '#A5B2AE' : '#5D5348';
@@ -242,7 +242,7 @@ function renderCertificateCanvas(
     ctx.textAlign = 'right';
     ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
     ctx.font = '700 20px system-ui, -apple-system, sans-serif';
-    ctx.fillText('wordnest.vn', W - (brand?.qrImg ? 186 : 72), 560);
+    ctx.fillText('wordnest.io.vn', W - (brand?.qrImg ? 186 : 72), 560);
   } else {
     const topY = isStory ? 180 : 122;
 
@@ -369,7 +369,7 @@ function renderCertificateCanvas(
     ctx.textAlign = 'right';
     ctx.fillStyle = isDark ? '#DFC38E' : '#174B46';
     ctx.font = '700 24px system-ui, -apple-system, sans-serif';
-    ctx.fillText('wordnest.vn · Luyện TOEIC cùng Cô My', cardX + cardW, footerY);
+    ctx.fillText('wordnest.io.vn · Luyện TOEIC cùng Cô My', cardX + cardW, footerY);
   }
 
   // 9. Club Co-Branding (Name & Logo) + Referral QR Code (UX-603 — rendered across Square, Story AND Landscape!)
@@ -411,8 +411,13 @@ function renderCertificateCanvas(
     ctx.fillStyle = '#174B46';
     ctx.font = isLandscape
       ? '700 10.5px system-ui, -apple-system, sans-serif'
-      : '700 12px system-ui, -apple-system, sans-serif';
-    ctx.fillText(brand.referralLabel || 'Quét nhận 7 ngày Pro', qx + qrSize / 2, qy + qrSize + 15);
+      : '700 11.5px system-ui, -apple-system, sans-serif';
+    ctx.fillText(
+      brand.referralLabel || 'Quét học thử TOEIC miễn phí',
+      qx + qrSize / 2,
+      qy + qrSize + 15,
+      qrSize + 10
+    );
   }
 }
 
@@ -445,6 +450,7 @@ export function ShareableResultCardModal({
   const [copiedRefLink, setCopiedRefLink] = useState<boolean>(false);
   const [copiedCaption, setCopiedCaption] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
+  const [sharingNative, setSharingNative] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -461,7 +467,7 @@ export function ShareableResultCardModal({
       .replace(/[^a-z0-9]/g, '')
       .slice(0, 14) ||
     'wordnest';
-  const referralUrl = `https://wordnest.vn/?ref=${encodeURIComponent(refSlug)}`;
+  const referralUrl = `https://wordnest.io.vn/?ref=${encodeURIComponent(refSlug)}`;
 
   useEffect(() => {
     if (!open || !data || !canvasRef.current) return;
@@ -490,7 +496,7 @@ export function ShareableResultCardModal({
         clubName: effectiveClubName,
         clubLogoImg: logoImg,
         qrImg,
-        referralLabel: 'Quét +7 ngày Pro',
+        referralLabel: 'Quét học thử TOEIC miễn phí',
       });
     })();
 
@@ -539,8 +545,13 @@ export function ShareableResultCardModal({
     }
   };
 
+  const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  const buildShareCaption = () =>
+    `Hôm nay mình đạt ${data.scoreBig}${data.scoreUnit ? ` (${data.scoreUnit})` : ''} trên WordNest! ${data.subtitle} — Luyện TOEIC mỗi ngày cùng Cô My tại wordnest.io.vn`;
+
   const handleCopyCaption = async () => {
-    const caption = `Hôm nay mình đạt ${data.scoreBig}${data.scoreUnit ? ` (${data.scoreUnit})` : ''} trên WordNest! ${data.subtitle} — Luyện TOEIC mỗi ngày cùng Cô My tại wordnest.vn`;
+    const caption = buildShareCaption();
     try {
       await navigator.clipboard.writeText(caption);
       setCopiedCaption(true);
@@ -548,6 +559,49 @@ export function ShareableResultCardModal({
       window.setTimeout(() => setCopiedCaption(false), 2000);
     } catch {
       onToast?.('Không sao chép được tự động, bạn có thể tải ảnh trực tiếp nhé.', 'default');
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (!canNativeShare || sharingNative) return;
+    setSharingNative(true);
+    const caption = buildShareCaption();
+    try {
+      const canvas = canvasRef.current;
+      let sharedWithFile = false;
+      if (canvas) {
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (blob && typeof File !== 'undefined') {
+          const file = new File(
+            [blob],
+            `wordnest-thanh-tich-${aspect}.png`,
+            { type: 'image/png' }
+          );
+          if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: 'Thành tích học tập WordNest',
+              text: caption,
+              files: [file],
+            });
+            sharedWithFile = true;
+          }
+        }
+      }
+      if (!sharedWithFile) {
+        await navigator.share({
+          title: 'Thành tích học tập WordNest',
+          text: caption,
+          url: referralUrl,
+        });
+      }
+      onToast?.('Đã mở chia sẻ thành tích thành công!', 'success');
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return;
+      }
+      onToast?.('Thiết bị chưa chia sẻ trực tiếp được — bạn dùng nút Tải ảnh PNG nhé!', 'default');
+    } finally {
+      setSharingNative(false);
     }
   };
 
@@ -736,7 +790,7 @@ export function ShareableResultCardModal({
                 onChange={(e) => setShowRefQr(e.target.checked)}
               />
               <QrCode className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-              <span>QR mời bạn (+7 ngày Pro)</span>
+              <span>QR mời bạn học thử miễn phí</span>
             </label>
             <button
               type="button"
@@ -745,7 +799,7 @@ export function ShareableResultCardModal({
                 try {
                   await navigator.clipboard.writeText(referralUrl);
                   setCopiedRefLink(true);
-                  onToast?.('Đã sao chép link mời bạn bè (?ref=...) — tặng 7 ngày Pro cho cả 2 bên!', 'success');
+                  onToast?.('Đã sao chép link mời bạn bè (?ref=...) — chia sẻ để bạn bè vào học thử TOEIC miễn phí!', 'success');
                   window.setTimeout(() => setCopiedRefLink(false), 1800);
                 } catch {
                   onToast?.(`Link mời của bạn: ${referralUrl}`, 'default');
@@ -801,6 +855,23 @@ export function ShareableResultCardModal({
             {copiedImage ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <ImageIcon className="w-3.5 h-3.5" />}
             {copiedImage ? 'Đã sao chép ảnh' : 'Sao chép ảnh'}
           </button>
+          {canNativeShare && (
+            <button
+              type="button"
+              data-testid="btn-native-share"
+              disabled={sharingNative}
+              onClick={() => void handleNativeShare()}
+              className="px-4 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-60"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--accent)',
+                color: 'var(--accent-text)',
+              }}
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              {sharingNative ? 'Đang mở chia sẻ...' : 'Chia sẻ ngay'}
+            </button>
+          )}
           <button
             type="button"
             data-testid="btn-download-share-png"

@@ -12,13 +12,17 @@ export async function GET(req: NextRequest) {
   try {
     const canBilling = hasAdminScope(auth.user, 'billing_ops');
     const canContent = hasAdminScope(auth.user, 'content_ops');
+    const rawScope = req.nextUrl?.searchParams?.get('scope') || 'all';
+    const scope = rawScope === 'billing' || rawScope === 'content' ? rawScope : 'all';
+    const includeBilling = canBilling && scope !== 'content';
+    const includeContent = canContent && scope !== 'billing';
     const full = await buildAdminCommercialDashboard(Date.now(), {
-      includeBilling: canBilling,
-      includeContent: canContent,
+      includeBilling,
+      includeContent,
     });
     const dashboard = {
       ...full,
-      revenue: canBilling
+      revenue: includeBilling
         ? full.revenue
         : {
             todayVnd: 0,
@@ -30,7 +34,7 @@ export async function GET(req: NextRequest) {
             estimatedMonthlyAiCostVnd: 0,
             estimatedNetMargin30dVnd: 0,
           },
-      subscribers: canBilling
+      subscribers: includeBilling
         ? full.subscribers
         : {
             freeCount: 0,
@@ -38,13 +42,16 @@ export async function GET(req: NextRequest) {
             proCount: 0,
             clubCount: 0,
           },
-      orders: canBilling ? full.orders : [],
-      coupons: canBilling ? full.coupons : [],
-      waitlist: canBilling ? full.waitlist : [],
-      feedback: canContent ? full.feedback : [],
-      feedbackHotspots: canContent ? full.feedbackHotspots : [],
+      orders: includeBilling ? full.orders : [],
+      coupons: includeBilling ? full.coupons : [],
+      waitlist: includeBilling ? full.waitlist : [],
+      feedback: includeContent ? full.feedback : [],
+      feedbackHotspots: includeContent ? full.feedbackHotspots : [],
     };
-    return NextResponse.json({ ok: true, dashboard }, { headers: PRIVATE_NO_STORE_HEADERS });
+    return NextResponse.json(
+      { ok: true, scope, dashboard },
+      { headers: PRIVATE_NO_STORE_HEADERS }
+    );
   } catch (err) {
     console.error('[GET /api/admin/commercial/dashboard]', err);
     return NextResponse.json(

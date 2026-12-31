@@ -102,6 +102,65 @@ function getAnonymousDistinctId(): string {
   }
 }
 
+const CLIENT_ERROR_DEDUPE_WINDOW_MS = 60_000;
+const CLIENT_ERROR_MAX_PER_SESSION = 10;
+
+let clientErrorSessionCount = 0;
+const recentClientErrorSentAt = new Map<string, number>();
+let lastTrackedScreenName: string | null = null;
+
+interface QueuedProductEvent {
+  endpoint: string;
+  body: string;
+}
+const pendingUnloadEvents: QueuedProductEvent[] = [];
+
+export function resetClientObservabilityStateForTests(): void {
+  clientErrorSessionCount = 0;
+  recentClientErrorSentAt.clear();
+  lastTrackedScreenName = null;
+  pendingUnloadEvents.length = 0;
+}
+
+function getClientErrorSignature(err: unknown): string {
+  const raw =
+    err instanceof Error
+      ? `${err.name || 'Error'}:${err.message || 'Unknown error'}`
+      : String(err || 'Unknown error');
+  return sanitizeTelemetryMessage(raw, 200);
+}
+
+function dispatchPostHogPayload(endpoint: string, body: string, preferBeacon: boolean): void {
+  if (
+    preferBeacon &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.sendBeacon === 'function'
+  ) {
+    try {
+      const blob = new Blob([body], { type: 'application/json' });
+      if (navigator.sendBeacon(endpoint, blob)) {
+        return;
+      }
+    } catch {
+      // Fall back to keepalive fetch below
+    }
+  }
+  void fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    keepalive: true,
+  }).catch(() => {});
+}
+
+export function flushPendingProductEvents(): void {
+  if (pendingUnloadEvents.length === 0) return;
+  const items = pendingUnloadEvents.splice(0, pendingUnloadEvents.length);
+  for (const item of items) {
+    dispatchPostHogPayload(item.endpoint, item.body, true);
+  }
+}
+
 export function captureClientError(
   err: unknown,
   context?: Record<string, string | undefined | null>
@@ -111,6 +170,23 @@ export function captureClientError(
   if (!parsed) return;
 
   try {
+    if (clientErrorSessionCount >= CLIENT_ERROR_MAX_PER_SESSION) return;
+    const now = Date.now();
+    const signature = getClientErrorSignature(err);
+    const prevSentAt = recentClientErrorSentAt.get(signature);
+    if (prevSentAt !== undefined && now - prevSentAt < CLIENT_ERROR_DEDUPE_WINDOW_MS) {
+      return;
+    }
+    recentClientErrorSentAt.set(signature, now);
+    if (recentClientErrorSentAt.size > 50) {
+      for (const [k, ts] of recentClientErrorSentAt) {
+        if (now - ts >= CLIENT_ERROR_DEDUPE_WINDOW_MS) {
+          recentClientErrorSentAt.delete(k);
+        }
+      }
+    }
+    clientErrorSessionCount += 1;
+
     const pathname = window.location?.pathname || '/';
     const origin = window.location?.origin || '';
     const envelope = buildSentryEnvelope(err, parsed.dsn, {
@@ -166,13 +242,24 @@ export function trackProductEvent(
 
   try {
     const body = JSON.stringify(payload);
-    void fetch(`${host}/capture/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-      keepalive: true,
-    }).catch(() => {});
+    const endpoint = `${host}/capture/`;
+    const isHidden =
+      typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    dispatchPostHogPayload(endpoint, body, isHidden);
   } catch {
     // Non-blocking
   }
+}
+
+export function trackScreenView(
+  tabName: string,
+  extra?: Record<string, TelemetryPrimitive | undefined | null>
+): void {
+  const safeTab = sanitizeTelemetryMessage(tabName, 64).trim();
+  if (!safeTab || safeTab === lastTrackedScreenName) return;
+  lastTrackedScreenName = safeTab;
+  trackProductEvent('screen_view', {
+    screen: safeTab,
+    ...extra,
+  });
 }

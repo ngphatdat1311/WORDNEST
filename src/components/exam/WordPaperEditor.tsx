@@ -220,11 +220,17 @@ function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.R
   });
 }
 
+type QuestionLookupMap = Map<
+  number,
+  { question: InteractiveExamControls['questions'][number]; index: number }
+>;
+
 function renderBlockNodes(
   blocks: LatexBlockNode[],
   interactiveExam?: InteractiveExamControls,
   hideListeningScript = false,
-  reviewFilter: ReviewFilterMode = 'all'
+  reviewFilter: ReviewFilterMode = 'all',
+  questionLookup?: QuestionLookupMap
 ): React.ReactNode {
   return blocks.map((block) => {
     if (block.kind === 'title') {
@@ -308,7 +314,13 @@ function renderBlockNodes(
             </div>
           )}
           <div className="space-y-2">
-            {renderBlockNodes(block.body, interactiveExam, hideListeningScript, reviewFilter)}
+            {renderBlockNodes(
+              block.body,
+              interactiveExam,
+              hideListeningScript,
+              reviewFilter,
+              questionLookup
+            )}
           </div>
         </div>
       );
@@ -403,11 +415,20 @@ function renderBlockNodes(
             const rawLabel = item.label || (block.ordered ? `${idx + 1}.` : '');
             const numMatch = rawLabel.match(/^(\d{1,3})\.?$/);
             const qNum = numMatch ? Number(numMatch[1]) : null;
+            const lookedUp =
+              qNum !== null && questionLookup ? questionLookup.get(qNum) : undefined;
             const matchedQIdx =
-              qNum !== null && interactiveExam
-                ? interactiveExam.questions.findIndex((q) => q.number === qNum)
-                : -1;
-            const matchedQ = matchedQIdx >= 0 && interactiveExam ? interactiveExam.questions[matchedQIdx] : null;
+              lookedUp !== undefined
+                ? lookedUp.index
+                : qNum !== null && interactiveExam
+                  ? interactiveExam.questions.findIndex((q) => q.number === qNum)
+                  : -1;
+            const matchedQ =
+              lookedUp !== undefined
+                ? lookedUp.question
+                : matchedQIdx >= 0 && interactiveExam
+                  ? interactiveExam.questions[matchedQIdx]
+                  : null;
 
             // Avoid rendering duplicate static (A)...(B)... options line ONLY when matchedQ.options
             // actually contains full option text (hasFullText === true); otherwise keep the paper's
@@ -717,18 +738,36 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
   }, [blocks, effectivePartIdx, partSections]);
 
   const hideListeningScript = Boolean(interactiveExam?.isListening && !showTranscript);
+  const questionLookup = useMemo<QuestionLookupMap>(() => {
+    const map: QuestionLookupMap = new Map();
+    const qs = interactiveExam?.questions;
+    if (!qs) return map;
+    for (let i = 0; i < qs.length; i++) {
+      map.set(qs[i].number, { question: qs[i], index: i });
+    }
+    return map;
+  }, [interactiveExam?.questions]);
+
   // Render paper body with live interactive inline answer buttons
   const renderedPaperTree = useMemo(
-    () => renderBlockNodes(visibleBlocks, interactiveExam, hideListeningScript, reviewFilter),
-    [visibleBlocks, interactiveExam, hideListeningScript, reviewFilter]
+    () =>
+      renderBlockNodes(
+        visibleBlocks,
+        interactiveExam,
+        hideListeningScript,
+        reviewFilter,
+        questionLookup
+      ),
+    [visibleBlocks, interactiveExam, hideListeningScript, reviewFilter, questionLookup]
   );
 
-  // Replay persisted Word annotations onto fresh DOM after Word <-> PDF view switches
+  // Replay persisted Word annotations onto fresh DOM only when paper structure or annotations change
+  // (never re-scan the entire 100-question DOM TreeWalker on every A/B/C/D answer click).
   useEffect(() => {
     const el = paperRef.current;
-    if (!el) return;
+    if (!el || annotations.length === 0) return;
     replayMissingAnnotations(el, annotations);
-  }, [renderedPaperTree, annotations]);
+  }, [visibleBlocks, hideListeningScript, reviewFilter, annotations]);
 
   const activeTeacherMarks = useMemo<PdfTeacherFocus[]>(() => {
     if (teacherMarks && teacherMarks.length > 0) return teacherMarks;

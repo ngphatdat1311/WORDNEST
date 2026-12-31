@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 import type {
   DictationLesson,
   DictationLessonProgress,
@@ -18,6 +18,7 @@ import {
   subscribeCrossTabStorageSync,
   wordNestStateStorage,
 } from '@/lib/storage-adapter';
+import { createDeduplicatedPersistStorage } from './persist-storage';
 import {
   migrateAndMergeCloudSyncSecrets,
   stripCloudSyncSecrets,
@@ -249,7 +250,7 @@ export const useWordNestStore = create<WordNestState>()(
     }),
     {
       name: 'wordnest-v2-storage',
-      storage: createJSONStorage(() => wordNestStateStorage),
+      storage: createDeduplicatedPersistStorage(() => wordNestStateStorage),
       merge: mergePersistedState,
       partialize: (state) => ({
         theme: state.theme,
@@ -270,9 +271,11 @@ export const useWordNestStore = create<WordNestState>()(
         seenTours: state.seenTours,
         starterChecklistDismissed: state.starterChecklistDismissed,
         learnerLevel: state.learnerLevel,
-        customLessons: state.customLessons.map((l) =>
-          l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l
-        ),
+        customLessons: state.customLessons.some((l) => l.audioUrl?.startsWith('blob:'))
+          ? state.customLessons.map((l) =>
+              l.audioUrl?.startsWith('blob:') ? { ...l, audioUrl: undefined } : l
+            )
+          : state.customLessons,
         dictationProgress: state.dictationProgress,
         examHistory: state.examHistory,
         swGradingHistory: state.swGradingHistory,

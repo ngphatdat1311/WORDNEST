@@ -382,7 +382,7 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
                   e.stopPropagation();
                   onSelectAnswer(qIndex, question, optId);
                 }}
-                className="px-3 min-h-[40px] sm:min-h-0 sm:h-8 rounded-lg text-[11px] font-bold border transition-all cursor-pointer active:scale-[0.97]"
+                className="px-3 min-h-[40px] sm:min-h-0 sm:h-8 rounded-lg text-[11px] font-bold border transition-[color,background-color,border-color,transform] cursor-pointer active:scale-[0.97]"
                 style={{
                   borderColor:
                     isRightOpt || aiCircled
@@ -457,7 +457,7 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
                       hasFullText
                         ? 'px-3 py-2 min-h-[44px] sm:min-h-[40px] text-left flex items-center gap-2 text-[13px]'
                         : 'min-w-[44px] min-h-[40px] sm:min-w-[40px] sm:min-h-[36px] px-3 text-[13px] justify-center inline-flex items-center'
-                    } rounded-lg font-medium border transition-all cursor-pointer active:scale-[0.98] ${
+                    } rounded-lg font-medium border transition-[color,background-color,border-color,transform] cursor-pointer active:scale-[0.98] ${
                       isStruck ? 'line-through opacity-40' : ''
                     }`}
                     style={{
@@ -524,7 +524,7 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
                   e.stopPropagation();
                   controls.onPlayQuestionAudio?.(question.number);
                 }}
-                className="w-10 h-10 min-w-[40px] min-h-[40px] sm:w-8 sm:h-8 sm:min-w-0 sm:min-h-0 rounded-lg border inline-flex items-center justify-center transition-all cursor-pointer shrink-0 hover:opacity-85"
+                className="w-10 h-10 min-w-[40px] min-h-[40px] sm:w-8 sm:h-8 sm:min-w-0 sm:min-h-0 rounded-lg border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 hover:opacity-85"
                 style={{
                   borderColor: isThisPlaying ? 'var(--accent)' : '#E2E8F0',
                   backgroundColor: isThisPlaying ? 'var(--accent)' : '#FFFFFF',
@@ -857,7 +857,7 @@ export function PdfInlineAnswerDock({
                 type="button"
                 disabled={controls.mode === 'review'}
                 onClick={() => controls.onSelectAnswer(controls.activeQIndex, q, optId)}
-                className="min-h-[40px] sm:min-h-0 sm:h-8 px-3 rounded-lg text-xs font-bold border transition-all cursor-pointer"
+                className="min-h-[40px] sm:min-h-0 sm:h-8 px-3 rounded-lg text-xs font-bold border transition-colors cursor-pointer"
                 style={{
                   borderColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--border)',
                   backgroundColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--bg)',
@@ -886,7 +886,7 @@ export function PdfInlineAnswerDock({
                 type="button"
                 disabled={controls.mode === 'review'}
                 onClick={() => controls.onSelectAnswer(controls.activeQIndex, q, opt.id)}
-                className="min-h-[40px] min-w-[44px] sm:min-h-0 sm:min-w-[40px] sm:h-8 px-3 rounded-lg text-xs font-bold border transition-all cursor-pointer"
+                className="min-h-[40px] min-w-[44px] sm:min-h-0 sm:min-w-[40px] sm:h-8 px-3 rounded-lg text-xs font-bold border transition-colors cursor-pointer"
                 style={{
                   borderColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--border)',
                   backgroundColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--bg)',

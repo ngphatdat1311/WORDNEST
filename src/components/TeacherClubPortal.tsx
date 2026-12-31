@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -19,10 +19,12 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  Upload,
   Users,
 } from 'lucide-react';
 import { AI_GENERATED_EXAM_SPECS } from '@/lib/ai-generated-exams-meta';
 import { PENDING_CHAT_CLASS_ID_STORAGE_KEY } from '@/lib/chat-types';
+import { buildSafeCsv } from '@/lib/csv-safe';
 import type { PublicAuthUser } from '@/lib/auth/auth-types';
 import type { TeacherClassroom } from '@/lib/teacher-portal-db.server';
 import { Modal } from '@/components/ui/Modal';
@@ -51,6 +53,7 @@ export function TeacherClubPortal() {
   const [newSeatLimit, setNewSeatLimit] = useState(30);
 
   // CSV import form
+  const csvFileInputRef = useRef<HTMLInputElement | null>(null);
   const [csvText, setCsvText] = useState(
     'Email,MSSV,Họ tên\nnguyenvanan@sv.edu.vn,2024001,Nguyễn Văn An\ntranthibinh@sv.edu.vn,2024002,Trần Thị Bình'
   );
@@ -384,28 +387,102 @@ export function TeacherClubPortal() {
     }
   };
 
-  const handleExportAccountsCsv = () => {
-    if (provisionedAccounts.length === 0) return;
-    // Security (TCH-001 / CWE-1236): Neutralize spreadsheet formula prefixes & apply RFC-4180 quoting
-    const safeCell = (val: unknown): string => {
-      const raw = val === null || val === undefined ? '' : String(val);
-      const trimmedLead = raw.replace(/^[\x00-\x20]+/, '');
-      const neutralized = /^[\t\r\n]/.test(raw) || /^[=+\-@]/.test(trimmedLead) ? `'${raw}` : raw;
-      return `"${neutralized.replace(/"/g, '""')}"`;
-    };
-    const lines = [
-      ['Email', 'MSSV', 'Ten dang nhap', 'Mat khau tam'].map(safeCell).join(','),
-      ...provisionedAccounts.map((a) =>
-        [a.email, a.studentCode, a.username, a.tempPassword].map(safeCell).join(',')
-      ),
-    ];
-    const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
+  const triggerCsvDownload = (csvContent: string, filename: string) => {
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `wordnest-tai-khoan-lop-${activeClass?.joinCode || 'class'}.csv`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadCsvTemplate = () => {
+    const templateCsv = buildSafeCsv(
+      ['email', 'mssv', 'ho_ten'],
+      [
+        ['nguyenvanan@sv.edu.vn', '2024001', 'Nguyễn Văn An'],
+        ['tranthibinh@sv.edu.vn', '2024002', 'Trần Thị Bình'],
+      ]
+    );
+    triggerCsvDownload(templateCsv, 'wordnest-mau-danh-sach-lop.csv');
+    setNotice({
+      tone: 'ok',
+      text: 'Đã tải file mẫu CSV (email, mssv, ho_ten). Bạn chỉ cần điền danh sách lớp rồi chọn tải lên!',
+    });
+  };
+
+  const handleCsvFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setNotice({ tone: 'err', text: 'File CSV vượt quá 2MB. Vui lòng tách nhỏ danh sách lớp.' });
+      return;
+    }
+    try {
+      const raw = await file.text();
+      const cleaned = raw.replace(/^\uFEFF/, '').trim();
+      if (!cleaned) {
+        setNotice({ tone: 'err', text: 'File CSV đang trống, chưa có dòng học viên nào.' });
+        return;
+      }
+      setCsvText(cleaned);
+      const lineCount = cleaned.split(/\r?\n/).filter((l) => l.trim().length > 0).length;
+      setNotice({
+        tone: 'ok',
+        text: `Đã nạp file "${file.name}" (${lineCount} dòng) vào khung nhập. Kiểm tra nhanh rồi bấm "Nhập lớp & Cấp tài khoản ngay".`,
+      });
+    } catch {
+      setNotice({ tone: 'err', text: 'Không đọc được nội dung file CSV. Vui lòng kiểm tra định dạng UTF-8.' });
+    }
+  };
+
+  const handleExportProgressCsv = () => {
+    if (!activeClass || filteredMembers.length === 0) {
+      setNotice({ tone: 'err', text: 'Chưa có học viên nào trong bảng hiện tại để xuất báo cáo.' });
+      return;
+    }
+    const totalAssignments = activeClass.assignments.length;
+    const csvContent = buildSafeCsv(
+      [
+        'Họ tên',
+        'MSSV',
+        'Email',
+        'Điểm TOEIC dự báo (/990)',
+        'Thẻ FSRS tuần',
+        'Bài tập đã hoàn thành',
+        'Tổng bài tập giao',
+        'Chuỗi ngày học (Streak)',
+        'Trạng thái',
+      ],
+      filteredMembers.map((m) => [
+        m.displayName,
+        m.studentCode,
+        m.email,
+        m.predictedToeicScore,
+        m.weeklyFsrsCards,
+        m.weeklyAssignmentsDone,
+        totalAssignments,
+        m.streakDays,
+        m.streakDays === 0 ? 'Cảnh báo rớt streak' : 'Giữ nhịp tốt',
+      ])
+    );
+    triggerCsvDownload(csvContent, `wordnest-tien-do-lop-${activeClass.joinCode || 'class'}.csv`);
+    setNotice({
+      tone: 'ok',
+      text: `Đã xuất báo cáo tiến độ lớp (${filteredMembers.length} học viên) định dạng .csv an toàn!`,
+    });
+  };
+
+  const handleExportAccountsCsv = () => {
+    if (provisionedAccounts.length === 0) return;
+    // Security (TCH-001 / CWE-1236): Neutralize spreadsheet formula prefixes & apply RFC-4180 quoting
+    const csvContent = buildSafeCsv(
+      ['Email', 'MSSV', 'Ten dang nhap', 'Mat khau tam'],
+      provisionedAccounts.map((a) => [a.email, a.studentCode, a.username, a.tempPassword])
+    );
+    triggerCsvDownload(csvContent, `wordnest-tai-khoan-lop-${activeClass?.joinCode || 'class'}.csv`);
   };
 
   return (
@@ -894,7 +971,7 @@ export function TeacherClubPortal() {
                           }}
                         />
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           data-testid="teacher-filter-all"
@@ -928,6 +1005,22 @@ export function TeacherClubPortal() {
                         >
                           <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                           Nguy cơ rớt streak ({atRiskCount})
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="teacher-export-progress-csv"
+                          disabled={filteredMembers.length === 0}
+                          onClick={handleExportProgressCsv}
+                          className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85 disabled:opacity-45 disabled:cursor-not-allowed transition-opacity"
+                          style={{
+                            backgroundColor: 'var(--card)',
+                            borderColor: 'var(--border)',
+                            color: 'var(--text)',
+                          }}
+                          title="Tải bảng tiến độ lớp dạng .csv để gửi Ban Chủ Nhiệm CLB hoặc Khoa"
+                        >
+                          <Download className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                          <span>Xuất Báo Cáo Tiến Độ Lớp (.csv)</span>
                         </button>
                       </div>
                     </div>
@@ -1149,11 +1242,47 @@ export function TeacherClubPortal() {
                     className="rounded-2xl border p-5 space-y-4"
                     style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
                   >
-                    <div className="space-y-1">
-                      <h3 className="text-sm font-bold">Nhập danh sách lớp CSV (Email + MSSV + Họ tên)</h3>
-                      <p className="text-xs" style={{ color: 'var(--text2)' }}>
-                        Hệ thống tạo sẵn tài khoản học viên và kích hoạt ngay ghế CLB mà <strong>không tốn lượt gửi email OTP</strong>.
-                      </p>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <h3 className="text-sm font-bold">Nhập danh sách lớp CSV (Email + MSSV + Họ tên)</h3>
+                        <p className="text-xs" style={{ color: 'var(--text2)' }}>
+                          Hệ thống tạo sẵn tài khoản học viên và kích hoạt ngay ghế CLB mà <strong>không tốn lượt gửi email OTP</strong>.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          data-testid="btn-download-csv-template"
+                          onClick={handleDownloadCsvTemplate}
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)', color: 'var(--text)' }}
+                        >
+                          <Download className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                          <span>Tải file mẫu CSV</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="btn-upload-csv-file"
+                          onClick={() => csvFileInputRef.current?.click()}
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                          style={{
+                            borderColor: 'var(--accent)',
+                            backgroundColor: 'var(--accent-soft)',
+                            color: 'var(--accent-text)',
+                          }}
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Chọn file .csv từ máy</span>
+                        </button>
+                        <input
+                          ref={csvFileInputRef}
+                          type="file"
+                          accept=".csv,text/csv,.txt"
+                          onChange={handleCsvFileUpload}
+                          className="hidden"
+                          aria-label="Chọn file CSV danh sách lớp từ máy"
+                        />
+                      </div>
                     </div>
                     <form onSubmit={handleImportCsv} className="space-y-3">
                       <textarea

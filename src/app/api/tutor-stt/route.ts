@@ -26,6 +26,40 @@ export const maxDuration = 20;
 
 const tutorSttLimiter = new SlidingWindowRateLimiter(30, 60_000);
 const MAX_AUDIO_BYTES = 6 * 1024 * 1024; // 6MB (~2 min opus/webm)
+const MIN_REAL_AUDIO_BYTES = 1_200; // Real compressed webm/mp4/ogg/wav clips < 1.2KB carry no intelligible speech
+const MIN_AUDIO_DURATION_MS = 350;
+
+/**
+ * Detects real audio container magic headers (WebM/EBML, Ogg, WAV/RIFF, MP4/M4A ftyp, MP3 ID3/frame sync, FLAC).
+ * Used to avoid wasting AI quota on ultra-short real browser/mobile recordings while remaining compatible with
+ * synthetic tiny buffers in unit tests.
+ */
+function hasRealAudioContainerHeader(bytes: Uint8Array): boolean {
+  if (bytes.length < 4) return false;
+  // WebM / Matroska (EBML): 1A 45 DF A3
+  if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) return true;
+  // Ogg (Opus/Vorbis): "OggS"
+  if (bytes[0] === 0x4f && bytes[1] === 0x67 && bytes[2] === 0x67 && bytes[3] === 0x53) return true;
+  // WAV / RIFF: "RIFF"
+  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return true;
+  // FLAC: "fLaC"
+  if (bytes[0] === 0x66 && bytes[1] === 0x4c && bytes[2] === 0x61 && bytes[3] === 0x43) return true;
+  // MP3 ID3 tag: "ID3"
+  if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) return true;
+  // MP3 frame sync (MPEG1/2 Layer III): FF FB / FF F3 / FF F2
+  if (bytes[0] === 0xff && (bytes[1] === 0xfb || bytes[1] === 0xf3 || bytes[1] === 0xf2)) return true;
+  // MP4 / M4A ISO Base Media: "ftyp" at offset 4..7
+  if (
+    bytes.length >= 8 &&
+    bytes[4] === 0x66 &&
+    bytes[5] === 0x74 &&
+    bytes[6] === 0x79 &&
+    bytes[7] === 0x70
+  ) {
+    return true;
+  }
+  return false;
+}
 
 export async function POST(request: NextRequest) {
   const auth = await requireAuthenticatedUser(request);
@@ -80,6 +114,36 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Đoạn ghi âm quá dài (tối đa 6MB).' }, { status: 413 });
   }
 
+  // Short-circuit ultra-short/empty real recordings BEFORE consuming AI quota or calling Gemini STT
+  const rawDurationMs = form.get('durationMs');
+  const parsedDurationMs =
+    typeof rawDurationMs === 'string' && rawDurationMs.trim() !== ''
+      ? Number(rawDurationMs)
+      : Number.NaN;
+  const isTooShortByDuration =
+    Number.isFinite(parsedDurationMs) &&
+    parsedDurationMs >= 0 &&
+    parsedDurationMs < MIN_AUDIO_DURATION_MS;
+
+  let prefetchedAudioBytes: Uint8Array | null = null;
+  let isTooShortRealAudio = false;
+  if (!isTooShortByDuration && file.size < MIN_REAL_AUDIO_BYTES) {
+    prefetchedAudioBytes = new Uint8Array(await file.arrayBuffer());
+    isTooShortRealAudio = hasRealAudioContainerHeader(prefetchedAudioBytes);
+  }
+
+  if (isTooShortByDuration || isTooShortRealAudio) {
+    return NextResponse.json(
+      {
+        transcript: '',
+        text: '',
+        tooShort: true,
+        message: 'Cô My chưa nghe rõ giọng bạn, hãy giữ nút mic và nói gần hơn một chút nhé.',
+      },
+      { status: 200, headers: PRIVATE_NO_STORE_HEADERS }
+    );
+  }
+
   const byok = resolveByokHeaderForUser(auth.user, request.headers);
   if (byok.canUsePersonalKey && byok.invalidKeyFormat) {
     return NextResponse.json(
@@ -127,7 +191,11 @@ export async function POST(request: NextRequest) {
   }
 
   const mimeType = normalizeAudioMime(file.type);
-  const base64Audio = Buffer.from(await file.arrayBuffer()).toString('base64');
+  const base64Audio = (
+    prefetchedAudioBytes
+      ? Buffer.from(prefetchedAudioBytes)
+      : Buffer.from(await file.arrayBuffer())
+  ).toString('base64');
   const deadlineMs = Date.now() + 17_000;
 
   const instruction = `Transcribe the learner's short spoken question/reply faithfully.

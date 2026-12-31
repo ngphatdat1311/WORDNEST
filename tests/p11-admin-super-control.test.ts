@@ -89,11 +89,8 @@ const {
   PUT: putAdminSystemConfig,
 } = await import('../src/app/api/admin/system-config/route.ts');
 const { GET: getAdminAuditLogs } = await import('../src/app/api/admin/audit-logs/route.ts');
-const {
-  buildSafeCsv,
-  GET: getAdminExportCsv,
-  serializeSafeCsvCell,
-} = await import('../src/app/api/admin/export-csv/route.ts');
+const { GET: getAdminExportCsv } = await import('../src/app/api/admin/export-csv/route.ts');
+const { buildSafeCsv, serializeSafeCsvCell } = await import('../src/lib/csv-safe.ts');
 
 function makeAuthedRequest(
   url: string,

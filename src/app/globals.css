@@ -357,10 +357,13 @@
     overflow-x: clip;
   }
 
-  /* Consistent warm keyboard accessibility focus ring (only visible on keyboard navigation) */
-  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 2px;
+  /* Eliminate mobile double-tap zoom delay on interactive controls for instant tap feel */
+  button,
+  a,
+  [role="button"],
+  select,
+  summary {
+    touch-action: manipulation;
   }
 
   input[type="checkbox"],
@@ -572,10 +575,9 @@
     animation: wn-caret-blink 1s steps(1) infinite;
   }
 
-  /* Lightweight 60fps GPU-composited micro-animations */
+  /* Lightweight 60fps GPU-composited micro-animations (avoid permanent will-change on persistent modals/forms) */
   .wn-pop-in {
     animation: wn-pop-in 130ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    will-change: transform, opacity;
   }
 
   .wn-splash-card {
@@ -596,7 +598,22 @@
   /* Pure-CSS SplashIntro & LoginGate animations (zero framer-motion on First Load /) */
   .wn-login-enter {
     animation: wn-login-enter 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    will-change: transform, opacity;
+  }
+
+  /* Off-screen rendering deferral helpers for long lists, exam grids & paper sections */
+  .wn-list-virtual {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 76px;
+  }
+
+  .wn-card-virtual {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 220px;
+  }
+
+  .wn-paper-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 320px;
   }
 
   .wn-splash-backdrop {
@@ -990,4 +1007,15 @@
 [data-paper-surface="dark"] .border-neutral-300,
 [data-paper-surface="dark"] .border-neutral-200 {
   border-color: #4A4136 !important;
+}
+
+/* Mobile GPU relief: cap heavy multi-layer backdrop-blur radius on touch phones to prevent scroll jank */
+@media (max-width: 767px) and (pointer: coarse) {
+  .backdrop-blur-md,
+  .backdrop-blur-lg,
+  .backdrop-blur-xl,
+  .backdrop-blur-2xl {
+    -webkit-backdrop-filter: blur(6px) !important;
+    backdrop-filter: blur(6px) !important;
+  }
 }

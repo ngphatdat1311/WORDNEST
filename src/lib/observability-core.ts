@@ -91,7 +91,12 @@ export function sanitizeTelemetryMessage(input: string, maxLength: number = 600)
       }
     )
     // 5. Email addresses (PII)
-    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]');
+    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]')
+    // 6. Vietnamese mobile phone numbers (03/05/07/08/09 or +84 prefix, exact 10-digit national number, excluding IDs/scores)
+    .replace(
+      /(?<![A-Za-z0-9_])(?:\+84[\s.-]?|0)(?:3|5|7|8|9)\d(?:[\s.-]?\d){7}(?![A-Za-z0-9_])/g,
+      '[REDACTED_PHONE]'
+    );
 
   return sanitized.slice(0, Math.max(16, maxLength));
 }
@@ -109,7 +114,11 @@ export function sanitizeTelemetryRecord(
 
     if (SENSITIVE_KEY_RE.test(key)) {
       if (typeof value === 'string') {
-        out[key] = /email/i.test(key) ? '[REDACTED_EMAIL]' : '[REDACTED_SECRET]';
+        out[key] = /email/i.test(key)
+          ? '[REDACTED_EMAIL]'
+          : /phone/i.test(key)
+            ? '[REDACTED_PHONE]'
+            : '[REDACTED_SECRET]';
       }
       continue;
     }

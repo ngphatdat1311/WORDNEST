@@ -631,7 +631,7 @@ export function WordlistView({ embeddedInHub = true }: { embeddedInHub?: boolean
                   return (
                   <div
                     key={w.id}
-                    className={`bg-warm-card rounded-2xl p-4 space-y-2 ${w.suspended ? 'opacity-55' : ''}`}
+                    className={`wn-card-virtual bg-warm-card rounded-2xl p-4 space-y-2 ${w.suspended ? 'opacity-55' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>

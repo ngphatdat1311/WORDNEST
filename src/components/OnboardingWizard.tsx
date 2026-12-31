@@ -546,7 +546,7 @@ export function OnboardingWizard({
         {/* Progress Bar */}
         <div className="h-1 w-full" style={{ backgroundColor: 'var(--bg3)' }}>
           <div
-            className="h-full transition-all duration-300"
+            className="h-full transition-[width] duration-300"
             style={{ width: `${progressPct}%`, backgroundColor: 'var(--accent)' }}
           />
         </div>
@@ -566,7 +566,7 @@ export function OnboardingWizard({
                       data-testid={`onboarding-goal-${track.id}`}
                       aria-pressed={active}
                       onClick={() => handleSelectGoal(track.id)}
-                      className="text-left p-4 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-2.5"
+                      className="text-left p-4 rounded-2xl border transition-colors cursor-pointer flex items-start justify-between gap-2.5"
                       style={{
                         backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
                         borderColor: active ? 'var(--accent)' : 'var(--border)',
@@ -637,7 +637,7 @@ export function OnboardingWizard({
                         setSelfAssessedLevel(opt.id);
                         setHasTouchedLevel(true);
                       }}
-                      className="text-left p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-2.5"
+                      className="text-left p-3.5 rounded-2xl border transition-colors cursor-pointer flex items-start justify-between gap-2.5"
                       style={{
                         backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
                         borderColor: active ? 'var(--accent)' : 'var(--border)',
@@ -680,7 +680,7 @@ export function OnboardingWizard({
                 type="button"
                 data-testid="onboarding-start-test-btn"
                 onClick={handleStartTest}
-                className="w-full text-left rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition-all hover:opacity-95"
+                className="w-full text-left rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition-colors hover:opacity-95"
                 style={{
                   backgroundColor: 'var(--bg2)',
                   borderColor: 'var(--accent)',
@@ -730,7 +730,7 @@ export function OnboardingWizard({
                         data-testid={`onboarding-mode-${opt.id}`}
                         aria-pressed={active}
                         onClick={() => setPreferredMode(opt.id)}
-                        className="text-left p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-3"
+                        className="text-left p-3.5 rounded-2xl border transition-colors cursor-pointer flex items-start justify-between gap-3"
                         style={{
                           backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
                           borderColor: active ? 'var(--accent)' : 'var(--border)',
@@ -793,7 +793,7 @@ export function OnboardingWizard({
                         data-testid={`onboarding-skill-${opt.id}`}
                         aria-pressed={active}
                         onClick={() => setPrioritySkill(opt.id)}
-                        className="p-3 rounded-xl border text-left cursor-pointer transition-all flex items-start justify-between gap-2"
+                        className="p-3 rounded-xl border text-left cursor-pointer transition-colors flex items-start justify-between gap-2"
                         style={{
                           backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
                           borderColor: active ? 'var(--accent)' : 'var(--border)',
@@ -846,7 +846,7 @@ export function OnboardingWizard({
                         data-testid={`onboarding-minutes-${opt.minutes}`}
                         aria-pressed={active}
                         onClick={() => setDailyMinutes(opt.minutes)}
-                        className="p-3 rounded-xl border text-left cursor-pointer transition-all flex items-start justify-between gap-1.5"
+                        className="p-3 rounded-xl border text-left cursor-pointer transition-colors flex items-start justify-between gap-1.5"
                         style={{
                           backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
                           borderColor: active ? 'var(--accent)' : 'var(--border)',
@@ -955,7 +955,7 @@ export function OnboardingWizard({
                       type="button"
                       data-testid={`placement-opt-${opt.id}`}
                       onClick={() => handleAnswerOption(opt.id)}
-                      className="w-full text-left px-4 py-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3 hover:opacity-92"
+                      className="w-full text-left px-4 py-3 rounded-xl border transition-colors cursor-pointer flex items-center gap-3 hover:opacity-92"
                       style={{
                         backgroundColor: selected ? 'var(--accent-soft)' : 'var(--card)',
                         borderColor: selected ? 'var(--accent)' : 'var(--border)',
@@ -1329,7 +1329,7 @@ export function OnboardingWizard({
                           type="button"
                           aria-pressed={checked}
                           onClick={() => togglePack(pack.id)}
-                          className="p-3 rounded-xl border text-left cursor-pointer flex items-start justify-between gap-2 transition-all"
+                          className="p-3 rounded-xl border text-left cursor-pointer flex items-start justify-between gap-2 transition-colors"
                           style={{
                             backgroundColor: checked ? 'var(--accent-soft)' : 'var(--card)',
                             borderColor: checked ? 'var(--accent)' : 'var(--border)',

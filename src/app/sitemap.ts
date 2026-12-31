@@ -1,55 +1,54 @@
 import type { MetadataRoute } from 'next';
-import { MARKETING_ORIGIN } from '../lib/app-config.ts';
-
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || MARKETING_ORIGIN).replace(/\/$/, '');
+import { getPublicSiteOrigin } from '../lib/app-config.ts';
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const siteUrl = getPublicSiteOrigin().replace(/\/$/, '');
   const now = new Date();
   return [
     {
-      url: `${SITE_URL}/gioi-thieu`,
+      url: `${siteUrl}/`,
       lastModified: now,
       changeFrequency: 'weekly',
       priority: 1.0,
     },
     {
-      url: `${SITE_URL}/bang-gia`,
+      url: `${siteUrl}/bang-gia`,
       lastModified: now,
       changeFrequency: 'weekly',
       priority: 0.9,
     },
     {
-      url: `${SITE_URL}/huong-dan`,
+      url: `${siteUrl}/huong-dan`,
       lastModified: now,
       changeFrequency: 'monthly',
       priority: 0.8,
     },
     {
-      url: `${SITE_URL}/`,
+      url: `${siteUrl}/tinh-diem-toeic`,
       lastModified: now,
-      changeFrequency: 'weekly',
+      changeFrequency: 'monthly',
       priority: 0.85,
     },
     {
-      url: `${SITE_URL}/chinh-sach-bao-mat`,
+      url: `${siteUrl}/chinh-sach-bao-mat`,
       lastModified: now,
       changeFrequency: 'yearly',
       priority: 0.4,
     },
     {
-      url: `${SITE_URL}/dieu-khoan`,
+      url: `${siteUrl}/dieu-khoan`,
       lastModified: now,
       changeFrequency: 'yearly',
       priority: 0.4,
     },
     {
-      url: `${SITE_URL}/chinh-sach-hoan-tien`,
+      url: `${siteUrl}/chinh-sach-hoan-tien`,
       lastModified: now,
       changeFrequency: 'yearly',
       priority: 0.5,
     },
     {
-      url: `${SITE_URL}/giay-phep`,
+      url: `${siteUrl}/giay-phep`,
       lastModified: now,
       changeFrequency: 'yearly',
       priority: 0.3,

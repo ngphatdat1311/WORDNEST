@@ -18,6 +18,7 @@ import { PENDING_CHAT_CLASS_ID_STORAGE_KEY } from '@/lib/chat-types';
 import { createGlobalPendingGradesFlusher } from '@/lib/exam-grading-client';
 import { computeJourneySummary } from '@/lib/game-journey';
 import { resolveTourIdForTab, type GuidedTourId } from '@/lib/guided-tour-types';
+import { trackScreenView } from '@/lib/observability.client';
 import { getEffectiveStreakCount, isSrsDue } from '@/lib/srs';
 import { useStoreHydrated, useWordNestStore } from '@/store/useWordNestStore';
 import type { NavTab } from '@/types/wordnest';
@@ -139,6 +140,23 @@ function resolveZoneForTab(tab: NavTab): AppZone {
   return 'vocab';
 }
 
+const AppShellToast = React.memo(function AppShellToast({
+  hideMobileBottomNav,
+}: {
+  hideMobileBottomNav: boolean;
+}) {
+  const toast = useWordNestStore((s) => s.toast);
+  const clearToast = useWordNestStore((s) => s.clearToast);
+  return (
+    <ToastBanner
+      toast={toast}
+      onDismiss={clearToast}
+      placement="shell"
+      hideMobileBottomNav={hideMobileBottomNav}
+    />
+  );
+});
+
 export function AppShell() {
   const activeTab = useWordNestStore((s) => s.activeTab);
   const activeDictationLessonId = useWordNestStore((s) => s.activeDictationLessonId);
@@ -174,8 +192,6 @@ export function AppShell() {
     return false;
   }, [streak.count, foldersCount, dictationProgress]);
 
-  const toast = useWordNestStore((s) => s.toast);
-  const clearToast = useWordNestStore((s) => s.clearToast);
   const addCustomLesson = useWordNestStore((s) => s.addCustomLesson);
   const openDictationLesson = useWordNestStore((s) => s.openDictationLesson);
   const onboardingCompleted = useWordNestStore((s) => s.onboardingCompleted);
@@ -183,6 +199,23 @@ export function AppShell() {
   const recordExamAttempt = useWordNestStore((s) => s.recordExamAttempt);
   const showToast = useWordNestStore((s) => s.showToast);
   const hydrated = useStoreHydrated();
+
+  // Break initial startup waterfall: prefetch the likely first view chunk in parallel
+  // while IndexedDB hydration and `/api/auth/me` are still in flight.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let hasPriorSession = false;
+    try {
+      hasPriorSession = Boolean(window.localStorage.getItem('wn_last_auth_uid'));
+    } catch {
+      // ignore storage errors
+    }
+    if (hasPriorSession) {
+      void import('./HomeView');
+    } else {
+      void import('./LoginGate');
+    }
+  }, []);
 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [quickHelpOpen, setQuickHelpOpen] = useState(false);
@@ -329,11 +362,16 @@ export function AppShell() {
     if (activeTab !== 'messages' && activeTab !== 'admin') {
       lastStudyTabRef.current = activeTab;
     }
-  }, [activeTab]);
+    if (hydrated) {
+      trackScreenView(activeTab);
+    }
+  }, [activeTab, hydrated]);
 
-  // Lightweight background unread-count poll (paused while ChatView is mounted so polling never doubles)
+  // Lightweight background unread-count poll (paused while ChatView is mounted so polling never doubles;
+  // depends on `isMessagesTab` boolean instead of `activeTab` so switching study tabs never fires redundant requests)
+  const isMessagesTab = activeTab === 'messages';
   useEffect(() => {
-    if (!hydrated || !authenticatedUserId || !isOnline || activeTab === 'messages') return;
+    if (!hydrated || !authenticatedUserId || !isOnline || isMessagesTab) return;
     let cancelled = false;
     const pollUnread = async () => {
       if (document.visibilityState === 'hidden') return;
@@ -362,7 +400,7 @@ export function AppShell() {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [hydrated, authenticatedUserId, isOnline, activeTab]);
+  }, [hydrated, authenticatedUserId, isOnline, isMessagesTab]);
 
   // ═══ CHROME EXTENSION / DESKTOP CAPTURE INBOX ═══
   const { extensionInbox, consumeExtensionWord, clearExtensionInbox } =
@@ -426,50 +464,64 @@ export function AppShell() {
   const shouldHideMobileBottomNav =
     hideMobileBottomNav || (activeTab === 'messages' && chatThreadActive);
 
-  // Streamlined 5-item primary navigation (plain learner language, zero technical jargon)
-  const primaryNavItems: PrimaryNavItem[] = [
-    {
-      id: 'home',
-      testId: 'nav-home',
-      label: 'Hôm nay',
-      subtitle: 'Bước học tiếp theo',
-      icon: Home,
-      match: activeTab === 'home',
-    },
-    {
-      id: 'flashcard',
-      testId: 'nav-vocab',
-      label: 'Từ vựng',
-      subtitle: 'Ôn thẻ · Chủ đề · Trò chơi',
-      icon: BookOpen,
-      match: isVocabTab,
-      badge: srsDueCount > 0 ? String(srsDueCount) : undefined,
-    },
-    {
-      id: 'exam',
-      testId: 'nav-exam',
-      label: 'Luyện đề',
-      subtitle: 'Đề TOEIC chuẩn & Luyện từng phần',
-      icon: GraduationCap,
-      match: activeTab === 'exam',
-    },
-    {
-      id: 'dictation',
-      testId: 'nav-dictation',
-      label: 'Nghe chép',
-      subtitle: 'Nghe chép & nói nhại',
-      icon: Headphones,
-      match: activeTab === 'dictation',
-    },
-    {
-      id: 'progress',
-      testId: 'nav-progress',
-      label: 'Kết quả học',
-      subtitle: 'Tiến độ & lịch theo tuần',
-      icon: BarChart3,
-      match: activeTab === 'progress',
-    },
-  ];
+  // Streamlined 5-item primary navigation (memoized so memoized nav bars skip redundant re-renders)
+  const primaryNavItems = useMemo<PrimaryNavItem[]>(
+    () => [
+      {
+        id: 'home',
+        testId: 'nav-home',
+        label: 'Hôm nay',
+        subtitle: 'Bước học tiếp theo',
+        icon: Home,
+        match: activeTab === 'home',
+      },
+      {
+        id: 'flashcard',
+        testId: 'nav-vocab',
+        label: 'Từ vựng',
+        subtitle: 'Ôn thẻ · Chủ đề · Trò chơi',
+        icon: BookOpen,
+        match: isVocabTab,
+        badge: srsDueCount > 0 ? String(srsDueCount) : undefined,
+      },
+      {
+        id: 'exam',
+        testId: 'nav-exam',
+        label: 'Luyện đề',
+        subtitle: 'Đề TOEIC chuẩn & Luyện từng phần',
+        icon: GraduationCap,
+        match: activeTab === 'exam',
+      },
+      {
+        id: 'dictation',
+        testId: 'nav-dictation',
+        label: 'Nghe chép',
+        subtitle: 'Nghe chép & nói nhại',
+        icon: Headphones,
+        match: activeTab === 'dictation',
+      },
+      {
+        id: 'progress',
+        testId: 'nav-progress',
+        label: 'Kết quả học',
+        subtitle: 'Tiến độ & lịch theo tuần',
+        icon: BarChart3,
+        match: activeTab === 'progress',
+      },
+    ],
+    [activeTab, isVocabTab, srsDueCount]
+  );
+
+  const handleBackToAdmin = useCallback(() => setAdminWorkspaceMode('admin'), [setAdminWorkspaceMode]);
+  const handleOpenPalette = useCallback(() => setPaletteOpen(true), []);
+  const handleOpenAccountModal = useCallback(() => setAccountModalOpen(true), []);
+  const handleOpenQuickHelp = useCallback(() => setQuickHelpOpen(true), []);
+  const handleSelectHome = useCallback(() => setActiveTab('home'), [setActiveTab]);
+  const handleOpenMessages = useCallback(() => setActiveTab('messages'), [setActiveTab]);
+  const handleOpenUpdateModal = useCallback(() => updater.setModalOpen(true), [updater]);
+  const handleLogoutClick = useCallback(() => {
+    void handleLogout();
+  }, [handleLogout]);
 
   // Prevent SSR/client hydration mismatch with Zustand localStorage persistence
   if (!hydrated || authState.checking) {
@@ -656,13 +708,13 @@ export function AppShell() {
           updateModalOpen={updater.modalOpen}
           latestVersion={updater.state.latestVersion}
           onSelectTab={setActiveTab}
-          onBackToAdmin={() => setAdminWorkspaceMode('admin')}
-          onOpenPalette={() => setPaletteOpen(true)}
-          onOpenUpdateModal={() => updater.setModalOpen(true)}
-          onOpenAccountModal={() => setAccountModalOpen(true)}
-          onOpenQuickHelp={() => setQuickHelpOpen(true)}
+          onBackToAdmin={handleBackToAdmin}
+          onOpenPalette={handleOpenPalette}
+          onOpenUpdateModal={handleOpenUpdateModal}
+          onOpenAccountModal={handleOpenAccountModal}
+          onOpenQuickHelp={handleOpenQuickHelp}
           onToggleTheme={toggleTheme}
-          onLogout={() => void handleLogout()}
+          onLogout={handleLogoutClick}
         />
 
         {/* ═══ MOBILE STICKY TOP HEADER (< lg) ═══ */}
@@ -675,13 +727,13 @@ export function AppShell() {
           hasAvailableUpdate={updater.hasAvailableUpdate}
           updateModalOpen={updater.modalOpen}
           latestVersion={updater.state.latestVersion}
-          onSelectHome={() => setActiveTab('home')}
-          onOpenMessages={() => setActiveTab('messages')}
-          onBackToAdmin={() => setAdminWorkspaceMode('admin')}
-          onOpenUpdateModal={() => updater.setModalOpen(true)}
-          onOpenQuickHelp={() => setQuickHelpOpen(true)}
-          onOpenPalette={() => setPaletteOpen(true)}
-          onOpenAccountModal={() => setAccountModalOpen(true)}
+          onSelectHome={handleSelectHome}
+          onOpenMessages={handleOpenMessages}
+          onBackToAdmin={handleBackToAdmin}
+          onOpenUpdateModal={handleOpenUpdateModal}
+          onOpenQuickHelp={handleOpenQuickHelp}
+          onOpenPalette={handleOpenPalette}
+          onOpenAccountModal={handleOpenAccountModal}
           onToggleTheme={toggleTheme}
         />
 
@@ -943,8 +995,8 @@ export function AppShell() {
                 journeyBadge={journeyBadge}
                 theme={theme}
                 onSelectTab={setActiveTab}
-                onOpenAccountModal={() => setAccountModalOpen(true)}
-                onOpenQuickHelp={() => setQuickHelpOpen(true)}
+                onOpenAccountModal={handleOpenAccountModal}
+                onOpenQuickHelp={handleOpenQuickHelp}
                 onToggleTheme={toggleTheme}
               />
             )}
@@ -954,13 +1006,8 @@ export function AppShell() {
         {/* ═══ IN-APP UPDATE & MANDATORY UPDATE GATE MODAL ═══ */}
         {globalUpdateOverlay}
 
-        {/* ═══ GLOBAL TOAST & 5s UNDO TOAST ═══ */}
-        <ToastBanner
-          toast={toast}
-          onDismiss={clearToast}
-          placement="shell"
-          hideMobileBottomNav={shouldHideMobileBottomNav}
-        />
+        {/* ═══ GLOBAL TOAST & 5s UNDO TOAST (isolated subscriber so toasts never re-render AppShell) ═══ */}
+        <AppShellToast hideMobileBottomNav={shouldHideMobileBottomNav} />
       </div>
     </>
   );

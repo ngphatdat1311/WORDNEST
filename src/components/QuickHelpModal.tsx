@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
@@ -9,7 +9,9 @@ import {
   Compass,
   ExternalLink,
   HelpCircle,
+  Search,
   Target,
+  Wrench,
   X,
 } from 'lucide-react';
 import {
@@ -18,6 +20,59 @@ import {
   type GuidedTourId,
 } from '@/lib/guided-tour';
 import { useDialogA11y } from '@/lib/use-focus-trap';
+
+interface TroubleshootingTip {
+  id: string;
+  tag: string;
+  question: string;
+  answer: string;
+  keywords: string;
+}
+
+const TROUBLESHOOTING_TIPS: readonly TroubleshootingTip[] = [
+  {
+    id: 'fix-otp',
+    tag: 'OTP',
+    question: 'Không nhận được mã OTP xác nhận email?',
+    answer:
+      'Hãy kiểm tra mục Thư rác (Spam) hoặc Quảng cáo, đợi 60 giây rồi bấm Gửi lại mã. Nếu email trường/cơ quan chặn thư tự động, bạn có thể đổi sang Gmail cá nhân hoặc đăng nhập bằng tên đăng nhập đã tạo.',
+    keywords: 'otp email ma xac nhan khong gui thu rac spam dang ky dang nhap',
+  },
+  {
+    id: 'fix-payos',
+    tag: 'PayOS',
+    question: 'Đã chuyển khoản VietQR (PayOS) nhưng chưa thấy lên gói?',
+    answer:
+      'Hệ thống tự đối soát sau 5–30 giây khi bạn chuyển đúng số tiền và nội dung trên mã QR. Nếu sau 2 phút vẫn chưa cập nhật, hãy tải lại trang hoặc mở Hồ sơ tài khoản; vẫn chưa thấy hãy gửi mã đơn hàng qua Zalo OA hoặc email hỗ trợ để kích hoạt ngay.',
+    keywords: 'payos vietqr chuyen khoan thanh toan chua len goi kich hoat don hang',
+  },
+  {
+    id: 'fix-devices',
+    tag: 'Thiết bị',
+    question: 'Báo vượt quá giới hạn thiết bị đăng nhập?',
+    answer:
+      'Gói Trải Nghiệm dùng đồng thời tối đa 2 thiết bị, các gói trả phí tối đa 3 thiết bị. Bạn chỉ cần vào Hồ sơ & Cài đặt → mục Thiết bị đang đăng nhập, bấm "Đăng xuất thiết bị cũ" là có thể đăng nhập máy mới ngay.',
+    keywords: 'thiet bi may tinh dien thoai gioi han dang xuat vuot qua 2 3',
+  },
+  {
+    id: 'fix-audio',
+    tag: 'Audio',
+    question: 'Không nghe thấy tiếng đề Listening hoặc giọng Cô My?',
+    answer:
+      'Kiểm tra âm lượng loa/tai nghe, tắt công tắc im lặng trên điện thoại rồi bấm lại trực tiếp nút Phát (trình duyệt cần thao tác chạm trực tiếp để mở âm thanh). Nếu mạng yếu, chờ 2–3 giây để bộ đệm tải xong đoạn nghe.',
+    keywords: 'audio am thanh loa tieng nghe listening giong co my khong phat mute',
+  },
+] as const;
+
+function normalizeSearchText(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .trim();
+}
 
 interface QuickHelpModalProps {
   open: boolean;
@@ -35,8 +90,29 @@ export function QuickHelpModal({
   onStartPlacementTest,
 }: QuickHelpModalProps) {
   const [openFaqId, setOpenFaqId] = useState<string | null>(QUICK_HELP_ITEMS[0]?.id ?? null);
+  const [searchQuery, setSearchQuery] = useState('');
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useDialogA11y(open, dialogRef);
+
+  const normalizedQuery = useMemo(() => normalizeSearchText(searchQuery), [searchQuery]);
+
+  const filteredFaqItems = useMemo(() => {
+    if (!normalizedQuery) return QUICK_HELP_ITEMS;
+    return QUICK_HELP_ITEMS.filter((item) =>
+      normalizeSearchText(`${item.question} ${item.answer}`).includes(normalizedQuery)
+    );
+  }, [normalizedQuery]);
+
+  const filteredTroubleshootingTips = useMemo(() => {
+    if (!normalizedQuery) return TROUBLESHOOTING_TIPS;
+    return TROUBLESHOOTING_TIPS.filter((tip) =>
+      normalizeSearchText(`${tip.tag} ${tip.question} ${tip.answer} ${tip.keywords}`).includes(
+        normalizedQuery
+      )
+    );
+  }, [normalizedQuery]);
+
+  const totalMatches = filteredFaqItems.length + filteredTroubleshootingTips.length;
 
   useEffect(() => {
     if (!open) return;
@@ -153,47 +229,187 @@ export function QuickHelpModal({
             </button>
           </div>
 
-          {/* Tour Picker for other screens */}
+          {/* Instant Search Bar for Quick Help & Troubleshooting */}
           <div className="space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
-              Mẹo sử dụng thường gặp
-            </p>
-            <div className="space-y-1.5">
-              {QUICK_HELP_ITEMS.map((item) => {
-                const isOpen = openFaqId === item.id;
+            <div className="relative">
+              <Search
+                className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                style={{ color: 'var(--text3)' }}
+              />
+              <input
+                type="search"
+                data-testid="quick-help-search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm nhanh: OTP, PayOS, Thiết bị, Audio, Cô My..."
+                aria-label="Tìm nhanh câu hỏi và mẹo xử lý lỗi"
+                className="w-full min-h-[40px] pl-9 pr-8 py-2 rounded-xl border text-xs outline-none"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text)',
+                }}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:opacity-80 cursor-pointer"
+                  style={{ color: 'var(--text3)' }}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(['OTP', 'PayOS', 'Thiết bị', 'Audio'] as const).map((chip) => {
+                const isSelected = normalizedQuery === normalizeSearchText(chip);
                 return (
-                  <div
-                    key={item.id}
-                    className="rounded-xl border overflow-hidden"
-                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => setSearchQuery(isSelected ? '' : chip)}
+                    className="px-2.5 py-1 rounded-full border text-[11px] font-medium cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor: isSelected ? 'var(--accent-soft)' : 'var(--bg)',
+                      borderColor: isSelected ? 'var(--accent)' : 'var(--border)',
+                      color: isSelected ? 'var(--accent-text)' : 'var(--text2)',
+                    }}
                   >
-                    <button
-                      type="button"
-                      aria-expanded={isOpen}
-                      onClick={() => setOpenFaqId(isOpen ? null : item.id)}
-                      className="w-full min-h-[40px] px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
-                      style={{ color: 'var(--text)' }}
-                    >
-                      <span>{item.question}</span>
-                      {isOpen ? (
-                        <ChevronUp className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
-                      ) : (
-                        <ChevronDown className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
-                      )}
-                    </button>
-                    {isOpen && (
-                      <div
-                        className="px-3.5 pb-3 text-xs leading-relaxed border-t pt-2"
-                        style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
-                      >
-                        {item.answer}
-                      </div>
-                    )}
-                  </div>
+                    {chip}
+                  </button>
                 );
               })}
             </div>
           </div>
+
+          {totalMatches === 0 ? (
+            <div
+              className="rounded-2xl border p-4 text-center space-y-2"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            >
+              <p className="text-xs font-semibold">
+                Không tìm thấy mục nào khớp với &ldquo;{searchQuery.trim()}&rdquo;
+              </p>
+              <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                Thử tìm bằng từ khóa ngắn hơn như OTP, PayOS, Thiết bị, Audio hoặc xem trang Hướng dẫn đầy đủ.
+              </p>
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="text-xs font-semibold underline cursor-pointer"
+                style={{ color: 'var(--accent-text)' }}
+              >
+                Xóa từ khóa tìm kiếm
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* 4 Common Troubleshooting Tips (OTP, PayOS, Devices, Audio) */}
+              {filteredTroubleshootingTips.length > 0 && (
+                <div className="space-y-2">
+                  <p
+                    className="text-[11px] font-semibold uppercase tracking-wider inline-flex items-center gap-1.5"
+                    style={{ color: 'var(--text3)' }}
+                  >
+                    <Wrench className="w-3.5 h-3.5" />
+                    Xử lý nhanh 4 lỗi thường gặp
+                  </p>
+                  <div className="space-y-1.5">
+                    {filteredTroubleshootingTips.map((tip) => {
+                      const isOpen = Boolean(normalizedQuery) || openFaqId === tip.id;
+                      return (
+                        <div
+                          key={tip.id}
+                          className="rounded-xl border overflow-hidden"
+                          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                        >
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            onClick={() => setOpenFaqId(openFaqId === tip.id ? null : tip.id)}
+                            className="w-full min-h-[40px] px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
+                            style={{ color: 'var(--text)' }}
+                          >
+                            <span className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"
+                                style={{
+                                  backgroundColor: 'var(--accent-soft)',
+                                  color: 'var(--accent-text)',
+                                }}
+                              >
+                                {tip.tag}
+                              </span>
+                              <span className="truncate sm:whitespace-normal">{tip.question}</span>
+                            </span>
+                            {isOpen ? (
+                              <ChevronUp className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
+                            )}
+                          </button>
+                          {isOpen && (
+                            <div
+                              className="px-3.5 pb-3 text-xs leading-relaxed border-t pt-2"
+                              style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
+                            >
+                              {tip.answer}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Tour Picker & Quick Help FAQ */}
+              {filteredFaqItems.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>
+                    Mẹo sử dụng thường gặp
+                  </p>
+                  <div className="space-y-1.5">
+                    {filteredFaqItems.map((item) => {
+                      const isOpen = Boolean(normalizedQuery) || openFaqId === item.id;
+                      return (
+                        <div
+                          key={item.id}
+                          className="rounded-xl border overflow-hidden"
+                          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                        >
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            onClick={() => setOpenFaqId(openFaqId === item.id ? null : item.id)}
+                            className="w-full min-h-[40px] px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
+                            style={{ color: 'var(--text)' }}
+                          >
+                            <span>{item.question}</span>
+                            {isOpen ? (
+                              <ChevronUp className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
+                            )}
+                          </button>
+                          {isOpen && (
+                            <div
+                              className="px-3.5 pb-3 text-xs leading-relaxed border-t pt-2"
+                              style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}
+                            >
+                              {item.answer}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </div>
 
         {/* Footer */}

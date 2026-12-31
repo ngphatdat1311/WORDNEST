@@ -39,6 +39,7 @@ import {
 } from '@/lib/knowledge-links';
 import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
 import { addDaysToDateKey, getEffectiveStreakCount, isSrsDue, localDateKey } from '@/lib/srs';
+import { subscribeCrossTabAuthSync } from '@/lib/storage-adapter';
 import { buildDailyMissions, type DailyMissionItem } from '@/lib/study-roadmaps';
 import { speakEnglish } from '@/lib/speech';
 import { getPreferredStudyModeShortLabel as getPreferredModeLabel } from '@/lib/ui-labels-vi';
@@ -76,7 +77,51 @@ function getLast7Days(
   return out;
 }
 
+interface ClassAssignmentItem {
+  classId: string;
+  className: string;
+  clubName: string;
+  ownerName: string;
+  joinCode: string;
+  membershipConfirmed: boolean;
+  assignmentId: string;
+  title: string;
+  examId: string;
+  targetLabel: string;
+  dueAt: string;
+  antiTabSwitch: boolean;
+  createdAt: string;
+}
+
+const ASSIGNMENTS_CACHE_TTL_MS = 60_000;
+let classAssignmentsCache: {
+  scopeKey: string;
+  fetchedAt: number;
+  items: ClassAssignmentItem[];
+} | null = null;
+
+function getAssignmentsScopeKey(): string {
+  if (typeof window === 'undefined') return 'default';
+  try {
+    return window.localStorage.getItem('wn_last_auth_uid') || 'default';
+  } catch {
+    return 'default';
+  }
+}
+
+function readFreshAssignmentsCache(scopeKey: string): ClassAssignmentItem[] | null {
+  if (
+    classAssignmentsCache &&
+    classAssignmentsCache.scopeKey === scopeKey &&
+    Date.now() - classAssignmentsCache.fetchedAt < ASSIGNMENTS_CACHE_TTL_MS
+  ) {
+    return classAssignmentsCache.items;
+  }
+  return null;
+}
+
 export function HomeView() {
+  const assignmentsScopeKey = getAssignmentsScopeKey();
   const words = useWordNestStore((s) => s.words);
   const streak = useWordNestStore((s) => s.streak);
   const dailyGoal = useWordNestStore((s) => s.dailyGoal);
@@ -102,23 +147,15 @@ export function HomeView() {
   const [showMobileSummary, setShowMobileSummary] = useState(false);
   const [showRecentWords, setShowRecentWords] = useState(false);
   const [confirmingClassId, setConfirmingClassId] = useState<string | null>(null);
-  const [classAssignments, setClassAssignments] = useState<
-    Array<{
-      classId: string;
-      className: string;
-      clubName: string;
-      ownerName: string;
-      joinCode: string;
-      membershipConfirmed: boolean;
-      assignmentId: string;
-      title: string;
-      examId: string;
-      targetLabel: string;
-      dueAt: string;
-      antiTabSwitch: boolean;
-      createdAt: string;
-    }>
-  >([]);
+  const [classAssignments, setClassAssignments] = useState<ClassAssignmentItem[]>(
+    () => readFreshAssignmentsCache(assignmentsScopeKey) ?? []
+  );
+
+  useEffect(() => {
+    return subscribeCrossTabAuthSync(() => {
+      classAssignmentsCache = null;
+    });
+  }, []);
 
   useEffect(() => {
     if (!showStreakPopover) return;
@@ -142,51 +179,50 @@ export function HomeView() {
     };
   }, [showStreakPopover]);
 
-  const fetchClassAssignmentsList = React.useCallback(async () => {
-    try {
-      const res = await fetch('/api/learner/assignments', { cache: 'no-store' });
-      if (!res.ok) return null;
-      const data = await res.json().catch(() => null);
-      if (!data || !Array.isArray(data.memberships)) return null;
-      const flat: Array<{
-        classId: string;
-        className: string;
-        clubName: string;
-        ownerName: string;
-        joinCode: string;
-        membershipConfirmed: boolean;
-        assignmentId: string;
-        title: string;
-        examId: string;
-        targetLabel: string;
-        dueAt: string;
-        antiTabSwitch: boolean;
-        createdAt: string;
-      }> = [];
-      for (const m of data.memberships) {
-        for (const a of Array.isArray(m.assignments) ? m.assignments : []) {
-          flat.push({
-            classId: String(m.classId || ''),
-            className: String(m.className || ''),
-            clubName: String(m.clubName || ''),
-            ownerName: String(m.ownerName || ''),
-            joinCode: String(m.joinCode || ''),
-            membershipConfirmed: m.membershipConfirmed !== false,
-            assignmentId: String(a.id || ''),
-            title: String(a.title || ''),
-            examId: String(a.examId || ''),
-            targetLabel: String(a.targetLabel || ''),
-            dueAt: String(a.dueAt || ''),
-            antiTabSwitch: Boolean(a.antiTabSwitch),
-            createdAt: String(a.createdAt || ''),
-          });
-        }
+  const fetchClassAssignmentsList = React.useCallback(
+    async (opts?: { force?: boolean }) => {
+      if (!opts?.force) {
+        const cached = readFreshAssignmentsCache(assignmentsScopeKey);
+        if (cached) return cached;
       }
-      return flat.slice(0, 6);
-    } catch {
-      return null;
-    }
-  }, []);
+      try {
+        const res = await fetch('/api/learner/assignments', { cache: 'no-store' });
+        if (!res.ok) return null;
+        const data = await res.json().catch(() => null);
+        if (!data || !Array.isArray(data.memberships)) return null;
+        const flat: ClassAssignmentItem[] = [];
+        for (const m of data.memberships) {
+          for (const a of Array.isArray(m.assignments) ? m.assignments : []) {
+            flat.push({
+              classId: String(m.classId || ''),
+              className: String(m.className || ''),
+              clubName: String(m.clubName || ''),
+              ownerName: String(m.ownerName || ''),
+              joinCode: String(m.joinCode || ''),
+              membershipConfirmed: m.membershipConfirmed !== false,
+              assignmentId: String(a.id || ''),
+              title: String(a.title || ''),
+              examId: String(a.examId || ''),
+              targetLabel: String(a.targetLabel || ''),
+              dueAt: String(a.dueAt || ''),
+              antiTabSwitch: Boolean(a.antiTabSwitch),
+              createdAt: String(a.createdAt || ''),
+            });
+          }
+        }
+        const trimmed = flat.slice(0, 6);
+        classAssignmentsCache = {
+          scopeKey: assignmentsScopeKey,
+          fetchedAt: Date.now(),
+          items: trimmed,
+        };
+        return trimmed;
+      } catch {
+        return null;
+      }
+    },
+    [assignmentsScopeKey]
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -212,7 +248,7 @@ export function HomeView() {
         showToast(data?.error || 'Không thể xác nhận vào lớp lúc này.', 'error');
         return;
       }
-      const nextItems = await fetchClassAssignmentsList();
+      const nextItems = await fetchClassAssignmentsList({ force: true });
       if (nextItems) setClassAssignments(nextItems);
       showToast('Đã xác nhận vào lớp! Phòng Chat lớp học đã mở khóa.', 'success');
     } catch {

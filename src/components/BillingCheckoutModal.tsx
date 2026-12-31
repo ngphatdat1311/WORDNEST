@@ -44,6 +44,7 @@ import {
 } from '@/lib/entitlement-sync';
 import { formatVnd } from '@/lib/format';
 import { trackProductEvent } from '@/lib/observability.client';
+import { trackFunnelEvent } from '@/lib/observability-funnel';
 import { PLAN_ENTITLEMENTS } from '@/lib/plan-entitlements';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -139,6 +140,7 @@ export function BillingCheckoutModal({
   const [pendingRecoveryCode, setPendingRecoveryCode] = useState<string | null>(null);
   const [pollNotice, setPollNotice] = useState<string | null>(null);
   const [checkingPaymentNow, setCheckingPaymentNow] = useState(false);
+  const [recheckCooldownSec, setRecheckCooldownSec] = useState(0);
   const [qrExpiresAt, setQrExpiresAt] = useState<number | null>(null);
   const [qrRemainingSec, setQrRemainingSec] = useState<number>(15 * 60);
 
@@ -269,7 +271,13 @@ export function BillingCheckoutModal({
 
     setPollNotice(null);
     setPendingRecoveryCode(null);
+    setRecheckCooldownSec(0);
     trackProductEvent('checkout_paid', {
+      method: opts.method,
+      plan_tier: opts.planTier,
+      amount_vnd: opts.finalAmountVnd,
+    });
+    trackFunnelEvent('funnel_checkout_paid', {
       method: opts.method,
       plan_tier: opts.planTier,
       amount_vnd: opts.finalAmountVnd,
@@ -311,6 +319,7 @@ export function BillingCheckoutModal({
       setPendingRecoveryCode(null);
       setPollNotice(null);
       setCheckingPaymentNow(false);
+      setRecheckCooldownSec(0);
       setQrExpiresAt(null);
       setQrRemainingSec(15 * 60);
       setLoading(false);
@@ -332,6 +341,10 @@ export function BillingCheckoutModal({
     if (!open) return;
     let active = true;
     trackProductEvent('checkout_opened', {
+      initial_sku: initialSku,
+      initial_tab: initialTab,
+    });
+    trackFunnelEvent('funnel_checkout_open', {
       initial_sku: initialSku,
       initial_tab: initialTab,
     });
@@ -404,6 +417,15 @@ export function BillingCheckoutModal({
     const timer = window.setInterval(updateRemaining, 1000);
     return () => window.clearInterval(timer);
   }, [open, activeOrder, paidSuccess, qrExpiresAt]);
+
+  // 3-second cooldown countdown for manual "Tôi đã chuyển khoản — Kiểm tra ngay" button
+  useEffect(() => {
+    if (!open || recheckCooldownSec <= 0) return;
+    const timer = window.setTimeout(() => {
+      setRecheckCooldownSec((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [open, recheckCooldownSec]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -536,6 +558,11 @@ export function BillingCheckoutModal({
       const matchedSku = SKU_OPTIONS.find((s) => s.id === selectedSku);
       setQrExpiresAt(Date.now() + 15 * 60_000);
       setQrRemainingSec(15 * 60);
+      setRecheckCooldownSec(0);
+      trackFunnelEvent('funnel_checkout_qr_created', {
+        sku: selectedSku,
+        plan_tier: data.order.planTier,
+      });
       setActiveOrder({
         ...data.order,
         skuTitle: matchedSku?.title,
@@ -621,16 +648,21 @@ export function BillingCheckoutModal({
   };
 
   const handleManualCheckPayment = async () => {
-    if (!activeOrder || checkingPaymentNow || paidSuccess) return;
+    if (!activeOrder || checkingPaymentNow || recheckCooldownSec > 0 || paidSuccess) return;
     setCheckingPaymentNow(true);
     setPollNotice(null);
     setError(null);
+    trackFunnelEvent('funnel_checkout_recheck', {
+      plan_tier: activeOrder.planTier,
+    });
+    let shouldApplyCooldown = true;
     try {
       const res = await fetch(
         `/api/billing/orders/${encodeURIComponent(activeOrder.orderCode)}`,
         { cache: 'no-store' }
       );
       if (res.status === 401) {
+        shouldApplyCooldown = false;
         setAuthRequired(true);
         setActiveOrder(null);
         setError('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại để tiếp tục kiểm tra trạng thái đơn hàng.');
@@ -650,6 +682,7 @@ export function BillingCheckoutModal({
       };
       if (res.ok && data.ok && data.order) {
         if (data.paid === true && data.order.status === 'paid') {
+          shouldApplyCooldown = false;
           handleConfirmedOrderPaid({
             orderCode: data.order.orderCode,
             planTier: data.order.planTier,
@@ -663,6 +696,7 @@ export function BillingCheckoutModal({
           return;
         }
         if (data.order.status === 'cancelled' || data.order.status === 'expired') {
+          shouldApplyCooldown = false;
           recordSettledOrderCode(data.order.orderCode);
           setActiveOrder(null);
           setError(
@@ -671,15 +705,21 @@ export function BillingCheckoutModal({
           return;
         }
         setPollNotice(
-          'Ngân hàng chưa báo nhận tiền cho đơn này. Nếu bạn vừa chuyển khoản xong, hệ thống vẫn đang tự kiểm tra mỗi 3 giây.'
+          'Ngân hàng có thể cần 10–30 giây, bạn bấm kiểm tra lại sau giây lát nhé (hệ thống vẫn đang tự đối soát mỗi 3 giây).'
         );
         return;
       }
-      setPollNotice(data.error || 'Chưa nhận được phản hồi đối soát — hệ thống đang tiếp tục kiểm tra tự động.');
+      setPollNotice(
+        data.error ||
+          'Ngân hàng có thể cần 10–30 giây, bạn bấm kiểm tra lại sau giây lát nhé.'
+      );
     } catch {
-      setPollNotice('Kết nối tạm chập chờn — hệ thống sẽ tự kiểm tra lại sau vài giây.');
+      setPollNotice('Kết nối tạm chập chờn — ngân hàng có thể cần 10–30 giây, bạn bấm kiểm tra lại sau giây lát nhé.');
     } finally {
       setCheckingPaymentNow(false);
+      if (shouldApplyCooldown && mountedRef.current) {
+        setRecheckCooldownSec(3);
+      }
     }
   };
 
@@ -795,6 +835,9 @@ export function BillingCheckoutModal({
         : '';
       trackProductEvent('checkout_paid', {
         method: 'club_code',
+        plan_tier: 'club',
+      });
+      trackFunnelEvent('funnel_club_redeemed', {
         plan_tier: 'club',
       });
       setPaidSuccess({
@@ -1178,19 +1221,27 @@ export function BillingCheckoutModal({
 
                       <Button
                         type="button"
-                        variant="soft"
+                        variant="primary"
                         size="md"
-                        data-testid="billing-manual-check-btn"
+                        fullWidth
+                        data-testid="billing-recheck-now"
                         loading={checkingPaymentNow}
+                        disabled={checkingPaymentNow || recheckCooldownSec > 0}
                         onClick={() => void handleManualCheckPayment()}
-                        leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-                        style={{ backgroundColor: 'var(--zone-tint)', borderColor: 'var(--zone-border)' }}
+                        leftIcon={<RefreshCw className="w-4 h-4" />}
+                        className="shadow-xs"
                       >
-                        {checkingPaymentNow ? 'Đang kiểm tra giao dịch...' : 'Kiểm tra thanh toán ngay'}
+                        {checkingPaymentNow
+                          ? 'Đang kiểm tra giao dịch...'
+                          : recheckCooldownSec > 0
+                            ? `Tôi đã chuyển khoản — Kiểm tra lại sau ${recheckCooldownSec}s`
+                            : 'Tôi đã chuyển khoản — Kiểm tra ngay'}
                       </Button>
 
                       {pollNotice && (
                         <div
+                          role="status"
+                          aria-live="polite"
                           data-testid="billing-poll-notice"
                           className="w-full rounded-xl border px-3 py-2 text-[11px] leading-snug text-left"
                           style={{

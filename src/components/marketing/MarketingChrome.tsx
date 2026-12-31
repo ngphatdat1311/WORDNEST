@@ -195,7 +195,7 @@ export function MarketingFooter() {
         <div className="sm:col-span-2 md:col-span-4 space-y-3">
           <BrandLogo size="sm" inverse />
           <p className="text-xs sm:text-sm leading-relaxed max-w-sm" style={{ color: 'var(--inverse-muted)' }}>
-            Hệ sinh thái tự học tiếng Anh gọn gàng cho sinh viên &amp; người đi làm Việt Nam: Hành trình 6 Chặng, 12 Bộ Đề Thực Chiến TOEIC (2.400 câu), 2.000+ từ vựng, Nghe chép, Lớp học và gia sư 1-1 Cô My.
+            Hệ sinh thái tự học tiếng Anh gọn gàng cho sinh viên &amp; người đi làm Việt Nam: Hành trình 6 Chặng, 14 Bộ Đề Thực Chiến TOEIC (2.800 câu), 2.000+ từ vựng, Nghe chép, Lớp học và gia sư 1-1 Cô My.
           </p>
         </div>
 

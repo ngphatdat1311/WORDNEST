@@ -97,7 +97,7 @@ function buildLocalFallback(req: AiCoachRequest): AiCoachResponse {
         `context sentence with "${req.word}"`,
       ],
       memoryTipVi:
-        'Mẹo: Thêm Gemini API key miễn phí trong mục Tiến Độ & Đồng Bộ để mở khóa giải thích sắc thái & chấm ngữ pháp chuẩn bản xứ bằng AI.',
+        'Mẹo: Bạn có thể tiếp tục tự đặt câu mẫu và xem lời giải chi tiết 4 lớp, hoặc nâng cấp gói Gia Sư Pro để Cô My phân tích sắc thái & chấm ngữ pháp chuẩn bản xứ không gián đoạn.',
     };
   }
 

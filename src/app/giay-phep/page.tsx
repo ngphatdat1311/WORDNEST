@@ -67,6 +67,31 @@ const OSS_ATTRIBUTIONS = [
     usage: 'Hỗ trợ đọc và hiển thị tài liệu PDF trong môi trường học tập.',
   },
   {
+    name: 'canvas-confetti',
+    license: 'ISC',
+    usage: 'Hiệu ứng chúc mừng gọn nhẹ khi hoàn thành bài thi hoặc vượt chặng.',
+  },
+  {
+    name: 'qrcode',
+    license: 'MIT',
+    usage: 'Tạo mã QR phục vụ thanh toán VietQR và bảo mật xác thực hai lớp (TOTP).',
+  },
+  {
+    name: 'ws',
+    license: 'MIT',
+    usage: 'Kết nối WebSocket phía máy chủ cho tác vụ phát âm tổng hợp giọng nói.',
+  },
+  {
+    name: 'Electron',
+    license: 'MIT',
+    usage: 'Nền tảng đóng gói ứng dụng máy tính để bàn (Windows, macOS, Linux).',
+  },
+  {
+    name: 'electron-updater',
+    license: 'MIT',
+    usage: 'Cơ chế kiểm tra và cập nhật phiên bản an toàn cho ứng dụng Desktop.',
+  },
+  {
     name: 'caniuse-lite',
     license: 'CC-BY-4.0',
     usage: 'Dữ liệu tương thích trình duyệt phục vụ quá trình biên dịch.',

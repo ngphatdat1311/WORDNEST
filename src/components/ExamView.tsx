@@ -319,7 +319,7 @@ export function ExamView() {
         });
         showToast(
           access.reasonVi ||
-            'Bộ đề này yêu cầu gói Tự Học trở lên. Nâng cấp để mở khóa toàn bộ 12 Bộ Đề (2.400 câu) nhé!',
+            'Bộ đề này yêu cầu gói Tự Học trở lên. Nâng cấp để mở khóa toàn bộ 14 Bộ Đề (2.800 câu) nhé!',
           'error'
         );
         setShowUpgradeModal(true);
@@ -1722,7 +1722,7 @@ export function ExamView() {
                     key={key}
                     data-testid="exam-card"
                     data-goal-recommended={isGoalRecommended ? 'true' : undefined}
-                    className="rounded-2xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-5 transition-all hover:shadow-md"
+                    className="wn-card-virtual rounded-2xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-5 transition-all hover:shadow-md"
                     style={{
                       backgroundColor: 'var(--card)',
                       borderColor: isGoalRecommended ? 'var(--accent)' : 'var(--border)',
@@ -1965,7 +1965,7 @@ export function ExamView() {
                             <span>Mở khóa từ gói Tự Học</span>
                           </Link>
                           <p className="text-[11px] leading-snug text-center" style={{ color: 'var(--text3)' }}>
-                            Chỉ 149k/năm mở đủ 12 Bộ Đề &amp; 200/200 lời giải
+                            Chỉ 149k/năm mở đủ 14 Bộ Đề &amp; 200/200 lời giải
                           </p>
                         </div>
                       )}
@@ -2128,7 +2128,7 @@ export function ExamView() {
           initialTab="vietqr"
           onActivated={() => {
             setShowUpgradeModal(false);
-            showToast('Đã mở khóa toàn bộ 12 Bộ Đề Thực Chiến WordNest!', 'success');
+            showToast('Đã mở khóa toàn bộ 14 Bộ Đề Thực Chiến WordNest!', 'success');
             void fetch('/api/auth/me', { cache: 'no-store' })
               .then((r) => (r.ok ? r.json() : null))
               .then((d: { user?: { planTier?: 'free' | 'self_study' | 'pro' | 'club' } } | null) => {

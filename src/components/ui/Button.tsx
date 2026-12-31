@@ -92,7 +92,7 @@ export function getButtonClassName({
   fullWidth = false,
   className = '',
 }: ButtonStyleOptions = {}): string {
-  return `inline-flex items-center justify-center whitespace-nowrap leading-none select-none transition-all duration-150 cursor-pointer disabled:opacity-[var(--disabled-opacity)] disabled:cursor-not-allowed disabled:active:scale-100 ${
+  return `inline-flex items-center justify-center whitespace-nowrap leading-none select-none transition-[transform,background-color,border-color,color,box-shadow,filter,opacity] duration-150 cursor-pointer disabled:opacity-[var(--disabled-opacity)] disabled:cursor-not-allowed disabled:active:scale-100 ${
     SIZE_CLASSES[size]
   } ${VARIANT_CLASSES[variant]} ${fullWidth ? 'w-full' : ''} ${className}`.trim();
 }

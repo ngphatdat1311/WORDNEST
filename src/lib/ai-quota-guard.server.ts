@@ -382,10 +382,10 @@ export async function checkAndConsumeTutorQuota(
     const proSpec = getPlanEntitlements('pro');
     const reasonVi =
       tier === 'pro' || tier === 'club'
-        ? `Bạn đã dùng hết ${spec.tutorQuotaLimit} lượt Cô My tháng này. Bạn có thể gắn tạm khóa Gemini miễn phí cá nhân (chỉ mất 60 giây trong Hồ sơ tài khoản) để tiếp tục hỏi Cô My không bị gián đoạn!`
+        ? `Bạn đã dùng hết ${spec.tutorQuotaLimit} lượt Cô My tháng này. Bạn vẫn có thể xem trọn bộ lời giải chi tiết 4 lớp miễn phí, hoặc kết nối trợ lý AI cá nhân trong Hồ sơ tài khoản (chỉ mất 60 giây) để hỏi tiếp không bị gián đoạn!`
         : tier === 'self_study'
-          ? `Bạn đã dùng hết ${spec.tutorQuotaLimit} lượt Cô My trải nghiệm hôm nay. Với gói Tự Học, bạn có thể gắn khóa Gemini miễn phí cá nhân trong 60 giây để hỏi Cô My không giới hạn, hoặc nâng cấp Gia Sư Pro (${proSpec.tutorQuotaLimit} lượt/tháng).`
-          : `Bạn đã dùng hết ${spec.tutorQuotaLimit} lượt hỏi Cô My miễn phí hôm nay. Nâng cấp gói Gia Sư Pro (${proSpec.priceText} · ${proSpec.tutorQuotaLimit} lượt) hoặc quay lại vào ngày mai nhé!`;
+          ? `Bạn đã dùng hết ${spec.tutorQuotaLimit} lượt Cô My trải nghiệm hôm nay. Bạn vẫn có thể xem lời giải chi tiết 4 lớp miễn phí, nâng cấp Gia Sư Pro (${proSpec.tutorQuotaLimit} lượt/tháng), hoặc kết nối trợ lý AI cá nhân trong Hồ sơ (60 giây).`
+          : `Bạn đã dùng hết ${spec.tutorQuotaLimit} lượt hỏi Cô My miễn phí hôm nay. Bạn vẫn có thể xem lời giải chi tiết 4 lớp miễn phí, nâng cấp gói Gia Sư Pro (${proSpec.priceText} · ${proSpec.tutorQuotaLimit} lượt) hoặc quay lại vào ngày mai nhé!`;
     return {
       allowed: false,
       tier,
@@ -470,7 +470,7 @@ export async function checkAndConsumeSwGradeQuota(
     const proSwLimit = getPlanEntitlements('pro').swGradeLimit;
     const reasonVi =
       tier === 'self_study'
-        ? `Gói Tự Học chưa bao gồm lượt chấm Speaking & Writing 1-1 từ quỹ AI hệ thống. Bạn có thể gắn khóa Gemini cá nhân miễn phí trong 60 giây hoặc nâng cấp Gia Sư Pro (${proSwLimit} lượt/tháng)!`
+        ? `Gói Tự Học chưa bao gồm lượt chấm Speaking & Writing 1-1 từ quỹ AI hệ thống. Bạn có thể nâng cấp Gia Sư Pro (${proSwLimit} lượt/tháng) hoặc kết nối trợ lý AI cá nhân trong Hồ sơ (60 giây) nhé!`
         : `Tính năng chấm Speaking & Writing 1-1 bằng Cô My dành cho gói Gia Sư Pro (${proSwLimit} lượt/tháng). Nâng cấp ngay để được chấm chi tiết từng tiêu chí nhé!`;
     return {
       allowed: false,
@@ -508,7 +508,7 @@ export async function checkAndConsumeSwGradeQuota(
       bypassedByPersonalKey: false,
       canUsePersonalKey: spec.canUsePersonalGeminiKey,
       requiredPlanUpgrade: false,
-      reasonVi: `Bạn đã dùng hết ${spec.swGradeLimit} lượt chấm Speaking & Writing 1-1 tháng này. Bạn có thể gắn tạm khóa Gemini cá nhân trong Hồ sơ tài khoản để tiếp tục chấm không giới hạn!`,
+      reasonVi: `Bạn đã dùng hết ${spec.swGradeLimit} lượt chấm Speaking & Writing 1-1 tháng này. Bạn có thể xem lại nhận xét cũ và bài mẫu, hoặc kết nối trợ lý AI cá nhân trong Hồ sơ tài khoản để tiếp tục chấm không giới hạn!`,
     };
   }
 
@@ -592,8 +592,8 @@ export async function checkAndConsumeGeneralAiQuota(
 
   if (!consumedRes.consumed) {
     const reasonVi = spec.canUsePersonalGeminiKey
-      ? `Bạn đã dùng hết ${limit} lượt trợ lý AI bổ trợ hôm nay. Gắn khóa Gemini cá nhân trong Hồ sơ tài khoản để tiếp tục không giới hạn hoặc quay lại vào ngày mai nhé!`
-      : `Gói Trải Nghiệm giới hạn ${limit} lượt trợ lý AI bổ trợ mỗi ngày. Nâng cấp gói Tự Học hoặc Gia Sư Pro để mở rộng hạn mức ngay nhé!`;
+      ? `Bạn đã dùng hết ${limit} lượt trợ lý AI bổ trợ hôm nay. Bạn vẫn có thể xem lời giải chi tiết 4 lớp miễn phí, quay lại vào ngày mai hoặc kết nối trợ lý AI cá nhân trong Hồ sơ nhé!`
+      : `Gói Trải Nghiệm giới hạn ${limit} lượt trợ lý AI bổ trợ mỗi ngày. Bạn vẫn có thể xem lời giải chi tiết 4 lớp miễn phí, hoặc nâng cấp gói Tự Học / Gia Sư Pro để mở rộng hạn mức ngay nhé!`;
     return {
       allowed: false,
       tier,
@@ -686,7 +686,7 @@ export async function checkAndConsumeYoutubeAiQuota(
 
   if (!consumedRes.consumed) {
     const reasonVi = spec.canUsePersonalGeminiKey
-      ? `Bạn đã dùng hết ${limit} lượt AI nghe & bóc phụ đề YouTube hôm nay. Bạn có thể gắn khóa Gemini cá nhân để nghe thêm không giới hạn hoặc quay lại vào ngày mai nhé!`
+      ? `Bạn đã dùng hết ${limit} lượt AI nghe & bóc phụ đề YouTube hôm nay. Bạn có thể dùng phụ đề sẵn có của video, quay lại vào ngày mai hoặc kết nối trợ lý AI cá nhân trong Hồ sơ nhé!`
       : `Gói Trải Nghiệm hỗ trợ tối đa ${limit} lượt AI nghe & tạo phụ đề video YouTube mỗi ngày. Nâng cấp gói Tự Học hoặc Gia Sư Pro để bóc thêm video nhé!`;
     return {
       allowed: false,

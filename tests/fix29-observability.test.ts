@@ -14,7 +14,9 @@ import {
 } from '../src/lib/observability-core.ts';
 import {
   captureClientError,
+  resetClientObservabilityStateForTests,
   trackProductEvent,
+  trackScreenView,
 } from '../src/lib/observability.client.ts';
 import { captureServerError } from '../src/lib/observability.server.ts';
 
@@ -367,5 +369,79 @@ describe('Đợt Fix 29 — T10-06 & T10-07: Sentry Envelope API, PII/Secret San
     assert.ok(connectLine.includes('https://us.i.posthog.com'));
     assert.ok(connectLine.includes('https://eu.i.posthog.com'));
     assert.ok(!/(?:^|\s)https:(?:\s|'|"|;|$)/.test(connectLine), 'CSP connect-src must NOT contain bare https:');
+  });
+
+  it('Wave 1A: scrubs Vietnamese mobile numbers without breaking IDs/scores, dedupes client errors (60s / max 10), and tracks screen views', () => {
+    // 1. Vietnamese phone PII scrubber
+    const safeMsg = sanitizeTelemetryMessage(
+      'Call 0912345678 or 038-123-4567 or +84 709 888 999; keep order_0912345678, id 09123456789, score 990, price 149000',
+      600
+    );
+    assert.ok(!safeMsg.includes('0912345678 '));
+    assert.ok(!safeMsg.includes('038-123-4567'));
+    assert.ok(!safeMsg.includes('+84 709 888 999'));
+    assert.ok(safeMsg.includes('[REDACTED_PHONE]'));
+    assert.ok(safeMsg.includes('order_0912345678'), 'Must preserve ID containing phone-like digits');
+    assert.ok(safeMsg.includes('09123456789'), 'Must preserve 11-digit numeric IDs');
+    assert.ok(safeMsg.includes('score 990'));
+    assert.ok(safeMsg.includes('price 149000'));
+
+    const safeRec = sanitizeTelemetryRecord({ phone: '0987654321', score: 850 });
+    assert.equal(safeRec.phone, '[REDACTED_PHONE]');
+    assert.equal(safeRec.score, 850);
+
+    // 2. Client error dedupe (60s) + session cap (10) + trackScreenView
+    const prevWindow = (globalThis as Record<string, unknown>).window;
+    const prevFetch = globalThis.fetch;
+    const prevSentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
+    const prevPosthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+    const calls: Array<{ url: string; body: string }> = [];
+    const mockStorage = new Map<string, string>();
+
+    try {
+      resetClientObservabilityStateForTests();
+      (globalThis as Record<string, unknown>).window = {
+        location: { origin: 'https://app.wordnest.vn', pathname: '/' },
+        localStorage: {
+          getItem: (k: string) => mockStorage.get(k) ?? null,
+          setItem: (k: string, v: string) => mockStorage.set(k, v),
+        },
+      };
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        calls.push({ url: String(input), body: String(init?.body || '') });
+        return new Response('', { status: 200 });
+      }) as typeof fetch;
+
+      process.env.NEXT_PUBLIC_SENTRY_DSN = 'https://k@o1.ingest.sentry.io/1';
+      // Same error fired twice within 60s -> only 1 sent
+      captureClientError(new Error('Duplicate boom'));
+      captureClientError(new Error('Duplicate boom'));
+      assert.equal(calls.length, 1);
+
+      // 15 unique errors -> capped at 10 total per session (1 already sent + 9 more)
+      for (let i = 0; i < 15; i++) {
+        captureClientError(new Error(`Unique error #${i}`));
+      }
+      assert.equal(calls.length, 10, 'Client Sentry errors must be capped at 10 per session');
+
+      // trackScreenView dedupes consecutive identical tab names
+      process.env.NEXT_PUBLIC_POSTHOG_KEY = 'phc_testkey_1234567890';
+      trackScreenView('home');
+      trackScreenView('home');
+      trackScreenView('exam');
+      const phCalls = calls.filter((c) => c.url.includes('/capture/'));
+      assert.equal(phCalls.length, 2);
+      assert.ok(phCalls[0].body.includes('"screen":"home"'));
+      assert.ok(phCalls[1].body.includes('"screen":"exam"'));
+    } finally {
+      resetClientObservabilityStateForTests();
+      if (prevWindow === undefined) delete (globalThis as Record<string, unknown>).window;
+      else (globalThis as Record<string, unknown>).window = prevWindow;
+      globalThis.fetch = prevFetch;
+      if (prevSentryDsn === undefined) delete process.env.NEXT_PUBLIC_SENTRY_DSN;
+      else process.env.NEXT_PUBLIC_SENTRY_DSN = prevSentryDsn;
+      if (prevPosthogKey === undefined) delete process.env.NEXT_PUBLIC_POSTHOG_KEY;
+      else process.env.NEXT_PUBLIC_POSTHOG_KEY = prevPosthogKey;
+    }
   });
 });

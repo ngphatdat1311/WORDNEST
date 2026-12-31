@@ -72,45 +72,85 @@ export function AdminCommercialCockpit({
   }, [onNotify]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const loadDashboard = useCallback(async (opts?: { silent?: boolean }) => {
-    const silent = opts?.silent === true;
-    if (!silent) {
-      setLoading(true);
-      setLoadError(null);
-    }
-    try {
-      const res = await fetch('/api/admin/commercial/dashboard', { cache: 'no-store' });
-      const data = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        dashboard?: AdminCommercialDashboard;
-        error?: string;
-      };
-      if (res.ok && data.ok && data.dashboard) {
-        setDashboard(data.dashboard);
+  const loadDashboard = useCallback(
+    async (opts?: { silent?: boolean; scope?: 'all' | 'billing' | 'content' }) => {
+      const silent = opts?.silent === true;
+      const scope = opts?.scope || 'all';
+      if (!silent) {
+        setLoading(true);
         setLoadError(null);
-      } else if (!silent) {
-        const msg = data.error || 'Không thể tải dữ liệu doanh thu lúc này.';
-        setLoadError(msg);
-        onNotifyRef.current(msg, 'err');
       }
-    } catch {
-      if (!silent) {
-        const msg = 'Không thể tải dữ liệu doanh thu lúc này.';
-        setLoadError(msg);
-        onNotifyRef.current(msg, 'err');
+      try {
+        const url =
+          scope === 'all'
+            ? '/api/admin/commercial/dashboard'
+            : `/api/admin/commercial/dashboard?scope=${scope}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          scope?: 'all' | 'billing' | 'content';
+          dashboard?: AdminCommercialDashboard;
+          error?: string;
+        };
+        if (res.ok && data.ok && data.dashboard) {
+          const next = data.dashboard;
+          setDashboard((prev) => {
+            if (!prev || scope === 'all') return next;
+            if (scope === 'billing') {
+              return {
+                ...next,
+                feedback: prev.feedback,
+                feedbackHotspots: prev.feedbackHotspots,
+              };
+            }
+            if (scope === 'content') {
+              return {
+                ...prev,
+                feedback: next.feedback,
+                feedbackHotspots: next.feedbackHotspots,
+              };
+            }
+            return next;
+          });
+          setLoadError(null);
+        } else if (!silent) {
+          const msg = data.error || 'Không thể tải dữ liệu doanh thu lúc này.';
+          setLoadError(msg);
+          onNotifyRef.current(msg, 'err');
+        }
+      } catch {
+        if (!silent) {
+          const msg = 'Không thể tải dữ liệu doanh thu lúc này.';
+          setLoadError(msg);
+          onNotifyRef.current(msg, 'err');
+        }
+      } finally {
+        if (!silent) {
+          setLoading(false);
+        }
       }
-    } finally {
-      if (!silent) {
-        setLoading(false);
-      }
-    }
-  }, []);
+    },
+    []
+  );
+
+  const pollScope: 'billing' | 'content' =
+    effectiveSubTab === 'feedback' ? 'content' : 'billing';
+  const pollIntervalMs =
+    effectiveSubTab === 'revenue' || effectiveSubTab === 'feedback' ? 15_000 : 30_000;
 
   useAdminLivePolling({
     enabled: true,
-    intervalMs: 15_000,
-    onPoll: () => loadDashboard({ silent: true }),
+    intervalMs: pollIntervalMs,
+    onPoll: () => loadDashboard({ silent: true, scope: pollScope }),
   });
+
+  const lastSubTabRef = useRef<CockpitSubTab>(effectiveSubTab);
+  useEffect(() => {
+    if (lastSubTabRef.current !== effectiveSubTab) {
+      lastSubTabRef.current = effectiveSubTab;
+      void loadDashboard({ silent: true, scope: pollScope });
+    }
+  }, [effectiveSubTab, pollScope, loadDashboard]);
 
   useEffect(() => {
     return subscribeAdminLiveSync((detail) => {

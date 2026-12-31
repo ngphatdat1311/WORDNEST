@@ -18,7 +18,11 @@ import { useWordNestStore } from '@/store/useWordNestStore';
 import type { NavTab } from '@/types/wordnest';
 import { ErrorBoundary } from './ErrorBoundary';
 import { VocabHubSkeleton } from './LoadingSkeleton';
-import { VocabDeckLibrary } from './VocabDeckLibrary';
+
+const VocabDeckLibrary = dynamic(
+  () => import('./VocabDeckLibrary').then((m) => ({ default: m.VocabDeckLibrary })),
+  { ssr: false, loading: () => <VocabHubSkeleton compact label="Đang tải kho chủ đề từ vựng..." /> }
+);
 
 const FlashcardView = dynamic(
   () => import('./FlashcardView').then((m) => ({ default: m.FlashcardView })),

@@ -64,6 +64,13 @@ import {
   runGeminiTutorNonStream,
   tryAntigravityLocalBridge,
 } from '@/lib/exam-tutor/tutor-stream.server';
+import {
+  buildCachedTutorResponse,
+  buildTutorQaCacheKey,
+  captureNonStreamResponseForQaCache,
+  getTutorQaCacheEntry,
+  wrapGeminiStreamForQaCache,
+} from '@/lib/tutor-qa-cache.server';
 import type {
   PedagogyStyle,
   TeacherPersonaId,
@@ -89,8 +96,13 @@ export async function GET(request: NextRequest) {
 
   // Security (S4 / T8-07): Never probe arbitrary user-supplied loopback ports or unconfigured 41938.
   // Only check Antigravity bridge when explicitly configured via WORDNEST_AI_BRIDGE_URL + token.
+  // Perf (Wave 1B): Skip probing local Ollama (localhost:11434) on Web deployments to save ~1.5s per room open;
+  // only probe when running Desktop Electron build or when explicitly enabled via WORDNEST_ENABLE_LOCAL_OLLAMA=1.
   const configuredBridge = resolveConfiguredAntigravityBridge();
   const openAiBase = DEFAULT_LOCAL_OLLAMA_BASE_URL;
+  const shouldProbeLocalOllama =
+    process.env.WORDNEST_ELECTRON_BUILD === '1' ||
+    process.env.WORDNEST_ENABLE_LOCAL_OLLAMA === '1';
 
   const [agyPing, localOpenAiPing] = await Promise.all([
     configuredBridge
@@ -98,7 +110,9 @@ export async function GET(request: NextRequest) {
           'X-WordNest-Token': configuredBridge.token,
         })
       : Promise.resolve({ ok: false, latencyMs: null, body: null }),
-    pingEndpoint(`${openAiBase}/models`, 1500),
+    shouldProbeLocalOllama
+      ? pingEndpoint(`${openAiBase}/models`, 1500)
+      : Promise.resolve({ ok: false, latencyMs: null, body: null }),
   ]);
 
   const byok = resolveByokHeaderForUser(auth.user, request.headers);
@@ -107,7 +121,7 @@ export async function GET(request: NextRequest) {
 
   let activeProvider: 'antigravity_local' | 'local_openai' | 'gemini' | 'offline' = 'offline';
   let latencyMs: number | null = null;
-  let detailMessage = 'Chưa gắn Gemini API Key — đang dùng chế độ Offline Smart Coach.';
+  let detailMessage = 'Cô My đang dùng chế độ hỗ trợ nhanh ngoại tuyến kèm lời giải chi tiết 4 lớp.';
 
   if (agyPing.ok) {
     resetAgyCircuit();
@@ -412,13 +426,44 @@ async function handleExamTutorPost(request: NextRequest) {
     );
   }
 
+  const referencedQNums = extractReferencedQuestionNumbers(studentMessage, question.number);
+
+  // ═══ WAVE 2A: TURN-1 EXCLUSIVE EXAM QA CACHE (0 Gemini tokens, < 50ms NDJSON HIT) ═══
+  const turn1CacheKey = buildTutorQaCacheKey({
+    examId: exam.id,
+    examOrigin: exam.examOrigin,
+    isCustomPdf,
+    isClientCustomExam,
+    questionNumber: question.number,
+    referencedQuestionNumbers: referencedQNums,
+    chatHistoryLength: chatHistory.length,
+    backendMode,
+    personaId,
+    pedagogy,
+    trigger,
+    speedProfile,
+    suppressAnswerReveal,
+    userAnswer,
+    studentMessage,
+    hasPdfAttachment: Boolean(pdfImageRawBase64 || pdfPageText),
+  });
+  if (turn1CacheKey) {
+    const cachedTurn1 = getTutorQaCacheEntry(turn1CacheKey);
+    if (cachedTurn1) {
+      return buildCachedTutorResponse(
+        cachedTurn1,
+        Math.max(1, Date.now() - startedAt),
+        wantsStream
+      );
+    }
+  }
+
   // ═══ TOKEN-EFFICIENT SERVER KNOWLEDGE LOADER ═══
   const examAssetOpts = {
     userId: auth.user.id,
     bearerToken: auth.sessionToken,
     planTier: resolveEffectivePlanTier(auth.user),
   };
-  const referencedQNums = extractReferencedQuestionNumbers(studentMessage, question.number);
   const primaryTargetQNum =
     referencedQNums.find((n) => n !== question.number) ?? question.number;
   const [
@@ -663,7 +708,7 @@ async function handleExamTutorPost(request: NextRequest) {
           isFollowUpTurn,
           baseUserPrompt: multimodalPrompts.userPrompt,
         });
-        return createGeminiTutorStreamResponse({
+        const streamResponse = createGeminiTutorStreamResponse({
           models,
           initialKey: geminiKeyRes,
           effectiveHeaders: byok.effectiveHeaders,
@@ -693,6 +738,9 @@ async function handleExamTutorPost(request: NextRequest) {
             chatHistory,
           },
         });
+        return turn1CacheKey
+          ? wrapGeminiStreamForQaCache(streamResponse, turn1CacheKey)
+          : streamResponse;
       }
 
       const nonStreamRes = await runGeminiTutorNonStream({
@@ -718,7 +766,12 @@ async function handleExamTutorPost(request: NextRequest) {
         authUser: { id: auth.user.id, username: auth.user.username },
         requestSignal: request.signal,
       });
-      if (nonStreamRes.response) return nonStreamRes.response;
+      if (nonStreamRes.response) {
+        if (turn1CacheKey) {
+          captureNonStreamResponseForQaCache(nonStreamRes.response, turn1CacheKey);
+        }
+        return nonStreamRes.response;
+      }
       fallbackReason = nonStreamRes.fallbackReason;
     }
   }

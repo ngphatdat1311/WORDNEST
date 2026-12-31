@@ -152,7 +152,7 @@ interface DesktopSidebarProps {
   onLogout: () => void;
 }
 
-export function DesktopSidebar({
+export const DesktopSidebar = React.memo(function DesktopSidebar({
   currentUser,
   primaryNavItems,
   activeTab,
@@ -531,7 +531,7 @@ export function DesktopSidebar({
       </div>
     </aside>
   );
-}
+});
 
 interface MobileTopHeaderProps {
   currentUser: PublicAuthUser;
@@ -552,7 +552,7 @@ interface MobileTopHeaderProps {
   onToggleTheme: () => void;
 }
 
-export function MobileTopHeader({
+export const MobileTopHeader = React.memo(function MobileTopHeader({
   currentUser,
   activeTab,
   chatUnreadCount,
@@ -694,7 +694,7 @@ export function MobileTopHeader({
       </div>
     </header>
   );
-}
+});
 
 interface MobileBottomNavProps {
   currentUser?: PublicAuthUser | null;
@@ -709,7 +709,7 @@ interface MobileBottomNavProps {
   onToggleTheme?: () => void;
 }
 
-export function MobileBottomNav({
+export const MobileBottomNav = React.memo(function MobileBottomNav({
   currentUser,
   primaryNavItems,
   activeTab,
@@ -1074,7 +1074,7 @@ export function MobileBottomNav({
       </nav>
     </>
   );
-}
+});
 
 interface ExtensionInboxBannerProps {
   items: CapturedWordItem[];

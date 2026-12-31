@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion, MotionConfig, PanInfo } from 'framer-motion';
+import { LazyMotion, MotionConfig, domMax, m, type PanInfo } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
   AlertTriangle,
@@ -448,6 +448,7 @@ export function FlashcardView() {
 
   return (
     <MotionConfig reducedMotion="user">
+    <LazyMotion features={domMax}>
     <div className="max-w-3xl mx-auto space-y-3.5">
       {/* Unified Compact Toolbar (Wraps cleanly on Mobile so chips are never clipped) */}
       <div className="space-y-2">
@@ -832,7 +833,7 @@ export function FlashcardView() {
               />
             </>
           )}
-        <motion.div
+        <m.div
           key={`${current.id}-${safeIndex}`}
           role="button"
           tabIndex={0}
@@ -885,7 +886,7 @@ export function FlashcardView() {
               {dragOffsetX > 0 ? 'TỐT ✓' : 'QUÊN ↺'}
             </div>
           )}
-          <motion.div
+          <m.div
             animate={{ rotateY: flipped ? 180 : 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
             className="grid w-full min-h-[300px] sm:min-h-[360px] lg:min-h-[400px] preserve-3d"
@@ -1143,8 +1144,8 @@ export function FlashcardView() {
                 </div>
               )}
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
         </div>
       )}
 
@@ -1213,6 +1214,7 @@ export function FlashcardView() {
         </div>
       ) : null}
     </div>
+    </LazyMotion>
     </MotionConfig>
   );
 }

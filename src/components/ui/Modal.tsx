@@ -110,7 +110,7 @@ export function Modal({
             </div>
           </div>
         )}
-        <div className={`flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 ${bodyClassName}`}>
+        <div className={`flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 sm:py-5 ${bodyClassName}`}>
           {children}
         </div>
         {footer && (

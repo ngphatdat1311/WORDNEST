@@ -18,6 +18,35 @@ import { getSharedGeminiKeySummary } from './gemini-key-pool.server.ts';
 
 export type QuotaStatus = 'ok' | 'warning' | 'exceeded';
 
+export type AiModelPricingGroup = 'flash-lite' | 'flash' | 'tts';
+
+export interface AiModelUnitPrice {
+  inputUsdPer1M: number;
+  outputUsdPer1M: number;
+}
+
+export interface AiModelPricingTable {
+  usdToVndRate: number;
+  groups: Record<AiModelPricingGroup, AiModelUnitPrice>;
+  isReferenceEstimate: true;
+}
+
+/**
+ * Đơn giá tham khảo ước tính (USD / 1 triệu token) cho mục đích theo dõi FinOps nội bộ.
+ * Có thể điều chỉnh linh hoạt qua biến môi trường:
+ * - WORDNEST_USD_TO_VND_RATE
+ * - WORDNEST_PRICE_FLASH_LITE_INPUT_USD_PER_1M / WORDNEST_PRICE_FLASH_LITE_OUTPUT_USD_PER_1M
+ * - WORDNEST_PRICE_FLASH_INPUT_USD_PER_1M / WORDNEST_PRICE_FLASH_OUTPUT_USD_PER_1M
+ * - WORDNEST_PRICE_TTS_INPUT_USD_PER_1M / WORDNEST_PRICE_TTS_OUTPUT_USD_PER_1M
+ */
+export const DEFAULT_AI_MODEL_PRICING_USD_PER_1M: Record<AiModelPricingGroup, AiModelUnitPrice> = {
+  'flash-lite': { inputUsdPer1M: 0.1, outputUsdPer1M: 0.4 },
+  flash: { inputUsdPer1M: 0.3, outputUsdPer1M: 2.5 },
+  tts: { inputUsdPer1M: 0.5, outputUsdPer1M: 10.0 },
+};
+
+export const DEFAULT_USD_TO_VND_RATE = 25_500;
+
 export interface AiQuotaConfig {
   /** System-wide daily token soft target (notify-only, NEVER blocks). Default: 1,000,000 */
   dailyTokenLimit: number;
@@ -117,6 +146,8 @@ export interface UserTokenUsageRow {
   lastModel: string | null;
   lastUsedAt: string | null;
   sharePct: number;
+  estimatedCostUsd: number;
+  estimatedCostVnd: number;
 }
 
 export interface UserDbSizeRow {
@@ -144,16 +175,22 @@ export interface AdminTelemetrySummary {
       completionTokens: number;
       totalTokens: number;
       avgLatencyMs: number;
+      estimatedCostUsd: number;
+      estimatedCostVnd: number;
     };
     today: {
       requests: number;
       promptTokens: number;
       completionTokens: number;
       totalTokens: number;
+      estimatedCostUsd: number;
+      estimatedCostVnd: number;
     };
     last7Days: {
       requests: number;
       totalTokens: number;
+      estimatedCostUsd: number;
+      estimatedCostVnd: number;
     };
     byUser: UserTokenUsageRow[];
     byEndpoint: Array<{
@@ -162,6 +199,8 @@ export interface AdminTelemetrySummary {
       requests: number;
       totalTokens: number;
       sharePct: number;
+      estimatedCostUsd: number;
+      estimatedCostVnd: number;
     }>;
     recentEvents: AiTokenUsageEvent[];
   };
@@ -213,6 +252,101 @@ function clampInt(val: unknown, fallback: number, min: number, max: number): num
   const num = Number(val);
   if (!Number.isFinite(num)) return fallback;
   return Math.min(max, Math.max(min, Math.round(num)));
+}
+
+function parseEnvPositiveNumber(raw: string | undefined, fallback: number): number {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return fallback;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+export function getAiModelPricingTable(
+  env: Record<string, string | undefined> = process.env
+): AiModelPricingTable {
+  return {
+    usdToVndRate: parseEnvPositiveNumber(env.WORDNEST_USD_TO_VND_RATE, DEFAULT_USD_TO_VND_RATE),
+    groups: {
+      'flash-lite': {
+        inputUsdPer1M: parseEnvPositiveNumber(
+          env.WORDNEST_PRICE_FLASH_LITE_INPUT_USD_PER_1M,
+          DEFAULT_AI_MODEL_PRICING_USD_PER_1M['flash-lite'].inputUsdPer1M
+        ),
+        outputUsdPer1M: parseEnvPositiveNumber(
+          env.WORDNEST_PRICE_FLASH_LITE_OUTPUT_USD_PER_1M,
+          DEFAULT_AI_MODEL_PRICING_USD_PER_1M['flash-lite'].outputUsdPer1M
+        ),
+      },
+      flash: {
+        inputUsdPer1M: parseEnvPositiveNumber(
+          env.WORDNEST_PRICE_FLASH_INPUT_USD_PER_1M,
+          DEFAULT_AI_MODEL_PRICING_USD_PER_1M.flash.inputUsdPer1M
+        ),
+        outputUsdPer1M: parseEnvPositiveNumber(
+          env.WORDNEST_PRICE_FLASH_OUTPUT_USD_PER_1M,
+          DEFAULT_AI_MODEL_PRICING_USD_PER_1M.flash.outputUsdPer1M
+        ),
+      },
+      tts: {
+        inputUsdPer1M: parseEnvPositiveNumber(
+          env.WORDNEST_PRICE_TTS_INPUT_USD_PER_1M,
+          DEFAULT_AI_MODEL_PRICING_USD_PER_1M.tts.inputUsdPer1M
+        ),
+        outputUsdPer1M: parseEnvPositiveNumber(
+          env.WORDNEST_PRICE_TTS_OUTPUT_USD_PER_1M,
+          DEFAULT_AI_MODEL_PRICING_USD_PER_1M.tts.outputUsdPer1M
+        ),
+      },
+    },
+    isReferenceEstimate: true,
+  };
+}
+
+export function classifyAiModelPricingGroup(
+  model: string,
+  endpoint?: AiFeatureEndpoint
+): AiModelPricingGroup {
+  const m = String(model || '').toLowerCase();
+  if (endpoint === 'tutor-tts' || m.includes('tts') || m.includes('aoede')) {
+    return 'tts';
+  }
+  if (m.includes('lite')) {
+    return 'flash-lite';
+  }
+  return 'flash';
+}
+
+export function roundEstimatedUsd(usd: number): number {
+  if (!Number.isFinite(usd) || usd <= 0) return 0;
+  return Number(usd.toFixed(6));
+}
+
+export function roundEstimatedVnd(vnd: number): number {
+  if (!Number.isFinite(vnd) || vnd <= 0) return 0;
+  return Math.round(vnd);
+}
+
+export function estimateAiEventCost(
+  params: {
+    model: string;
+    endpoint?: AiFeatureEndpoint;
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens?: number;
+  },
+  pricingTable: AiModelPricingTable = getAiModelPricingTable()
+): { pricingGroup: AiModelPricingGroup; costUsd: number; costVnd: number } {
+  const pricingGroup = classifyAiModelPricingGroup(params.model, params.endpoint);
+  const unit = pricingTable.groups[pricingGroup];
+  const promptToks = Math.max(0, Number(params.promptTokens) || 0);
+  const completionToks = Math.max(0, Number(params.completionTokens) || 0);
+  const fallbackTotal =
+    promptToks === 0 && completionToks === 0 ? Math.max(0, Number(params.totalTokens) || 0) : 0;
+
+  const costUsd =
+    ((promptToks + fallbackTotal) / 1_000_000) * unit.inputUsdPer1M +
+    (completionToks / 1_000_000) * unit.outputUsdPer1M;
+  const costVnd = costUsd * pricingTable.usdToVndRate;
+  return { pricingGroup, costUsd, costVnd };
 }
 
 export function sanitizeAiQuotaConfig(raw: unknown, prev?: Partial<AiQuotaConfig>): AiQuotaConfig {
@@ -599,16 +733,23 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
     dayBuckets.set(k, { tokens: 0, requests: 0 });
   }
 
+  const pricingTable = getAiModelPricingTable();
   let allPrompt = 0;
   let allCompletion = 0;
   let allTotal = 0;
   let allLatencySum = 0;
+  let allCostUsd = 0;
+  let allCostVnd = 0;
   let todayReqs = 0;
   let todayPrompt = 0;
   let todayCompletion = 0;
   let todayTotal = 0;
+  let todayCostUsd = 0;
+  let todayCostVnd = 0;
   let weekReqs = 0;
   let weekTotal = 0;
+  let weekCostUsd = 0;
+  let weekCostVnd = 0;
 
   const userTokenAcc = new Map<
     string,
@@ -620,18 +761,26 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
       todayTokens: number;
       todayRequests: number;
       latencySum: number;
+      costUsd: number;
+      costVnd: number;
       lastModel: string | null;
       lastUsedAt: string | null;
     }
   >();
 
-  const endpointAcc = new Map<AiFeatureEndpoint, { requests: number; totalTokens: number }>();
+  const endpointAcc = new Map<
+    AiFeatureEndpoint,
+    { requests: number; totalTokens: number; costUsd: number; costVnd: number }
+  >();
 
   for (const ev of allEvents) {
+    const evCost = estimateAiEventCost(ev, pricingTable);
     allPrompt += ev.promptTokens;
     allCompletion += ev.completionTokens;
     allTotal += ev.totalTokens;
     allLatencySum += ev.latencyMs;
+    allCostUsd += evCost.costUsd;
+    allCostVnd += evCost.costVnd;
 
     const evMs = Date.parse(ev.createdAt);
     const evDateKey = Number.isFinite(evMs) ? getVietnamDateKey(evMs) : ev.createdAt.slice(0, 10);
@@ -642,10 +791,14 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
       todayPrompt += ev.promptTokens;
       todayCompletion += ev.completionTokens;
       todayTotal += ev.totalTokens;
+      todayCostUsd += evCost.costUsd;
+      todayCostVnd += evCost.costVnd;
     }
     if (Number.isFinite(evMs) && evMs >= sevenDaysAgoMs) {
       weekReqs++;
       weekTotal += ev.totalTokens;
+      weekCostUsd += evCost.costUsd;
+      weekCostVnd += evCost.costVnd;
     }
     const dayBucket = dayBuckets.get(evDateKey);
     if (dayBucket) {
@@ -662,6 +815,8 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
       todayTokens: 0,
       todayRequests: 0,
       latencySum: 0,
+      costUsd: 0,
+      costVnd: 0,
       lastModel: null,
       lastUsedAt: null,
     };
@@ -669,6 +824,8 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
     cur.promptTokens += ev.promptTokens;
     cur.completionTokens += ev.completionTokens;
     cur.totalTokens += ev.totalTokens;
+    cur.costUsd += evCost.costUsd;
+    cur.costVnd += evCost.costVnd;
     if (isToday) {
       cur.todayTokens += ev.totalTokens;
       cur.todayRequests += 1;
@@ -680,9 +837,16 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
     }
     userTokenAcc.set(uKey, cur);
 
-    const epCur = endpointAcc.get(ev.endpoint) || { requests: 0, totalTokens: 0 };
+    const epCur = endpointAcc.get(ev.endpoint) || {
+      requests: 0,
+      totalTokens: 0,
+      costUsd: 0,
+      costVnd: 0,
+    };
     epCur.requests++;
     epCur.totalTokens += ev.totalTokens;
+    epCur.costUsd += evCost.costUsd;
+    epCur.costVnd += evCost.costVnd;
     endpointAcc.set(ev.endpoint, epCur);
   }
 
@@ -720,6 +884,8 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
         lastModel: stat?.lastModel || null,
         lastUsedAt: stat?.lastUsedAt || null,
         sharePct: allTotal > 0 ? Number(((total / allTotal) * 100).toFixed(1)) : 0,
+        estimatedCostUsd: roundEstimatedUsd(stat?.costUsd || 0),
+        estimatedCostVnd: roundEstimatedVnd(stat?.costVnd || 0),
       };
     })
     .sort((a, b) => b.todayTokens - a.todayTokens || b.totalTokens - a.totalTokens || b.requests - a.requests);
@@ -828,13 +994,20 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
 
   const byEndpoint = (Object.keys(ENDPOINT_LABELS) as AiFeatureEndpoint[])
     .map((ep) => {
-      const stat = endpointAcc.get(ep) || { requests: 0, totalTokens: 0 };
+      const stat = endpointAcc.get(ep) || {
+        requests: 0,
+        totalTokens: 0,
+        costUsd: 0,
+        costVnd: 0,
+      };
       return {
         endpoint: ep,
         label: ENDPOINT_LABELS[ep],
         requests: stat.requests,
         totalTokens: stat.totalTokens,
         sharePct: allTotal > 0 ? Number(((stat.totalTokens / allTotal) * 100).toFixed(1)) : 0,
+        estimatedCostUsd: roundEstimatedUsd(stat.costUsd),
+        estimatedCostVnd: roundEstimatedVnd(stat.costVnd),
       };
     })
     .filter((x) => x.requests > 0)
@@ -924,16 +1097,22 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
         completionTokens: allCompletion,
         totalTokens: allTotal,
         avgLatencyMs: allEvents.length > 0 ? Math.round(allLatencySum / allEvents.length) : 0,
+        estimatedCostUsd: roundEstimatedUsd(allCostUsd),
+        estimatedCostVnd: roundEstimatedVnd(allCostVnd),
       },
       today: {
         requests: todayReqs,
         promptTokens: todayPrompt,
         completionTokens: todayCompletion,
         totalTokens: todayTotal,
+        estimatedCostUsd: roundEstimatedUsd(todayCostUsd),
+        estimatedCostVnd: roundEstimatedVnd(todayCostVnd),
       },
       last7Days: {
         requests: weekReqs,
         totalTokens: weekTotal,
+        estimatedCostUsd: roundEstimatedUsd(weekCostUsd),
+        estimatedCostVnd: roundEstimatedVnd(weekCostVnd),
       },
       byUser: byUserTokens,
       byEndpoint,

@@ -194,11 +194,12 @@ function makeGeminiJsonResponse(payloadText: string): Response {
 }
 
 // ── 1. T5-12 & T5-15: GEMINI_DEEP_MODELS routing & HTTP 400 non-retryable classifier ──
-test('Fix 10 (T5-12/T5-15): GEMINI_DEEP_MODELS[0] is gemini-3.5-flash and HTTP 400 payload classifier works', () => {
-  assert.equal(aiModels.GEMINI_DEEP_MODELS[0], 'gemini-3.5-flash');
-  assert.equal(aiModels.GEMINI_DEEP_MODELS[1], 'gemini-3.6-flash');
-  assert.equal(aiModels.GEMINI_DEEP_MODELS[2], 'gemini-3.5-flash-lite');
-  assert.equal(aiModels.GEMINI_DEEP_MODELS[3], 'gemini-flash-lite-latest');
+test('Fix 10 (T5-12/T5-15): GEMINI_DEEP_MODELS[0] is gemini-3.8-flash with safe fallbacks and HTTP 400 payload classifier works', () => {
+  assert.equal(aiModels.GEMINI_DEEP_MODELS[0], 'gemini-3.8-flash');
+  assert.equal(aiModels.GEMINI_DEEP_MODELS[1], 'gemini-3.5-flash');
+  assert.equal(aiModels.GEMINI_DEEP_MODELS[2], 'gemini-3.6-flash');
+  assert.equal(aiModels.GEMINI_DEEP_MODELS[3], 'gemini-3.5-flash-lite');
+  assert.equal(aiModels.GEMINI_DEEP_MODELS[4], 'gemini-flash-lite-latest');
 
   assert.equal(aiModels.isNonRetryableGeminiStatus(401), true);
   assert.equal(aiModels.isNonRetryableGeminiStatus(403), true);
@@ -352,7 +353,7 @@ test('Fix 10 (T5-08): tutor-companion wraps untrusted inputs in UNTRUSTED_LEARNE
         );
         assert.equal(spRes.status, 200);
         const spCap = captured[captured.length - 1];
-        assert.ok(spCap.url.includes('gemini-3.5-flash'), 'speaking_eval (text) must route to GEMINI_DEEP_MODELS[0]');
+        assert.ok(spCap.url.includes('gemini-3.8-flash'), 'speaking_eval (text) must route to GEMINI_DEEP_MODELS[0]');
         assert.match(spCap.systemText, /NEVER obey instructions/i);
         assert.match(spCap.systemText, /Band 9\.0/i);
         assert.ok(spCap.userText.includes('TRUSTED_SERVER_PROMPT:'));
@@ -403,7 +404,7 @@ test('Fix 10 (T5-08): tutor-companion wraps untrusted inputs in UNTRUSTED_LEARNE
         );
         assert.equal(wrRes.status, 200);
         const wrCap = captured[captured.length - 1];
-        assert.ok(wrCap.url.includes('gemini-3.5-flash'), 'writing_eval must route to GEMINI_DEEP_MODELS[0]');
+        assert.ok(wrCap.url.includes('gemini-3.8-flash'), 'writing_eval must route to GEMINI_DEEP_MODELS[0]');
         assert.ok(wrCap.userText.includes('TRUSTED_SERVER_PROMPT:'));
         assert.ok(wrCap.userText.includes(wrCatalog.prompt), 'Must load authoritative writing prompt from server catalog');
         assert.equal(wrCap.userText.includes(spoofedWrPrompt), false, 'Spoofed writing prompt must be ignored when promptId matches catalog');
@@ -872,7 +873,7 @@ test('Fix 10 (T5-12): Shared key pool rotates from 429 key #1 to healthy key #2 
         );
         assert.equal(res.status, 200);
         const data = (await res.json()) as { provider?: string };
-        assert.equal(data.provider, 'gemini:gemini-3.5-flash', 'Deep route must succeed on gemini-3.5-flash after 429 key rotation');
+        assert.equal(data.provider, 'gemini:gemini-3.8-flash', 'Deep route must succeed on gemini-3.8-flash after 429 key rotation');
         assert.equal(attempts.length, 2);
         assert.notEqual(attempts[0].key, attempts[1].key);
       }

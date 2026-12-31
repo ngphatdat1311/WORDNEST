@@ -10,12 +10,60 @@ import {
 // 48kbps 24kHz mono MP3 halves payload & WebAudio decode latency (~240-350ms) with crisp neural voice clarity
 export const EDGE_NEURAL_OUTPUT_FORMAT = 'audio-24khz-48kbitrate-mono-mp3';
 
-// Single persistent WebSocket + single-flight opener prevents Edge HTTP 429 rate-limits caused by concurrent handshakes!
-let sharedWs: WebSocket | null = null;
-let openInFlight: Promise<WebSocket> | null = null;
-let idleCloseTimer: ReturnType<typeof setTimeout> | null = null;
-let turnQueue: Promise<unknown> = Promise.resolve();
-let lastOpenFailedAt = 0;
+// Controlled 3-slot parallel WebSocket pool: eliminates single-socket head-of-line blocking
+// for bilingual Vi-En speech & concurrent learners while staggering handshakes to avoid Edge HTTP 429.
+const EDGE_POOL_SIZE = 3;
+const EDGE_IDLE_CLOSE_MS = 90_000;
+const EDGE_HANDSHAKE_STAGGER_MS = 120;
+
+interface EdgePoolSlot {
+  id: number;
+  ws: WebSocket | null;
+  openInFlight: Promise<WebSocket> | null;
+  idleCloseTimer: ReturnType<typeof setTimeout> | null;
+  turnQueue: Promise<unknown>;
+  pendingCount: number;
+  lastOpenFailedAt: number;
+}
+
+const poolSlots: EdgePoolSlot[] = Array.from({ length: EDGE_POOL_SIZE }, (_, id) => ({
+  id,
+  ws: null,
+  openInFlight: null,
+  idleCloseTimer: null,
+  turnQueue: Promise.resolve(),
+  pendingCount: 0,
+  lastOpenFailedAt: 0,
+}));
+
+let roundRobinCursor = 0;
+let lastHandshakeStartedAt = 0;
+
+function pickBestPoolSlot(): EdgePoolSlot {
+  let bestSlot = poolSlots[roundRobinCursor];
+  let bestIdx = roundRobinCursor;
+
+  for (let offset = 0; offset < EDGE_POOL_SIZE; offset++) {
+    const idx = (roundRobinCursor + offset) % EDGE_POOL_SIZE;
+    const candidate = poolSlots[idx];
+    if (candidate.pendingCount < bestSlot.pendingCount) {
+      bestSlot = candidate;
+      bestIdx = idx;
+      continue;
+    }
+    if (candidate.pendingCount === bestSlot.pendingCount) {
+      const candidateOpen = candidate.ws?.readyState === WebSocket.OPEN;
+      const bestOpen = bestSlot.ws?.readyState === WebSocket.OPEN;
+      if (candidateOpen && !bestOpen) {
+        bestSlot = candidate;
+        bestIdx = idx;
+      }
+    }
+  }
+
+  roundRobinCursor = (bestIdx + 1) % EDGE_POOL_SIZE;
+  return bestSlot;
+}
 
 function escapeXml(raw: string): string {
   return raw
@@ -39,22 +87,29 @@ export function formatEdgePitch(pitchHz = 0): string {
   return rounded > 0 ? `+${rounded}Hz` : `${rounded}Hz`;
 }
 
-function resetIdleTimer() {
-  if (idleCloseTimer) clearTimeout(idleCloseTimer);
-  idleCloseTimer = setTimeout(() => {
-    if (sharedWs) {
+function resetSlotIdleTimer(slot: EdgePoolSlot) {
+  if (slot.idleCloseTimer) clearTimeout(slot.idleCloseTimer);
+  slot.idleCloseTimer = setTimeout(() => {
+    if (slot.pendingCount > 0) {
+      resetSlotIdleTimer(slot);
+      return;
+    }
+    if (slot.ws) {
       try {
-        sharedWs.close();
+        slot.ws.close();
       } catch {
         // ignore
       }
-      sharedWs = null;
+      slot.ws = null;
     }
-    idleCloseTimer = null;
-  }, 90_000);
+    slot.idleCloseTimer = null;
+  }, EDGE_IDLE_CLOSE_MS);
+  if (typeof slot.idleCloseTimer.unref === 'function') {
+    slot.idleCloseTimer.unref();
+  }
 }
 
-function openEdgeNeuralSocketOnce(timeoutMs = 5500): Promise<WebSocket> {
+function openEdgeNeuralSocketOnce(slot: EdgePoolSlot, timeoutMs = 5500): Promise<WebSocket> {
   return new Promise((resolve, reject) => {
     const chromiumMajor = CHROMIUM_FULL_VERSION.split('.')[0];
     const url =
@@ -103,10 +158,10 @@ function openEdgeNeuralSocketOnce(timeoutMs = 5500): Promise<WebSocket> {
         `Content-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n${configPayload}`
       );
       ws.once('close', () => {
-        if (sharedWs === ws) sharedWs = null;
+        if (slot.ws === ws) slot.ws = null;
       });
       ws.on('error', () => {
-        if (sharedWs === ws) sharedWs = null;
+        if (slot.ws === ws) slot.ws = null;
       });
       resolve(ws);
     });
@@ -136,16 +191,27 @@ function delayMs(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-async function getSharedEdgeSocket(signal?: AbortSignal): Promise<WebSocket> {
-  if (sharedWs && sharedWs.readyState === WebSocket.OPEN) {
-    resetIdleTimer();
-    return sharedWs;
+async function getSlotEdgeSocket(slot: EdgePoolSlot, signal?: AbortSignal): Promise<WebSocket> {
+  if (slot.ws && slot.ws.readyState === WebSocket.OPEN) {
+    resetSlotIdleTimer(slot);
+    return slot.ws;
   }
-  if (openInFlight) {
-    return openInFlight;
+  if (slot.openInFlight) {
+    return slot.openInFlight;
   }
-  if (Date.now() - lastOpenFailedAt < 1200) {
+  if (Date.now() - slot.lastOpenFailedAt < 1200) {
     await delayMs(350, signal);
+  }
+
+  // Gently stagger concurrent handshakes across slots to avoid Edge HTTP 429 burst limits
+  const now = Date.now();
+  const sinceLastHandshake = now - lastHandshakeStartedAt;
+  if (sinceLastHandshake < EDGE_HANDSHAKE_STAGGER_MS) {
+    const waitMs = EDGE_HANDSHAKE_STAGGER_MS - sinceLastHandshake;
+    lastHandshakeStartedAt = now + waitMs;
+    await delayMs(waitMs, signal);
+  } else {
+    lastHandshakeStartedAt = now;
   }
 
   const attemptOpen = async (): Promise<WebSocket> => {
@@ -157,23 +223,23 @@ async function getSharedEdgeSocket(signal?: AbortSignal): Promise<WebSocket> {
         await delayMs(backoffs[i], signal);
       }
       try {
-        const ws = await openEdgeNeuralSocketOnce(5500);
-        sharedWs = ws;
-        lastOpenFailedAt = 0;
-        resetIdleTimer();
+        const ws = await openEdgeNeuralSocketOnce(slot, 5500);
+        slot.ws = ws;
+        slot.lastOpenFailedAt = 0;
+        resetSlotIdleTimer(slot);
         return ws;
       } catch (err) {
         lastErr = err;
-        lastOpenFailedAt = Date.now();
+        slot.lastOpenFailedAt = Date.now();
       }
     }
     throw lastErr instanceof Error ? lastErr : new Error('Edge Neural open failed');
   };
 
-  openInFlight = attemptOpen().finally(() => {
-    openInFlight = null;
+  slot.openInFlight = attemptOpen().finally(() => {
+    slot.openInFlight = null;
   });
-  return openInFlight;
+  return slot.openInFlight;
 }
 
 function synthesizeTurnOnSocket(
@@ -266,8 +332,8 @@ function synthesizeTurnOnSocket(
 }
 
 export function warmupEdgeNeuralPool(): void {
-  // Warm up exactly ONE persistent WebSocket to avoid Microsoft Edge 429 burst limits
-  void getSharedEdgeSocket().catch(() => {});
+  // Warm up primary slot only; slots 1..2 open lazily on concurrent demand to avoid 429 burst handshakes
+  void getSlotEdgeSocket(poolSlots[0]).catch(() => {});
 }
 
 export function synthesizeEdgeNeuralSpeech(params: {
@@ -283,51 +349,57 @@ export function synthesizeEdgeNeuralSpeech(params: {
   const rateStr = formatEdgeRate(params.rate ?? 1.0, params.baseRateOffset ?? 0);
   const pitchStr = formatEdgePitch(params.pitchHz ?? 0);
   const timeoutMs = params.timeoutMs ?? 8000;
+  const slot = pickBestPoolSlot();
+  slot.pendingCount++;
 
-  const task = turnQueue.then(async () => {
-    if (params.signal?.aborted) {
-      throw new Error('Aborted');
-    }
-    const ws = await getSharedEdgeSocket(params.signal);
+  const task = slot.turnQueue.then(async () => {
     try {
-      const buf = await synthesizeTurnOnSocket(
-        ws,
-        params.voice,
-        params.xmlLang,
-        rateStr,
-        pitchStr,
-        params.text,
-        timeoutMs,
-        params.signal
-      );
-      resetIdleTimer();
-      return buf;
-    } catch (err) {
-      if (params.signal?.aborted) throw err;
-      if (sharedWs === ws) {
-        try {
-          ws.terminate();
-        } catch {
-          // ignore
-        }
-        sharedWs = null;
+      if (params.signal?.aborted) {
+        throw new Error('Aborted');
       }
-      const freshWs = await getSharedEdgeSocket(params.signal);
-      const buf = await synthesizeTurnOnSocket(
-        freshWs,
-        params.voice,
-        params.xmlLang,
-        rateStr,
-        pitchStr,
-        params.text,
-        timeoutMs,
-        params.signal
-      );
-      resetIdleTimer();
-      return buf;
+      const ws = await getSlotEdgeSocket(slot, params.signal);
+      try {
+        const buf = await synthesizeTurnOnSocket(
+          ws,
+          params.voice,
+          params.xmlLang,
+          rateStr,
+          pitchStr,
+          params.text,
+          timeoutMs,
+          params.signal
+        );
+        resetSlotIdleTimer(slot);
+        return buf;
+      } catch (err) {
+        if (params.signal?.aborted) throw err;
+        if (slot.ws === ws) {
+          try {
+            ws.terminate();
+          } catch {
+            // ignore
+          }
+          slot.ws = null;
+        }
+        const freshWs = await getSlotEdgeSocket(slot, params.signal);
+        const buf = await synthesizeTurnOnSocket(
+          freshWs,
+          params.voice,
+          params.xmlLang,
+          rateStr,
+          pitchStr,
+          params.text,
+          timeoutMs,
+          params.signal
+        );
+        resetSlotIdleTimer(slot);
+        return buf;
+      }
+    } finally {
+      slot.pendingCount = Math.max(0, slot.pendingCount - 1);
     }
   });
 
-  turnQueue = task.catch(() => {});
+  slot.turnQueue = task.catch(() => {});
   return task;
 }

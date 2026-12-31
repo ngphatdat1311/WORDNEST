@@ -2,8 +2,8 @@
  * Centralized Gemini model configuration for WordNest AI services.
  * Live-verified against Google AI Studio (v1beta, supports both AIza... and AQ.... keys):
  * - Fast tier: gemini-flash-lite-latest (~1-2s TTFT, works cleanly on Free & Paid tiers)
- * - Deep/Pro tier: gemini-3.5-flash (thinkingLevel: low, deep structured analysis) with
- *   seamless fallback to gemini-flash-lite-latest / gemini-3.5-flash-lite on quota/latency spikes.
+ * - Deep/Pro tier: gemini-3.8-flash (thinkingLevel: low, deep structured analysis) with
+ *   seamless fallback to gemini-3.5-flash / gemini-3.6-flash / gemini-3.5-flash-lite / gemini-flash-lite-latest.
  */
 
 export const GEMINI_TTS_MODEL = 'gemini-3.8-flash-lite-tts' as const;
@@ -35,6 +35,7 @@ export const GEMINI_FAST_MODELS = [
 ] as const;
 
 export const GEMINI_DEEP_MODELS = [
+  'gemini-3.8-flash',
   'gemini-3.5-flash',
   'gemini-3.6-flash',
   'gemini-3.5-flash-lite',
@@ -51,7 +52,7 @@ export const GEMINI_MULTIMODAL_MODELS = [
 /**
  * Automatic Flash <-> Deep/Pro router (like Gemini web's "Auto" mode):
  * - Simple/quick turns (vocab lookup, short Part 1-2 check, greetings) -> Fast Flash Lite (~1-2s)
- * - Complex reasoning (Part 6-7, IELTS Reading, detailed explanations, comparisons, exam strategy, long prompts) -> Deep Gemini 3.5 Flash
+ * - Complex reasoning (Part 6-7, IELTS Reading, detailed explanations, comparisons, exam strategy, long prompts) -> Deep Gemini 3.8 Flash
  */
 export function shouldRouteToProModel(params: {
   speedProfile?: string;
