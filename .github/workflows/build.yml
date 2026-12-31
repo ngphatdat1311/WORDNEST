@@ -27,7 +27,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -71,7 +71,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -144,7 +144,7 @@ jobs:
 
       # electron@43 yêu cầu Node >= 22.12.0 để cài đặt/build (không phải version
       # Node CHẠY BÊN TRONG app — Electron tự mang theo Node runtime riêng).
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
