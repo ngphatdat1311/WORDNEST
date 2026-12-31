@@ -146,9 +146,45 @@ export function AdminUserInspectorModal({
   }, []);
 
   useEffect(() => {
-    if (!user?.id) return;
-    void loadUserQuotas(user.id);
-  }, [user?.id, loadUserQuotas]);
+    const targetUserId = user?.id;
+    if (!targetUserId) return;
+    let active = true;
+    fetch(`/api/admin/users/${encodeURIComponent(targetUserId)}/quota-reset`, {
+      cache: 'no-store',
+    })
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 403) {
+          setQuotasForbidden(true);
+          setQuotas([]);
+          return;
+        }
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          quotas?: AdminUserQuotaRow[];
+          dayKey?: string;
+          monthKey?: string;
+          error?: string;
+        };
+        if (!active) return;
+        if (!res.ok || !data.ok) {
+          setQuotasError(data.error || 'Không thể tải hạn mức AI.');
+          return;
+        }
+        setQuotasError(null);
+        setQuotasForbidden(false);
+        setQuotas(Array.isArray(data.quotas) ? data.quotas : []);
+        setQuotaDayKey(data.dayKey || '');
+        setQuotaMonthKey(data.monthKey || '');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setQuotasError(err instanceof Error ? err.message : 'Lỗi tải hạn mức AI.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   const executeQuotaReset = async (reason: string) => {
     if (!user || !pendingQuotaResetScope) return;
