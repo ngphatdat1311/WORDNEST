@@ -9,6 +9,22 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
 
+## [3.5.0] - 2026-12-31
+
+Phiên bản **WordNest v3.5.0 (14 Bộ Đề Thực Chiến, Chat Zalo Ảnh/Sticker, Admin Super Powers & Quyền Riêng Tư 10 Năm)** — mở rộng kho đề độc quyền lên 2.800 câu, nâng cấp toàn diện Trò chuyện cộng đồng, quyền quản trị thời gian thực, bảo vệ quyền riêng tư chuẩn pháp lý và tinh chỉnh giao diện rộng thoáng hơn:
+
+- **Mở Rộng Kho Đề Thực Chiến WordNest Lên 14 Bộ (28 Đề LC/RC · 2.800 Câu):**
+  - Bổ sung 2 bộ đề mới được kiểm định đa lớp độc lập: **`WordNest TOEIC 450–550 · Bộ 3`** và **`WordNest TOEIC 600–700 · Bộ 5`** kèm đủ 12 ảnh Part 1, âm thanh 4 giọng US/UK/AU/CA chuẩn mốc từng giây, dữ liệu Ôn nhanh trước khi thi và 400 lời giải tĩnh tiếng Việt 4 lớp.
+- **Nâng Cấp Trò Chuyện Cộng Đồng & Nhóm Lớp Kiểu Zalo:**
+  - Hỗ trợ gửi **hình ảnh** (xem phóng to Lightbox), **nhãn dán (Stickers)**, **trả lời trích dẫn từng tin nhắn (Reply)** và **thông báo tin nhắn mới** mượt mà trên cả Desktop & Mobile.
+- **Cổng Quản Trị Super Powers & Cập Nhật Thời Gian Thực (Không Cần F5):**
+  - Tự động đồng bộ dữ liệu Admin mỗi 15 giây & đồng bộ chéo giữa các bảng mà không chớp khung tải; bổ sung 14 quyền vận hành mới (nâng/gia hạn/hạ gói trực tiếp, xem/reset lượt Cô My, xem lịch sử đơn PayOS, thao tác hàng loạt, quản lý lớp CLB, sửa/khóa/xóa mã giảm giá, tra cứu nhật ký kiểm toán & kiểm tra email Resend).
+- **Quyền Riêng Tư, Bản Quyền Sạch 100% & Minh Bạch Pháp Lý:**
+  - Bổ sung quyền **Tải dữ liệu cá nhân (JSON)** và **Tự xóa / ẩn danh tài khoản an toàn** ngay trong Hồ sơ cá nhân, tùy chọn tắt phân tích hành vi (tôn trọng DNT/GPC), hộp chọn đồng ý minh bạch khi đăng ký/thanh toán, gắn nhãn minh bạch AI ở Cô My và trang công bố giấy phép mã nguồn mở `/giay-phep`.
+  - Siết chặt bản đóng gói thương mại Desktop/Web (`COMMERCIAL_BUILD=true`): 0 nội dung bản quyền bên ngoài, 0 chuỗi nhãn hiệu bên thứ ba.
+- **Tinh Chỉnh Giao Diện & Độ Rộng Thoáng Hơn:**
+  - Mở rộng khung hiển thị hợp lý trên ~35 màn hình học tập, luyện từ, luyện đề, nghe chép và Cổng Giáo viên/Admin để tận dụng tốt màn hình lớn mà vẫn giữ `0px` tràn ngang trên điện thoại.
+
 ## [3.4.0] - 2026-12-29
 
 Phiên bản **WordNest v3.4.0 (Design System, Public Funnel, Sustainable Plan 1 & Security Hardened Edition)** — chuẩn hóa toàn diện nền giao diện dài hạn, tối ưu trải nghiệm người mới từ trang công khai vào phòng học, đồng bộ mô hình giá & hạn mức AI bền vững (Phương án 1) và gia cố bảo mật/hiệu năng hệ thống:

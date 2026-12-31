@@ -473,7 +473,7 @@ test('P1-1: verify-commercial-clean.mjs blocks paid assets & leaked mini-lc audi
     description: string;
     scripts: Record<string, string>;
   };
-  assert.ok(pkg.description.includes('12 Bộ Đề Thực Chiến độc quyền 2.400 câu'));
+  assert.ok(pkg.description.includes('14 Bộ Đề Thực Chiến độc quyền 2.800 câu'));
   assert.ok(
     pkg.scripts['build:commercial'].includes(
       'verify-client-bundle-clean.mjs --chunks-dir .next/static/chunks'

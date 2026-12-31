@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 const HEALTH_SERVICE_NAME = 'wordnest-web';
-const HEALTH_APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || '3.4.0';
+const HEALTH_APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || '3.5.0';
 
 /**
  * Lightweight unauthenticated liveness probe for external uptime monitors and hosting health checks.
