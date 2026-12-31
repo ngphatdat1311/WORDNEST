@@ -104,7 +104,7 @@ jobs:
       # Chỉ công bố (draft: false) ở job `publish-release` sau khi build & E2E hoàn tất thành công!
       - name: Tạo Draft GitHub Release trên Public Mirror (WORDNEST-releases)
         if: steps.mirror.outputs.enabled == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           repository: ngphatdat1311/WORDNEST-releases
           token: ${{ secrets.RELEASES_REPO_TOKEN }}
@@ -118,7 +118,7 @@ jobs:
       # Fallback: nếu chưa gắn RELEASES_REPO_TOKEN, tạo Draft Release trên repo hiện tại
       - name: Tạo Draft GitHub Release (repo hiện tại)
         if: steps.mirror.outputs.enabled != 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: WordNest ${{ github.ref_name }}
           body_path: release-notes.md
