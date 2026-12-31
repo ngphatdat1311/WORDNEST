@@ -643,6 +643,8 @@ function resolveVercelChunksDir(rootDir, requestedDir) {
     return resolved;
   }
   const candidates = [
+    '/vercel/output/static/_next/static/chunks',
+    path.resolve(rootDir, '../output/static/_next/static/chunks'),
     path.resolve(rootDir, '.vercel/output/static/_next/static/chunks'),
     path.resolve(rootDir, '.next/standalone/.next/static/chunks'),
     path.resolve(rootDir, '.next/build/static/chunks'),
@@ -650,9 +652,14 @@ function resolveVercelChunksDir(rootDir, requestedDir) {
   for (const c of candidates) {
     if (fs.existsSync(c)) return c;
   }
-  const searchRoots = [path.resolve(rootDir, '.vercel/output'), path.resolve(rootDir, '.next')];
+  const searchRoots = [
+    '/vercel/output',
+    path.resolve(rootDir, '../output'),
+    path.resolve(rootDir, '.vercel/output'),
+    path.resolve(rootDir, '.next'),
+  ];
   const findStaticChunks = (dir, depth = 0) => {
-    if (depth > 5 || !fs.existsSync(dir)) return null;
+    if (depth > 6 || !fs.existsSync(dir)) return null;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
       const full = path.join(dir, entry.name);
