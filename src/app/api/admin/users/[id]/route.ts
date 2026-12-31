@@ -16,15 +16,17 @@ import {
 import {
   CloudGatewayHttpError,
   dbDeleteUser,
+  dbFindUserByEmail,
   dbFindUserById,
   dbRecordAuditEvent,
   dbUpdateUser,
   DEVICE_COOKIE_NAME,
   getStorageMode,
+  normalizeEmail,
   SESSION_COOKIE_NAME,
   SESSION_REMEMBER_TTL_SEC,
   toPublicUser,
-  UserRole,
+  type UserRole,
 } from '@/lib/auth-db.server';
 import { ADMIN_SESSION_MAX_TTL_SEC } from '@/lib/auth/auth-storage.server';
 import {
@@ -61,6 +63,9 @@ export async function PATCH(
       disabled?: boolean;
       mustChangePassword?: boolean;
       newPassword?: string;
+      email?: string | null;
+      emailVerified?: boolean;
+      resetTwoFactor?: boolean;
       adminScopes?: AdminScope[];
       reason?: string;
     } | null = null;
@@ -134,6 +139,51 @@ export async function PATCH(
       );
     }
 
+    const touchesSecurityReset = body?.resetTwoFactor === true || body?.emailVerified !== undefined;
+    if (touchesSecurityReset && !isAdminOwner(auth.user)) {
+      await dbRecordAuditEvent({
+        actor: auth.user.username,
+        action: 'admin_scope_denied',
+        target: existingTarget.username,
+        detail: formatAdminAuditDetail({
+          result: 'denied',
+          summary: `Từ chối thao tác bảo mật (xác thực Email / gỡ 2FA) cho @${existingTarget.username} (chỉ Chủ hệ thống được phép).`,
+          reason: auditReason,
+        }),
+      });
+      return NextResponse.json(
+        {
+          error: 'Chỉ Chủ hệ thống (Owner) mới có quyền xác thực Email thủ công hoặc gỡ 2FA khẩn cấp.',
+          code: 'ADMIN_SCOPE_DENIED',
+        },
+        { status: 403, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    let normalizedNextEmail: string | null | undefined = undefined;
+    if (body?.email !== undefined) {
+      const trimmedEmail = body.email === null ? '' : String(body.email).trim();
+      if (!trimmedEmail) {
+        normalizedNextEmail = null;
+      } else {
+        const cleanEmail = normalizeEmail(trimmedEmail);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+          return NextResponse.json(
+            { error: 'Địa chỉ Email không đúng định dạng.' },
+            { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+          );
+        }
+        const dup = await dbFindUserByEmail(cleanEmail);
+        if (dup && dup.id !== existingTarget.id) {
+          return NextResponse.json(
+            { error: `Email "${cleanEmail}" đã được sử dụng bởi tài khoản @${dup.username}.` },
+            { status: 409, headers: PRIVATE_NO_STORE_HEADERS }
+          );
+        }
+        normalizedNextEmail = cleanEmail;
+      }
+    }
+
     const currentDeviceId =
       auth.deviceId || req.cookies.get(DEVICE_COOKIE_NAME)?.value?.trim() || undefined;
     const updated = await dbUpdateUser({
@@ -145,6 +195,9 @@ export async function PATCH(
       disabled: body?.disabled,
       mustChangePassword: body?.mustChangePassword,
       newPassword: body?.newPassword,
+      email: normalizedNextEmail,
+      emailVerified: typeof body?.emailVerified === 'boolean' ? body.emailVerified : undefined,
+      resetTwoFactor: body?.resetTwoFactor === true ? true : undefined,
       adminScopes: body?.adminScopes,
       reason: auditReason || undefined,
       deviceId: currentDeviceId,

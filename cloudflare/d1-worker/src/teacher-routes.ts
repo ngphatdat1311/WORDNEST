@@ -846,5 +846,27 @@ export async function handleTeacherAdminRoutes(
     return jsonResponse({ ok: true, classroom: nextCls });
   }
 
+  // DELETE /api/teacher/classes/:id (Admin class_ops / owner cleanup)
+  const deleteClassMatch = url.pathname.match(/^\/api\/teacher\/classes\/([^/]+)$/);
+  if (deleteClassMatch && request.method === 'DELETE') {
+    if (adminAuth) {
+      const scopeErr = requireWorkerAdminScope(adminAuth, ['class_ops', 'owner']);
+      if (scopeErr) return scopeErr;
+    }
+    const classId = decodeURIComponent(deleteClassMatch[1]);
+    const existing = await env.DB.prepare('SELECT id, name FROM teacher_classes WHERE id = ?')
+      .bind(classId)
+      .first<{ id?: string; name?: string }>();
+    if (!existing?.id) {
+      return jsonResponse({ ok: true, deleted: false });
+    }
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM teacher_class_members WHERE class_id = ?').bind(classId),
+      env.DB.prepare('DELETE FROM teacher_assignments WHERE class_id = ?').bind(classId),
+      env.DB.prepare('DELETE FROM teacher_classes WHERE id = ?').bind(classId),
+    ]);
+    return jsonResponse({ ok: true, deleted: true, className: String(existing.name || '') });
+  }
+
   return null;
 }

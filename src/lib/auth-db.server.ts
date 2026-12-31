@@ -449,6 +449,7 @@ export async function dbUpdateUser(params: {
   planExpiresAt?: string | null;
   clubName?: string | null;
   adminScopes?: readonly AdminScope[] | null;
+  resetTwoFactor?: boolean;
   reason?: string;
   deviceId?: string;
 }): Promise<AuthUserRecord & { _refreshedSessionToken?: string }> {
@@ -565,6 +566,13 @@ export async function dbUpdateUser(params: {
   }
   if (typeof params.emailVerified === 'boolean') {
     patch.emailVerified = params.emailVerified;
+    changes.push(params.emailVerified ? 'xác thực email' : 'bỏ xác thực email');
+  }
+  if (params.resetTwoFactor === true) {
+    patch.totpEnabled = false;
+    patch.totpSecret = null;
+    patch.totpRecoveryHashes = [];
+    changes.push('gỡ 2FA khẩn cấp');
   }
   if (params.googleSub !== undefined) {
     patch.googleSub = params.googleSub ? String(params.googleSub).trim() : null;

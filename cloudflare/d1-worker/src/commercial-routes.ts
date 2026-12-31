@@ -1274,5 +1274,18 @@ export async function handleCommercialRoutes(
     }
   }
 
+  // DELETE /api/commercial/waitlist/:id
+  const waitlistDeleteMatch = url.pathname.match(/^\/api\/commercial\/waitlist\/([^/]+)$/);
+  if (waitlistDeleteMatch && request.method === 'DELETE') {
+    if (adminAuth) {
+      const scopeErr = requireWorkerAdminScope(adminAuth, 'billing_ops');
+      if (scopeErr) return scopeErr;
+    }
+    const targetId = decodeURIComponent(waitlistDeleteMatch[1]);
+    const res = await env.DB.prepare('DELETE FROM waitlist WHERE id = ?').bind(targetId).run();
+    const changes = Number((res as { meta?: { changes?: number } }).meta?.changes ?? 0);
+    return jsonResponse({ ok: true, deleted: changes > 0 });
+  }
+
   return null;
 }

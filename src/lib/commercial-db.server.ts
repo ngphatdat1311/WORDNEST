@@ -2207,6 +2207,26 @@ export async function commercialListWaitlist(): Promise<WaitlistRecord[]> {
   return db.waitlist;
 }
 
+export async function commercialDeleteWaitlistEntry(id: string): Promise<{ deleted: boolean }> {
+  const cleanId = String(id || '').trim();
+  if (!cleanId) return { deleted: false };
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{ ok?: boolean; deleted?: boolean }>(
+      `/api/commercial/waitlist/${encodeURIComponent(cleanId)}`,
+      { method: 'DELETE' }
+    );
+    return { deleted: Boolean(res.deleted) };
+  }
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
+    const before = db.waitlist.length;
+    db.waitlist = db.waitlist.filter((w) => w.id !== cleanId);
+    if (db.waitlist.length === before) return { deleted: false };
+    await writeLocalCommercialDb(db);
+    return { deleted: true };
+  });
+}
+
 // ─── 8. SCHEMA & TABLE HEALTH SUMMARY ────────────────────────────────────────
 
 export async function commercialGetSchemaSummary(sampleUserId?: string): Promise<{

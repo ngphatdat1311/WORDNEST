@@ -921,3 +921,28 @@ export async function joinClassByCode(params: {
     return classroom;
   });
 }
+
+export async function deleteTeacherClassroomByAdmin(classId: string): Promise<{
+  deleted: boolean;
+  className?: string;
+}> {
+  const cleanId = String(classId || '').trim();
+  if (!cleanId) return { deleted: false };
+
+  if (isD1TeacherMode()) {
+    const data = await callD1WorkerJson<{ ok?: boolean; deleted?: boolean; className?: string }>(
+      `/api/teacher/classes/${encodeURIComponent(cleanId)}`,
+      { method: 'DELETE' }
+    );
+    return { deleted: Boolean(data?.deleted), className: data?.className };
+  }
+
+  return withTeacherStoreLock(async () => {
+    const store = await readStore();
+    const target = store.classes.find((c) => c.id === cleanId);
+    if (!target) return { deleted: false };
+    store.classes = store.classes.filter((c) => c.id !== cleanId);
+    await writeStore(store);
+    return { deleted: true, className: target.name };
+  });
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check, Copy, Download, Gift, Lock, Plus, Search, Tag, Ticket, Trash2, Unlock } from 'lucide-react';
+import { Check, Copy, Download, Gift, Lock, Pencil, Plus, Search, Tag, Ticket, Trash2, Unlock } from 'lucide-react';
 import { Button, PaginationBar } from '@/components/ui';
 import type { CouponRecord } from '@/lib/commercial-db.server';
 import { formatVnd } from '@/lib/format';
@@ -48,6 +48,46 @@ export function CommercialCouponsTab({
   const [couponSearch, setCouponSearch] = useState('');
   const [couponPage, setCouponPage] = useState(1);
   const COUPONS_PER_PAGE = 25;
+  const [editingCouponCode, setEditingCouponCode] = useState<string | null>(null);
+  const [editMaxUses, setEditMaxUses] = useState<number>(50);
+  const [editExpiresAt, setEditExpiresAt] = useState<string>('');
+
+  const handleStartEditCoupon = (c: CouponRecord) => {
+    setEditingCouponCode(c.code);
+    setEditMaxUses(c.maxUses);
+    setEditExpiresAt(c.expiresAt ? c.expiresAt.slice(0, 10) : '');
+  };
+
+  const handleSaveCouponEdit = async (code: string) => {
+    const safeMaxUses = Math.max(1, Math.min(100_000, Math.round(Number(editMaxUses) || 1)));
+    const expiresAtIso = editExpiresAt.trim()
+      ? new Date(`${editExpiresAt.trim()}T23:59:59+07:00`).toISOString()
+      : null;
+    setBusyAction(`edit_coupon:${code}`);
+    try {
+      const res = await fetch('/api/admin/commercial/coupons', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, maxUses: safeMaxUses, expiresAt: expiresAtIso }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        onNotify(data.error || 'Không thể cập nhật giới hạn mã.', 'err');
+        return;
+      }
+      setEditingCouponCode(null);
+      onNotify(data.message || `Đã cập nhật giới hạn mã ${code}.`, 'ok');
+      await onReloadDashboard();
+    } catch {
+      onNotify('Lỗi kết nối mạng khi cập nhật mã.', 'err');
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
   const handleToggleCouponActive = async (coupon: CouponRecord) => {
     const nextActive = !coupon.active;
@@ -639,7 +679,39 @@ export function CommercialCouponsTab({
                             : `Giảm ${formatVnd(c.discountValue)}`}
                       </td>
                       <td className="py-2 pr-3 font-semibold tabular-nums wn-metric">
-                        {c.usedCount} / {c.maxUses}
+                        {editingCouponCode === c.code ? (
+                          <div className="flex flex-col gap-1">
+                            <input
+                              type="number"
+                              min={Math.max(1, c.usedCount)}
+                              max={100000}
+                              value={editMaxUses}
+                              onChange={(e) => setEditMaxUses(Number(e.target.value) || 1)}
+                              className="w-20 h-7 px-2 rounded-lg border text-xs outline-none"
+                              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                              aria-label="Giới hạn lượt dùng"
+                            />
+                            <input
+                              type="date"
+                              value={editExpiresAt}
+                              onChange={(e) => setEditExpiresAt(e.target.value)}
+                              className="w-32 h-7 px-1.5 rounded-lg border text-[11px] outline-none"
+                              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                              aria-label="Ngày hết hạn"
+                            />
+                          </div>
+                        ) : (
+                          <div>
+                            <div>
+                              {c.usedCount} / {c.maxUses}
+                            </div>
+                            {c.expiresAt && (
+                              <div className="text-[10px] font-normal" style={{ color: 'var(--text3)' }}>
+                                HSD: {c.expiresAt.slice(0, 10)}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="py-2 pr-3">
                         <span
@@ -656,7 +728,40 @@ export function CommercialCouponsTab({
                         {formatShortTime(c.createdAt)}
                       </td>
                       <td className="py-2 text-right">
-                        <div className="inline-flex items-center justify-end gap-1.5">
+                        <div className="inline-flex items-center justify-end gap-1.5 flex-wrap">
+                          {editingCouponCode === c.code ? (
+                            <>
+                              <Button
+                                type="button"
+                                variant="primary"
+                                size="sm"
+                                loading={busyAction === `edit_coupon:${c.code}`}
+                                onClick={() => void handleSaveCouponEdit(c.code)}
+                              >
+                                Lưu
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setEditingCouponCode(null)}
+                              >
+                                Hủy
+                              </Button>
+                            </>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              data-testid={`admin-edit-coupon-${c.code}`}
+                              disabled={Boolean(busyAction)}
+                              onClick={() => handleStartEditCoupon(c)}
+                              leftIcon={<Pencil className="w-3 h-3" />}
+                            >
+                              Sửa hạn
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="secondary"

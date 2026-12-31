@@ -74,6 +74,9 @@ export function AdminEditUserModal({
   );
 
   const [displayName, setDisplayName] = useState(user.displayName);
+  const [email, setEmail] = useState(user.email || '');
+  const [emailVerified, setEmailVerified] = useState(Boolean(user.emailVerified));
+  const [resetTwoFactor, setResetTwoFactor] = useState(false);
   const [role, setRole] = useState<UserRole>(user.role);
   const [disabled, setDisabled] = useState(Boolean(user.disabled));
   const [mustChangePassword, setMustChangePassword] = useState(Boolean(user.mustChangePassword));
@@ -139,6 +142,9 @@ export function AdminEditUserModal({
 
     const accountFieldChanged =
       displayName.trim() !== user.displayName ||
+      email.trim().toLowerCase() !== (user.email || '').trim().toLowerCase() ||
+      (isOwner && emailVerified !== Boolean(user.emailVerified)) ||
+      (isOwner && resetTwoFactor) ||
       mustChangePassword !== Boolean(user.mustChangePassword) ||
       (!isSelf && (role !== user.role || disabled !== Boolean(user.disabled))) ||
       Boolean(newPassword) ||
@@ -154,6 +160,15 @@ export function AdminEditUserModal({
           displayName: displayName.trim(),
           mustChangePassword,
         };
+        if (email.trim().toLowerCase() !== (user.email || '').trim().toLowerCase()) {
+          payload.email = email.trim() || null;
+        }
+        if (isOwner && emailVerified !== Boolean(user.emailVerified)) {
+          payload.emailVerified = emailVerified;
+        }
+        if (isOwner && resetTwoFactor) {
+          payload.resetTwoFactor = true;
+        }
         if (!isSelf) {
           payload.role = role;
           payload.disabled = disabled;
@@ -286,6 +301,50 @@ export function AdminEditUserModal({
               className="w-full h-10 px-3 rounded-xl border text-sm outline-none"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
             />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold">
+              Địa chỉ Email <span className="font-normal opacity-70">(hỗ trợ sửa email sai chính tả)</span>
+            </label>
+            <input
+              type="email"
+              data-testid="edit-user-email"
+              maxLength={120}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="hocvien@example.com (để trống để gỡ email)"
+              className="w-full h-10 px-3 rounded-xl border text-sm outline-none"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            />
+            {isOwner && (
+              <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                <label className="flex items-center gap-1.5 text-[11.5px] cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    data-testid="edit-user-email-verified"
+                    checked={emailVerified}
+                    onChange={(e) => setEmailVerified(e.target.checked)}
+                    className="w-3.5 h-3.5 rounded accent-[var(--accent)] cursor-pointer"
+                  />
+                  <span style={{ color: 'var(--text2)' }}>Đã xác thực Email</span>
+                </label>
+                {user.totpEnabled && !isSelf && (
+                  <label className="flex items-center gap-1.5 text-[11.5px] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      data-testid="edit-user-reset-2fa"
+                      checked={resetTwoFactor}
+                      onChange={(e) => setResetTwoFactor(e.target.checked)}
+                      className="w-3.5 h-3.5 rounded accent-[var(--red)] cursor-pointer"
+                    />
+                    <span className="font-semibold" style={{ color: 'var(--red)' }}>
+                      Gỡ 2FA khẩn cấp (khi mất thiết bị)
+                    </span>
+                  </label>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

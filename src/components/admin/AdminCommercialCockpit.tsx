@@ -38,6 +38,10 @@ const CommercialWaitlistTab = dynamic(
   () => import('./commercial/CommercialWaitlistTab').then((m) => ({ default: m.CommercialWaitlistTab })),
   { ssr: false, loading: () => <AdminCockpitSkeleton compact label="Đang tải danh sách chờ..." /> }
 );
+const AdminOperationsToolkitCard = dynamic(
+  () => import('./AdminOperationsToolkitCard').then((m) => ({ default: m.AdminOperationsToolkitCard })),
+  { ssr: false, loading: () => <AdminCockpitSkeleton compact label="Đang tải công cụ điều hành..." /> }
+);
 
 export function AdminCommercialCockpit({
   users,
@@ -326,6 +330,19 @@ export function AdminCommercialCockpit({
         <CommercialWaitlistTab
           waitlist={dashboard?.waitlist || []}
           onNotify={onNotify}
+          onReloadDashboard={loadDashboard}
+        />
+      )}
+
+      {/* ═══ SUPER ADMIN OPERATIONS TOOLKIT (BULK USERS, CLASSES, FULL AUDIT & RESEND TEST) ═══ */}
+      {canBilling && (
+        <AdminOperationsToolkitCard
+          users={users}
+          onNotify={onNotify}
+          onRefreshAll={() => {
+            void loadDashboard();
+            onRefreshOverview?.();
+          }}
         />
       )}
     </div>

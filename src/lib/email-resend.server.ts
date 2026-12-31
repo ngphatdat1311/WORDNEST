@@ -343,3 +343,109 @@ export async function sendWordNestReceiptEmail(params: {
     return { sent: false, provider: 'resend' };
   }
 }
+
+export async function sendWordNestCustomEmail(params: {
+  to: string;
+  subject: string;
+  headline: string;
+  bodyLines: string[];
+  ctaLabel?: string;
+  ctaUrl?: string;
+}): Promise<{
+  sent: boolean;
+  configured: boolean;
+  provider: 'resend' | 'local_dev_preview' | 'skipped';
+  messageId?: string;
+  error?: string;
+}> {
+  const email = String(params.to || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) {
+    return { sent: false, configured: false, provider: 'skipped', error: 'Địa chỉ email không hợp lệ.' };
+  }
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  const fromEmail = (process.env.WORDNEST_EMAIL_FROM || '').trim() || DEFAULT_EMAIL_FROM;
+  const subject = sanitizeEmailSubject(params.subject).slice(0, 140) || '[WordNest] Thông báo';
+  const safeHeadline = escapeHtml(params.headline);
+  const paragraphsHtml = params.bodyLines
+    .filter((l) => l.trim().length > 0)
+    .map((l) => `<p style="margin:0 0 12px;font-size:14px;line-height:1.65;color:#4E4034;">${escapeHtml(l)}</p>`)
+    .join('\n');
+  const safeCtaUrl =
+    params.ctaUrl && /^https?:\/\//i.test(params.ctaUrl) ? escapeHtml(params.ctaUrl) : escapeHtml(getPublicAppOrigin());
+  const ctaHtml = params.ctaLabel
+    ? `<div style="margin-top:20px;text-align:center;"><a href="${safeCtaUrl}" style="display:inline-block;padding:12px 24px;background:#6F4E2E;color:#FFFDF9;text-decoration:none;border-radius:12px;font-weight:700;font-size:13px;">${escapeHtml(params.ctaLabel)}</a></div>`
+    : '';
+  const html = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px;background:#F5F0E6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#2C221B;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px;margin:0 auto;background:#FFFDF9;border:1px solid #E5DAC8;border-radius:20px;overflow:hidden;">
+    <tr>
+      <td style="padding:22px 28px;background:#6F4E2E;color:#FFFDF9;">
+        <div style="font-size:18px;font-weight:700;">WordNest</div>
+        <div style="font-size:12px;opacity:0.9;margin-top:3px;">Không gian tự học TOEIC &amp; Từ vựng thực chiến</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:26px 28px;">
+        <h1 style="margin:0 0 14px;font-size:19px;line-height:1.35;color:#2C221B;">${safeHeadline}</h1>
+        ${paragraphsHtml}
+        ${ctaHtml}
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:14px 28px;background:#FAF6EE;border-top:1px solid #ECE3D3;font-size:11px;color:#8C7C6B;text-align:center;">
+        © ${COPYRIGHT_YEAR} WordNest · Hỗ trợ: ${SUPPORT_EMAIL}
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  const text = `${params.headline}\n\n${params.bodyLines.join('\n')}`;
+
+  if (!apiKey) {
+    if (process.env.NODE_ENV !== 'production') {
+      return {
+        sent: true,
+        configured: false,
+        provider: 'local_dev_preview',
+        messageId: `local_preview_${Date.now()}`,
+      };
+    }
+    return {
+      sent: false,
+      configured: false,
+      provider: 'skipped',
+      error: 'Chưa cấu hình RESEND_API_KEY trên máy chủ.',
+    };
+  }
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ from: fromEmail, to: [email], subject, html, text }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const data = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+    if (!res.ok) {
+      return {
+        sent: false,
+        configured: true,
+        provider: 'resend',
+        error: data.message || `Resend trả về HTTP ${res.status}`,
+      };
+    }
+    return { sent: true, configured: true, provider: 'resend', messageId: data.id };
+  } catch (err) {
+    return {
+      sent: false,
+      configured: true,
+      provider: 'resend',
+      error: err instanceof Error ? err.message : 'Lỗi kết nối Resend.',
+    };
+  }
+}

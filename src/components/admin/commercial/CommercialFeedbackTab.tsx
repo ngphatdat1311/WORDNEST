@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Flag, XCircle } from 'lucide-react';
+import { CheckCircle2, Flag, RotateCcw, XCircle } from 'lucide-react';
 import type { AdminCommercialDashboard } from '@/lib/admin-commercial.server';
 import { formatShortTime, REASON_LABELS_VI } from './commercial-shared';
 
@@ -39,7 +39,10 @@ export function CommercialFeedbackTab({
     return feedback.filter((f) => f.status === statusFilter);
   }, [feedback, statusFilter]);
 
-  const handleUpdateFeedbackStatus = async (id: string, status: 'resolved' | 'dismissed') => {
+  const handleUpdateFeedbackStatus = async (
+    id: string,
+    status: 'open' | 'resolved' | 'dismissed'
+  ) => {
     setBusyAction(`fb:${id}`);
     try {
       const res = await fetch('/api/admin/commercial/feedback', {
@@ -52,7 +55,11 @@ export function CommercialFeedbackTab({
         return;
       }
       onNotify(
-        status === 'resolved' ? 'Đã đánh dấu sửa xong!' : 'Đã bỏ qua phản hồi này.',
+        status === 'resolved'
+          ? 'Đã đánh dấu sửa xong!'
+          : status === 'open'
+            ? 'Đã mở lại phản hồi này.'
+            : 'Đã bỏ qua phản hồi này.',
         'ok'
       );
       await onReloadDashboard();
@@ -187,7 +194,7 @@ export function CommercialFeedbackTab({
                   Gửi bởi @{fb.username} · {formatShortTime(fb.createdAt)}
                 </div>
               </div>
-              {fb.status === 'open' && (
+              {fb.status === 'open' ? (
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
@@ -214,6 +221,21 @@ export function CommercialFeedbackTab({
                     Bỏ qua
                   </button>
                 </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busyAction === `fb:${fb.id}`}
+                  onClick={() => void handleUpdateFeedbackStatus(fb.id, 'open')}
+                  className="px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text2)',
+                  }}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Mở lại
+                </button>
               )}
             </div>
           ))}

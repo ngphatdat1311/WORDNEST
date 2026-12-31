@@ -19,7 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AuditLogEntry } from '@/lib/auth-db.server';
-import { formatBytes } from '@/lib/format';
+import { formatBytes, formatVnd } from '@/lib/format';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { AdminReasonConfirmDialog } from '../AdminReasonConfirmDialog';
 import {
@@ -49,6 +49,17 @@ interface AdminUserQuotaRow {
   updatedAt?: string;
   bucket: 'tutor_turn' | 'aoede_tts' | 'util_ai' | 'yt_dictation' | 'sw_grading';
   isCurrentPeriod: boolean;
+}
+
+interface AdminUserOrderItem {
+  id: string;
+  orderCode: string;
+  planTier: string;
+  durationDays: number;
+  finalAmountVnd: number;
+  status: string;
+  createdAt: string;
+  paidAt?: string | null;
 }
 
 const QUOTA_BUCKET_LABELS: Record<AdminUserQuotaRow['bucket'], string> = {
@@ -111,6 +122,38 @@ export function AdminUserInspectorModal({
   const [quotaMonthKey, setQuotaMonthKey] = useState('');
   const [pendingQuotaResetScope, setPendingQuotaResetScope] = useState<'today' | 'month' | null>(null);
   const [resettingQuota, setResettingQuota] = useState(false);
+
+  // User PayOS Order History state
+  const [userOrders, setUserOrders] = useState<AdminUserOrderItem[]>([]);
+  const [ordersForbidden, setOrdersForbidden] = useState(false);
+
+  useEffect(() => {
+    const targetUserId = user?.id;
+    if (!targetUserId) return;
+    let active = true;
+    fetch(`/api/admin/users/${encodeURIComponent(targetUserId)}/orders`, { cache: 'no-store' })
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 403) {
+          setOrdersForbidden(true);
+          setUserOrders([]);
+          return;
+        }
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          orders?: AdminUserOrderItem[];
+        };
+        if (!active) return;
+        setOrdersForbidden(false);
+        setUserOrders(Array.isArray(data.orders) ? data.orders : []);
+      })
+      .catch(() => {
+        if (active) setUserOrders([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   const loadUserQuotas = useCallback(async (targetUserId: string) => {
     setQuotasLoading(true);
@@ -608,6 +651,71 @@ export function AdminUserInspectorModal({
                         </div>
                       );
                     })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* User PayOS Order History */}
+          {!ordersForbidden && (
+            <div
+              className="rounded-xl border p-3.5 space-y-2"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+              data-testid="admin-inspector-orders-section"
+            >
+              <div className="font-semibold flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
+                <CreditCard className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                Lịch sử đơn hàng PayOS ({userOrders.length})
+              </div>
+              {userOrders.length === 0 ? (
+                <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                  Tài khoản này chưa phát sinh đơn hàng thanh toán nào.
+                </p>
+              ) : (
+                <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                  {userOrders.slice(0, 12).map((ord) => (
+                    <div
+                      key={ord.id}
+                      className="rounded-lg border px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px]"
+                      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                    >
+                      <div className="min-w-0">
+                        <span className="font-mono font-bold">#{ord.orderCode}</span>{' '}
+                        <span style={{ color: 'var(--text2)' }}>
+                          · {formatAdminPlanLabel((ord.planTier as 'free' | 'self_study' | 'pro' | 'club') || 'free')} ({ord.durationDays} ngày)
+                        </span>
+                        <div className="text-[10px]" style={{ color: 'var(--text3)' }}>
+                          {formatDateTime(ord.paidAt || ord.createdAt)}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="font-bold tabular-nums">{formatVnd(ord.finalAmountVnd)}</div>
+                        <span
+                          className="inline-block px-1.5 py-0.5 rounded-full text-[9.5px] font-bold"
+                          style={{
+                            backgroundColor:
+                              ord.status === 'paid'
+                                ? 'var(--green-soft)'
+                                : ord.status === 'pending'
+                                  ? 'var(--accent-soft)'
+                                  : 'var(--bg2)',
+                            color:
+                              ord.status === 'paid'
+                                ? 'var(--green-text)'
+                                : ord.status === 'pending'
+                                  ? 'var(--accent-text)'
+                                  : 'var(--text3)',
+                          }}
+                        >
+                          {ord.status === 'paid'
+                            ? 'Đã thanh toán'
+                            : ord.status === 'pending'
+                              ? 'Chờ CK'
+                              : ord.status}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
