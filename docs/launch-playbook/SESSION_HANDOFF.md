@@ -6,6 +6,28 @@
 
 ---
 
+## Bàn giao 31/12/2026 (HOÀN TẤT Chiến Dịch 3 Đợt Rà Soát Backend, Dọn Rác & Tối Ưu Thư Mục Cho AI · Nhánh `refactor/backend-and-repo-hygiene` · 9/9 Cổng QA Độc Lập PASS · 852/852 Tests + `build:commercial` PASS · Không chạm Production)
+- **Trạng thái Git & An toàn:** Chạy hoàn toàn trên nhánh riêng `refactor/backend-and-repo-hygiene` (3 commit sạch `f02b660`, `a47c161`, `51a08a8` trên nền `main` @ `e61b9ce`). Nhánh `main` và Production (`www.wordnest.io.vn`) giữ nguyên 100%; 6 thư mục `wordnest-social-*`, `.backups/`, `.env*`, `data/`, `.wordnest-data/`, `drafts/`, và `docs/pitch/` hoàn toàn nguyên vẹn.
+- **Đợt 1 (`f02b660`) — Dọn rác & Chuẩn hóa bản đồ cho AI:**
+  - Xóa 3 thư mục build tạm cục bộ (`dist/`, `dist-exam-pack/`, `exports/` ~805 MB; giữ nguyên `drafts/`).
+  - Xóa 2 file thừa (`scripts/generate-sample-exam-pdfs.mjs`, `src/lib/generated-exams-registry.server.ts`).
+  - Thay `CLAUDE.md` (lỗi thời v2.x) bằng file điều hướng 13 dòng chuẩn v3.4.0; gom tài liệu chiến dịch cũ (`docs/audit/`, `docs/audits/`, `docs/ux-research-300/`, `docs/ui-redesign/`, `docs/screenshots/`) vào `docs/archive/` (cập nhật `.gitignore` & `tests/batch5-ux-upgrades.test.ts`); gom 3 script không chạy CI vào `scripts/archive/` & `scripts/exam-factory/`.
+  - Tạo mới 2 bản đồ tra nhanh cho AI: `docs/INDEX.md` và `docs/ai-engineering/BACKEND_MODULE_INDEX.md`.
+- **Đợt 2 (`a47c161`) — Dọn code lặp, tách dữ liệu tĩnh & thu gọn API AI:**
+  - Tách 48 câu hỏi tĩnh khỏi `src/lib/custom-question-bank.server.ts` (`2.182L → 885L`) sang `src/lib/bank-expansion/bank-core-48.ts`.
+  - Tạo `src/lib/gemini-runner.server.ts` dùng chung (xoay vòng key, thử lại 429/503, đo token), tách gọn `src/app/api/tutor-companion/route.ts` (`1.194L → 454L`) sang `src/lib/tutor-companion/*` (đồng thời bỏ từ `"Gemini API Key"` khó hiểu trong thông báo học viên), tách gọn `src/app/api/youtube/transcript/route.ts` (`1.068L → 208L`) sang `src/lib/youtube/transcript-fetcher.server.ts`, và rút gọn `tutor-stt` + `ai-coach`.
+  - Chuyển 11.346 dòng dữ liệu sách ngoài cũ (`drive-exam-catalog.ts`, `drive-media-allowlist.server.ts`) sang `await import(...)` chỉ tải khi bật cờ nội bộ trên 5 file backend thương mại; gom trùng lặp `getWorkerBaseUrl()` & hợp nhất rate-limiter ở `exam-tutor`/`tutor-tts`.
+- **Đợt 3 (`51a08a8`) — Tách nhỏ 4 file Backend "khổng lồ" theo mô hình Facade (0 vỡ import):**
+  - `cloudflare/d1-worker/src/chat-routes.ts` (`3.221L → 133L`) → 5 module con trong `cloudflare/d1-worker/src/chat/`.
+  - `src/lib/auth/auth-storage.server.ts` (`2.278L → 16L`) → 5 module không vòng lặp trong `src/lib/auth/`.
+  - `cloudflare/d1-worker/src/payos-routes.ts` (`2.145L → 24L`) → 5 module Web-Crypto sạch trong `cloudflare/d1-worker/src/payos/`.
+  - `electron/durable-storage.js` (`1.662L → 654L`) → tách `electron/durability-qualification.js`.
+  - Cập nhật 5 file test kiểm tra mã nguồn tĩnh để quét đủ các module con mới (giữ nguyên hoặc siết chặt hơn 100% điều kiện kiểm tra).
+- **Kết quả Kiểm định Độc lập (`qa-verifier` — 9/9 PASS):** `tsc` (`0` lỗi), Worker `tsc` (`0` lỗi), `eslint` (`0` lỗi), `npm test` (**852/852 PASS**, `117` suites), `verify:commercial` PASS (`0` rò rỉ), `verify:toeic` (`24/24` đề + `2.400/2.400` trích dẫn + `12/12` audio PASS), `preflight:prod` PASS, `build:commercial` PASS (`75/75` trang, `133` chunks, `0` vi phạm).
+- **Bước tiếp theo:** Chờ Chủ dự án duyệt để gộp `refactor/backend-and-repo-hygiene` vào `main` (hoặc chuyển sang rà soát phần Frontend/giao diện tương tác bên ngoài).
+
+---
+
 ## Bàn giao 30/12/2026 (HOÀN TẤT Prompt 10/10 — FINAL EXECUTIVE CLOSURE & OWNER HANDOVER · ĐÓNG LỘ TRÌNH 10 PROMPT · `852/852` Tests + `11/11` 7-Viewport E2E PASS · Verdict: **CONDITIONAL GO** · Không chạm Production)
 - **Trạng thái Lộ trình:** Hoàn tất trọn gói **10/10 Prompt** của chiến dịch hoàn thiện kỹ thuật WORDNEST v3.4.0 (không sửa thêm mã nguồn ở Prompt 10; chỉ tổng hợp hồ sơ bàn giao, đối chiếu số liệu & kiểm tra toàn vẹn tài liệu).
 - **5 Tài liệu Bàn giao Cuối cùng mới tạo (`docs/launch-playbook/`):**
