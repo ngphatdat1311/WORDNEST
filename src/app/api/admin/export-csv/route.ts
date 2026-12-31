@@ -76,7 +76,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     let rowCount = 0;
 
     if (resource === 'users') {
-      const users = await dbListUsers();
+      const users = await dbListUsers(true);
       rowCount = users.length;
       csv = buildSafeCsv(
         ['ID', 'Username', 'DisplayName', 'Email', 'Role', 'PlanTier', 'PlanExpiresAt', 'Disabled', 'CreatedAt', 'LastLoginAt'],

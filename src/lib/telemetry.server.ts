@@ -531,22 +531,21 @@ export async function saveAiQuotaConfig(
     await writeLocalStore(store);
   });
 
-  // Also persist to Cloudflare D1 if connected
+  // Also persist to Cloudflare D1 if connected — never silently swallow D1 write failures
   const authCfg = buildD1AuthHeaders();
   if (authCfg) {
-    try {
-      await fetch(`${authCfg.url}/api/admin/settings/${encodeURIComponent(QUOTA_SETTING_KEY)}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...authCfg.headers,
-        },
-        body: JSON.stringify({ value: next }),
-        signal: AbortSignal.timeout(6000),
-        cache: 'no-store',
-      });
-    } catch {
-      // Keep local copy even if Worker has not been upgraded yet
+    const res = await fetch(`${authCfg.url}/api/admin/settings/${encodeURIComponent(QUOTA_SETTING_KEY)}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authCfg.headers,
+      },
+      body: JSON.stringify({ value: next }),
+      signal: AbortSignal.timeout(6000),
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      throw new Error(`Không thể lưu cấu hình hạn mức AI lên Cloudflare D1 (HTTP ${res.status}).`);
     }
   }
 

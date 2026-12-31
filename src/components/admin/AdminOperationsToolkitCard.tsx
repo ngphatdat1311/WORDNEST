@@ -239,20 +239,38 @@ export function AdminOperationsToolkitCard({
         setAuditLoading(true);
       }
       try {
+        const pageSize = 20;
+        const offset = Math.max(0, (pageNum - 1) * pageSize);
         const params = new URLSearchParams({
-          page: String(pageNum),
-          pageSize: '20',
+          limit: String(pageSize),
+          offset: String(offset),
         });
         if (q.trim()) params.set('q', q.trim());
         if (result !== 'all') params.set('result', result);
         const res = await fetch(`/api/admin/audit-logs?${params.toString()}`, { cache: 'no-store' });
         const data = (await res.json().catch(() => ({}))) as {
           ok?: boolean;
-          items?: PaginatedAuditItem[];
+          logs?: Array<{
+            id: string;
+            actor: string;
+            action: string;
+            target?: string;
+            detail: string;
+            at?: string;
+            createdAt?: string;
+          }>;
           total?: number;
         };
         if (res.ok && data.ok) {
-          setAuditItems(Array.isArray(data.items) ? data.items : []);
+          const mapped: PaginatedAuditItem[] = (Array.isArray(data.logs) ? data.logs : []).map((row) => ({
+            id: row.id,
+            actor: row.actor,
+            action: row.action,
+            target: row.target,
+            detail: row.detail,
+            createdAt: row.createdAt || row.at || '',
+          }));
+          setAuditItems(mapped);
           setAuditTotal(Number(data.total || 0));
         }
       } finally {
@@ -277,7 +295,9 @@ export function AdminOperationsToolkitCard({
   useEffect(() => {
     if (tab !== 'audit_email') return;
     let active = true;
-    const params = new URLSearchParams({ page: String(auditPage), pageSize: '20' });
+    const pageSize = 20;
+    const offset = Math.max(0, (auditPage - 1) * pageSize);
+    const params = new URLSearchParams({ limit: String(pageSize), offset: String(offset) });
     if (auditQuery.trim()) params.set('q', auditQuery.trim());
     if (auditResultFilter !== 'all') params.set('result', auditResultFilter);
     fetch(`/api/admin/audit-logs?${params.toString()}`, { cache: 'no-store' })
@@ -285,12 +305,28 @@ export function AdminOperationsToolkitCard({
         if (!active) return;
         const data = (await res.json().catch(() => ({}))) as {
           ok?: boolean;
-          items?: PaginatedAuditItem[];
+          logs?: Array<{
+            id: string;
+            actor: string;
+            action: string;
+            target?: string;
+            detail: string;
+            at?: string;
+            createdAt?: string;
+          }>;
           total?: number;
         };
         if (!active) return;
         if (res.ok && data.ok) {
-          setAuditItems(Array.isArray(data.items) ? data.items : []);
+          const mapped: PaginatedAuditItem[] = (Array.isArray(data.logs) ? data.logs : []).map((row) => ({
+            id: row.id,
+            actor: row.actor,
+            action: row.action,
+            target: row.target,
+            detail: row.detail,
+            createdAt: row.createdAt || row.at || '',
+          }));
+          setAuditItems(mapped);
           setAuditTotal(Number(data.total || 0));
         }
       })

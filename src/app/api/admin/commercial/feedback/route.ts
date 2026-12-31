@@ -46,8 +46,8 @@ export async function PATCH(req: NextRequest) {
       }),
     });
     return NextResponse.json(
-      { ok: updated, id, status },
-      { headers: PRIVATE_NO_STORE_HEADERS }
+      { ok: updated, id, status, ...(updated ? {} : { error: 'Không tìm thấy báo lỗi cần cập nhật.' }) },
+      { status: updated ? 200 : 404, headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (err) {
     console.error('[PATCH /api/admin/commercial/feedback]', err);

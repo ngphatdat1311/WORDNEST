@@ -1210,9 +1210,13 @@ export async function commercialReconcilePendingOrdersWorker(): Promise<{
     expired?: number;
     cancelled?: number;
   }>('/api/commercial/orders/reconcile', { method: 'POST', body: JSON.stringify({}) });
+  const rescued = Number(res.rescued ?? res.fulfilled ?? 0);
+  if (rescued > 0) {
+    invalidateD1UsersCache();
+  }
   return {
     checked: Number(res.checked ?? 0),
-    rescued: Number(res.rescued ?? res.fulfilled ?? 0),
+    rescued,
     expired: Number(res.expired || 0) + Number(res.cancelled || 0),
   };
 }

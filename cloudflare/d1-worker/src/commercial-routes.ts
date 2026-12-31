@@ -871,7 +871,7 @@ export async function handleCommercialRoutes(
         typeof patch.active === 'boolean' ? (patch.active ? 1 : 0) : Number(existing.active);
       const nextMaxUses =
         typeof patch.maxUses === 'number' && Number.isFinite(patch.maxUses)
-          ? Math.max(1, Math.round(patch.maxUses))
+          ? Math.max(Math.max(1, Number(existing.used_count || 0)), Math.round(patch.maxUses))
           : Number(existing.max_uses);
       const nextExpiresAt =
         patch.expiresAt !== undefined
