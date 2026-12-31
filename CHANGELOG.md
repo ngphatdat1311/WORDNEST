@@ -9,6 +9,25 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
 
+## [3.5.2] - 2027-01-01
+
+Phiên bản **WordNest v3.5.2 (Tối Ưu Hiệu Năng Toàn Diện, Nâng Cấp 4 Đợt Từ 11 Phòng Ban & Đồng Bộ Giao Diện Admin Giấy Kem Ấm)** — tăng tốc mở app, xóa khựng thao tác trên máy tính & điện thoại, vá sạch lỗ hổng bảo mật `ws`, nâng cấp Cô My `gemini-3.8-flash` + kho nhớ Lượt 1, ra mắt công cụ `/tinh-diem-toeic` và Chế độ Phòng thi tập trung (Zen Exam Mode):
+
+- **Tối Ưu Hiệu Năng & Độ Mượt 60fps Toàn Ứng Dụng:**
+  - Chặn serialize & ghi trùng IndexedDB khi đổi tab/hiện thông báo (`persist-storage.ts`, debounce 200ms); tải song song `HomeView`/`LoginGate` & rút ngắn màn hình chào `750ms → 450ms`; chặn bắn thừa API Chat khi chuyển tab; đổi tra cứu câu hỏi phòng thi `WordPaperEditor` từ O(N²) sang `Map` O(1) & cache phân tích đề LaTeX (LRU 30 đề); nạp trước nhẹ file đề miễn phí khi di chuột vào thẻ đề (`preloadExamLatex`).
+  - Xóa độ trễ chạm trên điện thoại (`touch-action: manipulation`), hạ tải kính mờ `backdrop-blur` trên thiết bị cảm ứng, thay `transition-all` ở các màn hình nặng, tối giản font `Lora` (`8 → 3` biến thể), gỡ `framer-motion` khỏi trang Giới thiệu, chuyển `LazyMotion` ở Flashcard/Bảng giá/Cô My và gắn `content-visibility: auto` cho danh sách dài.
+- **Đồng Bộ Theme Cổng Quản Trị (`/admin`) Theo Giao Diện Học Tập Giấy Kem Ấm:**
+  - Chuyển `[data-zone="admin"]` từ nền xám trắng lạnh sang bảng màu **Ivory Paper & Espresso Ink** dịu mắt (tông giấy kem `#F5F0E6` / `#FDFBF7` ở chế độ Sáng và nâu espresso `#141311` / `#1F1C18` ở chế độ Tối) đồng nhất 100% với không gian học tập.
+- **Nâng Cấp Cô My AI, Giọng Nói & FinOps Tiết Kiệm Chi Phí:**
+  - Kích hoạt **`gemini-3.8-flash`** làm model chính cho nhóm giải chuyên sâu, tắt ping Ollama cục bộ trên bản Web (-1,5s), giới hạn chờ lỗi giọng Aoede tối đa `3,2s`, chặn gọi STT lãng phí khi bấm nhầm mic quá ngắn (không trừ oan lượt AI).
+  - Bổ sung **Kho nhớ lời giải Cô My Lượt 1** (`tutor-qa-cache.server.ts`, trả lời `< 50ms` & `0 token` Gemini), nâng cấp giọng Hoài My lên **pool 3 luồng WebSocket song song**, và hiển thị **Chi phí AI ước tính bằng VNĐ & USD** trong Admin Telemetry.
+- **Trải Nghiệm Học Tập, Thanh Toán, B2B & Tăng Trưởng SEO:**
+  - Thêm **Chế độ Phòng thi tập trung tối đa (Zen Exam Mode)** kèm phím tắt **`Z`** trong `ExamStudio`.
+  - Thêm nút **"Tôi đã chuyển khoản — Kiểm tra ngay"** trên màn hình chờ VietQR PayOS, tự làm mới & đăng xuất thiết bị cũ + công tắc quyền riêng tư Analytics trong Hồ sơ cá nhân, tìm kiếm nhanh trong Trợ giúp, mục **"Tự xử lý 4 lỗi hay gặp trong 30 giây"** trên `/huong-dan`, và **8 mẫu câu trả lời nhanh CSKH 1 chạm** cho Admin.
+  - Ra mắt công cụ SEO miễn phí **`/tinh-diem-toeic`** (*Tính điểm TOEIC & Bảng quy đổi chuẩn*), **Dự báo tải ôn FSRS v5 trong 7 ngày tới** trên `ProgressView`, **Máy tính Báo giá B2B & Chọn gói nhanh 10 giây** trên `/bang-gia`, **Tải mẫu CSV & Xuất Báo cáo Tiến độ Lớp (`.csv`)** trên `/giao-vien`, 2 ảnh OG riêng cho `/bang-gia` & `/huong-dan`, nút Chia sẻ 1 chạm (`Web Share API`), và đồng bộ sạch 100% **`14 Bộ Đề (2.800 câu)`** toàn hệ thống.
+- **Bảo Mật & Cập Nhật Phiên Bản Công Nghệ:**
+  - Vá sạch **2 lỗ hổng DoS mức Cao** của `ws` (`8.23.4`, `npm audit`: `0 Critical / 0 High`), gắn cổng tự động `npm audit --omit=dev --audit-level=high` vào GitHub Actions CI, nâng cấp cụm thư viện an toàn (`Next.js 16.5.3`, `Zustand 5.1.1`, `Lucide 1.98.0`, `Electron 43.10.1`, `Playwright 1.66.1`), bổ sung 5 thư viện OSS vào `/giay-phep`, và nâng cấp bộ 15 sự kiện Phễu Kiếm Tiền 0-PII + đo Core Web Vitals 0KB.
+
 ## [3.5.1] - 2026-12-31
 
 Phiên bản **WordNest v3.5.1 (14 Bộ Đề Thực Chiến, Chat Zalo Ảnh/Sticker, Admin Super Powers & Quyền Riêng Tư 10 Năm)** — khắc phục lỗi kiểm tra thư mục trống `public/lessons` khi đóng gói bộ cài Desktop thương mại (v3.5.0 chỉ ở bản nháp) và phát hành đầy đủ toàn bộ nâng cấp mới tới người dùng:
