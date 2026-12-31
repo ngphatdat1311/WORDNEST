@@ -6,6 +6,27 @@
 
 ---
 
+## Bàn giao 31/12/2026 (HOÀN TẤT Admin Super Powers + Cập Nhật Thời Gian Thực Không Cần F5 + Kiểm Toán & Vá 6 Lỗi Backend + 9/9 Test Trình Duyệt Thật Chromium PASS · Nhánh `feat/admin-super-powers` · 0 Chạm File Phiên Song Song)
+- **Trạng thái Git & Cô lập song song:** Toàn bộ công việc nằm gọn trong **6 commit sạch trên nhánh `feat/admin-super-powers`** (`bfc269a`, `a2e9396`, `776b1c2`, `1613031`, `c3f5fde`, `5d185b2` trên nền `main` @ `86dc9aa`). Giữ nguyên 100% file đang chỉnh bởi các phiên song song khác & 6 thư mục `wordnest-social-*`, **0 migration D1**, chưa đẩy Production.
+- **14 Quyền Admin Mới (Đồng bộ 100% `local_file` & Cloudflare D1 Worker):**
+  - Nâng/Gia hạn/Hạ gói tài khoản trực tiếp (`POST /api/admin/users/[id]/plan`), Sửa Email + Xác thực Email + Gỡ 2FA khẩn cấp (`PATCH /api/admin/users/[id]`), Tích chọn `Admin Scopes`.
+  - Xem & Reset lượt AI Cô My (`GET/POST /api/admin/users/[id]/quota-reset`) + Xem Lịch sử Đơn hàng PayOS (`GET /api/admin/users/[id]/orders`) ngay trong `AdminUserInspectorModal`.
+  - Sửa hạn/lượt + Tạm khóa/Mở lại + Xóa mã giảm giá chưa dùng (`PATCH/DELETE /api/admin/commercial/coupons`), Hủy đơn `pending` (`POST /api/admin/commercial/orders/cancel`), Mở lại báo lỗi câu hỏi, Xóa & Gửi mail Waitlist (`DELETE /api/admin/commercial/waitlist`, `POST .../notify`).
+  - `AdminOperationsToolkitCard.tsx`: Thao tác hàng loạt tối đa 100 học viên (`POST /api/admin/users/bulk`), Quản lý toàn bộ Lớp/CLB (`GET/DELETE /api/admin/classes`), Tra cứu toàn bộ Nhật ký kiểm toán có phân trang, và nút Gửi Email Kiểm tra Resend (`POST /api/admin/email-test`).
+- **Cập nhật Thời Gian Thực Không Cần F5 (`c3f5fde`):**
+  - Tạo `src/components/admin/admin-live-sync.ts` (`useAdminLivePolling` 15s tự nghỉ khi ẩn tab + cập nhật ngay khi quay lại tab + `broadcastAdminLiveSync` đồng bộ chéo giữa mọi bảng/hộp thoại và nhiều tab trình duyệt).
+  - Gắn thanh trạng thái **Live Sync Strip** (`Đang cập nhật trực tiếp (15s)` + nút Tạm dừng/Bật + Làm mới ngay) vào `AdminPortalShell.tsx` (`944L < 1.200L`) và cập nhật ngầm (không chớp khung loading) trên `AdminCommercialCockpit.tsx` + toàn bộ tab con.
+- **Kiểm toán Backend & Vá 6 lỗi thật (`5d185b2`):**
+  - `BE-01`: Sửa hợp đồng `AdminOperationsToolkitCard.tsx` ↔ `GET /api/admin/audit-logs` (`limit`/`offset` & `data.logs`, khôi phục 100% bảng Nhật ký DB).
+  - `BE-02`: Bỏ nuốt lỗi trong `saveAiQuotaConfig` (`src/lib/telemetry.server.ts`) khi lưu lên D1 thất bại.
+  - `BE-03`: Truyền `dbListUsers(true)` trong `GET /api/admin/export-csv` (xóa độ trễ cache 15s).
+  - `BE-04`: Gọi `invalidateD1UsersCache()` sau `commercialReconcilePendingOrdersWorker` khi có đơn được cứu.
+  - `BE-05`: `PATCH /api/admin/commercial/feedback` trả HTTP `404` khi không tìm thấy ID.
+  - `BE-07`: Worker `PATCH /api/commercial/coupons/:code` chặn `maxUses < used_count`.
+- **Kiểm định thực tế 100% XANH:** `tsc` + Worker `tsc` (`0` lỗi), `eslint` (`0` lỗi), **25/25** test Admin (`admin-super-powers`, `admin-super-powers-deep`, `admin-rbac-audit-devices`, `p6-admin-teacher-ops`), `verify:commercial` PASS, và **9/9 Test Trình Duyệt Thật Playwright Chromium** trên server thật (`localhost:3000`, Desktop `1440×900` + Mobile `390×844`, kiểm chứng nâng Pro / sửa Email / Reset Quota / Khóa-Sửa-Xóa Coupon / Nhật ký DB / Gửi mail kiểm tra cập nhật **ngay lập tức không cần F5**, `0px` tràn ngang Mobile, `0` lỗi console/page).
+
+---
+
 ## Bàn giao 31/12/2026 (HOÀN TẤT Chiến Dịch 2 Đợt Tối Ưu Frontend & Giao Diện Cho AI · Nhánh `refactor/frontend-hygiene` · 7/7 Cổng QA Độc Lập + `11/11` Playwright E2E 7 Cỡ Màn Hình PASS · `852/852` Tests PASS · Không chạm Production)
 - **Trạng thái Git & An toàn:** Trước đó đã gộp nhánh Backend (`refactor/backend-and-repo-hygiene`) vào `main` cục bộ (`1730b7a`). Chiến dịch Frontend chạy sạch trên nhánh riêng `refactor/frontend-hygiene` (2 commit `8104608`, `a60cab8`). Nhánh `main` cục bộ và Production (`www.wordnest.io.vn`) giữ nguyên 100%; 6 thư mục `wordnest-social-*`, `.backups/`, `.env*`, `drafts/`, `docs/pitch/` nguyên vẹn.
 - **Frontend Đợt 1 (`8104608`) — Bản đồ AI + Giải cứu 2 file sát trần + Xóa code UI lặp:**
