@@ -1,9 +1,15 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Loader2, Save, UserCog, X } from 'lucide-react';
-import type { PublicAuthUser, UserRole } from '@/lib/auth-db.server';
+import { CreditCard, Loader2, Save, Shield, UserCog, X } from 'lucide-react';
+import {
+  ADMIN_SCOPE_META,
+  ALL_ADMIN_SCOPES,
+  resolveEffectiveAdminScopes,
+  type AdminScope,
+} from '@/lib/admin-rbac';
+import type { PlanTier, PublicAuthUser, UserRole } from '@/lib/auth-db.server';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 
 interface AdminEditUserModalProps {
@@ -11,9 +17,37 @@ interface AdminEditUserModalProps {
   isSelf: boolean;
   isOwner?: boolean;
   canManageEducatorRole?: boolean;
+  canManageBilling?: boolean;
   onClose: () => void;
   onSaved: () => Promise<void> | void;
   showToast: (msg: string, tone?: 'default' | 'success' | 'error') => void;
+}
+
+const PLAN_LABELS: Record<PlanTier, string> = {
+  free: 'Trải Nghiệm (Miễn phí)',
+  self_study: 'Tự Học (149k/năm)',
+  pro: 'Gia Sư Pro (69k/tháng)',
+  club: 'Lớp Học / CLB',
+};
+
+const QUICK_DURATION_DAYS = [7, 30, 90, 180, 365] as const;
+
+function formatShortExpiry(iso: string | null | undefined): string {
+  if (!iso) return 'Không có hạn';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
+function makePlanIdempotencyKey(userId: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `wn_idem_plan_${crypto.randomUUID()}`;
+  }
+  return `wn_idem_plan_${userId}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function AdminEditUserModal({
@@ -21,6 +55,7 @@ export function AdminEditUserModal({
   isSelf,
   isOwner = false,
   canManageEducatorRole = false,
+  canManageBilling,
   onClose,
   onSaved,
   showToast,
@@ -28,13 +63,45 @@ export function AdminEditUserModal({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useDialogA11y(true, dialogRef);
   useModalEscape(true, onClose);
+
+  const effectiveCanManageBilling = canManageBilling ?? isOwner;
+  const showPlanSection =
+    (effectiveCanManageBilling || isOwner) && (isOwner || user.role !== 'admin' || isSelf);
+
+  const initialScopes = useMemo<AdminScope[]>(
+    () => (user.role === 'admin' ? resolveEffectiveAdminScopes(user) : ['support']),
+    [user]
+  );
+
   const [displayName, setDisplayName] = useState(user.displayName);
   const [role, setRole] = useState<UserRole>(user.role);
   const [disabled, setDisabled] = useState(Boolean(user.disabled));
   const [mustChangePassword, setMustChangePassword] = useState(Boolean(user.mustChangePassword));
   const [newPassword, setNewPassword] = useState('');
+  const [adminScopes, setAdminScopes] = useState<AdminScope[]>(initialScopes);
+
+  // Plan management state
+  const currentPlanTier: PlanTier = user.planTier || 'free';
+  const [planTier, setPlanTier] = useState<PlanTier>(currentPlanTier);
+  const [updatePlanExplicit, setUpdatePlanExplicit] = useState(false);
+  const [durationDays, setDurationDays] = useState<number>(30);
+  const [planMode, setPlanMode] = useState<'set' | 'extend'>('set');
+  const [clubName, setClubName] = useState<string>(user.clubName || '');
+  const [planReason, setPlanReason] = useState<string>('');
+
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const planTierChanged = planTier !== currentPlanTier;
+  const wantsPlanUpdate = showPlanSection && (planTierChanged || updatePlanExplicit);
+
+  const toggleScope = (scope: AdminScope) => {
+    setAdminScopes((prev) =>
+      prev.includes(scope)
+        ? prev.filter((s) => s !== scope)
+        : ALL_ADMIN_SCOPES.filter((s) => s === scope || prev.includes(s))
+    );
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,28 +114,109 @@ export function AdminEditUserModal({
       setError('Mật khẩu mới phải có ít nhất 6 ký tự.');
       return;
     }
+
+    if (wantsPlanUpdate) {
+      if (planTier !== 'free') {
+        const parsedDays = Number(durationDays);
+        if (!Number.isFinite(parsedDays) || parsedDays < 1 || parsedDays > 3650) {
+          setError('Số ngày hiệu lực phải nằm trong khoảng 1 đến 3650 ngày.');
+          return;
+        }
+      }
+      if (planReason.trim().length < 5) {
+        setError('Vui lòng nhập lý do cập nhật gói tài khoản (tối thiểu 5 ký tự).');
+        return;
+      }
+    }
+
+    const showScopesSection = isOwner && role === 'admin' && !isSelf;
+    const normalizedInitialScopes =
+      user.role === 'admin' ? resolveEffectiveAdminScopes(user) : [];
+    const scopesChanged =
+      showScopesSection &&
+      (adminScopes.length !== normalizedInitialScopes.length ||
+        adminScopes.some((s, idx) => s !== normalizedInitialScopes[idx]));
+
+    const accountFieldChanged =
+      displayName.trim() !== user.displayName ||
+      mustChangePassword !== Boolean(user.mustChangePassword) ||
+      (!isSelf && (role !== user.role || disabled !== Boolean(user.disabled))) ||
+      Boolean(newPassword) ||
+      scopesChanged;
+
     setSaving(true);
     try {
-      const payload: Record<string, unknown> = {
-        displayName: displayName.trim(),
-        mustChangePassword,
-      };
-      if (!isSelf) {
-        payload.role = role;
-        payload.disabled = disabled;
-      }
-      if (newPassword) {
-        payload.newPassword = newPassword;
+      let didUpdateAccount = false;
+      let planMessage = '';
+
+      if (accountFieldChanged || !wantsPlanUpdate) {
+        const payload: Record<string, unknown> = {
+          displayName: displayName.trim(),
+          mustChangePassword,
+        };
+        if (!isSelf) {
+          payload.role = role;
+          payload.disabled = disabled;
+        }
+        if (newPassword) {
+          payload.newPassword = newPassword;
+        }
+        if (showScopesSection) {
+          payload.adminScopes = adminScopes;
+        }
+
+        const res = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json()) as { error?: string };
+        if (!res.ok) throw new Error(data.error || 'Không thể cập nhật tài khoản.');
+        didUpdateAccount = true;
       }
 
-      const res = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(data.error || 'Không thể cập nhật tài khoản.');
-      showToast(`Đã cập nhật thông tin tài khoản @${user.username}.`, 'success');
+      if (wantsPlanUpdate) {
+        const idempotencyKey = makePlanIdempotencyKey(user.id);
+        const planBody: Record<string, unknown> = {
+          planTier,
+          mode: planMode,
+          reason: planReason.trim(),
+          idempotencyKey,
+        };
+        if (planTier !== 'free') {
+          planBody.durationDays = Math.round(Number(durationDays));
+        }
+        if (planTier === 'club' && clubName.trim()) {
+          planBody.clubName = clubName.trim();
+        }
+
+        const planRes = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}/plan`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idempotencyKey,
+          },
+          body: JSON.stringify(planBody),
+        });
+        const planData = (await planRes.json().catch(() => ({}))) as {
+          ok?: boolean;
+          message?: string;
+          error?: string;
+        };
+        if (!planRes.ok || !planData.ok) {
+          throw new Error(planData.error || 'Không thể cập nhật gói tài khoản.');
+        }
+        planMessage = planData.message || `Đã cập nhật gói ${PLAN_LABELS[planTier]} cho @${user.username}.`;
+      }
+
+      if (wantsPlanUpdate && didUpdateAccount) {
+        showToast(`Đã cập nhật tài khoản và gói học cho @${user.username}.`, 'success');
+      } else if (wantsPlanUpdate) {
+        showToast(planMessage, 'success');
+      } else {
+        showToast(`Đã cập nhật thông tin tài khoản @${user.username}.`, 'success');
+      }
+
       await onSaved();
       onClose();
     } catch (err) {
@@ -85,15 +233,16 @@ export function AdminEditUserModal({
       data-zone="admin"
       role="dialog"
       aria-modal="true"
+      aria-labelledby="admin-edit-user-title"
       data-testid="admin-edit-user-modal"
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 backdrop-blur-xs"
       style={{ backgroundColor: 'var(--backdrop)', color: 'var(--text)' }}
       onClick={onClose}
     >
       <div
         ref={dialogRef}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-4"
+        className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-4"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
         <div className="flex items-start justify-between gap-3">
@@ -105,11 +254,11 @@ export function AdminEditUserModal({
               <UserCog className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="font-sans tracking-tight text-lg font-bold leading-tight">
+              <h2 id="admin-edit-user-title" className="font-sans tracking-tight text-lg font-bold leading-tight">
                 Chỉnh sửa tài khoản @{user.username}
               </h2>
               <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                Cập nhật tên, phân quyền, trạng thái và mật khẩu
+                Cập nhật tên, phân quyền, gói tài khoản, trạng thái và mật khẩu
               </p>
             </div>
           </div>
@@ -183,6 +332,223 @@ export function AdminEditUserModal({
               </select>
             </div>
           </div>
+
+          {/* Admin Scopes Matrix (Owner editing another Admin) */}
+          {isOwner && role === 'admin' && !isSelf && (
+            <div
+              data-testid="edit-user-admin-scopes"
+              className="rounded-xl border p-3.5 space-y-2.5"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            >
+              <div className="flex items-center gap-1.5 text-xs font-bold">
+                <Shield className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                Phân quyền quản trị chi tiết (Admin Scopes)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {ALL_ADMIN_SCOPES.map((scope) => {
+                  const meta = ADMIN_SCOPE_META[scope];
+                  const checked = adminScopes.includes(scope);
+                  return (
+                    <label
+                      key={scope}
+                      className="flex items-start gap-2 rounded-lg border px-2.5 py-2 cursor-pointer select-none text-[11px]"
+                      style={{
+                        backgroundColor: checked ? 'var(--accent-soft)' : 'var(--card)',
+                        borderColor: checked ? 'var(--accent)' : 'var(--border)',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleScope(scope)}
+                        className="w-3.5 h-3.5 mt-0.5 rounded accent-[var(--accent)] cursor-pointer shrink-0"
+                      />
+                      <span className="min-w-0">
+                        <span className="block font-semibold leading-tight" style={{ color: 'var(--text)' }}>
+                          {meta.label}
+                        </span>
+                        <span className="block text-[10px] leading-snug mt-0.5" style={{ color: 'var(--text3)' }}>
+                          {meta.description}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Direct User Plan Management Section */}
+          {showPlanSection && (
+            <div
+              data-testid="edit-user-plan-section"
+              className="rounded-xl border p-3.5 space-y-3"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 text-xs font-bold">
+                  <CreditCard className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                  Gói tài khoản (Plan)
+                </div>
+                <span
+                  className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full"
+                  style={{
+                    backgroundColor: currentPlanTier === 'free' ? 'var(--bg2)' : 'var(--accent-soft)',
+                    color: currentPlanTier === 'free' ? 'var(--text2)' : 'var(--accent-text)',
+                  }}
+                >
+                  Đang dùng: {PLAN_LABELS[currentPlanTier]}
+                  {currentPlanTier !== 'free' && user.planExpiresAt
+                    ? ` · Hết hạn ${formatShortExpiry(user.planExpiresAt)}`
+                    : ''}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <select
+                  data-testid="edit-user-plan-tier"
+                  aria-label="Chọn gói tài khoản"
+                  value={planTier}
+                  onChange={(e) => {
+                    const nextTier = e.target.value as PlanTier;
+                    setPlanTier(nextTier);
+                    if (nextTier === currentPlanTier) {
+                      setUpdatePlanExplicit(false);
+                    }
+                  }}
+                  className="w-full h-10 px-3 rounded-xl border text-xs font-medium outline-none"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                >
+                  <option value="free">Trải Nghiệm (Miễn phí)</option>
+                  <option value="self_study">Tự Học (149k/năm)</option>
+                  <option value="pro">Gia Sư Pro (69k/tháng)</option>
+                  <option value="club">Lớp Học / CLB</option>
+                </select>
+
+                {!planTierChanged && planTier !== 'free' && (
+                  <label className="flex items-center gap-2 text-[11.5px] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={updatePlanExplicit}
+                      onChange={(e) => setUpdatePlanExplicit(e.target.checked)}
+                      className="w-3.5 h-3.5 rounded accent-[var(--accent)] cursor-pointer"
+                    />
+                    <span style={{ color: 'var(--text2)' }}>
+                      Gia hạn / Chỉnh hạn gói hiện tại
+                    </span>
+                  </label>
+                )}
+              </div>
+
+              {wantsPlanUpdate && planTier !== 'free' && (
+                <div className="space-y-2.5 pt-1 border-t" style={{ borderColor: 'var(--border)' }}>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-[11px] font-semibold" style={{ color: 'var(--text2)' }}>
+                        Thời hạn áp dụng (ngày)
+                      </label>
+                      <div className="flex items-center gap-1 flex-wrap justify-end">
+                        {QUICK_DURATION_DAYS.map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => setDurationDays(d)}
+                            className="px-2 py-0.5 rounded-lg border text-[10.5px] font-semibold cursor-pointer"
+                            style={{
+                              backgroundColor: durationDays === d ? 'var(--accent-soft)' : 'var(--card)',
+                              borderColor: durationDays === d ? 'var(--accent)' : 'var(--border)',
+                              color: durationDays === d ? 'var(--accent-text)' : 'var(--text2)',
+                            }}
+                          >
+                            {d} ngày
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <input
+                      type="number"
+                      data-testid="edit-user-plan-days"
+                      min={1}
+                      max={3650}
+                      value={durationDays}
+                      onChange={(e) => setDurationDays(Number(e.target.value) || 1)}
+                      className="w-full h-9 px-3 rounded-xl border text-xs outline-none"
+                      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPlanMode('set')}
+                      className="h-9 px-2.5 rounded-xl border text-[11px] font-semibold cursor-pointer"
+                      style={{
+                        backgroundColor: planMode === 'set' ? 'var(--accent-soft)' : 'var(--card)',
+                        borderColor: planMode === 'set' ? 'var(--accent)' : 'var(--border)',
+                        color: planMode === 'set' ? 'var(--accent-text)' : 'var(--text2)',
+                      }}
+                    >
+                      Đặt hạn từ hôm nay
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPlanMode('extend')}
+                      className="h-9 px-2.5 rounded-xl border text-[11px] font-semibold cursor-pointer"
+                      style={{
+                        backgroundColor: planMode === 'extend' ? 'var(--accent-soft)' : 'var(--card)',
+                        borderColor: planMode === 'extend' ? 'var(--accent)' : 'var(--border)',
+                        color: planMode === 'extend' ? 'var(--accent-text)' : 'var(--text2)',
+                      }}
+                    >
+                      Cộng dồn hạn cũ
+                    </button>
+                  </div>
+
+                  {planTier === 'club' && (
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1" style={{ color: 'var(--text2)' }}>
+                        Tên Lớp Học / CLB <span className="font-normal opacity-70">(tùy chọn)</span>
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={clubName}
+                        onChange={(e) => setClubName(e.target.value)}
+                        placeholder="VD: CLB Tiếng Anh Bách Khoa"
+                        className="w-full h-9 px-3 rounded-xl border text-xs outline-none"
+                        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {wantsPlanUpdate && (
+                <div className="space-y-1">
+                  <label
+                    htmlFor="edit-user-plan-reason"
+                    className="block text-[11px] font-semibold"
+                    style={{ color: 'var(--text)' }}
+                  >
+                    Lý do thay đổi gói <span style={{ color: 'var(--red)' }}>*</span>
+                  </label>
+                  <input
+                    id="edit-user-plan-reason"
+                    type="text"
+                    data-testid="edit-user-plan-reason"
+                    required
+                    minLength={5}
+                    maxLength={200}
+                    value={planReason}
+                    onChange={(e) => setPlanReason(e.target.value)}
+                    placeholder="Nâng cấp Pro hỗ trợ học viên / Tặng gói Founders"
+                    className="w-full h-9 px-3 rounded-xl border text-xs outline-none"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-semibold mb-1">

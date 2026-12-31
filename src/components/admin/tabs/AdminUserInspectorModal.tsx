@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Clock,
@@ -12,7 +12,9 @@ import {
   LogOut,
   Pencil,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
+  Sparkles,
   UserCheck,
   X,
 } from 'lucide-react';
@@ -39,6 +41,23 @@ interface MinimalAdminDevice {
   lastActiveAt: string;
   createdAt: string;
 }
+
+interface AdminUserQuotaRow {
+  periodKey: string;
+  metric: string;
+  used: number;
+  updatedAt?: string;
+  bucket: 'tutor_turn' | 'aoede_tts' | 'util_ai' | 'yt_dictation' | 'sw_grading';
+  isCurrentPeriod: boolean;
+}
+
+const QUOTA_BUCKET_LABELS: Record<AdminUserQuotaRow['bucket'], string> = {
+  tutor_turn: 'Lượt hỏi Cô My',
+  aoede_tts: 'Giọng Aoede',
+  util_ai: 'AI Tiện ích (tra/dịch)',
+  yt_dictation: 'YouTube Dictation AI',
+  sw_grading: 'Chấm Nói / Viết',
+};
 
 interface AdminUserInspectorModalProps {
   user: AdminUserRow | null;
@@ -82,6 +101,82 @@ export function AdminUserInspectorModal({
     | { mode: 'all' }
     | null
   >(null);
+
+  // AI Quota inspection & reset state
+  const [quotasLoading, setQuotasLoading] = useState(false);
+  const [quotasForbidden, setQuotasForbidden] = useState(false);
+  const [quotasError, setQuotasError] = useState<string | null>(null);
+  const [quotas, setQuotas] = useState<AdminUserQuotaRow[]>([]);
+  const [quotaDayKey, setQuotaDayKey] = useState('');
+  const [quotaMonthKey, setQuotaMonthKey] = useState('');
+  const [pendingQuotaResetScope, setPendingQuotaResetScope] = useState<'today' | 'month' | null>(null);
+  const [resettingQuota, setResettingQuota] = useState(false);
+
+  const loadUserQuotas = useCallback(async (targetUserId: string) => {
+    setQuotasLoading(true);
+    setQuotasError(null);
+    setQuotasForbidden(false);
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(targetUserId)}/quota-reset`, {
+        cache: 'no-store',
+      });
+      if (res.status === 403) {
+        setQuotasForbidden(true);
+        setQuotas([]);
+        return;
+      }
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        quotas?: AdminUserQuotaRow[];
+        dayKey?: string;
+        monthKey?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Không thể tải hạn mức AI.');
+      }
+      setQuotas(Array.isArray(data.quotas) ? data.quotas : []);
+      setQuotaDayKey(data.dayKey || '');
+      setQuotaMonthKey(data.monthKey || '');
+    } catch (err) {
+      setQuotasError(err instanceof Error ? err.message : 'Lỗi tải hạn mức AI.');
+    } finally {
+      setQuotasLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    void loadUserQuotas(user.id);
+  }, [user?.id, loadUserQuotas]);
+
+  const executeQuotaReset = async (reason: string) => {
+    if (!user || !pendingQuotaResetScope) return;
+    setResettingQuota(true);
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}/quota-reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scope: pendingQuotaResetScope, reason }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Không thể reset hạn mức AI.');
+      }
+      setPendingQuotaResetScope(null);
+      showToast?.(data.message || 'Đã reset hạn mức AI thành công.', 'success');
+      await loadUserQuotas(user.id);
+      if (onRefreshAll) await onRefreshAll();
+    } catch (err) {
+      showToast?.(err instanceof Error ? err.message : 'Lỗi reset hạn mức AI.', 'error');
+    } finally {
+      setResettingQuota(false);
+    }
+  };
 
   const loadUserDevices = async (targetUserId: string) => {
     setDevicesLoading(true);
@@ -147,7 +242,7 @@ export function AdminUserInspectorModal({
     }
   };
 
-  useModalEscape(Boolean(user) && !pendingDeviceRevoke, onClose);
+  useModalEscape(Boolean(user) && !pendingDeviceRevoke && !pendingQuotaResetScope, onClose);
 
   const relatedClasses = useMemo(() => {
     if (!user || !opsSnapshot?.classes?.length) return { owned: [], enrolled: [] };
@@ -383,6 +478,105 @@ export function AdminUserInspectorModal({
             )}
           </div>
 
+          {/* AI Quota Inspection & Reset */}
+          {!quotasForbidden && (
+            <div
+              className="rounded-xl border p-3.5 space-y-2.5"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+              data-testid="admin-inspector-quota-section"
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="font-semibold flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
+                  <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                  Hạn mức AI Cô My (Quota)
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    disabled={quotasLoading}
+                    onClick={() => void loadUserQuotas(user.id)}
+                    className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-85 disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                  >
+                    {quotasLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+                    Làm mới
+                  </button>
+                  <button
+                    type="button"
+                    disabled={resettingQuota}
+                    data-testid="admin-reset-quota-today-btn"
+                    onClick={() => setPendingQuotaResetScope('today')}
+                    className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-85 disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--accent-text)' }}
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Reset lượt hôm nay
+                  </button>
+                  <button
+                    type="button"
+                    disabled={resettingQuota}
+                    data-testid="admin-reset-quota-month-btn"
+                    onClick={() => setPendingQuotaResetScope('month')}
+                    className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-85 disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--red)' }}
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Reset lượt tháng này
+                  </button>
+                </div>
+              </div>
+
+              {quotasError && (
+                <div className="text-[11px] font-medium" style={{ color: 'var(--red)' }}>
+                  {quotasError}
+                </div>
+              )}
+
+              {quotasLoading && quotas.length === 0 ? (
+                <div className="text-[11px] flex items-center gap-1.5" style={{ color: 'var(--text3)' }}>
+                  <Loader2 className="w-3 h-3 animate-spin" /> Đang tải thống kê lượt AI...
+                </div>
+              ) : quotas.length === 0 ? (
+                <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                  Học viên chưa sử dụng lượt AI nào trong kỳ hiện tại.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {quotas
+                    .filter((q) => q.isCurrentPeriod)
+                    .concat(quotas.filter((q) => !q.isCurrentPeriod).slice(0, 4))
+                    .map((q) => {
+                      const periodTag =
+                        q.periodKey === quotaDayKey ||
+                        q.periodKey === `util:${quotaDayKey}` ||
+                        q.periodKey === `ytai:${quotaDayKey}`
+                          ? 'Hôm nay'
+                          : q.periodKey === quotaMonthKey
+                            ? 'Tháng này'
+                            : q.periodKey;
+                      return (
+                        <div
+                          key={`${q.periodKey}:${q.metric}`}
+                          className="rounded-lg border px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px]"
+                          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                        >
+                          <div className="min-w-0">
+                            <div className="font-semibold truncate">{QUOTA_BUCKET_LABELS[q.bucket]}</div>
+                            <div className="text-[10px]" style={{ color: 'var(--text3)' }}>
+                              {periodTag}
+                            </div>
+                          </div>
+                          <span className="font-bold tabular-nums shrink-0" style={{ color: 'var(--accent-text)' }}>
+                            {q.used} lượt
+                          </span>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Devices & Active Sessions (Support / Owner — minimal metadata only) */}
           {canManageDevices && (
             <div
@@ -566,6 +760,26 @@ export function AdminUserInspectorModal({
           </div>
         </div>
       </div>
+
+      <AdminReasonConfirmDialog
+        open={Boolean(pendingQuotaResetScope)}
+        title={
+          pendingQuotaResetScope === 'month'
+            ? `Reset lượt AI tháng này cho @${user.username}?`
+            : `Reset lượt AI hôm nay cho @${user.username}?`
+        }
+        description={
+          pendingQuotaResetScope === 'month'
+            ? 'Toàn bộ bộ đếm lượt Cô My / Aoede / Chấm Nói-Viết trong tháng hiện tại của tài khoản này sẽ về 0.'
+            : 'Toàn bộ bộ đếm lượt Cô My / Tiện ích / YouTube AI trong ngày hôm nay của tài khoản này sẽ về 0.'
+        }
+        confirmLabel="Xác nhận reset lượt AI"
+        reasonPlaceholder="Ví dụ: Bù lượt do sự cố mạng / hỗ trợ học viên kiểm tra bài..."
+        loading={resettingQuota}
+        testId="admin-reset-quota-confirm"
+        onCancel={() => setPendingQuotaResetScope(null)}
+        onConfirm={(reason) => void executeQuotaReset(reason)}
+      />
 
       <AdminReasonConfirmDialog
         open={Boolean(pendingDeviceRevoke)}

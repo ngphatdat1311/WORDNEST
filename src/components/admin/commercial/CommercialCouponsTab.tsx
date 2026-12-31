@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check, Copy, Download, Gift, Plus, Search, Tag, Ticket } from 'lucide-react';
+import { Check, Copy, Download, Gift, Lock, Plus, Search, Tag, Ticket, Trash2, Unlock } from 'lucide-react';
 import { Button, PaginationBar } from '@/components/ui';
 import type { CouponRecord } from '@/lib/commercial-db.server';
 import { formatVnd } from '@/lib/format';
@@ -48,6 +48,73 @@ export function CommercialCouponsTab({
   const [couponSearch, setCouponSearch] = useState('');
   const [couponPage, setCouponPage] = useState(1);
   const COUPONS_PER_PAGE = 25;
+
+  const handleToggleCouponActive = async (coupon: CouponRecord) => {
+    const nextActive = !coupon.active;
+    setBusyAction(`toggle_coupon:${coupon.code}`);
+    try {
+      const res = await fetch('/api/admin/commercial/coupons', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: coupon.code, active: nextActive }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        onNotify(data.error || 'Không thể cập nhật trạng thái mã.', 'err');
+        return;
+      }
+      onNotify(
+        data.message ||
+          (nextActive ? `Đã mở lại mã ${coupon.code}.` : `Đã tạm khóa mã ${coupon.code}.`),
+        'ok'
+      );
+      await onReloadDashboard();
+    } catch {
+      onNotify('Lỗi kết nối mạng khi cập nhật trạng thái mã.', 'err');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleDeleteCoupon = async (coupon: CouponRecord) => {
+    if (coupon.usedCount > 0) {
+      onNotify('Mã đã có người sử dụng không thể xóa — hãy dùng nút Tạm khóa.', 'err');
+      return;
+    }
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(`Xóa vĩnh viễn mã "${coupon.code}"? Hành động này không thể hoàn tác.`)
+    ) {
+      return;
+    }
+    setBusyAction(`delete_coupon:${coupon.code}`);
+    try {
+      const res = await fetch('/api/admin/commercial/coupons', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: coupon.code }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        onNotify(data.error || 'Không thể xóa mã.', 'err');
+        return;
+      }
+      onNotify(data.message || `Đã xóa mã ${coupon.code}.`, 'ok');
+      await onReloadDashboard();
+    } catch {
+      onNotify('Lỗi kết nối mạng khi xóa mã.', 'err');
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
   const affiliateCoupons = coupons.filter((c) => c.code.startsWith('AFF-'));
   const filteredCoupons = useMemo(() => {
@@ -355,7 +422,7 @@ export function CommercialCouponsTab({
           </span>
         </div>
 
-        <form onSubmit={handleCreateAffiliateCoupon} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+        <form onSubmit={handleCreateAffiliateCoupon} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
           <input
             type="text"
             data-testid="affiliate-partner-slug"
@@ -402,7 +469,7 @@ export function CommercialCouponsTab({
               size="md"
               loading={busyAction === 'create_affiliate'}
               data-testid="btn-create-affiliate-code"
-              className="flex-1"
+              className="flex-1 whitespace-nowrap"
             >
               Cấp mã AFF
             </Button>
@@ -548,7 +615,9 @@ export function CommercialCouponsTab({
                     <th className="py-2 pr-3 font-semibold">Loại</th>
                     <th className="py-2 pr-3 font-semibold">Giá trị / Quyền lợi</th>
                     <th className="py-2 pr-3 font-semibold">Đã dùng</th>
-                    <th className="py-2 font-semibold">Ngày tạo</th>
+                    <th className="py-2 pr-3 font-semibold">Trạng thái</th>
+                    <th className="py-2 pr-3 font-semibold">Ngày tạo</th>
+                    <th className="py-2 font-semibold text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
@@ -572,8 +641,55 @@ export function CommercialCouponsTab({
                       <td className="py-2 pr-3 font-semibold tabular-nums wn-metric">
                         {c.usedCount} / {c.maxUses}
                       </td>
-                      <td className="py-2" style={{ color: 'var(--text3)' }}>
+                      <td className="py-2 pr-3">
+                        <span
+                          className="inline-block px-2 py-0.5 rounded-full text-[10.5px] font-bold"
+                          style={{
+                            backgroundColor: c.active ? 'var(--green-soft)' : 'var(--red-soft)',
+                            color: c.active ? 'var(--green-text)' : 'var(--red-text)',
+                          }}
+                        >
+                          {c.active ? 'Đang mở' : 'Tạm khóa'}
+                        </span>
+                      </td>
+                      <td className="py-2 pr-3" style={{ color: 'var(--text3)' }}>
                         {formatShortTime(c.createdAt)}
+                      </td>
+                      <td className="py-2 text-right">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            data-testid={`admin-toggle-coupon-${c.code}`}
+                            loading={busyAction === `toggle_coupon:${c.code}`}
+                            disabled={Boolean(busyAction)}
+                            onClick={() => void handleToggleCouponActive(c)}
+                            leftIcon={
+                              c.active ? (
+                                <Lock className="w-3 h-3" />
+                              ) : (
+                                <Unlock className="w-3 h-3" />
+                              )
+                            }
+                          >
+                            {c.active ? 'Tạm khóa' : 'Mở lại'}
+                          </Button>
+                          {c.usedCount === 0 && (
+                            <Button
+                              type="button"
+                              variant="danger"
+                              size="sm"
+                              data-testid={`admin-delete-coupon-${c.code}`}
+                              loading={busyAction === `delete_coupon:${c.code}`}
+                              disabled={Boolean(busyAction)}
+                              onClick={() => void handleDeleteCoupon(c)}
+                              leftIcon={<Trash2 className="w-3 h-3" />}
+                            >
+                              Xóa
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}

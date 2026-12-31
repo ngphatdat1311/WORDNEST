@@ -758,6 +758,7 @@ export function AdminPortalShell({
           isSelf={editTarget.id === currentUser.id}
           isOwner={isOwner}
           canManageEducatorRole={canManageClasses}
+          canManageBilling={canViewBilling}
           onClose={() => setEditTarget(null)}
           onSaved={refreshAll}
           showToast={showToast}

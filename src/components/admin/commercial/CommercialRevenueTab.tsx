@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, RefreshCw, Search, UserCheck } from 'lucide-react';
+import { CheckCircle2, RefreshCw, Search, UserCheck, XCircle } from 'lucide-react';
 import { Button, PaginationBar } from '@/components/ui';
 import type { AdminCommercialDashboard } from '@/lib/admin-commercial.server';
 import type { PlanTier } from '@/lib/auth-db.server';
 import { formatVnd } from '@/lib/format';
+import { AdminReasonConfirmDialog } from '../AdminReasonConfirmDialog';
 import { ConfirmDialog } from '../../ConfirmDialog';
 import {
   formatShortTime,
@@ -47,6 +48,39 @@ export function CommercialRevenueTab({
   const [pendingApproveOrder, setPendingApproveOrder] = useState<
     AdminCommercialDashboard['orders'][number] | null
   >(null);
+  const [pendingCancelOrder, setPendingCancelOrder] = useState<
+    AdminCommercialDashboard['orders'][number] | null
+  >(null);
+
+  const executeCancelOrder = async (reason: string) => {
+    if (!pendingCancelOrder) return;
+    const orderCode = pendingCancelOrder.orderCode;
+    setBusyAction(`cancel:${orderCode}`);
+    try {
+      const res = await fetch('/api/admin/commercial/orders/cancel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderCode, reason }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        onNotify(data.error || 'Không thể hủy đơn hàng.', 'err');
+        return;
+      }
+      setPendingCancelOrder(null);
+      onNotify(data.message || `Đã hủy đơn hàng #${orderCode}.`, 'ok');
+      await onReloadDashboard();
+      onRefreshOverview?.();
+    } catch {
+      onNotify('Lỗi kết nối mạng khi hủy đơn hàng.', 'err');
+    } finally {
+      setBusyAction(null);
+    }
+  };
   const [pendingManualGrant, setPendingManualGrant] = useState<{
     user: AdminUserOption;
     planTier: PlanTier;
@@ -224,10 +258,10 @@ export function CommercialRevenueTab({
   };
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5">
       {/* Orders Table */}
       <div
-        className="xl:col-span-2 rounded-2xl border p-4 sm:p-5 space-y-4"
+        className="rounded-2xl border p-4 sm:p-5 space-y-4 min-w-0"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -341,15 +375,28 @@ export function CommercialRevenueTab({
                       </div>
                     </div>
                     {ord.status === 'pending' ? (
-                      <Button
-                        type="button"
-                        variant="success"
-                        size="sm"
-                        loading={busyAction === `approve:${ord.orderCode}`}
-                        onClick={() => openReasonDialog(() => setPendingApproveOrder(ord))}
-                      >
-                        Duyệt mở gói
-                      </Button>
+                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                        <Button
+                          type="button"
+                          variant="success"
+                          size="sm"
+                          loading={busyAction === `approve:${ord.orderCode}`}
+                          onClick={() => openReasonDialog(() => setPendingApproveOrder(ord))}
+                        >
+                          Duyệt mở gói
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          data-testid="admin-cancel-order-btn"
+                          loading={busyAction === `cancel:${ord.orderCode}`}
+                          onClick={() => setPendingCancelOrder(ord)}
+                          leftIcon={<XCircle className="w-3 h-3" />}
+                        >
+                          Hủy đơn
+                        </Button>
+                      </div>
                     ) : (
                       <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
                         {formatShortTime(ord.paidAt)}
@@ -408,15 +455,28 @@ export function CommercialRevenueTab({
                       </td>
                       <td className="py-2.5 text-right">
                         {ord.status === 'pending' ? (
-                          <Button
-                            type="button"
-                            variant="success"
-                            size="sm"
-                            loading={busyAction === `approve:${ord.orderCode}`}
-                            onClick={() => openReasonDialog(() => setPendingApproveOrder(ord))}
-                          >
-                            Duyệt mở gói
-                          </Button>
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <Button
+                              type="button"
+                              variant="success"
+                              size="sm"
+                              loading={busyAction === `approve:${ord.orderCode}`}
+                              onClick={() => openReasonDialog(() => setPendingApproveOrder(ord))}
+                            >
+                              Duyệt mở gói
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="danger"
+                              size="sm"
+                              data-testid="admin-cancel-order-btn"
+                              loading={busyAction === `cancel:${ord.orderCode}`}
+                              onClick={() => setPendingCancelOrder(ord)}
+                              leftIcon={<XCircle className="w-3 h-3" />}
+                            >
+                              Hủy đơn
+                            </Button>
+                          </div>
                         ) : (
                           <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
                             {formatShortTime(ord.paidAt)}
@@ -713,6 +773,25 @@ export function CommercialRevenueTab({
           const idem = confirmIdemKey || `wn_idem_grant_${pendingManualGrant.user.id}_${Date.now()}`;
           void executeManualGrant(pendingManualGrant, clean, idem);
         }}
+      />
+      <AdminReasonConfirmDialog
+        open={Boolean(pendingCancelOrder)}
+        title={
+          pendingCancelOrder
+            ? `Hủy đơn hàng chờ thanh toán #${pendingCancelOrder.orderCode}?`
+            : 'Hủy đơn hàng?'
+        }
+        description={
+          pendingCancelOrder
+            ? `Đơn hàng của @${pendingCancelOrder.username} (${formatVnd(pendingCancelOrder.finalAmountVnd)}) sẽ chuyển sang trạng thái đã hủy và giải phóng mã giảm giá nếu có.`
+            : ''
+        }
+        confirmLabel="Xác nhận hủy đơn"
+        reasonPlaceholder="Ví dụ: Khách tạo nhầm đơn / chọn sai gói cần đặt lại..."
+        loading={Boolean(pendingCancelOrder && busyAction === `cancel:${pendingCancelOrder.orderCode}`)}
+        testId="admin-cancel-order-confirm-dialog"
+        onCancel={() => setPendingCancelOrder(null)}
+        onConfirm={(reason) => void executeCancelOrder(reason)}
       />
     </div>
   );
