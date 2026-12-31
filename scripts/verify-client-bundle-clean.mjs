@@ -643,6 +643,8 @@ function resolveVercelChunksDir(rootDir, requestedDir) {
     return resolved;
   }
   const candidates = [
+    path.resolve(rootDir, '.next/static/immutable/chunks'),
+    '/vercel/output/static/_next/static/immutable/chunks',
     '/vercel/output/static/_next/static/chunks',
     path.resolve(rootDir, '../output/static/_next/static/chunks'),
     path.resolve(rootDir, '.vercel/output/static/_next/static/chunks'),
@@ -653,17 +655,18 @@ function resolveVercelChunksDir(rootDir, requestedDir) {
     if (fs.existsSync(c)) return c;
   }
   const searchRoots = [
+    path.resolve(rootDir, '.next'),
     '/vercel/output',
     path.resolve(rootDir, '../output'),
     path.resolve(rootDir, '.vercel/output'),
-    path.resolve(rootDir, '.next'),
   ];
   const findStaticChunks = (dir, depth = 0) => {
     if (depth > 6 || !fs.existsSync(dir)) return null;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
       const full = path.join(dir, entry.name);
-      if (entry.name === 'chunks' && path.basename(dir) === 'static') {
+      const parentName = path.basename(dir);
+      if (entry.name === 'chunks' && (parentName === 'static' || parentName === 'immutable')) {
         return full;
       }
       const nested = findStaticChunks(full, depth + 1);
