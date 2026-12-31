@@ -1,6 +1,6 @@
 # WordNest — Mẫu Báo Cáo Điều Hành Cho Founder (`EXECUTIVE_REPORT_TEMPLATE.md`)
 
-> **Mục tiêu:** Giúp Chủ dự án (không cần đọc sâu mã nguồn) nắm trọn 100% tình hình ứng dụng trong **1 phút đọc**, biết rõ phòng ban nào đã làm gì, có an toàn không, và cần tự bấm kiểm tra điểm nào.
+> **Mục tiêu & Tác phong Trợ lý:** Giúp Sếp (Chủ dự án) nắm trọn 100% tình hình trong **1 phút đọc**. Trình bày theo đúng **tác phong Trợ lý riêng báo cáo Lãnh đạo** (Kết luận trước — Chi tiết sau, văn phong điềm đạm, chắc chắn, có khuyến nghị cụ thể và chốt điểm cần phê duyệt; **tuyệt đối không** dùng giọng điệu bông đùa, câu đệm khách sáo hay emoji trang trí kiểu chatbot).
 
 ---
 
