@@ -131,6 +131,12 @@ export function extractChangelogSection(changelogMd: string, version: string): s
  * Curated, everyday Vietnamese release highlights for learners (strictly non-technical).
  */
 export const USER_FRIENDLY_RELEASE_NOTES: Record<string, string[]> = {
+  '3.6.4': [
+    'Bổ sung trang Tải ứng dụng về máy tính và điện thoại cực dễ thao tác.',
+    'Thêm nút Kiểm tra cập nhật ngay trong tài khoản và thanh điều hướng.',
+    'Thông báo bản cập nhật mới gọn gàng, dễ hiểu hơn cho học viên.',
+    'Ứng dụng mở nhanh hơn, Gia sư Cô My phản hồi mượt mà và tự nhiên hơn.',
+  ],
   '3.6.3': [
     'Bổ sung trang Tải ứng dụng về máy tính và điện thoại cực dễ thao tác.',
     'Thêm nút Kiểm tra cập nhật ngay trong tài khoản và thanh điều hướng.',

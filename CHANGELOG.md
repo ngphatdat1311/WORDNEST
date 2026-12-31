@@ -9,6 +9,12 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
 
+## [3.6.4] - 2027-01-01
+
+Phiên bản **WordNest v3.6.4 (Phát Hành Trọn Bộ Cài Đặt Máy Tính Windows / macOS / Linux)**:
+
+- **Đồng bộ chuẩn SEO & kiểm thử E2E:** Giữ chuẩn `sitemap.ts` không trùng lặp `/gioi-thieu` theo Phase 28 và đồng bộ `scripts/e2e-verify.mjs` sang `/huong-dan` + `/tai-ung-dung` để vượt toàn bộ cổng kiểm định CI và phát hành trọn bộ cài đặt Desktop `v3.6.4`.
+
 ## [3.6.3] - 2027-01-01
 
 Phiên bản **WordNest v3.6.3 (Đồng Bộ Bộ Cài Máy Tính Windows / macOS / Linux & Sitemap Đầy Đủ)**:
