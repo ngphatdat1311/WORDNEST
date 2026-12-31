@@ -27,6 +27,7 @@ const NAV_LINKS = [
   { href: '/gioi-thieu', label: 'Giới thiệu' },
   { href: '/bang-gia', label: 'Bảng giá' },
   { href: '/tinh-diem-toeic', label: 'Tính điểm TOEIC' },
+  { href: '/tai-ung-dung', label: 'Tải ứng dụng' },
   { href: '/huong-dan', label: 'Hướng dẫn' },
 ];
 
@@ -230,6 +231,11 @@ export function MarketingFooter() {
             <li>
               <Link href="/huong-dan" className="opacity-90 hover:opacity-100 hover:underline">
                 Hướng dẫn 3 phút
+              </Link>
+            </li>
+            <li>
+              <Link href="/tai-ung-dung" className="opacity-90 hover:opacity-100 hover:underline">
+                Tải ứng dụng
               </Link>
             </li>
             <li>

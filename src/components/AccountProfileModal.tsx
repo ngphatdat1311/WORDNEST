@@ -55,6 +55,7 @@ import { BillingCheckoutModal } from './BillingCheckoutModal';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DesktopLegacyQuarantineSection } from './DesktopLegacyQuarantineSection';
 import { PersonalGeminiKeyWizard } from './PersonalGeminiKeyWizard';
+import { version as APP_VERSION } from '../../package.json';
 
 type AccountModalTab = 'plan' | 'security' | 'study' | 'advanced';
 
@@ -173,6 +174,23 @@ export function AccountProfileModal({
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  // App version & inline update check state
+  const [updateCheckStatus, setUpdateCheckStatus] = useState<
+    'idle' | 'checking' | 'up-to-date' | 'available' | 'error'
+  >('idle');
+  const [updateCheckInfo, setUpdateCheckInfo] = useState<{
+    currentVersion: string;
+    latestVersion?: string;
+    message?: string;
+  } | null>(null);
+  const updateCheckMountedRef = useRef(true);
+  useEffect(() => {
+    updateCheckMountedRef.current = true;
+    return () => {
+      updateCheckMountedRef.current = false;
+    };
+  }, []);
+
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
@@ -190,6 +208,8 @@ export function AccountProfileModal({
       setDeletePassword('');
       setDeleteConfirmEmail('');
       setDeleteError(null);
+      setUpdateCheckStatus('idle');
+      setUpdateCheckInfo(null);
     }
   }
 
@@ -509,6 +529,86 @@ export function AccountProfileModal({
     setLoadingProfile(true);
     setProfileError(false);
     setProfileReloadTick((v) => v + 1);
+  };
+
+  const isDesktopApp = typeof window !== 'undefined' && Boolean(window.wordnestDesktop);
+  const currentAppVersion = String(APP_VERSION || '3.6.2');
+
+  const handleCheckAppUpdates = async () => {
+    if (updateCheckStatus === 'checking') return;
+    setUpdateCheckStatus('checking');
+    setUpdateCheckInfo(null);
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('wordnest:check-updates'));
+    }
+
+    try {
+      const desktopUpdater =
+        typeof window !== 'undefined' ? window.wordnestDesktop?.updater : undefined;
+      if (desktopUpdater?.checkForUpdates) {
+        const res = await desktopUpdater.checkForUpdates();
+        if (!updateCheckMountedRef.current) return;
+        const ver = res?.currentVersion || currentAppVersion;
+        if (
+          res?.status === 'available' ||
+          res?.status === 'downloaded' ||
+          res?.status === 'downloading' ||
+          res?.status === 'installing'
+        ) {
+          setUpdateCheckStatus('available');
+          setUpdateCheckInfo({
+            currentVersion: ver,
+            latestVersion: res.latestVersion || ver,
+          });
+        } else if (res?.status === 'error') {
+          setUpdateCheckStatus('error');
+          setUpdateCheckInfo({
+            currentVersion: ver,
+            message: 'Hiện chưa kiểm tra được cập nhật mới. Bạn vui lòng thử lại sau ít phút.',
+          });
+        } else {
+          setUpdateCheckStatus('up-to-date');
+          setUpdateCheckInfo({ currentVersion: ver });
+        }
+        return;
+      }
+
+      const res = await fetch('/api/updates?force=1', { cache: 'no-store' });
+      if (!updateCheckMountedRef.current) return;
+      if (!res.ok) {
+        setUpdateCheckStatus('error');
+        setUpdateCheckInfo({
+          currentVersion: currentAppVersion,
+          message: 'Hiện chưa kiểm tra được cập nhật mới. Bạn vui lòng thử lại sau ít phút.',
+        });
+        return;
+      }
+      const data = (await res.json()) as {
+        currentVersion?: string;
+        latestVersion?: string;
+        hasUpdate?: boolean;
+      };
+      if (!updateCheckMountedRef.current) return;
+      const ver = data.currentVersion || currentAppVersion;
+      if (data.hasUpdate && data.latestVersion) {
+        setUpdateCheckStatus('available');
+        setUpdateCheckInfo({
+          currentVersion: ver,
+          latestVersion: data.latestVersion,
+        });
+      } else {
+        setUpdateCheckStatus('up-to-date');
+        setUpdateCheckInfo({ currentVersion: ver });
+      }
+    } catch {
+      if (!updateCheckMountedRef.current) return;
+      setUpdateCheckStatus('error');
+      setUpdateCheckInfo({
+        currentVersion: currentAppVersion,
+        message: 'Hiện chưa kiểm tra được cập nhật mới. Bạn vui lòng thử lại sau ít phút.',
+      });
+    }
   };
 
   return createPortal(
@@ -889,6 +989,158 @@ export function AccountProfileModal({
                   : 'Nhập mã lớp →'}
               </span>
             </ButtonLink>
+          </section>
+
+          {/* 4. App Version & Updates */}
+          <section
+            data-testid="profile-app-version-card"
+            className="rounded-2xl border p-4 space-y-3"
+            style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: 'var(--card)', color: 'var(--accent)' }}
+                >
+                  <Sparkles className="w-4.5 h-4.5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text)' }}>
+                      Phiên bản ứng dụng &amp; Cập nhật
+                    </span>
+                    <span
+                      data-testid="profile-app-version-badge"
+                      className="text-[11px] font-semibold px-2 py-0.5 rounded-full border tabular-nums"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
+                        color: 'var(--text2)',
+                      }}
+                    >
+                      v{updateCheckInfo?.currentVersion || currentAppVersion}
+                    </span>
+                  </div>
+                  <p className="text-[11px] mt-0.5 leading-relaxed" style={{ color: 'var(--text3)' }}>
+                    {isDesktopApp
+                      ? 'WordNest bản máy tính · Dữ liệu học tập luôn được giữ nguyên khi cập nhật.'
+                      : 'WordNest trên trình duyệt · Kiểm tra phiên bản mới nhất bất cứ lúc nào.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  data-testid="btn-check-updates-profile"
+                  disabled={updateCheckStatus === 'checking'}
+                  loading={updateCheckStatus === 'checking'}
+                  onClick={() => void handleCheckAppUpdates()}
+                  leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  {updateCheckStatus === 'checking' ? 'Đang kiểm tra...' : 'Kiểm tra cập nhật'}
+                </Button>
+              </div>
+            </div>
+
+            {updateCheckStatus === 'up-to-date' && (
+              <div
+                role="status"
+                data-testid="profile-update-status-uptodate"
+                className="rounded-xl px-3 py-2 border flex items-center gap-2 text-xs font-medium"
+                style={{
+                  backgroundColor: 'var(--green-soft)',
+                  borderColor: 'var(--green-border)',
+                  color: 'var(--green-text)',
+                }}
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>
+                  Bạn đang dùng phiên bản mới nhất (v{updateCheckInfo?.currentVersion || currentAppVersion}).
+                </span>
+              </div>
+            )}
+
+            {updateCheckStatus === 'available' && updateCheckInfo?.latestVersion && (
+              <div
+                role="status"
+                data-testid="profile-update-status-available"
+                className="rounded-xl px-3 py-2.5 border flex flex-wrap items-center justify-between gap-2 text-xs"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--border2)',
+                  color: 'var(--text)',
+                }}
+              >
+                <span className="font-semibold" style={{ color: 'var(--accent-text)' }}>
+                  Đã có WordNest v{updateCheckInfo.latestVersion} mới!
+                </span>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    onClose();
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(new Event('wordnest:check-updates'));
+                    }
+                  }}
+                  leftIcon={<Download className="w-3.5 h-3.5" />}
+                >
+                  Xem &amp; cập nhật lên v{updateCheckInfo.latestVersion}
+                </Button>
+              </div>
+            )}
+
+            {updateCheckStatus === 'error' && (
+              <div
+                role="alert"
+                data-testid="profile-update-status-error"
+                className="rounded-xl px-3 py-2 border flex items-center gap-2 text-xs"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text2)',
+                }}
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" style={{ color: 'var(--gold)' }} />
+                <span>
+                  {updateCheckInfo?.message ||
+                    'Hiện chưa kiểm tra được cập nhật mới. Bạn vui lòng thử lại sau ít phút.'}
+                </span>
+              </div>
+            )}
+
+            {!isDesktopApp && (
+              <div
+                className="pt-2 border-t flex items-center justify-between gap-2"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                  Muốn học ổn định, mở nhanh ngay trên màn hình máy tính?
+                </span>
+                <ButtonLink
+                  href="/tai-ung-dung"
+                  onClick={onClose}
+                  variant="ghost"
+                  size="sm"
+                  data-testid="profile-download-desktop-link"
+                  leftIcon={<Download className="w-3.5 h-3.5" />}
+                  className="shrink-0 text-xs font-semibold"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  Tải bản cài đặt cho máy tính
+                </ButtonLink>
+              </div>
+            )}
           </section>
           </>
           )}

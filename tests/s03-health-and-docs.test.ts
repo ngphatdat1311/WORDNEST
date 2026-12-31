@@ -64,7 +64,7 @@ test('PROD-07: GET /api/health returns HTTP 200 liveness JSON with no-store and 
     assert.equal(body.ok, true);
     assert.equal(body.status, 'ok');
     assert.equal(body.service, 'wordnest-web');
-    assert.equal(body.version, '3.6.1');
+    assert.equal(body.version, '3.6.2');
     assert.equal(body.commercialBuild, true);
     assert.equal(typeof body.timestamp, 'string');
     assert.ok(Number.isFinite(Date.parse(body.timestamp as string)), 'timestamp must be a valid ISO string');

@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatBytesMb } from '@/lib/format';
-import { parseReleaseNotes } from '@/lib/release-notes';
+import { parseReleaseNotes, toUserFriendlyReleaseNotes } from '@/lib/release-notes';
 import { useDialogA11y } from '@/lib/use-focus-trap';
 import {
   useAppUpdater,
@@ -54,8 +54,8 @@ export function UpdateNoticeModal({
   onPrimaryAction: () => void;
 }) {
   const sections = useMemo(
-    () => parseReleaseNotes(state.releaseNotes || ''),
-    [state.releaseNotes]
+    () => parseReleaseNotes(toUserFriendlyReleaseNotes(state.releaseNotes || '', state.latestVersion)),
+    [state.releaseNotes, state.latestVersion]
   );
 
   const isDownloading = state.status === 'downloading';

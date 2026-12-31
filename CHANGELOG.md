@@ -9,6 +9,14 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
 
+## [3.6.2] - 2027-01-01
+
+Phiên bản **WordNest v3.6.2 (Trang Tải Ứng Dụng, Nút Kiểm Tra Cập Nhật Trong App & Thông Báo Bản Mới Thân Thiện)**:
+
+- **Trang Tải Ứng Dụng (`/tai-ung-dung`):** Tự động nhận diện thiết bị (Windows, macOS, Linux, iPhone, Android), tải bản cài đặt máy tính 1 chạm và hướng dẫn cài nhanh lên màn hình chính điện thoại (PWA); đã gắn vào thanh điều hướng công khai, chân trang và sitemap.
+- **Kiểm tra cập nhật ngay trong ứng dụng:** Thêm khối "Phiên bản ứng dụng & Cập nhật" trong Tài khoản và nút nhỏ gọn `v3.6.2 · Kiểm tra cập nhật` ở chân thanh điều hướng (Desktop & Mobile) giúp người dùng chủ động kiểm tra bản mới bất cứ lúc nào.
+- **Thông báo cập nhật dễ hiểu cho người dùng:** Bổ sung bộ lọc `toUserFriendlyReleaseNotes` và bảng tóm tắt đời thường trong `src/lib/release-notes.ts`, lọc sạch thuật ngữ kỹ thuật trên `/api/updates` và `UpdateNoticeModal` để học viên đọc hiểu ngay trong 5 giây.
+
 ## [3.6.1] - 2027-01-01
 
 Phiên bản **WordNest v3.6.1 (Hoàn Thiện Đợt D — Kho Nhớ AI 2 Tầng, Streaming Chấm Nói/Viết, SQL `GROUP BY` Telemetry, Preset Early-Bird An Toàn & Bộ Playbook Nội Dung 0đ)** — hoàn thiện trọn gói các hạng mục chuyên sâu từ Báo cáo Đào sâu 13 Phòng Ban Tinh Anh v2.0 (`943/943 tests PASS`):
