@@ -9,6 +9,21 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
 
+## [3.5.2] - 2026-12-31
+
+Phiên bản **WordNest v3.5.2 (Thanh Bên Thu Gọn Mới, Chuẩn Hóa Bố Cục 3 Đợt, Chế Độ Bảo Trì / Đang Cập Nhật & Vá Trọn Vẹn Ảnh Đề Thi)** — phát hành đầy đủ toàn bộ nâng cấp từ v3.5.0/v3.5.1 kèm đợt làm mới giao diện và vận hành an toàn:
+
+- **Làm Lại Thanh Bên (Sidebar) & Tự Thu Gọn Khi Vào Phòng Thi:**
+  - Chuyển nền thanh bên sang tông kem ấm dịu đồng bộ với không gian học tập, gộp gọn còn 2 cụm điều hướng sạch (bỏ tiêu đề và mũi tên gập mở thừa), thêm nút **Thu gọn `248px ↔ 72px`** và tự động thu gọn khi mở Phòng thi để nhường tối đa không gian làm bài cùng Cô My.
+  - Gom toàn bộ tiện ích chân thanh bên vào 1 thẻ Tài khoản duy nhất (tách riêng nút Đăng xuất chống bấm nhầm) và dọn sạch mục trùng lặp trên thanh điều hướng điện thoại.
+- **Chuẩn Hóa Bố Cục Toàn Ứng Dụng (Hôm Nay, Từ Vựng, Luyện Đề, Nghe Chép, Kết Quả Học, Giáo Viên & Admin):**
+  - Xóa lặp thông số "Mục tiêu hôm nay" trên trang Hôm nay, gom gọn đầu trang Từ vựng còn 2 nút + 1 hàng tab, chuẩn hóa Luyện đề còn 3 tab cốt lõi, nén thẻ Gợi ý tuần Nghe chép thành 1 dòng mỏng giúp thấy ngay danh sách bài nghe phía trên nếp gấp.
+  - Gom gọn Cài đặt trên trang Kết quả học và đồng bộ hoàn toàn ngôn ngữ thiết kế cho Cổng Giáo viên/CLB và Cổng Admin.
+- **Chế Độ Bảo Trì & Đang Cập Nhật Chuyên Nghiệp (2 Trạng Thái · Chuẩn HTTP 503):**
+  - Bổ sung trang `/bao-tri` hỗ trợ 2 chế độ (*Đang nâng cấp phiên bản mới* & *Đang bảo trì kỹ thuật*), đồng hồ dự kiến mở lại, cam kết an toàn dữ liệu 100%, hẹn giờ báo trước 5 phút, tự lưu nháp bài thi đang làm dở, và luôn giữ thông cổng thanh toán PayOS cùng lối riêng `/admin`.
+- **Toàn Vẹn Hình Ảnh Đề Thi (14 Bộ / 2.800 Câu):**
+  - Đồng bộ đủ 180 tài nguyên đề thi (bao gồm 12 ảnh Part 1 bộ `450-t3` & `600-t5`) lên kho lưu trữ riêng Cloudflare R2, đồng thời khắc phục lỗi kẹt khung báo lỗi ảnh khi chuyển đề và nâng cấp nút thử tải lại ảnh.
+
 ## [3.5.1] - 2026-12-31
 
 Phiên bản **WordNest v3.5.1 (14 Bộ Đề Thực Chiến, Chat Zalo Ảnh/Sticker, Admin Super Powers & Quyền Riêng Tư 10 Năm)** — khắc phục lỗi kiểm tra thư mục trống `public/lessons` khi đóng gói bộ cài Desktop thương mại (v3.5.0 chỉ ở bản nháp) và phát hành đầy đủ toàn bộ nâng cấp mới tới người dùng:
