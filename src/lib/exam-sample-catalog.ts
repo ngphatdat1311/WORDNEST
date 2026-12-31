@@ -395,7 +395,7 @@ const RAW_SAMPLE_EXAMS: ExamPaper[] = [
     id: 'toeic-lr-sample-1',
     track: 'toeic_lr',
     title: 'TOEIC Reading Intensive — Part 5, 6 & 7 Double Passage',
-    subtitle: 'Đề PDF chuẩn ETS · 12 câu (Ngữ pháp thực chiến & Email doanh nghiệp)',
+    subtitle: 'Đề PDF sát cấu trúc TOEIC · 12 câu (Ngữ pháp thực chiến & Email doanh nghiệp)',
     badge: 'TOEIC LR',
     durationMin: 20,
     levelLabel: 'Target 650 – 900+',

@@ -55,7 +55,7 @@ Bắt đầu ngay Đợt 1 nhé!`;
 Đọc kỹ docs/AI_EXAM_GENERATION_PLAYBOOK.md và AGENTS.md (Mục 4), sau đó biên soạn giúp tôi 1 ĐỀ TOEIC LISTENING (100 câu · 45 phút) độc quyền WordNest:
 - Mức độ (targetLevel): ${level} (${levelInfo.label} — ${levelInfo.cefr})
 - ID đề: ${lcId} (Bộ ${safeTestNum})${topicLine}
-- Đủ 4 Part chuẩn ETS thật (Part 1: 6 câu có ảnh chụp thực tế tạo bằng image-generator, Part 2: 25 câu, Part 3: 39 câu gồm 2–3 bài có bảng/biểu đồ, Part 4: 30 câu gồm 2–3 bài có bảng/lịch trình), cân bằng đáp án A/B/C/D (22–28%).
+- Đủ 4 Part sát cấu trúc đề thi TOEIC thật (Part 1: 6 câu có ảnh chụp thực tế tạo bằng image-generator, Part 2: 25 câu, Part 3: 39 câu gồm 2–3 bài có bảng/biểu đồ, Part 4: 30 câu gồm 2–3 bài có bảng/lịch trình), cân bằng đáp án A/B/C/D (22–28%).
 
 Thực hiện đúng Quy trình 5 Đợt:
 - Đợt 1: Lập Blueprint ma trận 100 câu LC & phân bổ giọng đọc 4 nước US/UK/AU/CA → dừng cho tôi duyệt.
@@ -71,7 +71,7 @@ Bắt đầu ngay Đợt 1 nhé!`;
 Đọc kỹ docs/AI_EXAM_GENERATION_PLAYBOOK.md và AGENTS.md (Mục 4), sau đó biên soạn giúp tôi 1 ĐỀ TOEIC READING (100 câu · 75 phút) độc quyền WordNest:
 - Mức độ (targetLevel): ${level} (${levelInfo.label} — ${levelInfo.cefr})
 - ID đề: ${rcId} (Bộ ${safeTestNum})${topicLine}
-- Đủ 3 Part chuẩn ETS thật (Part 5: 30 câu ngữ pháp & từ vựng, Part 6: 16 câu / 4 đoạn có câu điền nguyên câu, Part 7: 54 câu gồm 10 bài đọc đơn + 2 bài đọc đôi + 3 bài đọc ba có câu chèn [1]–[4] và liên kết đa văn bản), cân bằng đáp án A/B/C/D (22–28%), không lộ đáp án lên đề thi.
+- Đủ 3 Part sát cấu trúc đề thi TOEIC thật (Part 5: 30 câu ngữ pháp & từ vựng, Part 6: 16 câu / 4 đoạn có câu điền nguyên câu, Part 7: 54 câu gồm 10 bài đọc đơn + 2 bài đọc đôi + 3 bài đọc ba có câu chèn [1]–[4] và liên kết đa văn bản), cân bằng đáp án A/B/C/D (22–28%), không lộ đáp án lên đề thi.
 
 Thực hiện đúng Quy trình 5 Đợt:
 - Đợt 1: Lập Blueprint ma trận 100 câu RC & bảng phân bổ đáp án → dừng cho tôi duyệt.
