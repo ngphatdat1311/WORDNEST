@@ -116,7 +116,6 @@ exports.default = async function afterPack(context) {
     nextPkg,
     requiredFiles,
     staticDir,
-    lessonsDir,
     pdfWorkerFile,
     exclusiveSampleTex,
     exclusiveCover,
