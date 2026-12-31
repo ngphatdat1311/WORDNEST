@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Flag, RotateCcw, XCircle } from 'lucide-react';
 import type { AdminCommercialDashboard } from '@/lib/admin-commercial.server';
+import { broadcastAdminLiveSync } from '../admin-live-sync';
 import { formatShortTime, REASON_LABELS_VI } from './commercial-shared';
 
 interface CommercialFeedbackTabProps {
@@ -62,6 +63,7 @@ export function CommercialFeedbackTab({
             : 'Đã bỏ qua phản hồi này.',
         'ok'
       );
+      broadcastAdminLiveSync('commercial', 'commercial-update-feedback');
       await onReloadDashboard();
     } catch {
       onNotify('Lỗi kết nối mạng khi cập nhật trạng thái báo lỗi.', 'err');

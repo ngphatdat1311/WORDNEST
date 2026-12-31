@@ -7,6 +7,7 @@ import type { AdminCommercialDashboard } from '@/lib/admin-commercial.server';
 import type { PlanTier } from '@/lib/auth-db.server';
 import { formatVnd } from '@/lib/format';
 import { AdminReasonConfirmDialog } from '../AdminReasonConfirmDialog';
+import { broadcastAdminLiveSync } from '../admin-live-sync';
 import { ConfirmDialog } from '../../ConfirmDialog';
 import {
   formatShortTime,
@@ -73,6 +74,7 @@ export function CommercialRevenueTab({
       }
       setPendingCancelOrder(null);
       onNotify(data.message || `Đã hủy đơn hàng #${orderCode}.`, 'ok');
+      broadcastAdminLiveSync('all', 'commercial-cancel-order');
       await onReloadDashboard();
       onRefreshOverview?.();
     } catch {
@@ -152,6 +154,7 @@ export function CommercialRevenueTab({
       setPendingApproveOrder(null);
       setConfirmReason('');
       setConfirmReasonErr(null);
+      broadcastAdminLiveSync('all', 'commercial-approve-order');
       await onReloadDashboard();
       onRefreshOverview?.();
     } catch {
@@ -221,6 +224,7 @@ export function CommercialRevenueTab({
       setPendingManualGrant(null);
       setConfirmReason('');
       setConfirmReasonErr(null);
+      broadcastAdminLiveSync('all', 'commercial-manual-grant');
       await onReloadDashboard();
       onRefreshOverview?.();
     } catch {
@@ -249,6 +253,7 @@ export function CommercialRevenueTab({
         `Đã đối soát ${data.checked || 0} đơn chờ: cứu thành công ${data.rescued || 0} đơn, hủy hết hạn ${data.expired || 0} đơn.`,
         'ok'
       );
+      broadcastAdminLiveSync('all', 'commercial-reconcile-orders');
       await onReloadDashboard();
     } catch {
       onNotify('Lỗi kết nối mạng khi đối soát đơn treo.', 'err');

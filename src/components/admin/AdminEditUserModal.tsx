@@ -11,6 +11,7 @@ import {
 } from '@/lib/admin-rbac';
 import type { PlanTier, PublicAuthUser, UserRole } from '@/lib/auth-db.server';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
+import { broadcastAdminLiveSync } from './admin-live-sync';
 
 interface AdminEditUserModalProps {
   user: PublicAuthUser;
@@ -232,6 +233,7 @@ export function AdminEditUserModal({
         showToast(`Đã cập nhật thông tin tài khoản @${user.username}.`, 'success');
       }
 
+      broadcastAdminLiveSync('all', 'edit-user-modal');
       await onSaved();
       onClose();
     } catch (err) {

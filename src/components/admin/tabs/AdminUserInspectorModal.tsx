@@ -22,6 +22,7 @@ import type { AuditLogEntry } from '@/lib/auth-db.server';
 import { formatBytes, formatVnd } from '@/lib/format';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { AdminReasonConfirmDialog } from '../AdminReasonConfirmDialog';
+import { broadcastAdminLiveSync } from '../admin-live-sync';
 import {
   formatAdminPlanLabel,
   formatAdminRoleLabel,
@@ -248,6 +249,7 @@ export function AdminUserInspectorModal({
       }
       setPendingQuotaResetScope(null);
       showToast?.(data.message || 'Đã reset hạn mức AI thành công.', 'success');
+      broadcastAdminLiveSync('users', 'user-inspector-quota-reset');
       await loadUserQuotas(user.id);
       if (onRefreshAll) await onRefreshAll();
     } catch (err) {
@@ -313,6 +315,7 @@ export function AdminUserInspectorModal({
       setDevices(Array.isArray(data.devices) ? data.devices : []);
       setPendingDeviceRevoke(null);
       showToast?.(data.message || 'Đã đăng xuất thiết bị thành công.', 'success');
+      broadcastAdminLiveSync('users', 'user-inspector-device-revoke');
       if (onRefreshAll) await onRefreshAll();
     } catch (err) {
       showToast?.(err instanceof Error ? err.message : 'Lỗi đăng xuất thiết bị.', 'error');

@@ -5,6 +5,7 @@ import { Check, Copy, Download, Gift, Lock, Pencil, Plus, Search, Tag, Ticket, T
 import { Button, PaginationBar } from '@/components/ui';
 import type { CouponRecord } from '@/lib/commercial-db.server';
 import { formatVnd } from '@/lib/format';
+import { broadcastAdminLiveSync } from '../admin-live-sync';
 import {
   downloadTextFile,
   escapeCsvCell,
@@ -81,6 +82,7 @@ export function CommercialCouponsTab({
       }
       setEditingCouponCode(null);
       onNotify(data.message || `Đã cập nhật giới hạn mã ${code}.`, 'ok');
+      broadcastAdminLiveSync('commercial', 'commercial-edit-coupon');
       await onReloadDashboard();
     } catch {
       onNotify('Lỗi kết nối mạng khi cập nhật mã.', 'err');
@@ -112,6 +114,7 @@ export function CommercialCouponsTab({
           (nextActive ? `Đã mở lại mã ${coupon.code}.` : `Đã tạm khóa mã ${coupon.code}.`),
         'ok'
       );
+      broadcastAdminLiveSync('commercial', 'commercial-toggle-coupon');
       await onReloadDashboard();
     } catch {
       onNotify('Lỗi kết nối mạng khi cập nhật trạng thái mã.', 'err');
@@ -148,6 +151,7 @@ export function CommercialCouponsTab({
         return;
       }
       onNotify(data.message || `Đã xóa mã ${coupon.code}.`, 'ok');
+      broadcastAdminLiveSync('commercial', 'commercial-delete-coupon');
       await onReloadDashboard();
     } catch {
       onNotify('Lỗi kết nối mạng khi xóa mã.', 'err');
@@ -213,6 +217,7 @@ export function CommercialCouponsTab({
         `Đã cấp mã Affiliate ${code} (HV giảm ${affDiscountPct}% · Đối tác nhận ${affCommissionPct}% hoa hồng)!`,
         'ok'
       );
+      broadcastAdminLiveSync('commercial', 'commercial-create-affiliate-coupon');
       await onReloadDashboard();
     } catch {
       onNotify('Lỗi kết nối mạng khi tạo mã đối tác Affiliate.', 'err');
@@ -251,6 +256,7 @@ export function CommercialCouponsTab({
       }
       setCouponCode('');
       onNotify(data.message || 'Đã tạo mã giảm giá mới!', 'ok');
+      broadcastAdminLiveSync('commercial', 'commercial-create-discount-coupon');
       await onReloadDashboard();
     } catch {
       onNotify('Lỗi kết nối mạng khi tạo mã giảm giá.', 'err');
@@ -286,6 +292,7 @@ export function CommercialCouponsTab({
       }
       setGeneratedBatch(data.codes || []);
       onNotify(data.message || 'Đã xuất loạt mã CLB thành công!', 'ok');
+      broadcastAdminLiveSync('commercial', 'commercial-generate-club-batch');
       await onReloadDashboard();
     } catch {
       onNotify('Lỗi kết nối mạng khi xuất danh sách mã CLB.', 'err');

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { PlanTier } from '@/lib/auth-db.server';
 import { AdminReasonConfirmDialog } from './AdminReasonConfirmDialog';
+import { broadcastAdminLiveSync, subscribeAdminLiveSync } from './admin-live-sync';
 import { TIER_LABELS_VI, type AdminUserOption, formatShortTime } from './commercial/commercial-shared';
 
 interface AdminClassSummary {
@@ -116,6 +117,7 @@ export function AdminOperationsToolkitCard({
       setConfirmBulkOpen(false);
       setSelectedIds([]);
       onNotify(data.message || 'Đã xử lý hàng loạt thành công!', 'ok');
+      broadcastAdminLiveSync('all', 'ops-toolkit-bulk-users');
       onRefreshAll?.();
     } catch {
       onNotify('Lỗi mạng khi chạy thao tác hàng loạt.', 'err');
@@ -131,9 +133,12 @@ export function AdminOperationsToolkitCard({
   const [pendingDeleteClass, setPendingDeleteClass] = useState<AdminClassSummary | null>(null);
   const [deletingClass, setDeletingClass] = useState(false);
 
-  const loadClasses = useCallback(async () => {
-    setClassesLoading(true);
-    setClassesError(null);
+  const loadClasses = useCallback(async (opts?: { silent?: boolean }) => {
+    const silent = opts?.silent === true;
+    if (!silent) {
+      setClassesLoading(true);
+      setClassesError(null);
+    }
     try {
       const res = await fetch('/api/admin/classes', { cache: 'no-store' });
       const data = (await res.json().catch(() => ({}))) as {
@@ -142,14 +147,21 @@ export function AdminOperationsToolkitCard({
         error?: string;
       };
       if (!res.ok || !data.ok) {
-        setClassesError(data.error || 'Không thể tải danh sách lớp học.');
+        if (!silent) {
+          setClassesError(data.error || 'Không thể tải danh sách lớp học.');
+        }
         return;
       }
+      setClassesError(null);
       setClasses(Array.isArray(data.classes) ? data.classes : []);
     } catch {
-      setClassesError('Lỗi kết nối khi tải danh sách lớp học.');
+      if (!silent) {
+        setClassesError('Lỗi kết nối khi tải danh sách lớp học.');
+      }
     } finally {
-      setClassesLoading(false);
+      if (!silent) {
+        setClassesLoading(false);
+      }
     }
   }, []);
 
@@ -200,7 +212,8 @@ export function AdminOperationsToolkitCard({
       }
       setPendingDeleteClass(null);
       onNotify(data.message || 'Đã xóa lớp học thành công.', 'ok');
-      await loadClasses();
+      broadcastAdminLiveSync('classes', 'ops-toolkit-delete-class');
+      await loadClasses({ silent: true });
     } catch {
       onNotify('Lỗi mạng khi xóa lớp học.', 'err');
     } finally {
@@ -219,29 +232,47 @@ export function AdminOperationsToolkitCard({
   const [testEmailTo, setTestEmailTo] = useState('');
   const [sendingTestEmail, setSendingTestEmail] = useState(false);
 
-  const loadAuditPage = useCallback(async (pageNum: number, q: string, result: string) => {
-    setAuditLoading(true);
-    try {
-      const params = new URLSearchParams({
-        page: String(pageNum),
-        pageSize: '20',
-      });
-      if (q.trim()) params.set('q', q.trim());
-      if (result !== 'all') params.set('result', result);
-      const res = await fetch(`/api/admin/audit-logs?${params.toString()}`, { cache: 'no-store' });
-      const data = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        items?: PaginatedAuditItem[];
-        total?: number;
-      };
-      if (res.ok && data.ok) {
-        setAuditItems(Array.isArray(data.items) ? data.items : []);
-        setAuditTotal(Number(data.total || 0));
+  const loadAuditPage = useCallback(
+    async (pageNum: number, q: string, result: string, opts?: { silent?: boolean }) => {
+      const silent = opts?.silent === true;
+      if (!silent) {
+        setAuditLoading(true);
       }
-    } finally {
-      setAuditLoading(false);
-    }
-  }, []);
+      try {
+        const params = new URLSearchParams({
+          page: String(pageNum),
+          pageSize: '20',
+        });
+        if (q.trim()) params.set('q', q.trim());
+        if (result !== 'all') params.set('result', result);
+        const res = await fetch(`/api/admin/audit-logs?${params.toString()}`, { cache: 'no-store' });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          items?: PaginatedAuditItem[];
+          total?: number;
+        };
+        if (res.ok && data.ok) {
+          setAuditItems(Array.isArray(data.items) ? data.items : []);
+          setAuditTotal(Number(data.total || 0));
+        }
+      } finally {
+        if (!silent) {
+          setAuditLoading(false);
+        }
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    return subscribeAdminLiveSync((detail) => {
+      if (tab === 'classes' && (detail.scope === 'all' || detail.scope === 'classes')) {
+        void loadClasses({ silent: true });
+      } else if (tab === 'audit_email') {
+        void loadAuditPage(auditPage, auditQuery, auditResultFilter, { silent: true });
+      }
+    });
+  }, [tab, auditPage, auditQuery, auditResultFilter, loadClasses, loadAuditPage]);
 
   useEffect(() => {
     if (tab !== 'audit_email') return;

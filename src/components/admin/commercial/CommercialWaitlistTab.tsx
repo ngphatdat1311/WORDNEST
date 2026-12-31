@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { Download, Loader2, Mail, Search, Send, Trash2 } from 'lucide-react';
 import type { AdminCommercialDashboard } from '@/lib/admin-commercial.server';
+import { broadcastAdminLiveSync } from '../admin-live-sync';
 import {
   downloadTextFile,
   escapeCsvCell,
@@ -75,6 +76,7 @@ export function CommercialWaitlistTab({
         return;
       }
       onNotify(`Đã xóa ${email} khỏi danh sách chờ.`, 'ok');
+      broadcastAdminLiveSync('commercial', 'commercial-delete-waitlist');
       await onReloadDashboard?.();
     } catch {
       onNotify('Lỗi mạng khi xóa email Waitlist.', 'err');
@@ -123,6 +125,7 @@ export function CommercialWaitlistTab({
         return;
       }
       onNotify(data.message || 'Đã gửi email thành công!', 'ok');
+      broadcastAdminLiveSync('commercial', 'commercial-notify-waitlist');
     } catch {
       onNotify('Lỗi kết nối mạng khi gửi email Waitlist.', 'err');
     } finally {

@@ -12,6 +12,7 @@ import {
 import type { AdminCommercialDashboard } from '@/lib/admin-commercial.server';
 import { formatVnd } from '@/lib/format';
 import { AdminCockpitSkeleton } from '../LoadingSkeleton';
+import { subscribeAdminLiveSync, useAdminLivePolling } from './admin-live-sync';
 import {
   escapeCsvCell,
   type AdminCommercialCockpitProps,
@@ -71,9 +72,12 @@ export function AdminCommercialCockpit({
   }, [onNotify]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const loadDashboard = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
+  const loadDashboard = useCallback(async (opts?: { silent?: boolean }) => {
+    const silent = opts?.silent === true;
+    if (!silent) {
+      setLoading(true);
+      setLoadError(null);
+    }
     try {
       const res = await fetch('/api/admin/commercial/dashboard', { cache: 'no-store' });
       const data = (await res.json().catch(() => ({}))) as {
@@ -83,19 +87,38 @@ export function AdminCommercialCockpit({
       };
       if (res.ok && data.ok && data.dashboard) {
         setDashboard(data.dashboard);
-      } else {
+        setLoadError(null);
+      } else if (!silent) {
         const msg = data.error || 'Không thể tải dữ liệu doanh thu lúc này.';
         setLoadError(msg);
         onNotifyRef.current(msg, 'err');
       }
     } catch {
-      const msg = 'Không thể tải dữ liệu doanh thu lúc này.';
-      setLoadError(msg);
-      onNotifyRef.current(msg, 'err');
+      if (!silent) {
+        const msg = 'Không thể tải dữ liệu doanh thu lúc này.';
+        setLoadError(msg);
+        onNotifyRef.current(msg, 'err');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, []);
+
+  useAdminLivePolling({
+    enabled: true,
+    intervalMs: 15_000,
+    onPoll: () => loadDashboard({ silent: true }),
+  });
+
+  useEffect(() => {
+    return subscribeAdminLiveSync((detail) => {
+      if (detail.scope === 'all' || detail.scope === 'commercial' || detail.scope === 'users') {
+        void loadDashboard({ silent: true });
+      }
+    });
+  }, [loadDashboard]);
 
   useEffect(() => {
     let active = true;
@@ -340,7 +363,7 @@ export function AdminCommercialCockpit({
           users={users}
           onNotify={onNotify}
           onRefreshAll={() => {
-            void loadDashboard();
+            void loadDashboard({ silent: true });
             onRefreshOverview?.();
           }}
         />

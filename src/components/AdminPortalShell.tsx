@@ -12,6 +12,9 @@ import {
   LayoutDashboard,
   Loader2,
   MessageCircle,
+  Pause,
+  Play,
+  RefreshCw,
   Settings,
   ShieldCheck,
   SlidersHorizontal,
@@ -31,6 +34,7 @@ import type { AdminTelemetrySummary } from '@/lib/telemetry.server';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { AdminGlobalSearchModal } from './admin/AdminGlobalSearchModal';
+import { subscribeAdminLiveSync, useAdminLivePolling } from './admin/admin-live-sync';
 import { AdminShellChrome, type AdminSidebarGroup } from './admin/AdminShellChrome';
 import {
   AdminCreateUserModal,
@@ -47,6 +51,15 @@ import {
   type AdminUserRow,
   type SystemHealthData,
 } from './admin/tabs/admin-types';
+
+function formatSyncClock(date = new Date()): string {
+  return date.toLocaleTimeString('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+}
 
 function AdminPanelLoading() {
   return (
@@ -157,6 +170,9 @@ export function AdminPortalShell({
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
   const [liveMaintenanceOn, setLiveMaintenanceOn] = useState(false);
   const [liveBannerOn, setLiveBannerOn] = useState(false);
+  const [liveAutoSync, setLiveAutoSync] = useState(true);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [manualSyncing, setManualSyncing] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -257,24 +273,60 @@ export function AdminPortalShell({
     []
   );
 
-  const refreshAll = useCallback(async () => {
-    setLoading(true);
-    setCheckingHealth(true);
+  const refreshAll = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      const silent = opts?.silent === true;
+      if (!silent) {
+        setLoading(true);
+        setCheckingHealth(true);
+      }
+      try {
+        applyAdminBundle(await fetchAdminBundle());
+        setLastSyncedAt(formatSyncClock());
+      } catch (err) {
+        if (!silent) {
+          showToast(err instanceof Error ? err.message : 'Lỗi tải hệ thống quản trị.', 'error');
+        }
+      } finally {
+        if (!silent) {
+          setLoading(false);
+          setCheckingHealth(false);
+        }
+      }
+    },
+    [applyAdminBundle, fetchAdminBundle, showToast]
+  );
+
+  useAdminLivePolling({
+    enabled: liveAutoSync,
+    intervalMs: 15_000,
+    onPoll: () => refreshAll({ silent: true }),
+  });
+
+  useEffect(() => {
+    return subscribeAdminLiveSync(() => {
+      void refreshAll({ silent: true });
+    });
+  }, [refreshAll]);
+
+  const handleManualSyncNow = async () => {
+    if (manualSyncing) return;
+    setManualSyncing(true);
     try {
-      applyAdminBundle(await fetchAdminBundle());
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Lỗi tải hệ thống quản trị.', 'error');
+      await refreshAll({ silent: true });
     } finally {
-      setLoading(false);
-      setCheckingHealth(false);
+      setManualSyncing(false);
     }
-  }, [applyAdminBundle, fetchAdminBundle, showToast]);
+  };
 
   useEffect(() => {
     let active = true;
     void fetchAdminBundle()
       .then((bundle) => {
-        if (active) applyAdminBundle(bundle);
+        if (active) {
+          applyAdminBundle(bundle);
+          setLastSyncedAt(formatSyncClock());
+        }
       })
       .catch((err) => {
         if (active) showToast(err instanceof Error ? err.message : 'Lỗi tải dữ liệu quản trị.', 'error');
@@ -472,6 +524,85 @@ export function AdminPortalShell({
         onRefreshAll={() => void refreshAll()}
         onOpenCreateModal={() => setShowCreateModal(true)}
       >
+          {/* Real-Time Live Auto-Sync Strip */}
+          <div
+            data-testid="admin-live-sync-bar"
+            className="rounded-2xl border px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px]"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+              color: 'var(--text2)',
+            }}
+          >
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+              <span className="inline-flex items-center gap-2 font-semibold" style={{ color: 'var(--text)' }}>
+                <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                  {liveAutoSync && (
+                    <span
+                      className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full opacity-75"
+                      style={{ backgroundColor: 'var(--green)' }}
+                    />
+                  )}
+                  <span
+                    className="relative inline-flex h-2 w-2 rounded-full"
+                    style={{ backgroundColor: liveAutoSync ? 'var(--green)' : 'var(--text3)' }}
+                  />
+                </span>
+                {liveAutoSync
+                  ? 'Đang cập nhật trực tiếp (15s)'
+                  : 'Đã tạm dừng tự động cập nhật'}
+              </span>
+              {lastSyncedAt && (
+                <span className="tabular-nums" style={{ color: 'var(--text3)' }}>
+                  · Cập nhật lúc {lastSyncedAt}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="admin-live-sync-toggle"
+                aria-pressed={liveAutoSync}
+                onClick={() => setLiveAutoSync((prev) => !prev)}
+                className="px-2.5 py-1.5 min-h-[30px] rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                style={{
+                  backgroundColor: liveAutoSync ? 'var(--green-soft)' : 'var(--bg)',
+                  borderColor: liveAutoSync ? 'var(--green-border)' : 'var(--border)',
+                  color: liveAutoSync ? 'var(--green-text)' : 'var(--text2)',
+                }}
+              >
+                {liveAutoSync ? (
+                  <>
+                    <Pause className="w-3 h-3" aria-hidden="true" />
+                    Tạm dừng
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3 h-3" aria-hidden="true" />
+                    Bật lại
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                disabled={manualSyncing}
+                onClick={() => void handleManualSyncNow()}
+                className="px-2.5 py-1.5 min-h-[30px] rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors hover:opacity-85 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text2)',
+                }}
+              >
+                <RefreshCw
+                  className={`w-3 h-3 ${manualSyncing ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                Làm mới ngay
+              </button>
+            </div>
+          </div>
+
           {/* Default Admin Password Reminder */}
           {adminRecord?.mustChangePassword && (
             <div
@@ -624,7 +755,7 @@ export function AdminPortalShell({
               initialSubTab={navTarget?.commercialTab}
               initialOrderFilter={navTarget?.orderFilter}
               onNotify={(msg, tone) => showToast(msg, tone === 'err' ? 'error' : 'success')}
-              onRefreshOverview={() => void refreshAll()}
+              onRefreshOverview={() => void refreshAll({ silent: true })}
             />
           )}
 
@@ -760,7 +891,7 @@ export function AdminPortalShell({
           canManageEducatorRole={canManageClasses}
           canManageBilling={canViewBilling}
           onClose={() => setEditTarget(null)}
-          onSaved={refreshAll}
+          onSaved={() => refreshAll({ silent: true })}
           showToast={showToast}
         />
       )}
@@ -788,7 +919,7 @@ export function AdminPortalShell({
           onClose={() => setInspectTarget(null)}
           onEditUser={setEditTarget}
           onOpenUserData={handleOpenUserData}
-          onRefreshAll={refreshAll}
+          onRefreshAll={() => refreshAll({ silent: true })}
           showToast={showToast}
         />
       )}
