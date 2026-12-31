@@ -23,6 +23,7 @@ import {
   type PublicAuthUser,
   type StorageBackendMode,
 } from './auth-db.server.ts';
+import { getQuotaPeriodKeysCore } from './shared-entitlements-core.ts';
 
 export type OtpPurpose = 'register' | 'reset_password' | 'verify_email';
 export type SubscriptionStatus = 'active' | 'expired' | 'cancelled';
@@ -401,6 +402,52 @@ export async function commercialListUserSubscriptions(userId: string): Promise<S
   }
   const db = await readLocalCommercialDb();
   return db.subscriptions.filter((s) => s.userId === userId);
+}
+
+export async function commercialRevokeUserSubscription(params: {
+  userId: string;
+  actor: string;
+  actorId: string;
+}): Promise<{ revokedCount: number }> {
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{ ok?: boolean; revokedCount?: number }>(
+      '/api/commercial/subscriptions/revoke-user',
+      {
+        method: 'POST',
+        body: JSON.stringify({ userId: params.userId }),
+      }
+    );
+    invalidateD1UsersCache();
+    invalidateCloudMeCache();
+    return { revokedCount: Number(res.revokedCount ?? 0) };
+  }
+
+  const now = new Date().toISOString();
+  const revokedCount = await withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
+    let count = 0;
+    for (const sub of db.subscriptions) {
+      if (sub.userId === params.userId && sub.status === 'active') {
+        sub.status = 'cancelled';
+        sub.updatedAt = now;
+        count += 1;
+      }
+    }
+    if (count > 0) {
+      await writeLocalCommercialDb(db);
+    }
+    return count;
+  });
+
+  await dbUpdateUser({
+    userId: params.userId,
+    actor: params.actor,
+    actorId: params.actorId,
+    planTier: 'free',
+    planExpiresAt: null,
+    clubName: null,
+  });
+  return { revokedCount };
 }
 
 // ─── 3. ORDERS ───────────────────────────────────────────────────────────────
@@ -1029,6 +1076,124 @@ export async function commercialRedeemCoupon(
     coupon.usedCount += 1;
     await writeLocalCommercialDb(db);
     return { ok: true, coupon: { ...coupon } };
+  });
+}
+
+function mapD1CouponRow(r: Record<string, unknown>): CouponRecord {
+  return {
+    code: String(r.code),
+    kind: r.kind as CouponKind,
+    discountValue: Number(r.discount_value) || 0,
+    grantPlanTier: (r.grant_plan_tier as Exclude<PlanTier, 'free'> | null) ?? null,
+    grantDurationDays: r.grant_duration_days ? Number(r.grant_duration_days) : null,
+    clubName: r.club_name ? String(r.club_name) : null,
+    maxUses: Number(r.max_uses) || 1,
+    usedCount: Number(r.used_count) || 0,
+    active: Boolean(Number(r.active)),
+    expiresAt: r.expires_at ? String(r.expires_at) : null,
+    createdBy: String(r.created_by || 'admin'),
+    createdAt: String(r.created_at),
+  };
+}
+
+export async function commercialUpdateCoupon(params: {
+  code: string;
+  active?: boolean;
+  maxUses?: number;
+  expiresAt?: string | null;
+}): Promise<CouponRecord | null> {
+  const cleanCode = String(params.code || '').trim().toUpperCase();
+  if (!cleanCode) return null;
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    try {
+      const res = await callD1WorkerJson<{ ok?: boolean; coupon?: Record<string, unknown> | null }>(
+        `/api/commercial/coupons/${encodeURIComponent(cleanCode)}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            ...(typeof params.active === 'boolean' ? { active: params.active } : {}),
+            ...(typeof params.maxUses === 'number' && Number.isFinite(params.maxUses)
+              ? { maxUses: Math.max(1, Math.round(params.maxUses)) }
+              : {}),
+            ...(params.expiresAt !== undefined ? { expiresAt: params.expiresAt } : {}),
+          }),
+        }
+      );
+      return res.coupon ? mapD1CouponRow(res.coupon) : null;
+    } catch (err) {
+      const status = (err as Error & { status?: number })?.status;
+      if (status === 404) return null;
+      throw err;
+    }
+  }
+
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
+    const coupon = db.coupons.find((c) => c.code === cleanCode);
+    if (!coupon) return null;
+    if (typeof params.active === 'boolean') {
+      coupon.active = params.active;
+    }
+    if (typeof params.maxUses === 'number' && Number.isFinite(params.maxUses)) {
+      coupon.maxUses = Math.max(1, Math.round(params.maxUses));
+    }
+    if (params.expiresAt !== undefined) {
+      coupon.expiresAt = params.expiresAt ? String(params.expiresAt) : null;
+    }
+    await writeLocalCommercialDb(db);
+    return { ...coupon };
+  });
+}
+
+export async function commercialDeleteCoupon(code: string): Promise<
+  | { ok: true; deleted: true; code: string }
+  | { ok: false; reason: 'not_found' | 'in_use'; error: string }
+> {
+  const cleanCode = String(code || '').trim().toUpperCase();
+  if (!cleanCode) {
+    return { ok: false, reason: 'not_found', error: 'Không tìm thấy mã ưu đãi.' };
+  }
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    try {
+      await callD1WorkerJson<{ ok?: boolean; deleted?: boolean; code?: string }>(
+        `/api/commercial/coupons/${encodeURIComponent(cleanCode)}`,
+        { method: 'DELETE' }
+      );
+      return { ok: true, deleted: true, code: cleanCode };
+    } catch (err) {
+      const status = (err as Error & { status?: number })?.status;
+      if (status === 404) {
+        return { ok: false, reason: 'not_found', error: 'Không tìm thấy mã ưu đãi.' };
+      }
+      if (status === 409) {
+        return {
+          ok: false,
+          reason: 'in_use',
+          error: 'Mã đã có người sử dụng không thể xóa — hãy dùng nút Tạm khóa.',
+        };
+      }
+      throw err;
+    }
+  }
+
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
+    const idx = db.coupons.findIndex((c) => c.code === cleanCode);
+    if (idx < 0) {
+      return { ok: false, reason: 'not_found' as const, error: 'Không tìm thấy mã ưu đãi.' };
+    }
+    if (db.coupons[idx].usedCount > 0) {
+      return {
+        ok: false,
+        reason: 'in_use' as const,
+        error: 'Mã đã có người sử dụng không thể xóa — hãy dùng nút Tạm khóa.',
+      };
+    }
+    db.coupons.splice(idx, 1);
+    await writeLocalCommercialDb(db);
+    return { ok: true, deleted: true as const, code: cleanCode };
   });
 }
 
@@ -1754,6 +1919,95 @@ export async function commercialRefundQuota(params: {
     };
   }
   return { refunded: false, usedCount: 0 };
+}
+
+export async function commercialListUserQuotas(userId: string): Promise<QuotaCounterRecord[]> {
+  const cleanUserId = String(userId || '').trim();
+  if (!cleanUserId) return [];
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{ ok?: boolean; quotas?: Record<string, unknown>[] }>(
+      `/api/commercial/quota/user/${encodeURIComponent(cleanUserId)}`
+    );
+    return (res.quotas || []).map((r) => ({
+      userId: String(r.user_id || cleanUserId),
+      periodKey: String(r.period_key || ''),
+      metric: (String(r.metric || 'tutor_turns') as QuotaMetric),
+      usedCount: Number(r.used_count || 0),
+      updatedAt: String(r.updated_at || ''),
+    }));
+  }
+
+  const db = await readLocalCommercialDb();
+  return Object.values(db.quotaCounters)
+    .filter((entry) => entry.userId === cleanUserId)
+    .sort(
+      (a, b) =>
+        b.periodKey.localeCompare(a.periodKey) || a.metric.localeCompare(b.metric)
+    );
+}
+
+export type QuotaResetScope = 'today' | 'month' | 'all';
+
+export async function commercialResetUserQuotas(params: {
+  userId: string;
+  scope: QuotaResetScope;
+  dayKey?: string;
+  monthKey?: string;
+}): Promise<{ deletedCount: number }> {
+  const cleanUserId = String(params.userId || '').trim();
+  if (!cleanUserId) return { deletedCount: 0 };
+
+  const keys = getQuotaPeriodKeysCore(new Date());
+  const dayKey = params.dayKey || keys.dayKey;
+  const monthKey = params.monthKey || keys.monthKey;
+
+  if (getStorageMode() === 'cloudflare_d1') {
+    const res = await callD1WorkerJson<{ ok?: boolean; deletedCount?: number }>(
+      '/api/commercial/quota/reset',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          userId: cleanUserId,
+          scope: params.scope,
+          dayKey,
+          monthKey,
+        }),
+      }
+    );
+    return { deletedCount: Number(res.deletedCount ?? 0) };
+  }
+
+  return withCommercialLock(async () => {
+    const db = await readLocalCommercialDb();
+    let deletedCount = 0;
+    for (const [k, entry] of Object.entries(db.quotaCounters)) {
+      if (entry.userId !== cleanUserId) continue;
+      let match = false;
+      if (params.scope === 'all') {
+        match = true;
+      } else if (params.scope === 'today') {
+        match =
+          entry.periodKey === dayKey ||
+          entry.periodKey === `util:${dayKey}` ||
+          entry.periodKey === `ytai:${dayKey}`;
+      } else if (params.scope === 'month') {
+        match =
+          entry.periodKey === monthKey ||
+          entry.periodKey.startsWith(`${monthKey}-`) ||
+          entry.periodKey.startsWith(`util:${monthKey}-`) ||
+          entry.periodKey.startsWith(`ytai:${monthKey}-`);
+      }
+      if (match) {
+        delete db.quotaCounters[k];
+        deletedCount += 1;
+      }
+    }
+    if (deletedCount > 0) {
+      await writeLocalCommercialDb(db);
+    }
+    return { deletedCount };
+  });
 }
 
 // ─── 6. QUESTION FEEDBACK ────────────────────────────────────────────────────

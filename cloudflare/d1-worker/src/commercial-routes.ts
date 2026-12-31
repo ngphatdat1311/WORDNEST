@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { normalizePlanTier } from '../../../src/lib/shared-auth-core.ts';
+import { getQuotaPeriodKeysCore } from '../../../src/lib/shared-entitlements-core.ts';
 import {
   checkRateLimitPersistent,
   consumeQuotaAtomicD1,
@@ -31,6 +32,12 @@ export async function handleCommercialRoutes(
   // Enforce scoped Admin RBAC on direct `admin_bearer` calls
   if (adminAuth && adminAuth.mode === 'admin_bearer') {
     if (
+      url.pathname.startsWith('/api/commercial/quota/user/') ||
+      url.pathname === '/api/commercial/quota/reset'
+    ) {
+      const err = requireWorkerAdminScope(adminAuth, ['support', 'billing_ops']);
+      if (err) return err;
+    } else if (
       url.pathname.startsWith('/api/commercial/otps') ||
       url.pathname.startsWith('/api/commercial/quota')
     ) {
@@ -41,8 +48,7 @@ export async function handleCommercialRoutes(
         },
         403
       );
-    }
-    if (url.pathname.startsWith('/api/commercial/devices/')) {
+    } else if (url.pathname.startsWith('/api/commercial/devices/')) {
       const err = requireWorkerAdminScope(adminAuth, 'support');
       if (err) return err;
     } else if (
@@ -376,6 +382,31 @@ export async function handleCommercialRoutes(
           .bind(now, userId)
           .run();
     return jsonResponse({ ok: true, cancelledCount: Number(res.meta?.changes ?? 0) });
+  }
+
+  // POST /api/commercial/subscriptions/revoke-user — Revoke active subscriptions and reset user to Free
+  if (request.method === 'POST' && url.pathname === '/api/commercial/subscriptions/revoke-user') {
+    const body = (await request.json().catch(() => ({}))) as { userId?: string };
+    const userId = String(body.userId || '').trim();
+    if (!userId) return jsonResponse({ ok: false, error: 'Missing userId' }, 400);
+    const now = new Date().toISOString();
+    const batchRes = await env.DB.batch<{ meta?: { changes?: number } }>([
+      env.DB.prepare(
+        `UPDATE subscriptions
+            SET status = 'cancelled', updated_at = ?
+          WHERE user_id = ?
+            AND status = 'active'`
+      ).bind(now, userId),
+      env.DB.prepare(
+        `UPDATE users
+            SET plan_tier = 'free', plan_expires_at = NULL, club_name = NULL, updated_at = ?
+          WHERE id = ?`
+      ).bind(now, userId),
+    ]);
+    return jsonResponse({
+      ok: true,
+      revokedCount: Number(batchRes[0]?.meta?.changes ?? 0),
+    });
   }
 
   // POST /api/commercial/orders/reconcile — Run Worker PayOS reconciliation on demand (BE-03)
@@ -820,6 +851,83 @@ export async function handleCommercialRoutes(
     return jsonResponse({ ok: true, coupon: updated });
   }
 
+  // PATCH / DELETE /api/commercial/coupons/:code
+  const couponItemMatch = url.pathname.match(/^\/api\/commercial\/coupons\/([^/]+)$/);
+  if (couponItemMatch) {
+    const code = decodeURIComponent(couponItemMatch[1]).trim().toUpperCase();
+    if (!code) return jsonResponse({ ok: false, error: 'Thiếu mã ưu đãi.' }, 400);
+
+    if (request.method === 'PATCH') {
+      const existing = await env.DB.prepare('SELECT * FROM coupons WHERE code = ?').bind(code).first();
+      if (!existing) {
+        return jsonResponse({ ok: false, error: 'Không tìm thấy mã ưu đãi.' }, 404);
+      }
+      const patch = (await request.json().catch(() => ({}))) as {
+        active?: boolean;
+        maxUses?: number;
+        expiresAt?: string | null;
+      };
+      const nextActive =
+        typeof patch.active === 'boolean' ? (patch.active ? 1 : 0) : Number(existing.active);
+      const nextMaxUses =
+        typeof patch.maxUses === 'number' && Number.isFinite(patch.maxUses)
+          ? Math.max(1, Math.round(patch.maxUses))
+          : Number(existing.max_uses);
+      const nextExpiresAt =
+        patch.expiresAt !== undefined
+          ? patch.expiresAt
+            ? String(patch.expiresAt)
+            : null
+          : existing.expires_at ?? null;
+
+      await env.DB.prepare(
+        'UPDATE coupons SET active = ?, max_uses = ?, expires_at = ? WHERE code = ?'
+      )
+        .bind(nextActive, nextMaxUses, nextExpiresAt, code)
+        .run();
+      const updated = await env.DB.prepare('SELECT * FROM coupons WHERE code = ?').bind(code).first();
+      return jsonResponse({ ok: true, coupon: updated });
+    }
+
+    if (request.method === 'DELETE') {
+      const existing = await env.DB.prepare('SELECT code, used_count FROM coupons WHERE code = ?')
+        .bind(code)
+        .first<{ code?: string; used_count?: number }>();
+      if (!existing) {
+        return jsonResponse(
+          { ok: false, reason: 'not_found', error: 'Không tìm thấy mã ưu đãi.' },
+          404
+        );
+      }
+      if (Number(existing.used_count || 0) > 0) {
+        return jsonResponse(
+          {
+            ok: false,
+            reason: 'in_use',
+            error: 'Mã đã có người sử dụng không thể xóa — hãy dùng nút Tạm khóa.',
+          },
+          409
+        );
+      }
+      const delRes = await env.DB.prepare(
+        'DELETE FROM coupons WHERE code = ? AND used_count = 0'
+      )
+        .bind(code)
+        .run();
+      if (Number(delRes.meta?.changes ?? 0) !== 1) {
+        return jsonResponse(
+          {
+            ok: false,
+            reason: 'in_use',
+            error: 'Mã đã có người sử dụng không thể xóa — hãy dùng nút Tạm khóa.',
+          },
+          409
+        );
+      }
+      return jsonResponse({ ok: true, deleted: true, code });
+    }
+  }
+
   // GET / POST /api/commercial/quota
   if (url.pathname === '/api/commercial/quota') {
     if (request.method === 'GET') {
@@ -984,6 +1092,75 @@ export async function handleCommercialRoutes(
       refunded: insertedDedup && decremented,
       duplicate: !insertedDedup,
       usedCount: Number(row?.used_count || 0),
+    });
+  }
+
+  // GET /api/commercial/quota/user/:userId — Inspect all quota_counters rows for a user
+  const quotaUserMatch = url.pathname.match(/^\/api\/commercial\/quota\/user\/([^/]+)$/);
+  if (quotaUserMatch && request.method === 'GET') {
+    const userId = decodeURIComponent(quotaUserMatch[1]).trim();
+    if (!userId) return jsonResponse({ ok: false, error: 'Missing userId' }, 400);
+    const { results } = await env.DB.prepare(
+      `SELECT user_id, period_key, metric, used_count, updated_at
+         FROM quota_counters
+        WHERE user_id = ?
+        ORDER BY period_key DESC, metric ASC`
+    )
+      .bind(userId)
+      .all();
+    return jsonResponse({ ok: true, quotas: results });
+  }
+
+  // POST /api/commercial/quota/reset — Reset matching quota_counters rows for a user
+  if (url.pathname === '/api/commercial/quota/reset' && request.method === 'POST') {
+    const body = (await request.json().catch(() => ({}))) as {
+      userId?: string;
+      scope?: string;
+      dayKey?: string;
+      monthKey?: string;
+    };
+    const userId = String(body.userId || '').trim();
+    const scope = String(body.scope || '').trim();
+    if (!userId) return jsonResponse({ ok: false, error: 'Missing userId' }, 400);
+    if (!['today', 'month', 'all'].includes(scope)) {
+      return jsonResponse({ ok: false, error: 'Invalid scope (must be today, month, or all)' }, 400);
+    }
+    const keys = getQuotaPeriodKeysCore(new Date());
+    const dayKey =
+      typeof body.dayKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.dayKey.trim())
+        ? body.dayKey.trim()
+        : keys.dayKey;
+    const monthKey =
+      typeof body.monthKey === 'string' && /^\d{4}-\d{2}$/.test(body.monthKey.trim())
+        ? body.monthKey.trim()
+        : keys.monthKey;
+
+    let res: { meta?: { changes?: number } };
+    if (scope === 'today') {
+      res = await env.DB.prepare(
+        `DELETE FROM quota_counters
+          WHERE user_id = ?
+            AND period_key IN (?, ?, ?)`
+      )
+        .bind(userId, dayKey, `util:${dayKey}`, `ytai:${dayKey}`)
+        .run();
+    } else if (scope === 'month') {
+      res = await env.DB.prepare(
+        `DELETE FROM quota_counters
+          WHERE user_id = ?
+            AND (period_key = ? OR period_key LIKE ? OR period_key LIKE ? OR period_key LIKE ?)`
+      )
+        .bind(userId, monthKey, `${monthKey}-%`, `util:${monthKey}-%`, `ytai:${monthKey}-%`)
+        .run();
+    } else {
+      res = await env.DB.prepare('DELETE FROM quota_counters WHERE user_id = ?')
+        .bind(userId)
+        .run();
+    }
+
+    return jsonResponse({
+      ok: true,
+      deletedCount: Number(res.meta?.changes ?? 0),
     });
   }
 
