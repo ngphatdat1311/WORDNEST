@@ -6,11 +6,19 @@
 
 export const APP_NAME = 'WordNest';
 
-/** Current effective copyright year (synced with launch policy 26/12/2026). */
+/** Current effective copyright year (synced with launch policy 31/12/2026). */
 export const COPYRIGHT_YEAR = 2026;
 
+/** Canonical policy version identifier across legal pages and consent disclosures. */
+export const POLICY_VERSION = '2026-12-31-v2';
+
 /** Canonical effective date across all legal & policy pages (DD/MM/YYYY). */
-export const POLICY_EFFECTIVE_DATE = '26/12/2026';
+export const POLICY_EFFECTIVE_DATE = '31/12/2026';
+
+/** Unified customer support & refund SLA constants (Single Source of Truth). */
+export const SUPPORT_SLA_COMPLAINT = '24 giờ làm việc';
+export const SUPPORT_SLA_WRONG_TRANSFER = '12 giờ làm việc';
+export const SUPPORT_SLA_REFUND_TRANSFER = '02–03 ngày làm việc';
 
 export const SITE_DOMAIN = 'wordnest.io.vn';
 export const MARKETING_ORIGIN = 'https://wordnest.io.vn';
@@ -25,8 +33,9 @@ export const SUPPORT_ZALO_OA =
 export const DEFAULT_EMAIL_FROM = 'WordNest <no-reply@wordnest.io.vn>';
 
 /**
- * Legal operator & data-controller identification (Nghị định 52/2013/NĐ-CP & Nghị định 13/2023/NĐ-CP).
- * Overridable via `NEXT_PUBLIC_OPERATOR_*` environment variables at deployment time.
+ * Legal operator & data-controller identification
+ * (Nghị định 52/2013/NĐ-CP, Nghị định 85/2021/NĐ-CP, Nghị định 13/2023/NĐ-CP & Luật 91/2025/QH15).
+ * Overridable via `NEXT_PUBLIC_OPERATOR_*` / `NEXT_PUBLIC_MOIT_URL` environment variables at deployment time.
  */
 export const OPERATOR_LEGAL_NAME =
   (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_OPERATOR_LEGAL_NAME?.trim()) ||
@@ -39,6 +48,22 @@ export const OPERATOR_ADDRESS =
 export const OPERATOR_HOTLINE =
   (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_OPERATOR_HOTLINE?.trim()) ||
   `Tiếp nhận hỗ trợ & khiếu nại trực tuyến (08:00–21:00 hằng ngày): ${SUPPORT_EMAIL}`;
+
+export const OPERATOR_TAX_ID =
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_OPERATOR_TAX_ID?.trim()) || '';
+
+export const OPERATOR_LICENSE_INFO =
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_OPERATOR_LICENSE_INFO?.trim()) || '';
+
+export const OPERATOR_REPRESENTATIVE =
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_OPERATOR_REPRESENTATIVE?.trim()) || '';
+
+export const OPERATOR_DPO_EMAIL =
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_OPERATOR_DPO_EMAIL?.trim()) ||
+  SUPPORT_EMAIL;
+
+export const MOIT_NOTIFICATION_URL =
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_MOIT_URL?.trim()) || '';
 
 export const GITHUB_OWNER = 'ngphatdat1311';
 export const WORDNEST_RELEASES_REPO = 'WORDNEST-releases';

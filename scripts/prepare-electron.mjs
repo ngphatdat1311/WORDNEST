@@ -97,6 +97,12 @@ for (const unusedPkg of ['@img', 'sharp', '@napi-rs']) {
 // By default, ALWAYS scrub third-party copyrighted publisher assets from `.next/standalone/public`,
 // rewrite `exams-manifest.json` to exclusive WordNest exams only, and audit client JS chunks.
 const includeExternalExams = process.env.WORDNEST_INCLUDE_EXTERNAL_EXAMS === '1';
+if (includeExternalExams && (process.env.CI === 'true' || process.env.COMMERCIAL_BUILD === 'true')) {
+  console.error(
+    '[prepare-electron] WORDNEST_INCLUDE_EXTERNAL_EXAMS=1 is strictly forbidden when CI=true or COMMERCIAL_BUILD=true.'
+  );
+  process.exit(1);
+}
 if (!includeExternalExams) {
   const chunksDir = path.join(staticDst, 'chunks');
   let verifiedDirect = false;

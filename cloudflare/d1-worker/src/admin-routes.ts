@@ -10,6 +10,7 @@ import {
   normalizePlanTier,
   SESSION_REMEMBER_TTL_SEC,
 } from '../../../src/lib/shared-auth-core.ts';
+import { anonymizeUserD1, checkCanAnonymizeUserD1 } from './account-anonymize.ts';
 import {
   ADMIN_SESSION_MAX_TTL_SEC,
   checkRateLimitPersistent,
@@ -547,6 +548,33 @@ export async function handleAdminRoutes(
     });
   }
 
+  // POST /api/users/:id/anonymize — Anonymize PII while preserving accounting records (`orders`)
+  const anonMatch = url.pathname.match(/^\/api\/users\/([^/]+)\/anonymize$/);
+  if (anonMatch && request.method === 'POST') {
+    const scopeErr = requireWorkerAdminScope(adminAuth, 'owner');
+    if (scopeErr) return scopeErr;
+    await ensureSchema(env.DB);
+    const id = decodeURIComponent(anonMatch[1]);
+    const targetRow = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
+    if (!targetRow) {
+      return jsonResponse({ error: 'Không tìm thấy tài khoản.' }, 404);
+    }
+    const targetUser = mapUserRow(targetRow);
+    const check = await checkCanAnonymizeUserD1(env.DB, targetUser);
+    if (!check.allowed) {
+      return jsonResponse({ ok: false, error: check.error }, 409);
+    }
+    const auditAction =
+      adminAuth.mode === 'admin_bearer' ? 'admin_anonymize_user' : 'account_self_delete';
+    const result = await anonymizeUserD1(env.DB, targetUser, auditAction);
+    return jsonResponse({
+      ok: true,
+      anonymized: true,
+      anonymizedUsername: result.anonymizedUsername,
+      updatedAt: result.updatedAt,
+    });
+  }
+
   // DELETE /api/users/:id (non-destructive safety guard + atomic cleanup batch)
   if (userMatch && request.method === 'DELETE') {
     const scopeErr = requireWorkerAdminScope(adminAuth, 'owner');
@@ -642,7 +670,8 @@ export async function handleAdminRoutes(
       }
     }
 
-    const results = await env.DB.batch<{ meta?: { changes?: number } }>([
+    const targetEmail = targetUser?.email ? targetUser.email.trim().toLowerCase() : '';
+    const deleteStatements = [
       env.DB.prepare('DELETE FROM user_progress WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM user_devices WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM subscriptions WHERE user_id = ?').bind(id),
@@ -650,10 +679,22 @@ export async function handleAdminRoutes(
       env.DB.prepare('DELETE FROM quota_turn_dedup WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM coupon_redemptions WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM used_totp_codes WHERE user_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM ai_usage_logs WHERE user_id = ?').bind(id),
+      env.DB.prepare("UPDATE question_feedback SET username = 'deleted', user_id = NULL WHERE user_id = ?").bind(id),
       env.DB.prepare('DELETE FROM teacher_class_members WHERE user_id = ?').bind(id),
+      ...(targetEmail
+        ? [
+            env.DB.prepare('DELETE FROM email_otps WHERE LOWER(email) = LOWER(?)').bind(targetEmail),
+            env.DB.prepare('DELETE FROM waitlist WHERE LOWER(email) = LOWER(?)').bind(targetEmail),
+            env.DB.prepare(
+              "UPDATE teacher_class_members SET display_name = 'Tài khoản đã xóa', email = '', username = 'deleted' WHERE LOWER(email) = LOWER(?)"
+            ).bind(targetEmail),
+          ]
+        : []),
       env.DB.prepare('DELETE FROM admin_idempotency_keys WHERE actor_id = ?').bind(id),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id),
-    ]);
+    ];
+    const results = await env.DB.batch<{ meta?: { changes?: number } }>(deleteStatements);
     const userDeleteRes = results[results.length - 1];
     const deleted = Number(userDeleteRes?.meta?.changes ?? 0) > 0;
     if (deleted) {

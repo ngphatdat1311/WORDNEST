@@ -80,6 +80,8 @@ export async function POST(req: NextRequest) {
       code?: string;
       displayName?: string;
       password?: string;
+      acceptedPrivacyPolicy?: boolean;
+      privacyPolicyVersion?: string;
     };
     try {
       body = JSON.parse(raw.text) as {
@@ -87,10 +89,18 @@ export async function POST(req: NextRequest) {
         code?: string;
         displayName?: string;
         password?: string;
+        acceptedPrivacyPolicy?: boolean;
+        privacyPolicyVersion?: string;
       };
     } catch {
       return NextResponse.json(
         { error: 'Dữ liệu đăng ký không hợp lệ.' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+    if (body?.acceptedPrivacyPolicy === false) {
+      return NextResponse.json(
+        { error: 'Vui lòng đồng ý với Điều khoản sử dụng và Chính sách bảo mật trước khi đăng ký.' },
         { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }

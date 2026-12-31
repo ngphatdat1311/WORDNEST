@@ -25,15 +25,23 @@ const ROOT = path.resolve(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 
 const FORBIDDEN_PUBLISHERS_RE =
-  /\b(ets\s*20\d{2}|ets\s*toeic|hackers|ybm|sinagong|cambridge\s*\d+|new\s*economy|jim['’]?s\s*toeic)\b/i;
+  /\b(ets\s*20\d{2}|ets\s*toeic|hackers|ybm|sinagong|cambridge\s*\d+|new\s*economy|jim['’]?s\s*toeic)\b|chuẩn\s+ets/i;
+
+const FORBIDDEN_CURATED_LESSON_FILE_RE = /^curated-[a-z0-9-]+\.json$/i;
+const FORBIDDEN_COPYRIGHTED_LYRICS_RE = /\b(bohemian\s+rhapsody|dua\s+lipa|ed\s+sheeran)\b/i;
 
 export const CLIENT_CHUNK_FORBIDDEN_PATTERNS = [
   { label: 'ETS TOEIC', re: /ETS\s+TOEIC/i },
+  { label: 'ETS 20xx', re: /\bETS\s*20\d{2}\b/i },
+  { label: 'chuẩn ETS', re: /chuẩn\s+ETS/i },
   { label: 'Hackers 1000', re: /Hackers\s+1000/i },
   { label: 'Sinagong', re: /\bSinagong\b/i },
   { label: 'Cambridge IELTS', re: /\bCambridge\s+\d+\b/i },
   { label: 'New Economy TOEIC', re: /\bNew\s+Economy\s+TOEIC\b/i },
   { label: "Jim's TOEIC", re: /\bJim['’]?s\s+TOEIC\b/i },
+  { label: 'Bohemian Rhapsody', re: /Bohemian\s+Rhapsody/i },
+  { label: 'Dua Lipa', re: /\bDua\s+Lipa\b/i },
+  { label: 'Ed Sheeran', re: /\bEd\s+Sheeran\b/i },
   { label: '/api/drive-media', re: /\/api\/drive-media/i },
   { label: 'toeic-ets-*', re: /\btoeic-ets-[a-z0-9-]+/i },
   { label: 'toeic-hackers-*', re: /\btoeic-hackers-[a-z0-9-]+/i },
@@ -158,6 +166,24 @@ export function auditClientChunksDir(chunksDir) {
   return { scannedFiles: files.length, errors };
 }
 
+function isForbiddenCuratedLessonEntry(lessonsDir, entry) {
+  if (FORBIDDEN_CURATED_LESSON_FILE_RE.test(entry)) {
+    return true;
+  }
+  const fullEntry = path.join(lessonsDir, entry);
+  try {
+    if (fs.statSync(fullEntry).isFile() && /\.json$/i.test(entry)) {
+      const raw = fs.readFileSync(fullEntry, 'utf8');
+      if (FORBIDDEN_COPYRIGHTED_LYRICS_RE.test(raw)) {
+        return true;
+      }
+    }
+  } catch {
+    // Ignore unreadable entries
+  }
+  return false;
+}
+
 export function findThirdPartyAssetsInDir(targetPublicDir) {
   const allowed = collectCommercialAllowedRelativePaths();
   const leaked = [];
@@ -168,6 +194,14 @@ export function findThirdPartyAssetsInDir(targetPublicDir) {
       const rel = `${sub}/${entry}`;
       if (!isAllowedPublicAssetRelativePath(rel, allowed)) {
         leaked.push(rel);
+      }
+    }
+  }
+  const lessonsDir = path.join(targetPublicDir, 'lessons');
+  if (fs.existsSync(lessonsDir)) {
+    for (const entry of fs.readdirSync(lessonsDir)) {
+      if (isForbiddenCuratedLessonEntry(lessonsDir, entry)) {
+        leaked.push(`lessons/${entry}`);
       }
     }
   }
@@ -186,6 +220,17 @@ export function scrubThirdPartyAssetsInDir(targetPublicDir) {
       const fullEntry = path.join(fullSub, entry);
       if (!isAllowedPublicAssetRelativePath(rel, allowed)) {
         fs.rmSync(fullEntry, { recursive: true, force: true });
+        removedCount += 1;
+      }
+    }
+  }
+  // Keep public/lessons/ directory intact (after-pack checks it exists) while scrubbing
+  // all third-party curated lesson transcripts & copyrighted lyrics (COPY-01).
+  const lessonsDir = path.join(targetPublicDir, 'lessons');
+  if (fs.existsSync(lessonsDir)) {
+    for (const entry of fs.readdirSync(lessonsDir)) {
+      if (isForbiddenCuratedLessonEntry(lessonsDir, entry)) {
+        fs.rmSync(path.join(lessonsDir, entry), { recursive: true, force: true });
         removedCount += 1;
       }
     }

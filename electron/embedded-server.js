@@ -323,6 +323,12 @@ function createEmbeddedServerManager({
         WORDNEST_DATA_DIR: path.join(userDataDir, 'auth-data'),
         WORDNEST_USER_DATA_DIR: userDataDir,
       };
+      // Force commercial mode in packaged Desktop builds and strip external exam toggle (COPY-06)
+      if (app.isPackaged) {
+        childEnv.COMMERCIAL_BUILD = 'true';
+        childEnv.NEXT_PUBLIC_COMMERCIAL_BUILD = 'true';
+        delete childEnv.NEXT_PUBLIC_SHOW_EXTERNAL_EXAMS;
+      }
       // Strictly prohibit sealer token transport via process.env in child process (C4/F6)
       delete childEnv.WORDNEST_OFFLINE_SEALER_TOKEN;
       delete childEnv.WORDNEST_OFFLINE_SEALER_URL;

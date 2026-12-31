@@ -29,6 +29,8 @@ const FREE_SAMPLE_EXPLANATION_SET = new Set(FREE_SAMPLE_EXPLANATION_FILES);
 const PAID_WORDNEST_EXAM_IDS = [
   'toeic-ai-450-t2-lc',
   'toeic-ai-450-t2-rc',
+  'toeic-ai-450-t3-lc',
+  'toeic-ai-450-t3-rc',
   'toeic-ai-600-t1-lc',
   'toeic-ai-600-t1-rc',
   'toeic-ai-600-t2-lc',
@@ -37,6 +39,8 @@ const PAID_WORDNEST_EXAM_IDS = [
   'toeic-ai-600-t3-rc',
   'toeic-ai-600-t4-lc',
   'toeic-ai-600-t4-rc',
+  'toeic-ai-600-t5-lc',
+  'toeic-ai-600-t5-rc',
   'toeic-ai-750-t1-lc',
   'toeic-ai-750-t1-rc',
   'toeic-ai-750-t2-lc',

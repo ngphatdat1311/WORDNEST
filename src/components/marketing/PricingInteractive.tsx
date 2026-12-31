@@ -59,7 +59,7 @@ export function PricingInteractive() {
           fullName: quoteOrg.trim() || undefined,
           targetTrack: selectedTier?.id || 'club',
           source: 'b2b_quote',
-          note: `[Báo giá ${selectedTier?.name || quoteTierId}] Đơn vị: ${quoteOrg.trim() || 'Chưa nêu'}${zaloPart} · ${quoteNeedVat ? 'Cần biên lai Đoàn-Hội/VAT' : 'Không cần VAT'}`,
+          note: `[Báo giá ${selectedTier?.name || quoteTierId}] Đơn vị: ${quoteOrg.trim() || 'Chưa nêu'}${zaloPart} · ${quoteNeedVat ? 'Cần biên nhận thanh toán điện tử / chứng từ quyết toán Đoàn–Hội' : 'Không cần chứng từ quyết toán'}`,
         }),
       });
       if (res.ok) {
@@ -267,7 +267,7 @@ export function PricingInteractive() {
                   className="px-6 py-2 text-[11px] font-semibold tracking-wide flex items-center justify-between"
                   style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
                 >
-                  <span>ĐƯỢC SINH VIÊN CHỌN NHIỀU NHẤT</span>
+                  <span>ĐỀ XUẤT CHO TỰ HỌC</span>
                 </div>
               )}
 
@@ -487,7 +487,7 @@ export function PricingInteractive() {
                       Đăng ký tư vấn &amp; Báo giá Lớp / CLB
                     </h3>
                     <p className="text-xs mt-0.5" style={{ color: 'var(--text2)' }}>
-                      Hỗ trợ xuất Biên lai Đoàn–Hội / Hóa đơn VAT &amp; tặng Cổng Giáo viên /giao-vien.
+                      Hỗ trợ xuất Biên nhận thanh toán điện tử / Chứng từ quyết toán Đoàn–Hội &amp; tặng Cổng Giáo viên /giao-vien.
                     </p>
                   </div>
                   <Button
@@ -590,7 +590,7 @@ export function PricingInteractive() {
                       checked={quoteNeedVat}
                       onChange={(e) => setQuoteNeedVat(e.target.checked)}
                     />
-                    <span>Cần xuất Biên lai Đoàn–Hội / Hóa đơn VAT cho đơn vị</span>
+                    <span>Cần xuất Biên nhận thanh toán điện tử / Chứng từ quyết toán Đoàn–Hội</span>
                   </label>
                   {quoteStatus && (
                     <p
@@ -627,6 +627,17 @@ export function PricingInteractive() {
                       {quoteSending ? 'Đang gửi...' : 'Gửi yêu cầu báo giá (30s)'}
                     </Button>
                   </div>
+                  <p className="text-[11px] leading-relaxed text-center pt-1" style={{ color: 'var(--text3)' }}>
+                    Bằng việc gửi yêu cầu, bạn đồng ý để WordNest liên hệ tư vấn và xử lý thông tin theo{' '}
+                    <Link
+                      href="/chinh-sach-bao-mat"
+                      className="underline font-medium"
+                      style={{ color: 'var(--accent-text)' }}
+                    >
+                      Chính sách bảo mật
+                    </Link>
+                    .
+                  </p>
                 </form>
               </div>
             </div>,

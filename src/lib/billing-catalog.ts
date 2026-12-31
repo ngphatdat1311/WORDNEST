@@ -1,6 +1,7 @@
 import type { PlanTier } from './auth-db.server.ts';
 import { formatVnd } from './format.ts';
 import { FREE_SAMPLE_EXAM_IDS, PLAN_ENTITLEMENTS } from './plan-entitlements.ts';
+import { YOUTUBE_AI_DAILY_LIMITS } from './shared-entitlements-core.ts';
 import {
   SHARED_BILLING_SKUS,
   type SharedBillingSkuId,
@@ -81,7 +82,7 @@ export const B2B_GROUP_PRICING_TIERS: readonly B2bGroupPricingTier[] = [
     sizeLabel: 'Từ 15 sinh viên · 4 tháng',
     priceText: formatVnd(149_000),
     unitLabel: '/ SV / trọn kỳ 4 tháng',
-    highlight: 'Khớp trọn 1 học kỳ luyện chuẩn đầu ra (~37k/tháng) · Xuất biên lai Đoàn–Hội / VAT theo yêu cầu',
+    highlight: 'Khớp trọn 1 học kỳ luyện chuẩn đầu ra (~37k/tháng) · Xuất biên nhận thanh toán điện tử / chứng từ quyết toán Đoàn–Hội',
   },
   {
     id: 'club_large',
@@ -89,7 +90,7 @@ export const B2B_GROUP_PRICING_TIERS: readonly B2bGroupPricingTier[] = [
     sizeLabel: `Từ ${CLUB_MIN_MEMBERS} thành viên`,
     priceText: formatVnd(CLUB_PRICE_PER_MEMBER_VND),
     unitLabel: '/ HV / tháng',
-    highlight: 'Giá tốt nhất · In Tên & Logo CLB lên Thẻ Chứng Nhận HD + Live Mock Exam Event',
+    highlight: 'Giảm ~20% so với gói nhóm nhỏ · In Tên & Logo CLB lên Thẻ Chứng Nhận HD + Live Mock Exam Event',
   },
 ] as const;
 
@@ -258,7 +259,7 @@ export function getPricingPlanCards(
       features: [
         'Mở 100% 12 Bộ Đề Thực Chiến TOEIC (2.400 câu · 450 → 990)',
         'Mở 100% lời giải chi tiết tiếng Việt 200/200 câu mỗi bộ',
-        'Không giới hạn Đi chợ tự lắp đề (373 câu), Sổ từ FSRS & Nghe chép video',
+        'Không giới hạn Đi chợ tự lắp đề (373 câu), Sổ từ FSRS & lưu không giới hạn bài Nghe chép (bóc băng AI YouTube theo hạn mức hằng ngày)',
         `${selfStudy.tutorQuotaLimit} lượt hỏi Cô My/${selfStudy.tutorQuotaPeriod} + tùy chọn gắn khóa Gemini cá nhân`,
         `Đồng bộ tối đa ${selfStudy.maxActiveDevices} thiết bị cùng lúc`,
       ],
@@ -266,7 +267,7 @@ export function getPricingPlanCards(
     {
       id: 'pro',
       name: pro.shortLabel,
-      badge: 'Phổ biến nhất',
+      badge: 'Gói trọng tâm',
       price: proPrice,
       unit: proUnit,
       desc: 'Có Cô My đồng hành 1-1 bằng giọng nói tự nhiên & phân tích điểm yếu 7 Part.',
@@ -346,9 +347,9 @@ export function getPricingComparisonRows(showIelts: boolean): PricingComparisonR
     {
       feature: 'Bài Nghe chép riêng (YouTube / MP3)',
       free: `Tối đa ${free.maxCustomLessons} bài`,
-      selfStudy: 'Không giới hạn',
-      pro: 'Không giới hạn',
-      club: 'Không giới hạn',
+      selfStudy: `Lưu không giới hạn (${YOUTUBE_AI_DAILY_LIMITS.self_study} lượt bóc băng AI/ngày)`,
+      pro: `Lưu không giới hạn (${YOUTUBE_AI_DAILY_LIMITS.pro} lượt bóc băng AI/ngày)`,
+      club: `Lưu không giới hạn (${YOUTUBE_AI_DAILY_LIMITS.club} lượt bóc băng AI/ngày)`,
     },
     {
       feature: 'Hỏi Gia sư Cô My 1-1',

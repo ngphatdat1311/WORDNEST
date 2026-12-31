@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, Mail, Send, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui';
+import { POLICY_VERSION } from '@/lib/app-config';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 import { trackProductEvent } from '@/lib/observability.client';
 import { REMEMBER_USER_KEY } from './LoginPasswordForm';
@@ -60,6 +61,7 @@ export function RegisterOtpForm({
   const [regOtpSent, setRegOtpSent] = useState(Boolean(initialDraft.otpSent && initialDraft.email));
   const [regDevOtp, setRegDevOtp] = useState<string | null>(null);
   const [regCooldown, setRegCooldown] = useState(0);
+  const [acceptedPolicy, setAcceptedPolicy] = useState(false);
 
   // Persist email/displayName/otpSent to sessionStorage so switching to Gmail app on Mobile never wipes the form (UX-204)
   useEffect(() => {
@@ -92,6 +94,10 @@ export function RegisterOtpForm({
     const email = regEmail.trim().toLowerCase();
     if (!email || !email.includes('@')) {
       setError('Vui lòng nhập địa chỉ email hợp lệ (ví dụ: tenban@gmail.com).');
+      return;
+    }
+    if (!acceptedPolicy) {
+      setError('Vui lòng tích đồng ý Điều khoản sử dụng và Chính sách bảo mật trước khi đăng ký.');
       return;
     }
     setSubmitting(true);
@@ -142,6 +148,10 @@ export function RegisterOtpForm({
       setError('Vui lòng nhập đúng mã xác thực 6 chữ số trong email.');
       return;
     }
+    if (!acceptedPolicy) {
+      setError('Vui lòng tích đồng ý Điều khoản sử dụng và Chính sách bảo mật trước khi đăng ký.');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -153,6 +163,8 @@ export function RegisterOtpForm({
           code: regOtpCode.trim(),
           displayName: regDisplayName.trim(),
           password: regPassword,
+          acceptedPrivacyPolicy: true,
+          privacyPolicyVersion: POLICY_VERSION,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -359,12 +371,54 @@ export function RegisterOtpForm({
         </>
       )}
 
+      <label
+        htmlFor="wn-reg-privacy"
+        className="flex items-start gap-2.5 text-[11.5px] leading-relaxed cursor-pointer select-none"
+        style={{ color: 'var(--text2)' }}
+      >
+        <input
+          id="wn-reg-privacy"
+          type="checkbox"
+          checked={acceptedPolicy}
+          onChange={(e) => {
+            setAcceptedPolicy(e.target.checked);
+            if (e.target.checked) setError(null);
+          }}
+          data-testid="register-privacy-checkbox"
+          className="mt-0.5 w-4 h-4 rounded shrink-0 accent-[var(--accent)] cursor-pointer"
+        />
+        <span>
+          Tôi đã đọc và đồng ý với{' '}
+          <a
+            href="/dieu-khoan"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold underline"
+            style={{ color: 'var(--accent-text)' }}
+          >
+            Điều khoản sử dụng
+          </a>{' '}
+          và{' '}
+          <a
+            href="/chinh-sach-bao-mat"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold underline"
+            style={{ color: 'var(--accent-text)' }}
+          >
+            Chính sách bảo mật
+          </a>{' '}
+          của WordNest (xác nhận từ đủ 16 tuổi hoặc có sự đồng ý của cha mẹ/người giám hộ).
+        </span>
+      </label>
+
       <Button
         type="submit"
         variant="primary"
         size="lg"
         fullWidth
         loading={submitting}
+        disabled={submitting || !acceptedPolicy}
         data-testid="register-submit-btn"
         className="shadow-sm"
       >

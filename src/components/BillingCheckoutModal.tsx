@@ -27,6 +27,7 @@ import { Button, ButtonLink, getButtonClassName, getButtonStyle } from '@/compon
 import { COPYRIGHT_YEAR } from '@/lib/app-config';
 import type { PublicAuthUser } from '@/lib/auth/auth-types';
 import {
+  BILLING_SKUS,
   getPublicCheckoutSkuOptions,
   type BillingSkuId,
 } from '@/lib/billing-catalog';
@@ -144,6 +145,8 @@ export function BillingCheckoutModal({
   // Club code tab state
   const [clubCode, setClubCode] = useState('');
   const [redeemingClub, setRedeemingClub] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [acceptedClubTerms, setAcceptedClubTerms] = useState(false);
 
   const MAX_SETTLED_ORDER_CODES = 50;
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -315,6 +318,8 @@ export function BillingCheckoutModal({
       setCopiedField(null);
       setCouponCode('');
       setClubCode('');
+      setAcceptedTerms(false);
+      setAcceptedClubTerms(false);
     }
   }
 
@@ -411,6 +416,12 @@ export function BillingCheckoutModal({
 
   const submitCheckout = async (acknowledgePlanSwitch: boolean) => {
     if (loading) return;
+    if (!acceptedTerms) {
+      setError(
+        'Vui lòng tích đồng ý Điều khoản sử dụng, Chính sách thanh toán & hoàn tiền và Chính sách bảo mật trước khi tạo mã VietQR.'
+      );
+      return;
+    }
     setError(null);
     setAuthRequired(false);
     setPendingRecoveryCode(null);
@@ -705,6 +716,12 @@ export function BillingCheckoutModal({
 
   const submitRedeemClub = async (confirmPlanSwitch: boolean) => {
     if (redeemingClub) return;
+    if (!acceptedClubTerms) {
+      setError(
+        'Vui lòng tích đồng ý Điều khoản sử dụng và Chính sách bảo mật trước khi kích hoạt mã CLB.'
+      );
+      return;
+    }
     setError(null);
     setAuthRequired(false);
     if (confirmPlanSwitch) {
@@ -1480,12 +1497,105 @@ export function BillingCheckoutModal({
                       </div>
                     </div>
 
+                    {/* Tóm tắt đơn hàng (LEGAL-02) */}
+                    {(() => {
+                      const skuSpec = BILLING_SKUS[selectedSku];
+                      const skuOpt = SKU_OPTIONS.find((s) => s.id === selectedSku);
+                      const trimmedCoupon = couponCode.trim().toUpperCase();
+                      return (
+                        <div
+                          data-testid="billing-order-summary"
+                          className="rounded-2xl border p-3.5 space-y-2 text-xs"
+                          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                        >
+                          <div className="font-bold" style={{ color: 'var(--text)' }}>
+                            Tóm tắt đơn hàng
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span style={{ color: 'var(--text3)' }}>Gói đăng ký</span>
+                            <span className="font-semibold text-right" style={{ color: 'var(--text)' }}>
+                              {skuOpt?.title || skuSpec.name}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span style={{ color: 'var(--text3)' }}>Thời hạn thực cấp</span>
+                            <span className="font-semibold text-right" style={{ color: 'var(--text)' }}>
+                              {skuSpec.durationDays} ngày · Không tự động gia hạn
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 pt-1 border-t" style={{ borderColor: 'var(--border)' }}>
+                            <span style={{ color: 'var(--text3)' }}>Giá niêm yết</span>
+                            <span className="font-bold text-sm tabular-nums" style={{ color: 'var(--accent-text)' }}>
+                              {formatVnd(skuSpec.amountVnd)}
+                            </span>
+                          </div>
+                          <p className="text-[11px] leading-snug" style={{ color: 'var(--text3)' }}>
+                            {trimmedCoupon
+                              ? `Mã giảm giá "${trimmedCoupon}" sẽ được kiểm tra và trừ ngay khi tạo mã QR.`
+                              : 'Mã giảm giá (nếu đã nhập) sẽ được trừ ngay khi tạo mã QR.'}
+                          </p>
+                        </div>
+                      );
+                    })()}
+
+                    <label
+                      htmlFor="wn-checkout-terms"
+                      className="flex items-start gap-2.5 text-[11.5px] leading-relaxed cursor-pointer select-none"
+                      style={{ color: 'var(--text2)' }}
+                    >
+                      <input
+                        id="wn-checkout-terms"
+                        type="checkbox"
+                        checked={acceptedTerms}
+                        onChange={(e) => {
+                          setAcceptedTerms(e.target.checked);
+                          if (error) setError(null);
+                        }}
+                        data-testid="billing-terms-checkbox"
+                        className="mt-0.5 w-4 h-4 rounded shrink-0 accent-[var(--accent)] cursor-pointer"
+                      />
+                      <span>
+                        Tôi đã đọc và đồng ý với{' '}
+                        <a
+                          href="/dieu-khoan"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold underline"
+                          style={{ color: 'var(--accent-text)' }}
+                        >
+                          Điều khoản sử dụng
+                        </a>
+                        ,{' '}
+                        <a
+                          href="/chinh-sach-hoan-tien"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold underline"
+                          style={{ color: 'var(--accent-text)' }}
+                        >
+                          Chính sách thanh toán &amp; hoàn tiền
+                        </a>{' '}
+                        và{' '}
+                        <a
+                          href="/chinh-sach-bao-mat"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold underline"
+                          style={{ color: 'var(--accent-text)' }}
+                        >
+                          Chính sách bảo mật
+                        </a>
+                        .
+                      </span>
+                    </label>
+
                     <Button
                       type="submit"
                       variant="primary"
                       size="lg"
                       fullWidth
                       loading={loading}
+                      disabled={!acceptedTerms || loading}
                       data-testid="billing-create-qr-btn"
                       leftIcon={<QrCode className="w-4 h-4" />}
                       className="shadow-sm"
@@ -1528,12 +1638,54 @@ export function BillingCheckoutModal({
                     />
                   </div>
 
+                  <label
+                    htmlFor="wn-club-terms"
+                    className="flex items-start gap-2.5 text-[11.5px] leading-relaxed cursor-pointer select-none"
+                    style={{ color: 'var(--text2)' }}
+                  >
+                    <input
+                      id="wn-club-terms"
+                      type="checkbox"
+                      checked={acceptedClubTerms}
+                      onChange={(e) => {
+                        setAcceptedClubTerms(e.target.checked);
+                        if (error) setError(null);
+                      }}
+                      data-testid="billing-club-terms-checkbox"
+                      className="mt-0.5 w-4 h-4 rounded shrink-0 accent-[var(--accent)] cursor-pointer"
+                    />
+                    <span>
+                      Tôi đã đọc và đồng ý với{' '}
+                      <a
+                        href="/dieu-khoan"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold underline"
+                        style={{ color: 'var(--accent-text)' }}
+                      >
+                        Điều khoản sử dụng
+                      </a>{' '}
+                      và{' '}
+                      <a
+                        href="/chinh-sach-bao-mat"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold underline"
+                        style={{ color: 'var(--accent-text)' }}
+                      >
+                        Chính sách bảo mật
+                      </a>
+                      .
+                    </span>
+                  </label>
+
                   <Button
                     type="submit"
                     variant="primary"
                     size="lg"
                     fullWidth
                     loading={redeemingClub}
+                    disabled={!acceptedClubTerms || redeemingClub}
                     data-testid="billing-club-submit-btn"
                     leftIcon={<Ticket className="w-4 h-4" />}
                     className="shadow-sm"

@@ -1654,6 +1654,13 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                           {getToeicSwProficiencyLevel(convertBandToToeicSwScore(spResult.estimatedBand)).labelVi}
                         </div>
                       )}
+                      <p
+                        data-testid="sw-sp-ai-disclosure"
+                        className="text-[11px] leading-relaxed mt-1"
+                        style={{ color: 'var(--text3)' }}
+                      >
+                        Điểm số &amp; nhận xét do AI ước lượng để luyện tập, không phải điểm thi chính thức của ETS/IIG.
+                      </p>
                     </div>
                     <button
                       type="button"
@@ -2061,6 +2068,13 @@ export function SpeakingWritingStudio({ initialSkill, onBack }: SpeakingWritingS
                           {getToeicSwProficiencyLevel(convertBandToToeicSwScore(wrResult.estimatedBand)).labelVi}
                         </div>
                       )}
+                      <p
+                        data-testid="sw-wr-ai-disclosure"
+                        className="text-[11px] leading-relaxed mt-1"
+                        style={{ color: 'var(--text3)' }}
+                      >
+                        Điểm số &amp; nhận xét do AI ước lượng để luyện tập, không phải điểm thi chính thức của ETS/IIG.
+                      </p>
                     </div>
                     <button
                       type="button"

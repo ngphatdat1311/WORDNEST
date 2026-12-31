@@ -10,6 +10,7 @@ import {
   Compass,
   Copy,
   Crown,
+  Download,
   Eye,
   EyeOff,
   GraduationCap,
@@ -25,6 +26,7 @@ import {
   Sparkles,
   Sun,
   Target,
+  Trash2,
   User,
   WifiOff,
   X,
@@ -35,6 +37,7 @@ import type {
   PublicAuthUser,
   UserDeviceRecord,
 } from '@/lib/auth-db.server';
+import { isAnalyticsOptedOut, setAnalyticsOptOut } from '@/lib/observability.client';
 import {
   formatSyncClock,
   type OfflineSyncMeta,
@@ -158,6 +161,17 @@ export function AccountProfileModal({
   const [pendingRevokeDevice, setPendingRevokeDevice] = useState<DeviceItem | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
 
+  // Personal data rights (PRIV-06 export & PRIV-02 self-delete/anonymize)
+  const [exportingData, setExportingData] = useState(false);
+  const [analyticsOptedOut, setAnalyticsOptedOutState] = useState<boolean>(() => isAnalyticsOptedOut());
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteStep, setDeleteStep] = useState<1 | 2>(1);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmEmail, setDeleteConfirmEmail] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
@@ -168,13 +182,23 @@ export function AccountProfileModal({
       setDisplayName(user.displayName);
       setActiveTab('plan');
       setPendingRevokeDevice(null);
+      setAnalyticsOptedOutState(isAnalyticsOptedOut());
+      setDeleteModalOpen(false);
+      setDeleteStep(1);
+      setDeleteConfirmText('');
+      setDeletePassword('');
+      setDeleteConfirmEmail('');
+      setDeleteError(null);
     }
   }
 
   useDialogA11y(open, dialogRef);
   // T3-05: Only close AccountProfileModal on Escape when BillingCheckoutModal child is NOT open
-  // (ConfirmDialog also registers on the LIFO capture-phase useModalEscape stack above this modal)
+  // (ConfirmDialog & delete-account dialog register above this modal on the LIFO capture-phase useModalEscape stack)
   useModalEscape(open && !checkoutOpen, onClose);
+  useModalEscape(deleteModalOpen, () => {
+    if (!deletingAccount) setDeleteModalOpen(false);
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -340,6 +364,104 @@ export function AccountProfileModal({
       showToast('Không có kết nối mạng để đăng xuất thiết bị kia.', 'error');
     } finally {
       setRevokingDeviceId(null);
+    }
+  };
+
+  const isGoogleLinked = Boolean(user.googleSub);
+
+  const handleExportPersonalData = async () => {
+    if (exportingData) return;
+    setExportingData(true);
+    try {
+      const res = await fetch('/api/auth/export', { cache: 'no-store' });
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        showToast(errData.error || 'Không thể tải xuống dữ liệu cá nhân lúc này.', 'error');
+        return;
+      }
+      const disposition = res.headers.get('Content-Disposition') || '';
+      const filenameMatch = disposition.match(/filename="([^"]+)"/i);
+      const fallbackName = `wordnest-personal-data-${new Date().toISOString().slice(0, 10)}.json`;
+      const filename = filenameMatch?.[1] || fallbackName;
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+      showToast('Đã tải xuống bản sao dữ liệu cá nhân (JSON)!', 'success');
+    } catch {
+      showToast('Không có kết nối mạng để tải xuống dữ liệu cá nhân.', 'error');
+    } finally {
+      setExportingData(false);
+    }
+  };
+
+  const openDeleteAccountDialog = () => {
+    setDeleteStep(1);
+    setDeleteConfirmText('');
+    setDeletePassword('');
+    setDeleteConfirmEmail('');
+    setDeleteError(null);
+    setDeleteModalOpen(true);
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (deletingAccount) return;
+    setDeleteError(null);
+    const normalizedPhrase = deleteConfirmText.trim().toUpperCase();
+    if (normalizedPhrase !== 'XOA TAI KHOAN') {
+      setDeleteError('Vui lòng nhập chính xác cụm từ "XOA TAI KHOAN".');
+      return;
+    }
+    if (isGoogleLinked) {
+      if (!deleteConfirmEmail.trim()) {
+        setDeleteError('Vui lòng nhập địa chỉ email của tài khoản Google để xác nhận.');
+        return;
+      }
+    } else if (!deletePassword) {
+      setDeleteError('Vui lòng nhập mật khẩu hiện tại để xác nhận.');
+      return;
+    }
+
+    setDeletingAccount(true);
+    try {
+      const res = await fetch('/api/auth/account/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          confirmation: normalizedPhrase,
+          ...(isGoogleLinked
+            ? { confirmEmail: deleteConfirmEmail.trim().toLowerCase() }
+            : { password: deletePassword }),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setDeleteError(data.error || 'Chưa thể xóa tài khoản lúc này. Vui lòng thử lại.');
+        return;
+      }
+      try {
+        window.localStorage.removeItem('wn_share_card_name');
+      } catch {
+        // ignore storage errors
+      }
+      setDeleteModalOpen(false);
+      onClose();
+      showToast(data.message || 'Đã xóa và ẩn danh hóa tài khoản thành công.', 'success');
+      window.location.replace(new URL('/', window.location.origin).href);
+    } catch {
+      setDeleteError('Không có kết nối mạng. Vui lòng thử lại khi kết nối ổn định.');
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -1032,6 +1154,104 @@ export function AccountProfileModal({
               </div>
             )}
           </section>
+
+          {/* 4. Personal Data Rights (PRIV-06 export & PRIV-02 delete/anonymize) */}
+          <section
+            data-testid="profile-privacy-rights-section"
+            className="rounded-2xl border p-4 sm:p-5 space-y-3"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+            }}
+          >
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <ShieldCheck className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+              Quyền dữ liệu cá nhân (Luật 91/2025 &amp; NĐ 13)
+            </div>
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+              Bạn có quyền tải xuống bản sao dữ liệu cá nhân hoặc yêu cầu xóa &amp; ẩn danh hóa tài khoản bất cứ lúc nào theo{' '}
+              <a
+                href="/chinh-sach-bao-mat"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold underline"
+                style={{ color: 'var(--accent-text)' }}
+              >
+                Chính sách bảo mật
+              </a>
+              .
+            </p>
+            <label
+              htmlFor="profile-analytics-opt-out"
+              className="flex items-start gap-2.5 rounded-xl border p-3 text-xs leading-relaxed cursor-pointer"
+              style={{
+                backgroundColor: 'var(--bg)',
+                borderColor: 'var(--border)',
+                color: 'var(--text2)',
+              }}
+            >
+              <input
+                id="profile-analytics-opt-out"
+                data-testid="profile-analytics-opt-out-checkbox"
+                type="checkbox"
+                checked={analyticsOptedOut}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setAnalyticsOptOut(next);
+                  const effectiveOptOut = isAnalyticsOptedOut();
+                  setAnalyticsOptedOutState(effectiveOptOut);
+                  showToast(
+                    next
+                      ? 'Đã tắt gửi dữ liệu cải thiện sản phẩm ẩn danh.'
+                      : effectiveOptOut
+                        ? 'Đã lưu lựa chọn; trình duyệt của bạn vẫn đang bật Do Not Track / Global Privacy Control.'
+                        : 'Đã bật gửi dữ liệu cải thiện sản phẩm ẩn danh.',
+                    'default'
+                  );
+                }}
+                className="mt-0.5 shrink-0 cursor-pointer"
+              />
+              <span>
+                <strong style={{ color: 'var(--text)' }}>
+                  Tắt gửi dữ liệu cải thiện sản phẩm ẩn danh (Analytics Opt-out)
+                </strong>
+                <span className="block text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
+                  Tự động tôn trọng Do Not Track / Global Privacy Control của trình duyệt. Không ảnh hưởng đến học tập hay đồng bộ tài khoản.
+                </span>
+              </span>
+            </label>
+            <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                data-testid="profile-export-data-btn"
+                loading={exportingData}
+                onClick={() => void handleExportPersonalData()}
+                leftIcon={<Download className="w-3.5 h-3.5" />}
+                style={{ backgroundColor: 'var(--bg)' }}
+              >
+                {exportingData
+                  ? 'Đang tạo tệp JSON...'
+                  : 'Tải xuống bản sao dữ liệu cá nhân (JSON)'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                data-testid="profile-open-delete-account-btn"
+                onClick={openDeleteAccountDialog}
+                leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                style={{
+                  backgroundColor: 'var(--red-soft)',
+                  borderColor: 'var(--red-border)',
+                  color: 'var(--red-text)',
+                }}
+              >
+                Yêu cầu xóa vĩnh viễn tài khoản
+              </Button>
+            </div>
+          </section>
           </>
           )}
 
@@ -1395,6 +1615,244 @@ export function AccountProfileModal({
         }}
         onCancel={() => setPendingRevokeDevice(null)}
       />
+
+      {deleteModalOpen && (
+        <div
+          className="fixed inset-0 m-0 z-[60] flex items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-account-dialog-title"
+          data-testid="delete-account-dialog"
+          onClick={() => {
+            if (!deletingAccount) setDeleteModalOpen(false);
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border p-5 sm:p-6 space-y-4 shadow-2xl"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--red-border)',
+              color: 'var(--text)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: 'var(--red-soft)', color: 'var(--red-text)' }}
+                >
+                  <Trash2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 id="delete-account-dialog-title" className="text-base font-bold">
+                    {deleteStep === 1
+                      ? 'Xóa vĩnh viễn tài khoản?'
+                      : 'Xác nhận danh tính & xóa'}
+                  </h3>
+                  <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                    Bước {deleteStep} / 2 · Không thể hoàn tác
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={deletingAccount}
+                aria-label="Đóng hộp thoại xóa tài khoản"
+                onClick={() => setDeleteModalOpen(false)}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+
+            {deleteStep === 1 ? (
+              <div className="space-y-3 text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                <div
+                  className="rounded-2xl border p-3.5 space-y-2"
+                  style={{ backgroundColor: 'var(--red-soft)', borderColor: 'var(--red-border)' }}
+                >
+                  <p className="font-semibold" style={{ color: 'var(--red-text)' }}>
+                    Trước khi tiếp tục, vui lòng lưu ý:
+                  </p>
+                  <ul className="list-disc pl-4 space-y-1">
+                    <li>
+                      Thông tin cá nhân (tên hiển thị, email, liên kết Google, thiết bị đăng nhập) và toàn bộ dữ liệu học tập sẽ bị <strong>xóa/ẩn danh ngay lập tức</strong>.
+                    </li>
+                    <li>
+                      Bạn sẽ không thể đăng nhập lại hoặc khôi phục tài khoản, từ vựng FSRS và lịch sử làm bài.
+                    </li>
+                    <li>
+                      Chứng từ giao dịch thanh toán PayOS (nếu có) đã được ẩn danh hoàn toàn và được lưu trữ theo <strong>Luật Kế toán (10 năm)</strong>.
+                    </li>
+                  </ul>
+                </div>
+                <p>
+                  Mẹo: Bạn nên tải bản sao dữ liệu JSON trước khi xóa tài khoản nếu muốn giữ lại lịch sử học của mình.
+                </p>
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="md"
+                    onClick={() => setDeleteModalOpen(false)}
+                  >
+                    Hủy bỏ
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    data-testid="delete-account-next-step-btn"
+                    onClick={() => setDeleteStep(2)}
+                    style={{
+                      backgroundColor: 'var(--red-soft)',
+                      borderColor: 'var(--red-border)',
+                      color: 'var(--red-text)',
+                    }}
+                  >
+                    Tôi hiểu, tiếp tục xác nhận
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleDeleteAccount} className="space-y-3">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="wn-delete-confirm-phrase"
+                    className="block text-xs font-semibold"
+                    style={{ color: 'var(--text2)' }}
+                  >
+                    Nhập chính xác cụm từ <code className="font-mono font-bold">XOA TAI KHOAN</code>
+                  </label>
+                  <input
+                    id="wn-delete-confirm-phrase"
+                    data-testid="delete-account-confirm-text"
+                    type="text"
+                    autoComplete="off"
+                    value={deleteConfirmText}
+                    onChange={(e) => {
+                      setDeleteConfirmText(e.target.value);
+                      if (deleteError) setDeleteError(null);
+                    }}
+                    placeholder="XOA TAI KHOAN"
+                    className="w-full h-11 px-3.5 rounded-xl border text-sm font-mono uppercase outline-none"
+                    style={{
+                      backgroundColor: 'var(--card)',
+                      borderColor: 'var(--border2)',
+                      color: 'var(--text)',
+                    }}
+                  />
+                </div>
+
+                {isGoogleLinked ? (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="wn-delete-confirm-email"
+                      className="block text-xs font-semibold"
+                      style={{ color: 'var(--text2)' }}
+                    >
+                      Nhập địa chỉ email của tài khoản Google này để xác nhận
+                    </label>
+                    <input
+                      id="wn-delete-confirm-email"
+                      data-testid="delete-account-email-input"
+                      type="email"
+                      autoComplete="email"
+                      value={deleteConfirmEmail}
+                      onChange={(e) => {
+                        setDeleteConfirmEmail(e.target.value);
+                        if (deleteError) setDeleteError(null);
+                      }}
+                      placeholder={user.email || 'email@gmail.com'}
+                      className="w-full h-11 px-3.5 rounded-xl border text-sm outline-none"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border2)',
+                        color: 'var(--text)',
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="wn-delete-confirm-password"
+                      className="block text-xs font-semibold"
+                      style={{ color: 'var(--text2)' }}
+                    >
+                      Nhập mật khẩu hiện tại để xác nhận
+                    </label>
+                    <input
+                      id="wn-delete-confirm-password"
+                      data-testid="delete-account-password-input"
+                      type="password"
+                      autoComplete="current-password"
+                      value={deletePassword}
+                      onChange={(e) => {
+                        setDeletePassword(e.target.value);
+                        if (deleteError) setDeleteError(null);
+                      }}
+                      placeholder="Nhập mật khẩu hiện tại"
+                      className="w-full h-11 px-3.5 rounded-xl border text-sm outline-none"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border2)',
+                        color: 'var(--text)',
+                      }}
+                    />
+                  </div>
+                )}
+
+                {deleteError && (
+                  <p
+                    role="alert"
+                    data-testid="delete-account-error"
+                    className="text-xs font-medium"
+                    style={{ color: 'var(--red-text)' }}
+                  >
+                    {deleteError}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="md"
+                    disabled={deletingAccount}
+                    onClick={() => {
+                      setDeleteStep(1);
+                      setDeleteError(null);
+                    }}
+                  >
+                    ← Quay lại
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    size="md"
+                    loading={deletingAccount}
+                    disabled={
+                      deletingAccount ||
+                      deleteConfirmText.trim().toUpperCase() !== 'XOA TAI KHOAN' ||
+                      (isGoogleLinked ? !deleteConfirmEmail.trim() : !deletePassword)
+                    }
+                    data-testid="delete-account-submit-btn"
+                    style={{
+                      backgroundColor: 'var(--red-soft)',
+                      borderColor: 'var(--red-border)',
+                      color: 'var(--red-text)',
+                    }}
+                  >
+                    {deletingAccount ? 'Đang xóa & ẩn danh...' : 'Xác nhận xóa vĩnh viễn'}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </>,
     document.body
   );

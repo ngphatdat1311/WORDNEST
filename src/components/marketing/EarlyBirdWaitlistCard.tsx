@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { ArrowRight, CheckCircle2, Loader2, Mail, Sparkles } from 'lucide-react';
+import { POLICY_VERSION } from '@/lib/app-config';
 import { BILLING_SKUS } from '@/lib/billing-catalog';
 import { formatVnd } from '@/lib/format';
 
@@ -17,6 +18,7 @@ export function EarlyBirdWaitlistCard({ source = 'gioi_thieu' }: { source?: stri
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [targetTrack, setTargetTrack] = useState('toeic_600');
+  const [acceptedPolicy, setAcceptedPolicy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<{
     type: 'idle' | 'success' | 'error';
@@ -30,6 +32,13 @@ export function EarlyBirdWaitlistCard({ source = 'gioi_thieu' }: { source?: stri
       setStatus({ type: 'error', message: 'Bạn nhập giúp WordNest địa chỉ email nhé.' });
       return;
     }
+    if (!acceptedPolicy) {
+      setStatus({
+        type: 'error',
+        message: 'Bạn vui lòng tích đồng ý với Chính sách bảo mật trước khi đăng ký nhận ưu đãi nhé.',
+      });
+      return;
+    }
     setSubmitting(true);
     setStatus({ type: 'idle' });
     try {
@@ -41,6 +50,8 @@ export function EarlyBirdWaitlistCard({ source = 'gioi_thieu' }: { source?: stri
           fullName: fullName.trim(),
           targetTrack,
           source,
+          acceptedPrivacyPolicy: true,
+          privacyPolicyVersion: POLICY_VERSION,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -62,6 +73,7 @@ export function EarlyBirdWaitlistCard({ source = 'gioi_thieu' }: { source?: stri
         });
         setEmail('');
         setFullName('');
+        setAcceptedPolicy(false);
       }
     } catch {
       setStatus({ type: 'error', message: 'Mạng đang chập chờn, bạn thử bấm gửi lại nhé.' });
@@ -194,6 +206,37 @@ export function EarlyBirdWaitlistCard({ source = 'gioi_thieu' }: { source?: stri
               </select>
             </div>
 
+            <label
+              htmlFor="wn-waitlist-privacy"
+              className="flex items-start gap-2.5 text-[11.5px] leading-relaxed cursor-pointer select-none"
+              style={{ color: 'var(--text2)' }}
+            >
+              <input
+                id="wn-waitlist-privacy"
+                type="checkbox"
+                checked={acceptedPolicy}
+                onChange={(e) => {
+                  setAcceptedPolicy(e.target.checked);
+                  if (status.type === 'error') setStatus({ type: 'idle' });
+                }}
+                data-testid="waitlist-privacy-checkbox"
+                className="mt-0.5 w-4 h-4 rounded shrink-0 accent-[var(--accent)] cursor-pointer"
+              />
+              <span>
+                Tôi đồng ý để WordNest gửi thông tin ưu đãi và xử lý email theo{' '}
+                <a
+                  href="/chinh-sach-bao-mat"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold underline"
+                  style={{ color: 'var(--accent-text)' }}
+                >
+                  Chính sách bảo mật
+                </a>
+                .
+              </span>
+            </label>
+
             {status.type === 'error' && status.message && (
               <p className="text-xs font-medium" style={{ color: 'var(--red)' }}>
                 {status.message}
@@ -202,7 +245,7 @@ export function EarlyBirdWaitlistCard({ source = 'gioi_thieu' }: { source?: stri
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !acceptedPolicy}
               data-testid="waitlist-submit-btn"
               className="w-full h-11 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer transition-opacity hover:opacity-95 disabled:opacity-60"
               style={{ backgroundColor: 'var(--accent)' }}

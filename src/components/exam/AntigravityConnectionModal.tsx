@@ -138,7 +138,7 @@ export function AntigravityConnectionModal({
     if (clean && (clean.length < 20 || (!clean.startsWith('AIza') && !clean.startsWith('AQ.')))) {
       setFeedback({
         tone: 'err',
-        text: 'Mã API Key của Google Gemini phải bắt đầu bằng "AIza..." hoặc "AQ...." (từ 20 ký tự trở lên).',
+        text: 'Mã Khóa Gemini cá nhân của Google phải bắt đầu bằng "AIza..." hoặc "AQ...." (từ 20 ký tự trở lên).',
       });
       return;
     }
@@ -153,7 +153,7 @@ export function AntigravityConnectionModal({
     if (!mountedRef.current) return;
 
     if (!clean) {
-      setFeedback({ tone: 'ok', text: 'Đã xóa API Key. App chuyển về chế độ Offline.' });
+      setFeedback({ tone: 'ok', text: 'Đã xóa Khóa Gemini cá nhân. App chuyển về chế độ Offline.' });
     } else if (res?.geminiConfigured) {
       setFeedback({
         tone: 'ok',
@@ -162,7 +162,7 @@ export function AntigravityConnectionModal({
     } else {
       setFeedback({
         tone: 'ok',
-        text: 'Đã lưu API Key. Bạn có thể chat trực tiếp với Cô My ngay bây giờ.',
+        text: 'Đã lưu Khóa Gemini cá nhân. Bạn có thể chat trực tiếp với Cô My ngay bây giờ.',
       });
     }
   };
@@ -230,7 +230,7 @@ export function AntigravityConnectionModal({
               <span className="truncate">
                 {isGeminiReady
                   ? 'AI đã sẵn sàng (Tự động Flash ↔ Pro)'
-                  : 'Chưa gắn Gemini API Key (đang Offline)'}
+                  : 'Chưa gắn Khóa Gemini cá nhân (đang Offline)'}
               </span>
             </div>
 
@@ -254,14 +254,14 @@ export function AntigravityConnectionModal({
             </button>
           </div>
 
-          {/* Gemini API Key Input */}
+          {/* Personal Gemini Key Input */}
           <div className="space-y-2">
             <label
               htmlFor="gemini-api-key-input"
               className="text-xs font-semibold flex items-center gap-1.5"
             >
               <KeyRound className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-              Gemini API Key
+              Khóa Gemini cá nhân
             </label>
 
             <div className="flex items-center gap-2">
@@ -287,7 +287,7 @@ export function AntigravityConnectionModal({
                 <button
                   type="button"
                   onClick={() => setShowKey((v) => !v)}
-                  aria-label={showKey ? 'Ẩn API Key' : 'Hiện API Key'}
+                  aria-label={showKey ? 'Ẩn Khóa Gemini cá nhân' : 'Hiện Khóa Gemini cá nhân'}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md opacity-70 hover:opacity-100 cursor-pointer"
                   style={{ color: 'var(--text2)' }}
                 >
@@ -322,7 +322,7 @@ export function AntigravityConnectionModal({
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-bold">Hướng dẫn lấy API Key miễn phí (30 giây)</h3>
+              <h3 className="text-xs font-bold">Hướng dẫn lấy Khóa Gemini cá nhân (30 giây)</h3>
               <a
                 href="https://aistudio.google.com/apikey"
                 target="_blank"
@@ -369,14 +369,14 @@ export function AntigravityConnectionModal({
                   3
                 </span>
                 <span>
-                  Dán vào ô <strong>Gemini API Key</strong> phía trên → bấm{' '}
+                  Dán vào ô <strong>Khóa Gemini cá nhân</strong> phía trên → bấm{' '}
                   <strong>Lưu &amp; Bật AI</strong> là dùng ngay!
                 </span>
               </li>
             </ol>
 
             <p className="text-[11px] pt-1 border-t" style={{ color: 'var(--text3)', borderColor: 'var(--border)' }}>
-              Khóa được lưu riêng cho tài khoản của bạn để Cô My giải thích bài tập nhanh và ổn định.
+              Tính năng gắn Khóa Gemini cá nhân mở từ gói Tự Học trở lên (gói Gia Sư Pro đã bật sẵn Cô My). Khóa được lưu riêng cho tài khoản của bạn để Cô My giải thích bài tập nhanh và ổn định.
             </p>
           </div>
         </div>

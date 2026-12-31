@@ -944,3 +944,13 @@ export async function dbSelfUpdateAccount(params: {
     ...(refreshedSessionToken ? { refreshedSessionToken } : {}),
   };
 }
+
+export async function dbSelfDeleteAccount(params: {
+  userId: string;
+  confirmation: string;
+  password?: string;
+  confirmEmail?: string;
+}): Promise<{ ok: true; anonymized: true }> {
+  const { executeSelfDeleteAccount } = await import('./auth/account-self-delete.server');
+  return executeSelfDeleteAccount(params, { dbFindUserById, dbListUsers });
+}

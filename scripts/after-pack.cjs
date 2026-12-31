@@ -136,6 +136,16 @@ exports.default = async function afterPack(context) {
     }
   }
 
+  // Block bypassing commercial cleanliness checks in CI or commercial builds (COPY-06)
+  if (
+    process.env.WORDNEST_INCLUDE_EXTERNAL_EXAMS === '1' &&
+    (process.env.CI === 'true' || process.env.COMMERCIAL_BUILD === 'true')
+  ) {
+    throw new Error(
+      '[afterPack] WORDNEST_INCLUDE_EXTERNAL_EXAMS=1 is strictly forbidden when CI=true or COMMERCIAL_BUILD=true.'
+    );
+  }
+
   // Assert 0 third-party copyrighted files or public exam-explanations exist in packaged standalone/public
   if (process.env.WORDNEST_INCLUDE_EXTERNAL_EXAMS !== '1') {
     const leaked = [];
@@ -150,6 +160,23 @@ exports.default = async function afterPack(context) {
         }
         if (!EXCLUSIVE_FILE_PREFIX_RE.test(entry) || FORBIDDEN_THIRD_PARTY_SLUG_RE.test(entry)) {
           leaked.push(rel);
+        }
+      }
+    }
+    // Block third-party curated dictation JSONs & copyrighted lyrics (COPY-01)
+    if (fs.existsSync(lessonsDir)) {
+      for (const entry of fs.readdirSync(lessonsDir)) {
+        const rel = `lessons/${entry}`;
+        const fullEntry = path.join(lessonsDir, entry);
+        if (/^curated-[a-z0-9-]+\.json$/i.test(entry)) {
+          leaked.push(rel);
+          continue;
+        }
+        if (fs.statSync(fullEntry).isFile() && /\.json$/i.test(entry)) {
+          const raw = fs.readFileSync(fullEntry, 'utf8');
+          if (/\b(bohemian\s+rhapsody|dua\s+lipa|ed\s+sheeran)\b/i.test(raw)) {
+            leaked.push(rel);
+          }
         }
       }
     }

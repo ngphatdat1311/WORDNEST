@@ -7,6 +7,7 @@ import {
   SESSION_SHORT_TTL_SEC,
 } from '../../../src/lib/shared-auth-core.ts';
 import { getMaxActiveDevicesForTier } from '../../../src/lib/shared-entitlements-core.ts';
+import { anonymizeUserD1, checkCanAnonymizeUserD1 } from './account-anonymize.ts';
 import {
   ADMIN_MAX_ACTIVE_DEVICES,
   ADMIN_SESSION_MAX_TTL_SEC,
@@ -31,7 +32,7 @@ import {
   verifyTotpCode,
   writeAuditLogSafe,
 } from './helpers.ts';
-import { ensureCommercialTables, ensureUsers2faColumns } from './schema.ts';
+import { ensureCommercialTables, ensureSchema, ensureUsers2faColumns } from './schema.ts';
 import {
   MAX_2FA_FAILURES,
   MAX_IP_LOGIN_FAILURES,
@@ -469,6 +470,62 @@ export async function handlePublicAuthRoutes(
       user: toPublicUser(updatedUser),
       passwordChanged: wantsPasswordChange,
       ...(refreshedSessionToken ? { refreshedSessionToken } : {}),
+    });
+  }
+
+  // POST /public/account/delete — Self-delete & anonymize account (preserves anonymized accounting records)
+  if (request.method === 'POST' && url.pathname === '/public/account/delete') {
+    const auth = await authenticateBearerUser(request, env);
+    if (!auth.ok) return authErrorResponse(auth);
+    await ensureSchema(env.DB);
+
+    const body = (await request.json().catch(() => null)) as {
+      confirmation?: string;
+      confirmText?: string;
+      password?: string;
+      confirmEmail?: string;
+    } | null;
+    const phrase = String(body?.confirmation ?? body?.confirmText ?? '').trim().toUpperCase();
+    if (phrase !== 'XOA TAI KHOAN') {
+      return jsonResponse(
+        { error: 'Vui lòng nhập chính xác cụm từ xác nhận "XOA TAI KHOAN".' },
+        400
+      );
+    }
+
+    const providedPassword = typeof body?.password === 'string' ? body.password : '';
+    const providedEmail = typeof body?.confirmEmail === 'string' ? body.confirmEmail.trim().toLowerCase() : '';
+    const userEmail = (auth.user.email || '').trim().toLowerCase();
+
+    if (auth.user.googleSub) {
+      const passwordOk = providedPassword
+        ? await verifyPassword(providedPassword, auth.user.passwordHash)
+        : false;
+      const emailOk = Boolean(userEmail && providedEmail && providedEmail === userEmail);
+      if (!passwordOk && !emailOk) {
+        return jsonResponse(
+          { error: 'Vui lòng nhập đúng mật khẩu hoặc địa chỉ email của tài khoản Google này để xác nhận xóa.' },
+          400
+        );
+      }
+    } else if (!providedPassword || !(await verifyPassword(providedPassword, auth.user.passwordHash))) {
+      return jsonResponse(
+        { error: 'Mật khẩu xác nhận chưa chính xác.' },
+        400
+      );
+    }
+
+    const check = await checkCanAnonymizeUserD1(env.DB, auth.user);
+    if (!check.allowed) {
+      return jsonResponse({ ok: false, error: check.error }, 409);
+    }
+
+    await anonymizeUserD1(env.DB, auth.user, 'account_self_delete');
+    return jsonResponse({
+      ok: true,
+      anonymized: true,
+      message:
+        'Tài khoản của bạn đã được xóa và ẩn danh hóa thành công. Chứng từ giao dịch (nếu có) đã được ẩn danh và lưu trữ theo quy định kế toán.',
     });
   }
 

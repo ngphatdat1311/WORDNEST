@@ -81,6 +81,38 @@ export function GoogleOAuthSection({
         {label}
       </a>
 
+      <p
+        data-testid="google-oauth-legal-note"
+        className="mt-2 text-[11px] leading-relaxed text-center"
+        style={{ color: 'var(--text3)' }}
+      >
+        {mode === 'register'
+          ? 'Khi tạo tài khoản mới bằng Google, bạn đồng ý với '
+          : 'Khi tiếp tục bằng Google (hoặc tạo tài khoản mới), bạn đồng ý với '}
+        <a
+          href="/dieu-khoan"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold underline"
+          style={{ color: 'var(--accent-text)' }}
+        >
+          Điều khoản sử dụng
+        </a>{' '}
+        và{' '}
+        <a
+          href="/chinh-sach-bao-mat"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold underline"
+          style={{ color: 'var(--accent-text)' }}
+        >
+          Chính sách bảo mật
+        </a>
+        {mode === 'register'
+          ? ' (xác nhận từ đủ 16 tuổi hoặc có sự đồng ý của cha mẹ/người giám hộ).'
+          : '.'}
+      </p>
+
       <div className="relative my-4 flex items-center justify-center">
         <div className="w-full border-t" style={{ borderColor: 'var(--border)' }} />
         <span

@@ -1,11 +1,21 @@
 import type { DictationLesson } from "@/types/wordnest";
+import { isCommercialBuild } from "./feature-flags.ts";
 
 /**
  * Lightweight metadata for curated YouTube dictation lessons (~7 KB vs 597 KB).
  * Full transcript segments are lazy-loaded on demand from /lessons/<id>.json
  * via loadCuratedLessonSegments() in src/lib/lesson-loader.ts.
+ *
+ * Commercial compliance (COPY-01): Returns `[]` in commercial builds
+ * (`COMMERCIAL_BUILD=true` or `NEXT_PUBLIC_COMMERCIAL_BUILD=true`) because these
+ * third-party entries include copyrighted song lyrics, MrBeast, and TED Talks
+ * (CC BY-NC-ND 4.0). WordNest's own self-authored audio dictation lessons live in
+ * `src/lib/toeic-audio-dictation-lessons.ts`.
  */
-export const CURATED_LESSONS_META: DictationLesson[] = [
+export const CURATED_LESSONS_META: DictationLesson[] =
+  process.env.NEXT_PUBLIC_COMMERCIAL_BUILD === "true" || isCommercialBuild()
+    ? []
+    : [
   {
     "id": "curated-procrastination-tim-urban",
     "youtubeId": "arj7oStGLkU",

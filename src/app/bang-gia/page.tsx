@@ -5,7 +5,12 @@ import { ShieldCheck } from 'lucide-react';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
 import { PricingInteractive } from '@/components/marketing/PricingInteractive';
 import { Accordion } from '@/components/ui';
-import { SUPPORT_EMAIL } from '@/lib/app-config';
+import {
+  SUPPORT_EMAIL,
+  SUPPORT_SLA_COMPLAINT,
+  SUPPORT_SLA_REFUND_TRANSFER,
+  SUPPORT_SLA_WRONG_TRANSFER,
+} from '@/lib/app-config';
 import {
   BILLING_SKUS,
   CLUB_MIN_MEMBERS,
@@ -47,7 +52,7 @@ export const metadata: Metadata = {
 const PRICING_FAQS: FaqJsonLdItem[] = [
   {
     question: 'Thanh toán VietQR qua PayOS kích hoạt gói học mất bao lâu?',
-    answer: `Ngay sau khi bạn quét mã VietQR và chuyển khoản đúng số tiền cùng nội dung đơn hàng, hệ thống tự động nâng cấp tài khoản sau 5–15 giây và gửi biên lai về email. Nếu chuyển khoản nhầm nội dung, hãy gửi ảnh biên lai về ${SUPPORT_EMAIL} để được hỗ trợ kích hoạt trong ngày.`,
+    answer: `Ngay sau khi bạn quét mã VietQR (hiệu lực 15 phút) và chuyển khoản đúng số tiền cùng nội dung đơn hàng, hệ thống tự động nâng cấp tài khoản sau 5–15 giây và gửi biên nhận về email. Nếu chuyển khoản nhầm nội dung hoặc sau khi mã hết hạn, hãy gửi ảnh biên lai về ${SUPPORT_EMAIL} để được hỗ trợ kiểm tra và kích hoạt trong tối đa ${SUPPORT_SLA_WRONG_TRANSFER}.`,
   },
   {
     question: 'Gói Tự Học và gói Gia Sư Pro khác nhau ở điểm nào?',
@@ -55,11 +60,11 @@ const PRICING_FAQS: FaqJsonLdItem[] = [
   },
   {
     question: 'Chính sách hoàn tiền 7 ngày và giới hạn thiết bị hoạt động ra sao?',
-    answer: `WordNest cam kết hoàn tiền 100% trong 7 ngày đầu nếu gặp lỗi kỹ thuật nghiêm trọng chưa được khắc phục hoặc trải nghiệm không đúng mô tả trên bảng giá. Gói Trải Nghiệm miễn phí hỗ trợ đồng bộ tối đa ${PLAN_ENTITLEMENTS.free.maxActiveDevices} thiết bị; các gói trả phí (Tự Học, Gia Sư Pro, Lớp Học / CLB) hỗ trợ tối đa ${PLAN_ENTITLEMENTS.pro.maxActiveDevices} thiết bị cùng lúc và không tự động gia hạn trừ tiền ngầm.`,
+    answer: `WordNest áp dụng chính sách hoàn tiền 100% trong 7 ngày đầu theo điều kiện minh bạch (xem chi tiết từng gói tại trang Chính sách hoàn tiền; xác nhận trong ${SUPPORT_SLA_COMPLAINT}, chuyển hoàn trong ${SUPPORT_SLA_REFUND_TRANSFER}). Gói Trải Nghiệm miễn phí hỗ trợ đồng bộ tối đa ${PLAN_ENTITLEMENTS.free.maxActiveDevices} thiết bị; các gói trả phí (Tự Học, Gia Sư Pro, Lớp Học / CLB) hỗ trợ tối đa ${PLAN_ENTITLEMENTS.pro.maxActiveDevices} thiết bị cùng lúc, tự về gói Trải Nghiệm khi hết hạn và không tự động gia hạn trừ tiền ngầm.`,
   },
   {
     question: 'Nhóm bạn, câu lạc bộ hoặc lớp ôn thi đại học đăng ký gói nhóm như thế nào?',
-    answer: `WordNest hỗ trợ gói nhóm linh hoạt từ 3 thành viên (Nhóm Bạn, Lớp Kèm Nhỏ, Gói Học Kỳ Đại Học) và gói CLB từ ${CLUB_MIN_MEMBERS} thành viên với chi phí chỉ từ ${formatVnd(CLUB_PRICE_PER_MEMBER_VND)}/học viên/tháng, đi kèm Cổng Giáo viên /giao-vien quản lý lớp & giao bài trực tuyến cùng tài khoản Lớp Học / CLB (${PLAN_ENTITLEMENTS.club.tutorQuotaLimit} lượt Cô My · ${PLAN_ENTITLEMENTS.club.aoedeQuotaLimit} giọng Aoede · ${PLAN_ENTITLEMENTS.club.swGradeLimit} chấm Nói/Viết/${PLAN_ENTITLEMENTS.club.tutorQuotaPeriod}) cho từng thành viên. Ban Chủ Nhiệm hoặc trưởng nhóm có thể liên hệ trực tiếp qua ${SUPPORT_EMAIL} để tư vấn & kích hoạt nhanh trong ngày.`,
+    answer: `WordNest hỗ trợ gói nhóm linh hoạt từ 3 thành viên (Nhóm Bạn, Lớp Kèm Nhỏ, Gói Học Kỳ Đại Học) và gói CLB từ ${CLUB_MIN_MEMBERS} thành viên với chi phí chỉ từ ${formatVnd(CLUB_PRICE_PER_MEMBER_VND)}/học viên/tháng, đi kèm Cổng Giáo viên /giao-vien quản lý lớp & giao bài trực tuyến cùng tài khoản Lớp Học / CLB (${PLAN_ENTITLEMENTS.club.tutorQuotaLimit} lượt Cô My · ${PLAN_ENTITLEMENTS.club.aoedeQuotaLimit} giọng Aoede · ${PLAN_ENTITLEMENTS.club.swGradeLimit} chấm Nói/Viết/${PLAN_ENTITLEMENTS.club.tutorQuotaPeriod}) cho từng thành viên. Ban Chủ Nhiệm hoặc trưởng nhóm có thể liên hệ trực tiếp qua ${SUPPORT_EMAIL} để được phản hồi trong vòng ${SUPPORT_SLA_COMPLAINT}.`,
   },
 ];
 
@@ -111,7 +116,7 @@ export default function PricingPage() {
           <div className="flex items-start sm:items-center gap-2.5">
             <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5 sm:mt-0" style={{ color: 'var(--green-text)' }} />
             <span style={{ color: 'var(--text2)' }}>
-              <strong>Cam kết minh bạch:</strong> Hoàn tiền 100% trong 7 ngày đầu nếu trải nghiệm không đúng như giới thiệu, hỗ trợ xử lý đơn chuyển khoản nhầm nội dung trong ngày.
+              <strong>Cam kết minh bạch:</strong> Hoàn tiền 100% trong 7 ngày đầu theo điều kiện minh bạch (xác nhận {SUPPORT_SLA_COMPLAINT}, chuyển hoàn {SUPPORT_SLA_REFUND_TRANSFER}); hỗ trợ xử lý đơn chuyển khoản nhầm nội dung trong tối đa {SUPPORT_SLA_WRONG_TRANSFER}.
             </span>
           </div>
           <Link

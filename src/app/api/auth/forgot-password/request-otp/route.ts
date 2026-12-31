@@ -105,7 +105,7 @@ export async function POST(req: NextRequest) {
 
     if (!sent.delivered) {
       if (isProd) {
-        console.error('[POST /api/auth/forgot-password/request-otp] Email send failed:', sent.error);
+        console.error('[POST /api/auth/forgot-password/request-otp] Email send failed');
         return NextResponse.json(
           {
             ok: true,

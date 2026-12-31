@@ -171,9 +171,9 @@ test('T3-02: TOEIC-First positioning omits IELTS marketing claims when SHOW_IELT
   assert.ok(homeSrc.includes('SHOW_IELTS_TRACK'), 'HomeView must gate IELTS copy behind SHOW_IELTS_TRACK');
 });
 
-test('T10-05: Legal operator info, COPYRIGHT_YEAR=2026, POLICY_EFFECTIVE_DATE=26/12/2026 & /huong-dan Gemini path', () => {
+test('T10-05: Legal operator info, COPYRIGHT_YEAR=2026, POLICY_EFFECTIVE_DATE=31/12/2026 & /huong-dan Gemini path', () => {
   assert.equal(COPYRIGHT_YEAR, 2026);
-  assert.equal(POLICY_EFFECTIVE_DATE, '26/12/2026');
+  assert.equal(POLICY_EFFECTIVE_DATE, '31/12/2026');
   assert.ok(OPERATOR_LEGAL_NAME.length > 5);
   assert.ok(OPERATOR_ADDRESS.length > 5);
   assert.ok(OPERATOR_HOTLINE.length > 5);

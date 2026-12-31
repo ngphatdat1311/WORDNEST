@@ -7,9 +7,13 @@ import { ArrowRight, Menu, Moon, Sun, X } from 'lucide-react';
 import { BrandLogo, Button, ButtonLink } from '@/components/ui';
 import {
   COPYRIGHT_YEAR,
+  MOIT_NOTIFICATION_URL,
   OPERATOR_ADDRESS,
   OPERATOR_HOTLINE,
   OPERATOR_LEGAL_NAME,
+  OPERATOR_LICENSE_INFO,
+  OPERATOR_REPRESENTATIVE,
+  OPERATOR_TAX_ID,
   SITE_DOMAIN,
   SUPPORT_EMAIL,
 } from '@/lib/app-config';
@@ -176,6 +180,8 @@ export function MarketingHeader() {
 }
 
 export function MarketingFooter() {
+  const hasSafeMoitUrl = /^https?:\/\//i.test(MOIT_NOTIFICATION_URL);
+
   return (
     <footer
       className="mt-20 border-t"
@@ -241,6 +247,11 @@ export function MarketingFooter() {
                 Thanh toán &amp; Hoàn tiền
               </Link>
             </li>
+            <li>
+              <Link href="/giay-phep" className="opacity-90 hover:opacity-100 hover:underline">
+                Giấy phép &amp; Bản quyền OSS
+              </Link>
+            </li>
           </ul>
         </div>
 
@@ -252,6 +263,11 @@ export function MarketingFooter() {
             <li>
               <strong style={{ color: 'var(--inverse-text)' }}>Đơn vị vận hành:</strong> {OPERATOR_LEGAL_NAME}
             </li>
+            <li>MST / ĐKKD: {OPERATOR_TAX_ID || OPERATOR_LICENSE_INFO || 'Đang cập nhật'}</li>
+            {OPERATOR_TAX_ID && OPERATOR_LICENSE_INFO && (
+              <li>Giấy phép / ĐKKD: {OPERATOR_LICENSE_INFO}</li>
+            )}
+            <li>Người đại diện: {OPERATOR_REPRESENTATIVE || 'Đang cập nhật'}</li>
             <li>Địa chỉ: {OPERATOR_ADDRESS}</li>
             <li>
               Email hỗ trợ:{' '}
@@ -264,18 +280,34 @@ export function MarketingFooter() {
               </a>
             </li>
             <li>Kênh tiếp nhận: {OPERATOR_HOTLINE}</li>
+            {hasSafeMoitUrl && (
+              <li>
+                <a
+                  href={MOIT_NOTIFICATION_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline hover:opacity-100"
+                  style={{ color: 'var(--inverse-accent)' }}
+                >
+                  Đã thông báo Bộ Công Thương ↗
+                </a>
+              </li>
+            )}
             <li>Hợp tác CLB &amp; Lớp học: {SITE_DOMAIN}</li>
           </ul>
         </div>
       </div>
 
       <div
-        className="border-t py-5 px-4 text-center text-xs space-y-1"
+        className="border-t py-5 px-4 text-center text-xs space-y-1.5"
         style={{ borderColor: 'var(--inverse-border)', color: 'var(--inverse-muted)' }}
       >
         <div>© {COPYRIGHT_YEAR} WordNest · Tự học tiếng Anh vững chắc mỗi ngày.</div>
         <div className="text-[11px] opacity-80">
           {OPERATOR_LEGAL_NAME} · {OPERATOR_ADDRESS}
+        </div>
+        <div className="text-[11px] opacity-75 max-w-3xl mx-auto">
+          TOEIC® là nhãn hiệu đã đăng ký của ETS; IELTS® thuộc British Council, IDP và Cambridge. WordNest là nền tảng luyện thi độc lập.
         </div>
       </div>
     </footer>

@@ -401,8 +401,8 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
                     }
               }
             >
-              {msg.role === 'teacher' && !isStructuredBoard && (
-                <div className="flex items-center gap-1.5 mb-1">
+              {msg.role === 'teacher' && (
+                <div className={`flex items-center gap-1.5 ${isStructuredBoard ? 'mb-1.5' : 'mb-1'}`}>
                   <span
                     className="w-4 h-4 rounded-full text-[9px] font-bold inline-flex items-center justify-center shrink-0 text-white"
                     style={{ backgroundColor: 'var(--tutor-accent, var(--accent))' }}
@@ -414,7 +414,7 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
                     className="text-[10.5px] font-bold tracking-wide"
                     style={{ color: 'var(--tutor-accent, var(--accent-text))' }}
                   >
-                    Cô My
+                    Cô My · Gia sư AI
                   </span>
                 </div>
               )}
@@ -598,6 +598,15 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
           </div>
         );
       })}
+      {messages.some((m) => m.role === 'teacher') && (
+        <p
+          data-testid="tutor-ai-disclosure"
+          className="text-[10.5px] leading-relaxed text-center pt-1 px-2"
+          style={{ color: 'var(--text3)' }}
+        >
+          Phản hồi của Cô My do AI hỗ trợ, chỉ mang tính tham khảo học tập.
+        </p>
+      )}
     </>
   );
 });
