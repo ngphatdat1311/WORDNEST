@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ALLOWED_DRIVE_MEDIA } from '@/lib/drive-media-allowlist.server';
 import { isExternalCopyrightedExamsEnabled } from '@/lib/feature-flags';
 import { getClientIp, SlidingWindowRateLimiter } from '@/lib/server-cache';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
@@ -35,6 +34,7 @@ async function proxyDriveMedia(req: NextRequest, method: 'GET' | 'HEAD') {
     );
   }
 
+  const { ALLOWED_DRIVE_MEDIA } = await import('@/lib/drive-media-allowlist.server');
   const fileId = (req.nextUrl.searchParams.get('id') || '').trim();
   const meta = Object.hasOwn(ALLOWED_DRIVE_MEDIA, fileId)
     ? ALLOWED_DRIVE_MEDIA[fileId]

@@ -815,6 +815,16 @@ export function getD1EndpointUrl(): string | null {
   return getD1Config()?.url || getCloudGatewayUrl();
 }
 
+export function getWorkerBaseUrl(): string {
+  return (
+    process.env.WORDNEST_CLOUD_URL ||
+    process.env.WORDNEST_D1_WORKER_URL ||
+    ''
+  )
+    .trim()
+    .replace(/\/+$/, '');
+}
+
 export function getStorageMode(): StorageBackendMode {
   return getD1Config() || getCloudGatewayUrl() ? 'cloudflare_d1' : 'local_file';
 }

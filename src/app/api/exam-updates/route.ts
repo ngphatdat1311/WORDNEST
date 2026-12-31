@@ -4,13 +4,13 @@ import {
   GITHUB_RAW_MAIN_URL,
   GITHUB_RELEASES_LATEST_DOWNLOAD_URL,
 } from '@/lib/app-config';
+import { getWorkerBaseUrl } from '@/lib/auth/auth-storage.server';
 import {
   getAuthenticatedUser,
   PRIVATE_NO_STORE_HEADERS,
   requireAdminScope,
   requireAuthenticatedUser,
 } from '@/lib/auth-session.server';
-import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import {
   compareCatalogVersions,
   LOCAL_EXAM_CATALOG_MANIFEST,
@@ -66,19 +66,11 @@ function isDesktopRuntime(): boolean {
   return process.env.WORDNEST_ELECTRON_APP === '1';
 }
 
-function getWorkerBaseUrl(): string {
-  return (
-    process.env.WORDNEST_CLOUD_URL ||
-    process.env.WORDNEST_D1_WORKER_URL ||
-    ''
-  )
-    .trim()
-    .replace(/\/+$/, '');
-}
-
-function getEffectiveLibraryExams(userId?: string | null) {
+async function getEffectiveLibraryExams(userId?: string | null) {
   const allowExternal = isExternalCopyrightedExamsEnabled();
-  const base = allowExternal ? DRIVE_LIBRARY_EXAMS : buildAiGeneratedExamsMeta();
+  const base = allowExternal
+    ? (await import('@/lib/drive-exam-catalog')).DRIVE_LIBRARY_EXAMS
+    : buildAiGeneratedExamsMeta();
   const merged = mergeWithOtaExams(base, userId);
   return allowExternal ? merged : merged.filter((e) => e.examOrigin === 'ai_generated');
 }
@@ -170,7 +162,7 @@ export async function GET(req: NextRequest) {
 
   const allowExternal = isExternalCopyrightedExamsEnabled();
   const effectiveLocalVersion = getEffectiveLocalCatalogVersion(otaUserId);
-  const effectiveLocalTotal = getEffectiveLibraryExams(otaUserId).length;
+  const effectiveLocalTotal = (await getEffectiveLibraryExams(otaUserId)).length;
   const effectiveLatest = remoteManifest || LOCAL_EXAM_CATALOG_MANIFEST;
   const hasExamUpdate =
     compareCatalogVersions(effectiveLatest.catalogVersion, effectiveLocalVersion) > 0;
@@ -181,7 +173,7 @@ export async function GET(req: NextRequest) {
     ? Math.max(effectiveLocalTotal, effectiveLatest.totalExams)
     : hasExamUpdate &&
         effectiveLatest.totalExams > effectiveLocalTotal &&
-        effectiveLatest.totalExams < DRIVE_LIBRARY_EXAMS.length
+        effectiveLatest.totalExams < LOCAL_EXAM_CATALOG_MANIFEST.totalExams
       ? effectiveLatest.totalExams
       : effectiveLocalTotal;
 
@@ -251,7 +243,7 @@ export async function POST(req: NextRequest) {
     }
     const result = await inFlightOtaSyncByScope.get(scopeKey)!;
     cachedRemote = null;
-    const effectiveTotal = getEffectiveLibraryExams().length;
+    const effectiveTotal = (await getEffectiveLibraryExams()).length;
 
     return NextResponse.json(
       {
@@ -324,7 +316,7 @@ export async function POST(req: NextRequest) {
 
   const result = await inFlightOtaSyncByScope.get(scopeKey)!;
   cachedRemote = null;
-  const effectiveTotal = getEffectiveLibraryExams(auth.user.id).length;
+  const effectiveTotal = (await getEffectiveLibraryExams(auth.user.id)).length;
 
   return NextResponse.json(
     {

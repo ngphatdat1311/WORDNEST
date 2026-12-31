@@ -7,7 +7,7 @@ import {
   getExclusiveWordNestAssetSet,
 } from '@/lib/ai-generated-exams-meta';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
-import { getD1Config } from '@/lib/auth/auth-storage.server';
+import { getD1Config, getWorkerBaseUrl } from '@/lib/auth/auth-storage.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAuthenticatedUser } from '@/lib/auth-session.server';
 import {
   resolveOtaLocalFilePath,
@@ -34,16 +34,6 @@ const PRIVATE_ASSET_HEADERS = {
   ...PRIVATE_NO_STORE_HEADERS,
   Vary: 'Cookie, Authorization',
 } as const;
-
-function getWorkerBaseUrl(): string {
-  return (
-    process.env.WORDNEST_CLOUD_URL ||
-    process.env.WORDNEST_D1_WORKER_URL ||
-    ''
-  )
-    .trim()
-    .replace(/\/+$/, '');
-}
 
 function extractExamIdFromAssetRelPath(safeRel: string): string | null {
   const slashIdx = safeRel.indexOf('/');

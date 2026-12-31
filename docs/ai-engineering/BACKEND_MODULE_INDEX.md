@@ -43,7 +43,9 @@ Scannable domain-by-domain map of Next.js API routes (`src/app/api/`), server li
   - `exam-tutor/route.ts`, `tutor-companion/route.ts`, `tutor-tts/route.ts`, `tutor-stt/route.ts`, `ai-coach/route.ts`, `ai/verify-key/route.ts`
   - `lookup/route.ts`, `translate/route.ts`, `tts/route.ts`, `youtube/transcript/route.ts`, `drive-media/route.ts`
 - **Server Modules (`src/lib/`):**
-  - `ai-models.ts`, `ai-quota-guard.server.ts`, `gemini-key-pool.server.ts`, `multipart-limit.server.ts`, `drive-media-allowlist.server.ts`, `http-cache.server.ts`
+  - `ai-models.ts`, `ai-quota-guard.server.ts`, `gemini-key-pool.server.ts`, `gemini-runner.server.ts`, `multipart-limit.server.ts`, `drive-media-allowlist.server.ts`, `http-cache.server.ts`
+  - `tutor-companion/offline-graders.ts`, `tutor-companion/eval-helpers.server.ts`
+  - `youtube/transcript-fetcher.server.ts`
 - **Cloudflare D1 Worker (`cloudflare/d1-worker/src/`):**
   - `ai-routes.ts` *(Cloud Gateway Gemini proxy + quota enforcement/refund)*
 - **Electron Sidecar / Bridge (`electron/`):**
@@ -59,7 +61,7 @@ Scannable domain-by-domain map of Next.js API routes (`src/app/api/`), server li
 - **Server & Shared Exam Modules (`src/lib/`):**
   - `ai-generated-exams.ts`, `ai-generated-exams-meta.ts`, `ai-exam-levels.ts`, `ai-exam-answer-keys.ts`, `ai-exam-answer-keys.server.ts`, `generated-exams-registry.ts`
   - `exam-answer-keys.ts`, `exam-catalog.ts`, `exam-catalog-version.ts`, `exam-grading-client.ts`, `exam-knowledge.server.ts`, `exam-ota-store.server.ts`, `exam-sample-catalog.ts`, `exam-static-explanations.ts`, `exam-warmup-data.ts`, `drive-exam-catalog.ts`
-  - `custom-question-bank.ts`, `custom-question-bank.server.ts`, `custom-question-bank-meta.ts`, `custom-bank-history.ts`
+  - `custom-question-bank.ts`, `custom-question-bank.server.ts`, `custom-question-bank-meta.ts`, `custom-bank-history.ts`, `bank-expansion/bank-core-48.ts`
 - **Cloudflare D1 Worker (`cloudflare/d1-worker/src/`):**
   - `asset-routes.ts` *(Private R2 `EXAM_ASSETS` streaming with JWT/tier check & HTTP Range 206)*
 - **Electron Exam IPC (`electron/`):**

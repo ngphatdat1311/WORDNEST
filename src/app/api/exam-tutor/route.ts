@@ -5,8 +5,8 @@ import {
   GEMINI_MULTIMODAL_MODELS,
   shouldRouteToProModel,
 } from '@/lib/ai-models';
+import { buildAiGeneratedExamsMeta } from '@/lib/ai-generated-exams-meta';
 import { DEFAULT_LOCAL_OLLAMA_BASE_URL } from '@/lib/app-config';
-import { getDriveExamById } from '@/lib/drive-exam-catalog';
 import { getOtaExamById } from '@/lib/exam-ota-store.server';
 import {
   isExternalCopyrightedExamsEnabled,
@@ -27,7 +27,6 @@ import {
 import {
   getClientIp,
   readRequestTextWithByteLimit,
-  SlidingWindowRateLimiter,
 } from '@/lib/server-cache';
 import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import {
@@ -75,15 +74,15 @@ import type {
 
 export const maxDuration = 45;
 
-const examTutorStatusLimiter = new SlidingWindowRateLimiter(60, 60_000);
-const examTutorAskLimiter = new SlidingWindowRateLimiter(45, 60_000);
+const EXAM_TUTOR_STATUS_IP_LIMIT = { bucket: 'ai_tutor_status_ip', maxRequests: 60, windowMs: 60_000 } as const;
+const EXAM_TUTOR_ASK_IP_LIMIT = { bucket: 'ai_tutor_ask_ip', maxRequests: 45, windowMs: 60_000 } as const;
 
 export async function GET(request: NextRequest) {
   const auth = await requireAuthenticatedUser(request);
   if (auth.errorResponse) return auth.errorResponse;
 
   const ip = getClientIp(request.headers);
-  const rl = examTutorStatusLimiter.allow(ip);
+  const rl = checkApiRateLimit(EXAM_TUTOR_STATUS_IP_LIMIT, ip);
   if (!rl.allowed) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
@@ -168,7 +167,7 @@ async function handleExamTutorPost(request: NextRequest) {
   }
 
   const ip = getClientIp(request.headers);
-  const rl = examTutorAskLimiter.allow(ip);
+  const rl = checkApiRateLimit(EXAM_TUTOR_ASK_IP_LIMIT, ip);
   const userRl = checkApiRateLimit(API_RATE_LIMITS.aiTutor, auth.user.id);
   if (!rl.allowed || !userRl.allowed) {
     const retrySec = Math.max(rl.retryAfterSec || 0, userRl.retryAfterSec || 0, 5);
@@ -217,7 +216,9 @@ async function handleExamTutorPost(request: NextRequest) {
   }
 
   const allowExternalExams = isExternalCopyrightedExamsEnabled();
-  const driveCandidate = getDriveExamById(examId);
+  const driveCandidate = allowExternalExams
+    ? (await import('@/lib/drive-exam-catalog')).getDriveExamById(examId)
+    : buildAiGeneratedExamsMeta().find((e) => e.id === examId);
   if (!allowExternalExams && driveCandidate && driveCandidate.examOrigin !== 'ai_generated') {
     return NextResponse.json(
       { error: 'Đề thi này không thuộc kho đề độc quyền WordNest.' },

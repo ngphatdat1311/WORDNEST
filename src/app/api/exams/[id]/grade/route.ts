@@ -13,7 +13,6 @@ import {
   remapOptionLettersInText,
   VOCAB_TOPIC_MAP,
 } from '@/lib/custom-question-bank.server';
-import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import { gradeExamAttempt, isCustomExamPaper } from '@/lib/exam-catalog';
 import { isExternalCopyrightedExamsEnabled } from '@/lib/feature-flags';
 import {
@@ -42,10 +41,10 @@ interface GradeRequestBody {
   questionNumbers?: number[];
 }
 
-function buildKeyedLibraryPaper(examId: string): {
+async function buildKeyedLibraryPaper(examId: string): Promise<{
   paper: ExamPaper;
   answerKeys: Record<string, string>;
-} | null {
+} | null> {
   const keyMap = getServerExamAnswerKeys(examId);
   if (!keyMap || Object.keys(keyMap).length === 0) {
     return null;
@@ -92,6 +91,7 @@ function buildKeyedLibraryPaper(examId: string): {
   }
 
   if (isExternalCopyrightedExamsEnabled()) {
+    const { DRIVE_LIBRARY_EXAMS } = await import('@/lib/drive-exam-catalog');
     const driveExam = DRIVE_LIBRARY_EXAMS.find((e) => e.id === examId);
     if (driveExam) {
       const questions = driveExam.questions.map((q) => {
@@ -349,7 +349,7 @@ export async function POST(
           allowMiniListening: tier !== 'free',
         }
       )
-    : buildKeyedLibraryPaper(examId);
+    : await buildKeyedLibraryPaper(examId);
 
   if (built && !isCustom && rawScopedNumbers.length > 0) {
     const allowedSet = new Set(rawScopedNumbers);

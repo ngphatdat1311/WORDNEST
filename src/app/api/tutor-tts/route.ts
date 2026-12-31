@@ -21,7 +21,6 @@ import {
 import {
   getClientIp,
   readRequestTextWithByteLimit,
-  SlidingWindowRateLimiter,
   TtlLruCache,
 } from '@/lib/server-cache';
 import { GEMINI_TTS_MODEL } from '@/lib/ai-models';
@@ -45,7 +44,7 @@ interface CachedTtsAudio {
 
 const tutorTtsCache = new TtlLruCache<CachedTtsAudio>(220, 6 * 60 * 60 * 1000);
 const segmentTtsCache = new TtlLruCache<Uint8Array>(400, 6 * 60 * 60 * 1000);
-const tutorTtsLimiter = new SlidingWindowRateLimiter(120, 60_000);
+const TUTOR_TTS_IP_LIMIT = { bucket: 'ai_tts_ip', maxRequests: 120, windowMs: 60_000 } as const;
 
 function cleanSpeechPreservingEnTags(raw: string): string {
   return String(raw || '')
@@ -283,7 +282,7 @@ export async function POST(request: NextRequest) {
   if (auth.errorResponse) return auth.errorResponse;
 
   const ip = getClientIp(request.headers);
-  const limit = tutorTtsLimiter.allow(ip);
+  const limit = checkApiRateLimit(TUTOR_TTS_IP_LIMIT, ip);
   const userLimit = checkApiRateLimit(API_RATE_LIMITS.aiTts, auth.user.id);
   if (!limit.allowed || !userLimit.allowed) {
     const retrySec = Math.max(limit.retryAfterSec || 0, userLimit.retryAfterSec || 0, 5);

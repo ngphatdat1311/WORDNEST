@@ -12,8 +12,9 @@ import {
   getRequestBearerToken,
   isCloudGatewayMode,
 } from './auth-db.server.ts';
-import { DRIVE_LIBRARY_EXAMS } from './drive-exam-catalog.ts';
-import { ALLOWED_DRIVE_MEDIA } from './drive-media-allowlist.server.ts';
+import { AI_GENERATED_EXAM_SPECS } from './ai-generated-exams-meta.ts';
+import { LOCAL_EXAM_CATALOG_MANIFEST } from './exam-catalog-version.ts';
+import { isExternalCopyrightedExamsEnabled } from './feature-flags.ts';
 import {
   resolveOtaLocalFilePath,
   resolveServerDataAssetFilePath,
@@ -655,11 +656,12 @@ export async function loadLocalExamImageBase64(
   }
 }
 
-function extractDriveFileIdFromUrl(url: string | undefined): string | null {
-  if (!url) return null;
+async function extractDriveFileIdFromUrl(url: string | undefined): Promise<string | null> {
+  if (!url || !isExternalCopyrightedExamsEnabled()) return null;
   const m = String(url).match(/[?&]id=([A-Za-z0-9_-]+)/);
   if (!m) return null;
   const id = m[1];
+  const { ALLOWED_DRIVE_MEDIA } = await import('./drive-media-allowlist.server.ts');
   return Object.hasOwn(ALLOWED_DRIVE_MEDIA, id) ? id : null;
 }
 
@@ -810,7 +812,7 @@ export async function loadExamAudioClipForGemini(params: {
 
   const picked = pickAudioTrackForQuestion(exam, questionNumber, activeAudioContext);
   if (!picked) return null;
-  const fileId = extractDriveFileIdFromUrl(picked.url);
+  const fileId = await extractDriveFileIdFromUrl(picked.url);
   if (!fileId) return null;
 
   const dlUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(fileId)}&export=download&confirm=t`;
@@ -1047,7 +1049,10 @@ export async function buildLearnerDatabaseBriefing(params: {
   }
 
   if (rawSavedExams.length > 0) {
-    lines.push(`Kệ đề "Của tôi": ${rawSavedExams.slice(0, 12).join(', ')} (Tổng thư viện: ${DRIVE_LIBRARY_EXAMS.length} bộ đề).`);
+    const libraryTotal = isExternalCopyrightedExamsEnabled()
+      ? LOCAL_EXAM_CATALOG_MANIFEST.totalExams
+      : AI_GENERATED_EXAM_SPECS.length;
+    lines.push(`Kệ đề "Của tôi": ${rawSavedExams.slice(0, 12).join(', ')} (Tổng thư viện: ${libraryTotal} bộ đề).`);
   }
 
   // Folder breakdown + auto-expand any folder mentioned by the student!
