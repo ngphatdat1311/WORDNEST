@@ -15,6 +15,16 @@
  */
 
 import { MAX_ACTIVE_DEVICES_PER_USER } from '../../../src/lib/shared-auth-core.ts';
+import {
+  applyMaintenanceEnvOverride,
+  buildMaintenanceJsonResponse,
+  DEFAULT_MAINTENANCE_CONFIG,
+  isMaintenanceActiveNow,
+  isWorkerPublicMaintenanceAllowlisted,
+  normalizeMaintenanceConfig,
+  parseMaintenanceEnvOverride,
+  type MaintenanceConfig,
+} from '../../../src/lib/maintenance-mode.ts';
 import { handleAdminRoutes } from './admin-routes.ts';
 import { handleAdminAiRoutes } from './ai-routes.ts';
 import { handleInternalAssetRoutes, handlePublicAssetRoutes } from './asset-routes.ts';
@@ -22,13 +32,14 @@ import { handlePublicChatRoutes, handleServerChatRoutes } from './chat-routes.ts
 import { handleCommercialRoutes } from './commercial-routes.ts';
 import { handleScheduled } from './cron.ts';
 import {
+  authenticateBearerUser,
   authorizeAdminRequest,
   jsonResponse,
   resetInMemorySecurityCaches,
 } from './helpers.ts';
 import { handlePayosWebhookRoute } from './payos-routes.ts';
 import { handlePublicRoutes } from './public-routes.ts';
-import { ensureSchema } from './schema.ts';
+import { ensureAppSettingsTable, ensureSchema } from './schema.ts';
 import {
   handlePublicTeacherRoutes,
   handleTeacherAdminRoutes,
@@ -36,6 +47,47 @@ import {
 import type { Env, ExecutionContext } from './types.ts';
 
 export { ensureSchema, resetInMemorySecurityCaches };
+
+const WORKER_MAINTENANCE_CACHE_TTL_MS = 5_000;
+let workerMaintenanceCache: { config: MaintenanceConfig; expiresAt: number } | null = null;
+
+export function resetWorkerMaintenanceCache(): void {
+  workerMaintenanceCache = null;
+}
+
+async function resolveWorkerMaintenanceConfig(env: Env): Promise<MaintenanceConfig> {
+  // Fast-path emergency env kill-switch (0ms, no DB roundtrip needed)
+  if (parseMaintenanceEnvOverride(env)) {
+    return applyMaintenanceEnvOverride(DEFAULT_MAINTENANCE_CONFIG, env);
+  }
+
+  const now = Date.now();
+  if (workerMaintenanceCache && now < workerMaintenanceCache.expiresAt) {
+    return workerMaintenanceCache.config;
+  }
+
+  let resolved: MaintenanceConfig = { ...DEFAULT_MAINTENANCE_CONFIG };
+  try {
+    await ensureAppSettingsTable(env.DB);
+    const row = await env.DB.prepare('SELECT value_json FROM app_settings WHERE key = ?')
+      .bind('system_config_v1')
+      .first<{ value_json?: string }>();
+    if (row?.value_json) {
+      const parsed = JSON.parse(String(row.value_json)) as { maintenanceMode?: unknown };
+      if (parsed?.maintenanceMode) {
+        resolved = normalizeMaintenanceConfig(parsed.maintenanceMode, DEFAULT_MAINTENANCE_CONFIG);
+      }
+    }
+  } catch {
+    // Keep safe defaults if app_settings lookup fails transiently
+  }
+
+  workerMaintenanceCache = {
+    config: resolved,
+    expiresAt: now + WORKER_MAINTENANCE_CACHE_TTL_MS,
+  };
+  return resolved;
+}
 
 function attachRequestId(response: Response, requestId: string): Response {
   const headers = new Headers(response.headers);
@@ -131,6 +183,23 @@ async function dispatchWorkerRequest(
 
     // ═══ 1. ZERO-SECRET PUBLIC CLOUD GATEWAY (`/public/*`) FOR PACKAGED DESKTOP APPS ═══
     if (url.pathname.startsWith('/public/')) {
+      if (!isWorkerPublicMaintenanceAllowlisted(url.pathname)) {
+        const maintConfig = await resolveWorkerMaintenanceConfig(env);
+        if (isMaintenanceActiveNow(maintConfig)) {
+          // Allow verified Admin Bearer sessions to bypass maintenance on public routes
+          const authHeader = request.headers.get('authorization') || '';
+          let isAdminBypass = false;
+          if (authHeader.toLowerCase().startsWith('bearer ')) {
+            const bearerCheck = await authenticateBearerUser(request, env);
+            if (bearerCheck.ok && bearerCheck.user.role === 'admin') {
+              isAdminBypass = true;
+            }
+          }
+          if (!isAdminBypass) {
+            return buildMaintenanceJsonResponse(maintConfig);
+          }
+        }
+      }
       const assetRes = await handlePublicAssetRoutes(request, url, env);
       if (assetRes) return assetRes;
       const publicTeacherRes = await handlePublicTeacherRoutes(request, url, env);
@@ -144,6 +213,10 @@ async function dispatchWorkerRequest(
     const adminAuth = await authorizeAdminRequest(request, env);
     if (!adminAuth.ok) {
       return jsonResponse({ error: adminAuth.error }, adminAuth.status);
+    }
+
+    if (request.method === 'PUT' && url.pathname === '/api/admin/settings/system_config_v1') {
+      workerMaintenanceCache = null;
     }
 
     try {

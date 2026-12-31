@@ -33,7 +33,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (auth.errorResponse) return auth.errorResponse;
 
   const [config, history] = await Promise.all([
-    getSystemConfig({ bypassCache: true }),
+    getSystemConfig({ bypassCache: true, ignoreEnvOverride: true }),
     getSystemConfigHistory(),
   ]);
 
@@ -90,7 +90,7 @@ export async function PUT(req: NextRequest): Promise<NextResponse> {
       );
     }
 
-    const prevConfig = await getSystemConfig({ bypassCache: true });
+    const prevConfig = await getSystemConfig({ bypassCache: true, ignoreEnvOverride: true });
     const isRollback = Boolean(body?.rollbackRevisionId?.trim());
     let candidateConfig = prevConfig;
 
@@ -129,7 +129,13 @@ export async function PUT(req: NextRequest): Promise<NextResponse> {
       candidateConfig = normalizeSystemConfig(body.config, prevConfig);
       const togglingMaintenance =
         candidateConfig.maintenanceMode.enabled !== prevConfig.maintenanceMode.enabled ||
-        candidateConfig.maintenanceMode.message !== prevConfig.maintenanceMode.message;
+        candidateConfig.maintenanceMode.mode !== prevConfig.maintenanceMode.mode ||
+        candidateConfig.maintenanceMode.title !== prevConfig.maintenanceMode.title ||
+        candidateConfig.maintenanceMode.message !== prevConfig.maintenanceMode.message ||
+        candidateConfig.maintenanceMode.estimatedEndAt !== prevConfig.maintenanceMode.estimatedEndAt ||
+        candidateConfig.maintenanceMode.startsAt !== prevConfig.maintenanceMode.startsAt ||
+        candidateConfig.maintenanceMode.allowAdminBypass !==
+          prevConfig.maintenanceMode.allowAdminBypass;
       if (togglingMaintenance && !isAdminOwner(auth.user)) {
         await dbRecordAuditEvent({
           actor: auth.user.username,

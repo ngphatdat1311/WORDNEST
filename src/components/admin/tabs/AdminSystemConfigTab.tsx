@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Clock,
+  ExternalLink,
   History,
   Info,
   Loader2,
@@ -11,7 +13,16 @@ import {
   Save,
   ShieldAlert,
   SlidersHorizontal,
+  Sparkles,
+  Wrench,
 } from 'lucide-react';
+import {
+  DEFAULT_MAINTENANCE_MESSAGE_MAINTENANCE,
+  DEFAULT_MAINTENANCE_MESSAGE_UPDATING,
+  DEFAULT_MAINTENANCE_TITLE_MAINTENANCE,
+  DEFAULT_MAINTENANCE_TITLE_UPDATING,
+  type MaintenanceModeKind,
+} from '@/lib/maintenance-mode';
 import type {
   SystemBannerLevel,
   SystemConfigRevision,
@@ -24,6 +35,23 @@ interface AdminSystemConfigTabProps {
   isOwner: boolean;
   showToast: AdminShowToast;
   onConfigChanged?: (cfg: WordNestSystemConfig) => void;
+}
+
+function toDatetimeLocalValue(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return '';
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fromDatetimeLocalValue(val: string): string | null {
+  const trimmed = val.trim();
+  if (!trimmed) return null;
+  const ms = Date.parse(trimmed);
+  if (!Number.isFinite(ms)) return null;
+  return new Date(ms).toISOString();
 }
 
 export function AdminSystemConfigTab({
@@ -221,44 +249,72 @@ export function AdminSystemConfigTab({
 
       {/* 1. Maintenance Mode (Owner Only) */}
       <section
-        className="rounded-2xl border p-4 sm:p-5 space-y-3"
+        className="rounded-2xl border p-4 sm:p-5 space-y-4"
         style={{
           backgroundColor: 'var(--card)',
-          borderColor: draft.maintenanceMode.enabled ? 'rgba(220,38,38,0.45)' : 'var(--border)',
+          borderColor: draft.maintenanceMode.enabled
+            ? draft.maintenanceMode.mode === 'updating'
+              ? 'rgba(22,163,74,0.45)'
+              : 'rgba(220,38,38,0.45)'
+            : 'var(--border)',
         }}
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
             <ShieldAlert
               className="w-5 h-5 shrink-0 mt-0.5"
-              style={{ color: draft.maintenanceMode.enabled ? 'var(--red-text)' : 'var(--amber-text)' }}
+              style={{
+                color: draft.maintenanceMode.enabled
+                  ? draft.maintenanceMode.mode === 'updating'
+                    ? 'var(--green-text)'
+                    : 'var(--red-text)'
+                  : 'var(--amber-text)',
+              }}
             />
             <div>
               <h2 className="font-serif-display font-bold text-base">
-                Chế độ bảo trì toàn hệ thống (Maintenance Mode)
+                Chế độ bảo trì & nâng cấp hệ thống (Maintenance / Updating Mode)
               </h2>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-                Khi bật, học viên thường sẽ thấy màn hình thông báo bảo trì; tài khoản Admin vẫn truy cập Cổng quản trị bình thường.
+                Khi bật, học viên thường sẽ thấy trang thông báo thân thiện tại <code>/bao-tri</code>; tài khoản Admin vẫn truy cập Cổng quản trị bình thường và PayOS webhook vẫn mở 100%.
               </p>
             </div>
           </div>
-          <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer shrink-0">
-            <input
-              type="checkbox"
-              data-testid="admin-config-maintenance-toggle"
-              disabled={!canToggleMaintenance}
-              checked={draft.maintenanceMode.enabled}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  maintenanceMode: { ...draft.maintenanceMode, enabled: e.target.checked },
-                })
-              }
-              className="w-4 h-4 accent-[#B45309]"
-            />
-            <span>{draft.maintenanceMode.enabled ? 'ĐANG BẬT' : 'Đang tắt'}</span>
-          </label>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <a
+              href="/bao-tri"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="admin-config-maintenance-preview"
+              className="px-3 h-8 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1.5 hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--bg)',
+                borderColor: 'var(--border)',
+                color: 'var(--text2)',
+              }}
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              Xem trước /bao-tri
+            </a>
+            <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input
+                type="checkbox"
+                data-testid="admin-config-maintenance-toggle"
+                disabled={!canToggleMaintenance}
+                checked={draft.maintenanceMode.enabled}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    maintenanceMode: { ...draft.maintenanceMode, enabled: e.target.checked },
+                  })
+                }
+                className="w-4 h-4 accent-[#B45309]"
+              />
+              <span>{draft.maintenanceMode.enabled ? 'ĐANG BẬT' : 'Đang tắt'}</span>
+            </label>
+          </div>
         </div>
+
         {!canToggleMaintenance && (
           <div
             className="rounded-xl px-3 py-2 text-[11px]"
@@ -267,23 +323,234 @@ export function AdminSystemConfigTab({
             Chỉ <strong>Super Admin (owner)</strong> mới có quyền bật/tắt hoặc sửa Chế độ bảo trì.
           </div>
         )}
-        <div>
-          <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text2)' }}>
-            Nội dung hiển thị khi bảo trì
-          </label>
-          <textarea
-            rows={2}
-            disabled={!canToggleMaintenance}
-            value={draft.maintenanceMode.message}
-            onChange={(e) =>
-              setDraft({
-                ...draft,
-                maintenanceMode: { ...draft.maintenanceMode, message: e.target.value },
-              })
-            }
-            className="w-full rounded-xl border px-3 py-2 text-xs"
-            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
-          />
+
+        {/* Mode selector: Updating vs Maintenance */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {(
+            [
+              {
+                id: 'updating' as MaintenanceModeKind,
+                label: 'Đang cập nhật phiên bản mới',
+                desc: 'Tông xanh dịu — dùng khi đẩy tính năng mới hoặc nạp bộ đề mới.',
+                icon: Sparkles,
+                activeBg: 'var(--green-soft)',
+                activeBorder: 'rgba(22, 163, 74, 0.35)',
+                activeText: 'var(--green-text)',
+              },
+              {
+                id: 'maintenance' as MaintenanceModeKind,
+                label: 'Đang bảo trì sửa lỗi',
+                desc: 'Tông hổ phách dịu — dùng khi bảo trì máy chủ hoặc xử lý sự cố.',
+                icon: Wrench,
+                activeBg: 'var(--amber-soft)',
+                activeBorder: 'rgba(217, 119, 6, 0.35)',
+                activeText: 'var(--amber-text)',
+              },
+            ] as const
+          ).map((opt) => {
+            const Icon = opt.icon;
+            const selected = draft.maintenanceMode.mode === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                disabled={!canToggleMaintenance}
+                data-testid={`admin-config-maintenance-mode-${opt.id}`}
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    maintenanceMode: {
+                      ...draft.maintenanceMode,
+                      mode: opt.id,
+                      message:
+                        !draft.maintenanceMode.message.trim() ||
+                        draft.maintenanceMode.message === DEFAULT_MAINTENANCE_MESSAGE_MAINTENANCE ||
+                        draft.maintenanceMode.message === DEFAULT_MAINTENANCE_MESSAGE_UPDATING
+                          ? opt.id === 'updating'
+                            ? DEFAULT_MAINTENANCE_MESSAGE_UPDATING
+                            : DEFAULT_MAINTENANCE_MESSAGE_MAINTENANCE
+                          : draft.maintenanceMode.message,
+                    },
+                  })
+                }
+                className="text-left rounded-xl border px-3.5 py-2.5 flex items-start gap-2.5 transition-opacity cursor-pointer disabled:opacity-60"
+                style={{
+                  backgroundColor: selected ? opt.activeBg : 'var(--bg)',
+                  borderColor: selected ? opt.activeBorder : 'var(--border)',
+                  color: selected ? opt.activeText : 'var(--text)',
+                }}
+              >
+                <Icon className="w-4 h-4 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold">{opt.label}</div>
+                  <div className="text-[11px] opacity-80 mt-0.5">{opt.desc}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Title & Message */}
+        <div className="space-y-3">
+          <div>
+            <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text2)' }}>
+              Tiêu đề hiển thị (để trống sẽ tự dùng tiêu đề chuẩn theo chế độ)
+            </label>
+            <input
+              type="text"
+              disabled={!canToggleMaintenance}
+              placeholder={
+                draft.maintenanceMode.mode === 'updating'
+                  ? DEFAULT_MAINTENANCE_TITLE_UPDATING
+                  : DEFAULT_MAINTENANCE_TITLE_MAINTENANCE
+              }
+              value={draft.maintenanceMode.title || ''}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  maintenanceMode: { ...draft.maintenanceMode, title: e.target.value },
+                })
+              }
+              className="w-full h-9 rounded-xl border px-3 text-xs"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text2)' }}>
+              Nội dung lời nhắn cho học viên
+            </label>
+            <textarea
+              rows={2}
+              disabled={!canToggleMaintenance}
+              value={draft.maintenanceMode.message}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  maintenanceMode: { ...draft.maintenanceMode, message: e.target.value },
+                })
+              }
+              className="w-full rounded-xl border px-3 py-2 text-xs"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+            />
+          </div>
+        </div>
+
+        {/* Estimated Reopen Time + Quick Presets + 5-min Advance Notice */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
+          <div className="space-y-1.5">
+            <label className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--text2)' }}>
+              <Clock className="w-3.5 h-3.5" />
+              Dự kiến mở lại (tùy chọn)
+            </label>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  ['+15p', 15],
+                  ['+30p', 30],
+                  ['+1 giờ', 60],
+                ] as const
+              ).map(([label, mins]) => (
+                <button
+                  key={label}
+                  type="button"
+                  disabled={!canToggleMaintenance}
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      maintenanceMode: {
+                        ...draft.maintenanceMode,
+                        estimatedEndAt: new Date(Date.now() + mins * 60_000).toISOString(),
+                      },
+                    })
+                  }
+                  className="px-2.5 h-7 rounded-lg border text-[11px] font-semibold cursor-pointer hover:opacity-85 disabled:opacity-50"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text2)',
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+              {draft.maintenanceMode.estimatedEndAt && (
+                <button
+                  type="button"
+                  disabled={!canToggleMaintenance}
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      maintenanceMode: { ...draft.maintenanceMode, estimatedEndAt: null },
+                    })
+                  }
+                  className="px-2.5 h-7 rounded-lg border text-[11px] font-semibold cursor-pointer hover:opacity-85 disabled:opacity-50"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--red-text)',
+                  }}
+                >
+                  Xóa giờ
+                </button>
+              )}
+            </div>
+            <input
+              type="datetime-local"
+              disabled={!canToggleMaintenance}
+              value={toDatetimeLocalValue(draft.maintenanceMode.estimatedEndAt)}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  maintenanceMode: {
+                    ...draft.maintenanceMode,
+                    estimatedEndAt: fromDatetimeLocalValue(e.target.value),
+                  },
+                })
+              }
+              className="w-full h-9 rounded-xl border px-3 text-xs tabular-nums"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+            />
+          </div>
+
+          <div
+            className="rounded-xl border p-3 flex flex-col justify-between gap-2"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+          >
+            <label className="flex items-start gap-2.5 text-xs cursor-pointer">
+              <input
+                type="checkbox"
+                disabled={!canToggleMaintenance}
+                data-testid="admin-config-maintenance-advance-5m"
+                checked={Boolean(draft.maintenanceMode.startsAt)}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    maintenanceMode: {
+                      ...draft.maintenanceMode,
+                      startsAt: e.target.checked
+                        ? new Date(Date.now() + 5 * 60_000).toISOString()
+                        : null,
+                    },
+                  })
+                }
+                className="w-4 h-4 mt-0.5 shrink-0"
+              />
+              <div className="space-y-0.5">
+                <div className="font-semibold" style={{ color: 'var(--text)' }}>
+                  Hẹn giờ báo trước 5 phút trước khi khóa
+                </div>
+                <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                  Học viên đang làm bài sẽ thấy thanh đếm ngược lịch sự trong 5 phút để kịp lưu bài trước khi chuyển sang màn hình bảo trì.
+                </div>
+              </div>
+            </label>
+            {draft.maintenanceMode.startsAt && (
+              <div className="text-[11px] font-medium" style={{ color: 'var(--amber-text)' }}>
+                Giờ bắt đầu khóa dự kiến: {formatDateTime(draft.maintenanceMode.startsAt)}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 

@@ -18,6 +18,7 @@ import { PENDING_CHAT_CLASS_ID_STORAGE_KEY } from '@/lib/chat-types';
 import { createGlobalPendingGradesFlusher } from '@/lib/exam-grading-client';
 import { computeJourneySummary } from '@/lib/game-journey';
 import { resolveTourIdForTab, type GuidedTourId } from '@/lib/guided-tour-types';
+import type { PublicMaintenanceStatus } from '@/lib/maintenance-mode';
 import { getEffectiveStreakCount, isSrsDue } from '@/lib/srs';
 import { useStoreHydrated, useWordNestStore } from '@/store/useWordNestStore';
 import type { NavTab } from '@/types/wordnest';
@@ -28,6 +29,7 @@ import {
   PageViewSkeleton,
   VocabHubSkeleton,
 } from './LoadingSkeleton';
+import { MaintenanceScreen } from './MaintenanceScreen';
 import { OfflineStatusBanner } from './OfflineStatusBanner';
 import { SplashIntro } from './SplashIntro';
 import { ToastBanner } from './ui/ToastBanner';
@@ -45,85 +47,34 @@ import { useDesktopExtensionInbox } from './shell/useDesktopExtensionInbox';
 import { useGlobalShortcuts } from './shell/useGlobalShortcuts';
 
 // Code-split views & overlays so initial load only ships lightweight AppShell + SplashIntro (T9-01, T9-02)
-const HomeView = dynamic(
-  () => import('./HomeView').then((m) => ({ default: m.HomeView })),
-  { ssr: false, loading: () => <PageViewSkeleton label="Đang tải bàn học hôm nay..." /> }
-);
-const JourneyView = dynamic(
-  () => import('./journey/JourneyView').then((m) => ({ default: m.JourneyView })),
-  { ssr: false, loading: () => <PageViewSkeleton label="Đang tải Hành trình 6 Chặng..." /> }
-);
-const LoginGate = dynamic(
-  () => import('./LoginGate').then((m) => ({ default: m.LoginGate })),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="min-h-dvh flex items-center justify-center p-6">
-        <div className="flex flex-col items-center gap-3 animate-pulse">
-          <WordNestLogo size={48} />
-          <span
-            className="font-serif-display text-lg font-semibold"
-            style={{ color: 'var(--accent-text)' }}
-          >
-            WordNest
-          </span>
-        </div>
+const HomeView = dynamic(() => import('./HomeView').then((m) => ({ default: m.HomeView })), { ssr: false, loading: () => <PageViewSkeleton label="Đang tải bàn học hôm nay..." /> });
+const JourneyView = dynamic(() => import('./journey/JourneyView').then((m) => ({ default: m.JourneyView })), { ssr: false, loading: () => <PageViewSkeleton label="Đang tải Hành trình 6 Chặng..." /> });
+const LoginGate = dynamic(() => import('./LoginGate').then((m) => ({ default: m.LoginGate })), {
+  ssr: false,
+  loading: () => (
+    <div className="min-h-dvh flex items-center justify-center p-6">
+      <div className="flex flex-col items-center gap-3 animate-pulse">
+        <WordNestLogo size={48} />
+        <span className="font-serif-display text-lg font-semibold" style={{ color: 'var(--accent-text)' }}>WordNest</span>
       </div>
-    ),
-  }
-);
-const CommandPalette = dynamic(
-  () => import('./CommandPalette').then((m) => ({ default: m.CommandPalette })),
-  { ssr: false }
-);
-const WordLookupPopover = dynamic(
-  () => import('./WordLookupPopover').then((m) => ({ default: m.WordLookupPopover })),
-  { ssr: false }
-);
-const UpdateNoticeModal = dynamic(
-  () => import('./UpdateNoticeModal').then((m) => ({ default: m.UpdateNoticeModal })),
-  { ssr: false }
-);
-const DictationView = dynamic(
-  () => import('./DictationView').then((m) => ({ default: m.DictationView })),
-  { ssr: false, loading: () => <PageViewSkeleton label="Đang tải phòng nghe chép..." /> }
-);
-const ExamView = dynamic(
-  () => import('./ExamView').then((m) => ({ default: m.ExamView })),
-  { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="catalog" /> }
-);
-const VocabHubView = dynamic(
-  () => import('./VocabHubView').then((m) => ({ default: m.VocabHubView })),
-  { ssr: false, loading: () => <VocabHubSkeleton /> }
-);
-const ProgressView = dynamic(
-  () => import('./ProgressView').then((m) => ({ default: m.ProgressView })),
-  { ssr: false, loading: () => <PageViewSkeleton label="Đang tải tiến độ học..." /> }
-);
-const ChatView = dynamic(
-  () => import('./ChatView').then((m) => ({ default: m.ChatView })),
-  { ssr: false, loading: () => <PageViewSkeleton label="Đang tải hộp thư tin nhắn..." /> }
-);
-const AdminPortalShell = dynamic(
-  () => import('./AdminPortalShell').then((m) => ({ default: m.AdminPortalShell })),
-  { ssr: false, loading: () => <AdminCockpitSkeleton /> }
-);
-const OnboardingWizard = dynamic(
-  () => import('./OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })),
-  { ssr: false }
-);
-const GuidedTourOverlay = dynamic(
-  () => import('./GuidedTourOverlay').then((m) => ({ default: m.GuidedTourOverlay })),
-  { ssr: false }
-);
-const QuickHelpModal = dynamic(
-  () => import('./QuickHelpModal').then((m) => ({ default: m.QuickHelpModal })),
-  { ssr: false }
-);
-const AccountProfileModal = dynamic(
-  () => import('./AccountProfileModal').then((m) => ({ default: m.AccountProfileModal })),
-  { ssr: false }
-);
+    </div>
+  ),
+});
+const CommandPalette = dynamic(() => import('./CommandPalette').then((m) => ({ default: m.CommandPalette })), { ssr: false });
+const WordLookupPopover = dynamic(() => import('./WordLookupPopover').then((m) => ({ default: m.WordLookupPopover })), { ssr: false });
+const UpdateNoticeModal = dynamic(() => import('./UpdateNoticeModal').then((m) => ({ default: m.UpdateNoticeModal })), { ssr: false });
+const DictationView = dynamic(() => import('./DictationView').then((m) => ({ default: m.DictationView })), { ssr: false, loading: () => <PageViewSkeleton label="Đang tải phòng nghe chép..." /> });
+const ExamView = dynamic(() => import('./ExamView').then((m) => ({ default: m.ExamView })), { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="catalog" /> });
+const VocabHubView = dynamic(() => import('./VocabHubView').then((m) => ({ default: m.VocabHubView })), { ssr: false, loading: () => <VocabHubSkeleton /> });
+const ProgressView = dynamic(() => import('./ProgressView').then((m) => ({ default: m.ProgressView })), { ssr: false, loading: () => <PageViewSkeleton label="Đang tải tiến độ học..." /> });
+const ChatView = dynamic(() => import('./ChatView').then((m) => ({ default: m.ChatView })), { ssr: false, loading: () => <PageViewSkeleton label="Đang tải hộp thư tin nhắn..." /> });
+const AdminPortalShell = dynamic(() => import('./AdminPortalShell').then((m) => ({ default: m.AdminPortalShell })), { ssr: false, loading: () => <AdminCockpitSkeleton /> });
+const OnboardingWizard = dynamic(() => import('./OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })), { ssr: false });
+const GuidedTourOverlay = dynamic(() => import('./GuidedTourOverlay').then((m) => ({ default: m.GuidedTourOverlay })), { ssr: false });
+const QuickHelpModal = dynamic(() => import('./QuickHelpModal').then((m) => ({ default: m.QuickHelpModal })), { ssr: false });
+const AccountProfileModal = dynamic(() => import('./AccountProfileModal').then((m) => ({ default: m.AccountProfileModal })), { ssr: false });
+
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'wn_sidebar_collapsed_v1';
 
 const VOCAB_TABS: readonly NavTab[] = VOCAB_HUB_MATCH_TABS;
 
@@ -195,7 +146,7 @@ export function AppShell() {
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
   const [chatThreadActive, setChatThreadActive] = useState(false);
   const [systemStatus, setSystemStatus] = useState<{
-    maintenanceMode?: { enabled?: boolean; message?: string };
+    maintenanceMode?: Partial<PublicMaintenanceStatus>;
     systemBanner?: {
       enabled?: boolean;
       level?: 'info' | 'warning' | 'critical';
@@ -205,7 +156,43 @@ export function AppShell() {
       ctaUrl?: string;
     };
   } | null>(null);
+  const [maintenanceDraftSaved, setMaintenanceDraftSaved] = useState(false);
+  const [upcomingTickMs, setUpcomingTickMs] = useState<number>(() => Date.now());
   const [bannerDismissedKey, setBannerDismissedKey] = useState('');
+  const [userSidebarCollapsed, setUserSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [examSidebarOverride, setExamSidebarOverride] = useState<boolean | null>(null);
+  const [trackedExamStudioActive, setTrackedExamStudioActive] = useState(examStudioActive);
+  if (trackedExamStudioActive !== examStudioActive) {
+    setTrackedExamStudioActive(examStudioActive);
+    setExamSidebarOverride(null);
+  }
+  const sidebarCollapsed = examStudioActive
+    ? (examSidebarOverride ?? true)
+    : userSidebarCollapsed;
+  const handleToggleSidebarCollapse = useCallback(() => {
+    if (examStudioActive) {
+      setExamSidebarOverride((prev) => !(prev ?? true));
+      return;
+    }
+    setUserSidebarCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, next ? '1' : '0');
+        } catch {
+          // ignore storage errors
+        }
+      }
+      return next;
+    });
+  }, [examStudioActive]);
   const lastStudyTabRef = useRef<NavTab>('home');
 
   const updater = useAppUpdater(hydrated);
@@ -374,18 +361,111 @@ export function AppShell() {
     setOnboardingForcedOpen(true);
   }, []);
 
+  // Lightweight background poll for /api/system-status every 60s while tab is visible
+  const examStudioActiveRef = useRef(examStudioActive);
+  useEffect(() => {
+    examStudioActiveRef.current = examStudioActive;
+  }, [examStudioActive]);
+
+  const isNonAdminUserRef = useRef(false);
+  useEffect(() => {
+    isNonAdminUserRef.current = Boolean(authState.user && authState.user.role !== 'admin');
+  }, [authState.user]);
+
   useEffect(() => {
     let active = true;
-    fetch('/api/system-status', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (active && d && d.ok) setSystemStatus(d);
-      })
-      .catch(() => {});
+    const pollSystemStatus = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      try {
+        const r = await fetch('/api/system-status', { cache: 'no-store' });
+        if (!r.ok || !active) return;
+        const d = (await r.json().catch(() => null)) as {
+          ok?: boolean;
+          maintenanceMode?: Partial<PublicMaintenanceStatus>;
+          systemBanner?: {
+            enabled?: boolean;
+            level?: 'info' | 'warning' | 'critical';
+            title?: string;
+            message?: string;
+            ctaLabel?: string;
+            ctaUrl?: string;
+          };
+        } | null;
+        if (!active || !d || !d.ok) return;
+
+        const mm = d.maintenanceMode;
+        const isNowLocked = Boolean(mm && (mm.active ?? mm.enabled));
+        if (isNowLocked && isNonAdminUserRef.current && examStudioActiveRef.current) {
+          // Safely flush active exam draft to localStorage & silence audio BEFORE showing MaintenanceScreen
+          try {
+            window.dispatchEvent(new Event('pagehide'));
+          } catch {
+            // non-fatal
+          }
+          stopAllAudioChannels();
+          setMaintenanceDraftSaved(true);
+        }
+        setSystemStatus(d);
+      } catch {
+        // non-fatal
+      }
+    };
+
+    void pollSystemStatus();
+    const timer = window.setInterval(() => {
+      void pollSystemStatus();
+    }, 60_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void pollSystemStatus();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [adminWorkspaceMode]);
+
+  const upcomingMaintStartsAt =
+    systemStatus?.maintenanceMode?.upcoming && systemStatus.maintenanceMode.startsAt
+      ? systemStatus.maintenanceMode.startsAt
+      : null;
+
+  useEffect(() => {
+    if (!upcomingMaintStartsAt) return;
+    const targetMs = Date.parse(upcomingMaintStartsAt);
+    if (!Number.isFinite(targetMs)) return;
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      setUpcomingTickMs(now);
+      if (now >= targetMs) {
+        if (isNonAdminUserRef.current && examStudioActiveRef.current) {
+          try {
+            window.dispatchEvent(new Event('pagehide'));
+          } catch {
+            // non-fatal
+          }
+          stopAllAudioChannels();
+          setMaintenanceDraftSaved(true);
+        }
+        setSystemStatus((prev) =>
+          prev?.maintenanceMode
+            ? {
+                ...prev,
+                maintenanceMode: {
+                  ...prev.maintenanceMode,
+                  active: true,
+                  upcoming: false,
+                },
+              }
+            : prev
+        );
+      }
+    }, 1_000);
+    return () => window.clearInterval(id);
+  }, [upcomingMaintStartsAt]);
 
   const allowAdminTab = Boolean(
     authState.user?.role === 'admin' && adminWorkspaceMode === 'admin'
@@ -428,47 +508,11 @@ export function AppShell() {
 
   // Streamlined 5-item primary navigation (plain learner language, zero technical jargon)
   const primaryNavItems: PrimaryNavItem[] = [
-    {
-      id: 'home',
-      testId: 'nav-home',
-      label: 'Hôm nay',
-      subtitle: 'Bước học tiếp theo',
-      icon: Home,
-      match: activeTab === 'home',
-    },
-    {
-      id: 'flashcard',
-      testId: 'nav-vocab',
-      label: 'Từ vựng',
-      subtitle: 'Ôn thẻ · Chủ đề · Trò chơi',
-      icon: BookOpen,
-      match: isVocabTab,
-      badge: srsDueCount > 0 ? String(srsDueCount) : undefined,
-    },
-    {
-      id: 'exam',
-      testId: 'nav-exam',
-      label: 'Luyện đề',
-      subtitle: 'Đề TOEIC chuẩn & Luyện từng phần',
-      icon: GraduationCap,
-      match: activeTab === 'exam',
-    },
-    {
-      id: 'dictation',
-      testId: 'nav-dictation',
-      label: 'Nghe chép',
-      subtitle: 'Nghe chép & nói nhại',
-      icon: Headphones,
-      match: activeTab === 'dictation',
-    },
-    {
-      id: 'progress',
-      testId: 'nav-progress',
-      label: 'Kết quả học',
-      subtitle: 'Tiến độ & lịch theo tuần',
-      icon: BarChart3,
-      match: activeTab === 'progress',
-    },
+    { id: 'home', testId: 'nav-home', label: 'Hôm nay', subtitle: 'Bước học tiếp theo', icon: Home, match: activeTab === 'home' },
+    { id: 'flashcard', testId: 'nav-vocab', label: 'Từ vựng', subtitle: 'Ôn thẻ · Chủ đề · Trò chơi', icon: BookOpen, match: isVocabTab, badge: srsDueCount > 0 ? String(srsDueCount) : undefined },
+    { id: 'exam', testId: 'nav-exam', label: 'Luyện đề', subtitle: 'Đề TOEIC chuẩn & Luyện từng phần', icon: GraduationCap, match: activeTab === 'exam' },
+    { id: 'dictation', testId: 'nav-dictation', label: 'Nghe chép', subtitle: 'Nghe chép & nói nhại', icon: Headphones, match: activeTab === 'dictation' },
+    { id: 'progress', testId: 'nav-progress', label: 'Kết quả học', subtitle: 'Tiến độ & lịch theo tuần', icon: BarChart3, match: activeTab === 'progress' },
   ];
 
   // Prevent SSR/client hydration mismatch with Zustand localStorage persistence
@@ -597,36 +641,31 @@ export function AppShell() {
   }
 
   // Maintenance Mode Gate for non-admin users (Admins always bypass)
-  if (currentUser.role !== 'admin' && systemStatus?.maintenanceMode?.enabled) {
+  const maintStatus = systemStatus?.maintenanceMode;
+  const isMaintenanceLocked = Boolean(
+    maintStatus &&
+      (maintStatus.active !== undefined
+        ? maintStatus.active
+        : Boolean(maintStatus.enabled))
+  );
+  if (currentUser.role !== 'admin' && isMaintenanceLocked) {
     return (
-      <div
-        className="min-h-dvh flex items-center justify-center p-6"
-        style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
-      >
-        <div
-          className="max-w-md w-full rounded-3xl border p-6 sm:p-8 text-center space-y-4 shadow-lg"
-          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-        >
-          <div className="text-3xl">🛠️</div>
-          <h1 className="font-serif-display font-bold text-xl">
-            WordNest đang bảo trì nhanh
-          </h1>
-          <p className="text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-            {systemStatus.maintenanceMode.message ||
-              'Hệ thống đang được nâng cấp. Vui lòng quay lại sau ít phút nhé!'}
-          </p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="px-5 h-10 rounded-xl text-sm font-semibold text-white cursor-pointer hover:opacity-90"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            Tải lại trang
-          </button>
-        </div>
-      </div>
+      <MaintenanceScreen
+        initialStatus={maintStatus}
+        examDraftSaved={maintenanceDraftSaved}
+        onRecovered={() => {
+          setMaintenanceDraftSaved(false);
+          setSystemStatus(null);
+          window.location.reload();
+        }}
+      />
     );
   }
+
+  const upcomingMaintRemainingSec =
+    currentUser.role !== 'admin' && upcomingMaintStartsAt
+      ? Math.max(0, Math.ceil((Date.parse(upcomingMaintStartsAt) - upcomingTickMs) / 1000))
+      : null;
 
   const activeSysBanner = systemStatus?.systemBanner?.enabled ? systemStatus.systemBanner : null;
   const sysBannerKey = activeSysBanner
@@ -652,9 +691,11 @@ export function AppShell() {
           chatUnreadCount={chatUnreadCount}
           journeyBadge={journeyBadge}
           theme={theme}
+          collapsed={sidebarCollapsed}
           hasAvailableUpdate={updater.hasAvailableUpdate}
           updateModalOpen={updater.modalOpen}
           latestVersion={updater.state.latestVersion}
+          onToggleCollapse={handleToggleSidebarCollapse}
           onSelectTab={setActiveTab}
           onBackToAdmin={() => setAdminWorkspaceMode('admin')}
           onOpenPalette={() => setPaletteOpen(true)}
@@ -690,7 +731,9 @@ export function AppShell() {
           id="main-content"
           tabIndex={-1}
           data-zone={activeZone}
-          className={`flex-1 min-w-0 lg:pl-64 ${
+          className={`flex-1 min-w-0 transition-[padding] duration-200 ease-out ${
+            sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[248px]'
+          } ${
             shouldHideMobileBottomNav
               ? 'pb-0 lg:pb-6'
               : activeTab === 'messages'
@@ -699,6 +742,38 @@ export function AppShell() {
           }`}
         >
           <div className={resolveCanvasContainerClass(activeTab)}>
+            {/* Polite Upcoming Maintenance / Updating Countdown Banner */}
+            {upcomingMaintRemainingSec !== null && upcomingMaintRemainingSec > 0 && (
+              <div
+                role="status"
+                data-testid="maintenance-upcoming-banner"
+                className="mb-3 rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                style={{
+                  backgroundColor:
+                    maintStatus?.mode === 'updating' ? 'var(--green-soft)' : 'var(--amber-soft)',
+                  borderColor:
+                    maintStatus?.mode === 'updating'
+                      ? 'rgba(22,163,74,0.28)'
+                      : 'rgba(217,119,6,0.35)',
+                  color:
+                    maintStatus?.mode === 'updating' ? 'var(--green-text)' : 'var(--amber-text)',
+                }}
+              >
+                <div className="min-w-0 leading-relaxed">
+                  <strong>
+                    {maintStatus?.mode === 'updating'
+                      ? 'Sắp nâng cấp phiên bản mới:'
+                      : 'Sắp bảo trì hệ thống:'}
+                  </strong>{' '}
+                  WordNest sẽ tạm nghỉ sau{' '}
+                  <strong className="tabular-nums">
+                    {Math.floor(upcomingMaintRemainingSec / 60)} phút{' '}
+                    {String(upcomingMaintRemainingSec % 60).padStart(2, '0')} giây
+                  </strong>
+                  . Bài làm của bạn được tự động lưu an toàn.
+                </div>
+              </div>
+            )}
             {/* System-wide Admin Announcement Banner */}
             {activeSysBanner && activeSysBanner.message && bannerDismissedKey !== sysBannerKey && (
               <div
@@ -946,6 +1021,7 @@ export function AppShell() {
                 onOpenAccountModal={() => setAccountModalOpen(true)}
                 onOpenQuickHelp={() => setQuickHelpOpen(true)}
                 onToggleTheme={toggleTheme}
+                onLogout={() => void handleLogout()}
               />
             )}
           </>

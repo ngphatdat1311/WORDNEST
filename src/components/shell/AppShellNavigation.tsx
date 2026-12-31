@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   BarChart3,
   BookOpen,
-  ChevronDown,
   ChevronRight,
+  ChevronsUpDown,
+  CreditCard,
   Flag,
   Flame,
   GraduationCap,
@@ -17,6 +18,8 @@ import {
   LogOut,
   MessageCircle,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Settings,
   Shield,
@@ -27,15 +30,10 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '@/components/ui';
 import {
-  getMobileMoreActiveLabel,
-  getMobileMoreNavEntriesByGroup,
   getMobilePrimaryNavEntries,
-  getNavEntriesByGroup,
-  isMobileMoreTabActive,
   isNavEntryActive,
-  NAV_GROUPS,
+  LEARNER_NAV_REGISTRY,
   type LearnerNavEntry,
-  type NavGroupKey,
 } from '@/lib/app-navigation';
 import type { PublicAuthUser } from '@/lib/auth-db.server';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
@@ -66,28 +64,27 @@ const NAV_ICON_MAP: Record<
   progress: BarChart3,
 };
 
-const SIDEBAR_GROUPS_STORAGE_KEY = 'wn_sidebar_groups_v1';
+const DESKTOP_PRIMARY_TEST_IDS: readonly string[] = [
+  'nav-home',
+  'nav-journey',
+  'nav-exam',
+  'nav-vocab',
+  'nav-dictation',
+];
 
-function readCollapsedGroups(): Record<NavGroupKey, boolean> {
-  const defaults: Record<NavGroupKey, boolean> = {
-    study: false,
-    skills: false,
-    connect: false,
-    personal: false,
-  };
-  if (typeof window === 'undefined') return defaults;
-  try {
-    const raw = window.localStorage.getItem(SIDEBAR_GROUPS_STORAGE_KEY);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<Record<NavGroupKey, boolean>>;
-    return {
-      study: Boolean(parsed.study),
-      skills: Boolean(parsed.skills),
-      connect: Boolean(parsed.connect),
-      personal: Boolean(parsed.personal),
-    };
-  } catch {
-    return defaults;
+const DESKTOP_SECONDARY_TEST_IDS: readonly string[] = ['nav-progress', 'nav-messages'];
+
+function getCompactPlanBadge(user: PublicAuthUser): { label: string; isPaid: boolean } {
+  if (user.role === 'admin') return { label: 'Admin', isPaid: true };
+  switch (user.planTier) {
+    case 'pro':
+      return { label: 'Pro', isPaid: true };
+    case 'self_study':
+      return { label: 'Tự học', isPaid: true };
+    case 'club':
+      return { label: 'CLB', isPaid: true };
+    default:
+      return { label: 'Miễn phí', isPaid: false };
   }
 }
 
@@ -139,9 +136,11 @@ interface DesktopSidebarProps {
   chatUnreadCount: number;
   journeyBadge?: string;
   theme: 'light' | 'dark';
+  collapsed: boolean;
   hasAvailableUpdate: boolean;
   updateModalOpen: boolean;
   latestVersion?: string | null;
+  onToggleCollapse: () => void;
   onSelectTab: (tab: NavTab) => void;
   onBackToAdmin: () => void;
   onOpenPalette: () => void;
@@ -159,9 +158,11 @@ export function DesktopSidebar({
   chatUnreadCount,
   journeyBadge,
   theme,
+  collapsed,
   hasAvailableUpdate,
   updateModalOpen,
   latestVersion,
+  onToggleCollapse,
   onSelectTab,
   onBackToAdmin,
   onOpenPalette,
@@ -171,23 +172,29 @@ export function DesktopSidebar({
   onToggleTheme,
   onLogout,
 }: DesktopSidebarProps) {
-  const [collapsed, setCollapsed] = useState<Record<NavGroupKey, boolean>>(() =>
-    readCollapsedGroups()
-  );
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuContainerRef = useRef<HTMLDivElement | null>(null);
 
-  const toggleGroup = (key: NavGroupKey) => {
-    setCollapsed((prev) => {
-      const next = { ...prev, [key]: !prev[key] };
-      if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.setItem(SIDEBAR_GROUPS_STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          // ignore storage restrictions
-        }
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      const container = accountMenuContainerRef.current;
+      if (container && !container.contains(event.target as Node)) {
+        setAccountMenuOpen(false);
       }
-      return next;
-    });
-  };
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [accountMenuOpen]);
 
   const badgeByTestId = new Map<string, { value: string; accent?: boolean }>();
   for (const item of primaryNavItems) {
@@ -203,216 +210,252 @@ export function DesktopSidebar({
     });
   }
 
+  const entryByTestId = new Map<string, LearnerNavEntry>(
+    LEARNER_NAV_REGISTRY.map((entry) => [entry.testId, entry])
+  );
+
+  const primaryClusterEntries = DESKTOP_PRIMARY_TEST_IDS.map((id) => entryByTestId.get(id)).filter(
+    (entry): entry is LearnerNavEntry => Boolean(entry)
+  );
+  const secondaryClusterEntries = DESKTOP_SECONDARY_TEST_IDS.map((id) =>
+    entryByTestId.get(id)
+  ).filter((entry): entry is LearnerNavEntry => Boolean(entry));
+
   const hasClassroomPortalAccess =
     currentUser.role === 'teacher' ||
     currentUser.role === 'club_leader' ||
     currentUser.role === 'admin';
 
-  const renderTabButton = (item: {
-    id: NavTab;
-    testId: string;
-    label: string;
-    icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
-    iconKey?: LearnerNavEntry['iconKey'];
-    active: boolean;
-    badge?: string;
-    badgeAccent?: boolean;
-  }) => {
-    const Icon = item.icon;
-    const zoneDotColor = 'var(--accent)';
+  const planBadge = getCompactPlanBadge(currentUser);
+  const userInitial = (currentUser.displayName || currentUser.username || 'H')
+    .trim()
+    .charAt(0)
+    .toUpperCase();
+
+  const renderNavItem = (entry: LearnerNavEntry) => {
+    const Icon = NAV_ICON_MAP[entry.iconKey];
+    const active = isNavEntryActive(entry, activeTab);
+    const badgeMeta = badgeByTestId.get(entry.testId);
+    const isMessages = entry.testId === 'nav-messages';
+    const numericBadge =
+      badgeMeta?.value && /^\d+(\+)?$/.test(badgeMeta.value) ? badgeMeta.value : null;
+    const tooltipText = badgeMeta ? `${entry.label} (${badgeMeta.value})` : entry.label;
+
     return (
       <button
-        key={item.testId}
+        key={entry.testId}
         type="button"
-        data-testid={item.testId}
-        aria-current={item.active ? 'page' : undefined}
-        onPointerEnter={() => prefetchTabView(item.id)}
-        onFocus={() => prefetchTabView(item.id)}
-        onClick={() => onSelectTab(item.id)}
-        className={`relative w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
-          item.active ? 'font-semibold' : 'font-medium hover:bg-[var(--bg2)]'
-        }`}
+        data-testid={entry.testId}
+        aria-current={active ? 'page' : undefined}
+        aria-label={collapsed ? tooltipText : undefined}
+        title={collapsed ? tooltipText : undefined}
+        onPointerEnter={() => prefetchTabView(entry.id)}
+        onFocus={() => prefetchTabView(entry.id)}
+        onClick={() => onSelectTab(entry.id)}
+        className={`relative w-full flex items-center rounded-xl text-left transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+          collapsed
+            ? 'justify-center h-10 w-10 mx-auto px-0'
+            : 'justify-between gap-2.5 h-10 px-3'
+        } ${active ? 'font-semibold' : 'font-medium hover:bg-[var(--bg2)]/70'}`}
         style={{
-          backgroundColor: item.active ? 'var(--accent-soft)' : 'transparent',
-          color: item.active ? 'var(--accent-text)' : 'var(--text2)',
+          backgroundColor: active ? 'var(--card)' : 'transparent',
+          color: active ? 'var(--text)' : 'var(--text2)',
+          boxShadow: active ? 'var(--shadow-sm)' : 'none',
         }}
       >
-        {item.active && (
+        {active && (
           <span
             aria-hidden="true"
-            className="absolute left-0 top-1/2 -translate-y-1/2 w-[3.5px] h-5 rounded-r-full"
-            style={{ backgroundColor: zoneDotColor }}
+            className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full"
+            style={{ backgroundColor: 'var(--accent)' }}
           />
         )}
-        <span className="flex items-center gap-2.5 min-w-0">
+
+        <span className={`flex items-center min-w-0 ${collapsed ? 'justify-center' : 'gap-2.5'}`}>
           <Icon
-            className="w-[17px] h-[17px] shrink-0"
-            style={{ color: item.active ? zoneDotColor : 'var(--text3)' }}
+            className="w-[18px] h-[18px] shrink-0 transition-colors"
+            style={{ color: active ? 'var(--accent)' : 'var(--text3)' }}
           />
-          <span className="text-[13.5px] leading-tight truncate">{item.label}</span>
+          {!collapsed && <span className="text-[13.5px] leading-tight truncate">{entry.label}</span>}
         </span>
-        {item.badge ? (
+
+        {!collapsed && badgeMeta?.value ? (
           <span
-            data-testid={item.testId === 'nav-messages' ? 'desktop-chat-unread-badge' : undefined}
+            data-testid={isMessages ? 'desktop-chat-unread-badge' : undefined}
             className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full shrink-0 tabular-nums"
             style={{
-              backgroundColor: item.badgeAccent
+              backgroundColor: badgeMeta.accent
                 ? 'var(--accent)'
-                : item.active
-                  ? 'var(--card)'
+                : active
+                  ? 'var(--accent-soft)'
                   : 'var(--bg2)',
-              color: item.badgeAccent ? '#fff' : 'var(--accent-text)',
+              color: badgeMeta.accent ? 'var(--accent-fg)' : 'var(--accent-text)',
             }}
           >
-            {item.badge}
+            {badgeMeta.value}
           </span>
+        ) : null}
+
+        {collapsed && badgeMeta?.value ? (
+          numericBadge ? (
+            <span
+              data-testid={isMessages ? 'desktop-chat-unread-badge' : undefined}
+              className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center tabular-nums"
+              style={{
+                backgroundColor: badgeMeta.accent ? 'var(--accent)' : 'var(--accent-soft)',
+                color: badgeMeta.accent ? 'var(--accent-fg)' : 'var(--accent-text)',
+              }}
+            >
+              {numericBadge}
+            </span>
+          ) : (
+            <span
+              aria-hidden="true"
+              className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full"
+              style={{ backgroundColor: 'var(--accent)' }}
+            />
+          )
         ) : null}
       </button>
     );
   };
 
-  const renderGroupSection = (
-    key: NavGroupKey,
-    label: string,
-    hasActiveChild: boolean,
-    children: React.ReactNode
-  ) => {
-    const isCollapsed = collapsed[key] && !hasActiveChild;
-    return (
-      <div className="space-y-0.5" data-testid={`sidebar-group-${key}`}>
-        <button
-          type="button"
-          onClick={() => toggleGroup(key)}
-          aria-expanded={!isCollapsed}
-          className="w-full px-2.5 py-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider rounded-lg cursor-pointer transition-colors hover:bg-black/[0.025]"
-          style={{ color: 'var(--text3)' }}
-        >
-          <span>{label}</span>
-          {isCollapsed ? (
-            <ChevronRight className="w-3.5 h-3.5 opacity-70" />
-          ) : (
-            <ChevronDown className="w-3.5 h-3.5 opacity-70" />
-          )}
-        </button>
-        {!isCollapsed && <div className="space-y-0.5">{children}</div>}
-      </div>
-    );
-  };
-
   return (
     <aside
-      className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 border-r z-30"
-      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+      data-collapsed={collapsed ? 'true' : 'false'}
+      className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 border-r z-30 transition-[width] duration-200 ease-out ${
+        collapsed ? 'lg:w-[72px]' : 'lg:w-[248px]'
+      }`}
+      style={{ backgroundColor: 'var(--surface-subtle)', borderColor: 'var(--border)' }}
     >
-      {/* Brand (click returns to Home) */}
-      <button
-        type="button"
-        onClick={() => onSelectTab('home')}
-        title="Quay lại trang Hôm nay"
-        className="w-full h-15 px-4 flex items-center border-b cursor-pointer text-left hover:bg-black/[0.015] transition-colors shrink-0"
+      {/* Top Header (h-14): Compact Brand + Quick Search + Collapse Toggle */}
+      <div
+        className={`h-14 border-b flex items-center shrink-0 ${
+          collapsed ? 'justify-center px-2' : 'justify-between gap-2 px-3'
+        }`}
         style={{ borderColor: 'var(--border)' }}
       >
-        <BrandLogo size="sm" subtitle="Học tiếng Anh mỗi ngày" />
-      </button>
+        <button
+          type="button"
+          onClick={() => onSelectTab('home')}
+          title="WordNest — Quay lại trang Hôm nay"
+          aria-label="WordNest — Quay lại trang Hôm nay"
+          className="inline-flex items-center min-w-0 rounded-lg p-1 cursor-pointer transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+        >
+          <BrandLogo size="sm" showWordmark={!collapsed} />
+        </button>
 
-      {/* Admin Return-to-Console Switcher */}
-      {currentUser.role === 'admin' && (
-        <div className="px-3 pt-3 shrink-0">
+        {!collapsed && (
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenPalette}
+              title="Tìm nhanh từ và bài học (Ctrl+K)"
+              aria-label="Tìm nhanh từ và bài học (Ctrl+K)"
+              className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--bg2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              style={{ color: 'var(--text3)' }}
+            >
+              <Search className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              data-testid="desktop-sidebar-collapse-btn"
+              onClick={onToggleCollapse}
+              title="Thu gọn thanh bên"
+              aria-label="Thu gọn thanh bên"
+              aria-expanded={true}
+              className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--bg2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              style={{ color: 'var(--text3)' }}
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Compact Utility Strip when Sidebar is Collapsed */}
+      {collapsed && (
+        <div
+          className="px-2 py-2 border-b flex flex-col items-center gap-1.5 shrink-0"
+          style={{ borderColor: 'var(--border)' }}
+        >
           <button
             type="button"
-            data-testid="back-to-admin-portal-btn"
-            onClick={onBackToAdmin}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-90 shadow-xs"
-            style={{ backgroundColor: 'var(--accent)' }}
+            data-testid="desktop-sidebar-collapse-btn"
+            onClick={onToggleCollapse}
+            title="Mở rộng thanh bên"
+            aria-label="Mở rộng thanh bên"
+            aria-expanded={false}
+            className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--bg2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+            style={{ color: 'var(--text2)' }}
           >
-            <Shield className="w-3.5 h-3.5 shrink-0" />
-            <span>Quay lại Cổng Admin</span>
+            <PanelLeftOpen className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onOpenPalette}
+            title="Tìm nhanh từ và bài học (Ctrl+K)"
+            aria-label="Tìm nhanh từ và bài học (Ctrl+K)"
+            className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--bg2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+            style={{ color: 'var(--text3)' }}
+          >
+            <Search className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Quick Search Trigger (Ctrl+K) */}
-      <div className="px-3 pt-3 pb-1 shrink-0">
-        <button
-          type="button"
-          onClick={onOpenPalette}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs transition-colors cursor-pointer hover:border-[var(--border2)]"
-          style={{
-            backgroundColor: 'var(--bg)',
-            borderColor: 'var(--border)',
-            color: 'var(--text3)',
-          }}
-        >
-          <span className="inline-flex items-center gap-2 truncate">
-            <Search className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Tìm nhanh từ / bài...</span>
-          </span>
-          <kbd
-            className="text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            Ctrl K
-          </kbd>
-        </button>
-      </div>
-
-      {/* Grouped Navigation (Driven by LEARNER_NAV_REGISTRY SSOT) */}
+      {/* Clean 2-Cluster Navigation (No uppercase group headers, no collapsible chevrons) */}
       <nav
-        className="flex-1 overflow-y-auto px-3 py-3 space-y-4"
+        className="flex-1 overflow-y-auto px-2.5 py-3"
         aria-label="Điều hướng chính"
         data-testid="desktop-primary-nav"
       >
-        {NAV_GROUPS.map((group) => {
-          const entries = getNavEntriesByGroup(group.key);
-          const hasActiveChild = entries.some((entry) => isNavEntryActive(entry, activeTab));
-          return (
-            <React.Fragment key={group.key}>
-              {renderGroupSection(
-                group.key,
-                group.label,
-                hasActiveChild,
-                <>
-                  {entries.map((entry) => {
-                    const badgeMeta = badgeByTestId.get(entry.testId);
-                    return renderTabButton({
-                      id: entry.id,
-                      testId: entry.testId,
-                      label: entry.label,
-                      icon: NAV_ICON_MAP[entry.iconKey],
-                      iconKey: entry.iconKey,
-                      active: isNavEntryActive(entry, activeTab),
-                      badge: badgeMeta?.value,
-                      badgeAccent: badgeMeta?.accent,
-                    });
-                  })}
+        <div className="space-y-1">{primaryClusterEntries.map(renderNavItem)}</div>
 
-                  {group.key === 'connect' && hasClassroomPortalAccess && (
-                    <Link
-                      href="/giao-vien"
-                      data-testid="nav-classroom-portal"
-                      className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left font-medium transition-colors hover:bg-black/[0.03]"
-                      style={{ color: 'var(--text2)' }}
-                    >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <Users className="w-[17px] h-[17px] shrink-0" style={{ color: 'var(--text3)' }} />
-                        <span className="text-[13.5px] leading-tight truncate">Lớp học</span>
-                      </span>
-                    </Link>
-                  )}
-                </>
-              )}
-            </React.Fragment>
-          );
-        })}
+        <div
+          role="separator"
+          className="my-3 mx-1.5 border-t"
+          style={{ borderColor: 'var(--border)' }}
+        />
+
+        <div className="space-y-1">
+          {secondaryClusterEntries.map(renderNavItem)}
+
+          {hasClassroomPortalAccess && (
+            <Link
+              href="/giao-vien"
+              data-testid="nav-classroom-portal"
+              title={collapsed ? 'Lớp học' : undefined}
+              aria-label={collapsed ? 'Lớp học' : undefined}
+              className={`w-full flex items-center rounded-xl text-left font-medium transition-colors hover:bg-[var(--bg2)]/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+                collapsed
+                  ? 'justify-center h-10 w-10 mx-auto px-0'
+                  : 'justify-between gap-2.5 h-10 px-3'
+              }`}
+              style={{ color: 'var(--text2)' }}
+            >
+              <span className={`flex items-center min-w-0 ${collapsed ? 'justify-center' : 'gap-2.5'}`}>
+                <Users className="w-[18px] h-[18px] shrink-0" style={{ color: 'var(--text3)' }} />
+                {!collapsed && <span className="text-[13.5px] leading-tight truncate">Lớp học</span>}
+              </span>
+            </Link>
+          )}
+        </div>
       </nav>
 
       {/* Minimized Update Pill */}
       {hasAvailableUpdate && !updateModalOpen && (
-        <div className="px-3 pb-2 shrink-0">
+        <div className="px-2.5 pb-2 shrink-0">
           <button
             type="button"
             onClick={onOpenUpdateModal}
-            className="w-full px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2 transition-all hover:opacity-90 cursor-pointer"
+            title={`Có bản mới v${latestVersion} — Bấm để xem`}
+            aria-label={`Có bản mới v${latestVersion}`}
+            className={`rounded-xl border flex items-center transition-all hover:opacity-90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+              collapsed
+                ? 'w-10 h-10 mx-auto justify-center'
+                : 'w-full px-3 py-2 justify-between gap-2 text-left'
+            }`}
             style={{
               backgroundColor: 'var(--green-soft)',
               borderColor: 'var(--green-border)',
@@ -421,113 +464,228 @@ export function DesktopSidebar({
           >
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold truncate">
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Có bản mới v{latestVersion}</span>
+              {!collapsed && <span className="truncate">Bản mới v{latestVersion}</span>}
             </span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[var(--green)] text-white shrink-0">
-              Xem
-            </span>
+            {!collapsed && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[var(--green)] text-white shrink-0">
+                Xem
+              </span>
+            )}
           </button>
         </div>
       )}
 
-      {/* Quiet Footer Controls */}
-      <div className="p-3 border-t space-y-2 shrink-0" style={{ borderColor: 'var(--border)' }}>
-        <div className="space-y-2">
-          <button
-            type="button"
-            data-testid="desktop-account-profile-btn"
-            onClick={onOpenAccountModal}
-            className="w-full flex items-center gap-2.5 min-w-0 p-1.5 rounded-xl text-left transition-colors hover:bg-black/[0.04] cursor-pointer"
-            title="Mở Hồ sơ & Cài đặt tài khoản"
-            aria-label="Mở Hồ sơ và Cài đặt tài khoản"
+      {/* Single Unified Footer User Card + Account Popover (role="menu") */}
+      <div
+        ref={accountMenuContainerRef}
+        className="relative p-2.5 border-t shrink-0"
+        style={{ borderColor: 'var(--border)' }}
+      >
+        {accountMenuOpen && (
+          <div
+            role="menu"
+            data-testid="desktop-account-popover"
+            aria-label="Menu tài khoản và tiện ích"
+            className={`absolute z-50 rounded-2xl border p-1.5 space-y-0.5 ${
+              collapsed ? 'bottom-2 left-full ml-2 w-60' : 'bottom-full left-2.5 right-2.5 mb-2'
+            }`}
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+              boxShadow: 'var(--shadow-lg)',
+            }}
           >
-            <div
-              className="w-8 h-8 rounded-full border flex items-center justify-center text-xs font-semibold shrink-0"
-              style={{
-                backgroundColor: 'var(--accent-soft)',
-                borderColor: 'var(--border2)',
-                color: 'var(--accent-text)',
-              }}
-            >
-              {(currentUser.displayName || currentUser.username || 'H')
-                .trim()
-                .charAt(0)
-                .toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div
-                className="text-xs font-semibold truncate"
-                data-testid="sidebar-user-display-name"
-              >
-                {currentUser.displayName}
+            {/* Compact user summary header inside menu */}
+            <div className="px-2.5 py-2 border-b mb-1" style={{ borderColor: 'var(--border)' }}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
+                  {currentUser.displayName}
+                </span>
+                <span
+                  className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0"
+                  style={{
+                    backgroundColor: planBadge.isPaid ? 'var(--accent-soft)' : 'var(--bg2)',
+                    color: planBadge.isPaid ? 'var(--accent-text)' : 'var(--text3)',
+                  }}
+                >
+                  {planBadge.label}
+                </span>
               </div>
-              <div className="text-[10.5px] truncate" style={{ color: 'var(--text3)' }}>
+              <div className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
                 @{currentUser.username}
               </div>
             </div>
-          </button>
 
-          <div className="grid grid-cols-3 gap-1.5">
+            {currentUser.role === 'admin' && (
+              <button
+                type="button"
+                role="menuitem"
+                data-testid="back-to-admin-portal-btn"
+                onClick={() => {
+                  setAccountMenuOpen(false);
+                  onBackToAdmin();
+                }}
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-left cursor-pointer transition-colors hover:opacity-90"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  color: 'var(--accent-text)',
+                }}
+              >
+                <Shield className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                <span>Quay lại Cổng Admin</span>
+              </button>
+            )}
+
             <button
               type="button"
-              data-testid="desktop-quick-help-btn"
-              onClick={onOpenQuickHelp}
-              className="h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--text2)',
+              role="menuitem"
+              onClick={() => {
+                setAccountMenuOpen(false);
+                onOpenAccountModal();
               }}
-              title="Hướng dẫn nhanh"
-              aria-label="Mở hướng dẫn nhanh"
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-left cursor-pointer transition-colors hover:bg-[var(--bg2)]"
+              style={{ color: 'var(--text)' }}
             >
-              <HelpCircle className="w-4 h-4" />
+              <Settings className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+              <span>Hồ sơ &amp; Cài đặt</span>
             </button>
+
             <button
               type="button"
-              onClick={onToggleTheme}
-              className="h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--text2)',
+              role="menuitem"
+              onClick={() => {
+                onToggleTheme();
               }}
-              title={theme === 'light' ? 'Chuyển sang giao diện tối' : 'Chuyển sang giao diện sáng'}
               aria-label="Đổi giao diện sáng/tối"
+              className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-left cursor-pointer transition-colors hover:bg-[var(--bg2)]"
+              style={{ color: 'var(--text)' }}
             >
-              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              <span className="inline-flex items-center gap-2.5">
+                {theme === 'light' ? (
+                  <Moon className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+                ) : (
+                  <Sun className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+                )}
+                <span>Giao diện</span>
+              </span>
+              <span
+                className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full"
+                style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
+              >
+                {theme === 'light' ? 'Sáng' : 'Tối'}
+              </span>
             </button>
+
             <button
               type="button"
-              onClick={onLogout}
-              className="h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors hover:opacity-85"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--text2)',
+              role="menuitem"
+              data-testid="desktop-quick-help-btn"
+              onClick={() => {
+                setAccountMenuOpen(false);
+                onOpenQuickHelp();
               }}
-              title="Đăng xuất"
-              aria-label="Đăng xuất"
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-left cursor-pointer transition-colors hover:bg-[var(--bg2)]"
+              style={{ color: 'var(--text)' }}
             >
-              <LogOut className="w-4 h-4" />
+              <HelpCircle className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+              <span>Hướng dẫn nhanh</span>
+            </button>
+
+            <Link
+              href="/bang-gia"
+              role="menuitem"
+              onClick={() => setAccountMenuOpen(false)}
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-left cursor-pointer transition-colors hover:bg-[var(--bg2)]"
+              style={{ color: 'var(--text)' }}
+            >
+              <CreditCard className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+              <span>Bảng giá &amp; Nâng cấp</span>
+            </Link>
+
+            <div
+              role="separator"
+              className="my-1 border-t"
+              style={{ borderColor: 'var(--border)' }}
+            />
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setAccountMenuOpen(false);
+                onLogout();
+              }}
+              aria-label="Đăng xuất"
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-left cursor-pointer transition-colors hover:bg-[var(--red-soft)]"
+              style={{ color: 'var(--red-text)' }}
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span>Đăng xuất</span>
             </button>
           </div>
-        </div>
+        )}
 
-        <div
-          className="pt-2 border-t flex items-center justify-between text-[11px] font-medium px-1"
-          style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}
+        <button
+          type="button"
+          data-testid="desktop-account-profile-btn"
+          aria-haspopup="menu"
+          aria-expanded={accountMenuOpen}
+          onClick={() => setAccountMenuOpen((open) => !open)}
+          title={
+            collapsed
+              ? `${currentUser.displayName} (${planBadge.label}) — Tài khoản & Cài đặt`
+              : 'Mở menu tài khoản & cài đặt'
+          }
+          aria-label="Mở menu tài khoản và cài đặt"
+          className={`w-full flex items-center rounded-xl text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+            collapsed
+              ? 'justify-center h-10 w-10 mx-auto p-0 hover:bg-[var(--bg2)]/70'
+              : 'gap-2.5 p-2 hover:bg-[var(--bg2)]/70'
+          }`}
+          style={{
+            backgroundColor: accountMenuOpen ? 'var(--card)' : 'transparent',
+            boxShadow: accountMenuOpen ? 'var(--shadow-sm)' : 'none',
+          }}
         >
-          <Link href="/gioi-thieu" className="hover:underline">
-            Giới thiệu
-          </Link>
-          <Link href="/bang-gia" className="hover:underline">
-            Bảng giá
-          </Link>
-          <Link href="/huong-dan" className="hover:underline">
-            Hướng dẫn
-          </Link>
-        </div>
+          <div
+            className="w-8 h-8 rounded-full border flex items-center justify-center text-xs font-semibold shrink-0"
+            style={{
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'var(--border2)',
+              color: 'var(--accent-text)',
+            }}
+          >
+            {userInitial}
+          </div>
+          {!collapsed && (
+            <>
+              <div className="min-w-0 flex-1">
+                <div
+                  className="text-xs font-semibold truncate leading-tight"
+                  data-testid="sidebar-user-display-name"
+                  style={{ color: 'var(--text)' }}
+                >
+                  {currentUser.displayName}
+                </div>
+                <div className="mt-0.5 flex items-center gap-1.5 min-w-0">
+                  <span
+                    className="text-[10px] font-semibold px-1.5 py-0.25 rounded-full shrink-0"
+                    style={{
+                      backgroundColor: planBadge.isPaid ? 'var(--accent-soft)' : 'var(--bg2)',
+                      color: planBadge.isPaid ? 'var(--accent-text)' : 'var(--text3)',
+                    }}
+                  >
+                    {planBadge.label}
+                  </span>
+                  <span className="text-[10.5px] truncate" style={{ color: 'var(--text3)' }}>
+                    @{currentUser.username}
+                  </span>
+                </div>
+              </div>
+              <ChevronsUpDown className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
+            </>
+          )}
+        </button>
       </div>
     </aside>
   );
@@ -707,19 +865,20 @@ interface MobileBottomNavProps {
   onOpenAccountModal: () => void;
   onOpenQuickHelp?: () => void;
   onToggleTheme?: () => void;
+  onLogout?: () => void;
 }
 
 export function MobileBottomNav({
   currentUser,
   primaryNavItems,
   activeTab,
-  chatUnreadCount,
   journeyBadge,
   theme = 'light',
   onSelectTab,
   onOpenAccountModal,
   onOpenQuickHelp,
   onToggleTheme,
+  onLogout,
 }: MobileBottomNavProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const moreSheetRef = useRef<HTMLDivElement | null>(null);
@@ -742,12 +901,19 @@ export function MobileBottomNav({
     badge: badgeByTestId.get(entry.testId),
   }));
 
-  const moreSkillEntries = getMobileMoreNavEntriesByGroup('skills');
-  const moreConnectEntries = getMobileMoreNavEntriesByGroup('connect');
-  const morePersonalEntries = getMobileMoreNavEntriesByGroup('personal');
+  // Deduplicated Mobile "Thêm" sheet: excludes `messages` (already on MobileTopHeader)
+  const moreStudyEntries = LEARNER_NAV_REGISTRY.filter(
+    (entry) => entry.id === 'dictation' || entry.id === 'progress'
+  );
 
-  const isMoreActive = isMobileMoreTabActive(activeTab);
-  const moreActiveLabel = getMobileMoreActiveLabel(activeTab);
+  const isMoreActive = activeTab === 'dictation' || activeTab === 'progress';
+  const moreActiveLabel =
+    activeTab === 'dictation' ? 'Nghe chép' : activeTab === 'progress' ? 'Kết quả' : 'Thêm';
+
+  const hasClassroomPortalAccess =
+    currentUser?.role === 'teacher' ||
+    currentUser?.role === 'club_leader' ||
+    currentUser?.role === 'admin';
 
   const handlePickFromMore = (tab: NavTab) => {
     setMoreOpen(false);
@@ -772,13 +938,20 @@ export function MobileBottomNav({
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--border)' }}>
+            <div
+              className="flex items-center justify-between gap-2 pb-2.5 border-b"
+              style={{ borderColor: 'var(--border)' }}
+            >
               <div className="min-w-0">
-                <h2 id="mobile-more-nav-title" className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
-                  Thêm mục học &amp; Cá nhân
+                <h2
+                  id="mobile-more-nav-title"
+                  className="text-sm font-semibold"
+                  style={{ color: 'var(--text)' }}
+                >
+                  Thêm mục học &amp; Tiện ích
                 </h2>
                 <p className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
-                  Chọn nhanh kỹ năng, hướng dẫn hoặc giao diện
+                  Nghe chép, kết quả học, cài đặt và giao diện
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -813,7 +986,11 @@ export function MobileBottomNav({
                       color: 'var(--text2)',
                     }}
                     aria-label="Đổi chế độ sáng tối"
-                    title={theme === 'light' ? 'Chuyển sang giao diện tối' : 'Chuyển sang giao diện sáng'}
+                    title={
+                      theme === 'light'
+                        ? 'Chuyển sang giao diện tối'
+                        : 'Chuyển sang giao diện sáng'
+                    }
                   >
                     {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
                   </button>
@@ -834,161 +1011,168 @@ export function MobileBottomNav({
               </div>
             </div>
 
-            <div className="space-y-3">
-              {/* Nhóm 1: Luyện kỹ năng */}
-              {moreSkillEntries.length > 0 && (
-                <div className="space-y-1.5">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider px-1" style={{ color: 'var(--text3)' }}>
-                    Luyện kỹ năng
-                  </div>
-                  {moreSkillEntries.map((entry) => {
-                    const Icon = NAV_ICON_MAP[entry.iconKey];
-                    const active = isNavEntryActive(entry, activeTab);
-                    return (
-                      <button
-                        key={entry.testId}
-                        type="button"
-                        data-testid={`mobile-${entry.testId}`}
-                        aria-current={active ? 'page' : undefined}
-                        onClick={() => handlePickFromMore(entry.id)}
-                        className="w-full min-h-[48px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-3 text-left cursor-pointer"
-                        style={{
-                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
-                          borderColor: active ? 'var(--accent)' : 'var(--border)',
-                          color: active ? 'var(--accent-text)' : 'var(--text)',
-                        }}
-                      >
-                        <span className="flex items-center gap-3 min-w-0">
-                          <Icon className="w-4.5 h-4.5 shrink-0" />
-                          <span className="min-w-0">
-                            <span className="block text-sm font-semibold leading-tight">{entry.label}</span>
-                            <span className="block text-[11px]" style={{ color: 'var(--text3)' }}>
-                              {entry.subtitle}
-                            </span>
-                          </span>
-                        </span>
-                        <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Nhóm 2: Kết nối */}
-              {moreConnectEntries.length > 0 && (
-                <div className="space-y-1.5">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider px-1" style={{ color: 'var(--text3)' }}>
-                    Kết nối
-                  </div>
-                  {moreConnectEntries.map((entry) => {
-                    const Icon = NAV_ICON_MAP[entry.iconKey];
-                    const active = isNavEntryActive(entry, activeTab);
-                    const isMessages = entry.id === 'messages';
-                    return (
-                      <button
-                        key={entry.testId}
-                        type="button"
-                        data-testid={isMessages ? 'mobile-more-nav-messages' : `mobile-${entry.testId}`}
-                        aria-current={active ? 'page' : undefined}
-                        onClick={() => handlePickFromMore(entry.id)}
-                        className="w-full min-h-[48px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-3 text-left cursor-pointer"
-                        style={{
-                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
-                          borderColor: active ? 'var(--accent)' : 'var(--border)',
-                          color: active ? 'var(--accent-text)' : 'var(--text)',
-                        }}
-                      >
-                        <span className="flex items-center gap-3 min-w-0">
-                          <Icon className="w-4.5 h-4.5 shrink-0" />
-                          <span className="min-w-0">
-                            <span className="block text-sm font-semibold leading-tight">{entry.label}</span>
-                            <span className="block text-[11px]" style={{ color: 'var(--text3)' }}>
-                              {entry.subtitle}
-                            </span>
-                          </span>
-                        </span>
-                        {isMessages && chatUnreadCount > 0 ? (
-                          <span
-                            className="px-2 py-0.5 rounded-full text-[11px] font-bold text-white tabular-nums"
-                            style={{ backgroundColor: 'var(--accent)' }}
-                          >
-                            {chatUnreadCount > 99 ? '99+' : chatUnreadCount}
-                          </span>
-                        ) : (
-                          <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Nhóm 3: Cá nhân */}
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-semibold uppercase tracking-wider px-1" style={{ color: 'var(--text3)' }}>
-                  Cá nhân
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {morePersonalEntries.map((entry) => {
-                    const Icon = NAV_ICON_MAP[entry.iconKey];
-                    const active = isNavEntryActive(entry, activeTab);
-                    return (
-                      <button
-                        key={entry.testId}
-                        type="button"
-                        data-testid={`mobile-${entry.testId}`}
-                        aria-current={active ? 'page' : undefined}
-                        onClick={() => handlePickFromMore(entry.id)}
-                        className="min-h-[52px] px-3 py-2.5 rounded-2xl border flex items-center gap-2.5 text-left cursor-pointer"
-                        style={{
-                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
-                          borderColor: active ? 'var(--accent)' : 'var(--border)',
-                          color: active ? 'var(--accent-text)' : 'var(--text)',
-                        }}
-                      >
-                        <Icon className="w-4 h-4 shrink-0" />
-                        <span className="text-xs font-semibold leading-tight">{entry.label}</span>
-                      </button>
-                    );
-                  })}
-                  {(currentUser?.role === 'teacher' ||
-                    currentUser?.role === 'club_leader' ||
-                    currentUser?.role === 'admin') && (
-                    <Link
-                      href="/giao-vien"
-                      data-testid="mobile-nav-teacher-portal"
-                      onClick={() => setMoreOpen(false)}
-                      className="min-h-[52px] px-3 py-2.5 rounded-2xl border flex items-center gap-2.5 text-left cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--bg)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--text)',
-                      }}
-                    >
-                      <Users className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
-                      <span className="text-xs font-semibold leading-tight">Lớp học / CLB</span>
-                    </Link>
-                  )}
+            {/* Study & Progress entries (deduplicated: no duplicate Tin nhắn) */}
+            <div className="space-y-2">
+              {moreStudyEntries.map((entry) => {
+                const Icon = NAV_ICON_MAP[entry.iconKey];
+                const active = isNavEntryActive(entry, activeTab);
+                return (
                   <button
+                    key={entry.testId}
                     type="button"
-                    data-testid="mobile-more-nav-settings"
-                    onClick={() => {
-                      setMoreOpen(false);
-                      onOpenAccountModal();
-                    }}
-                    className="min-h-[52px] px-3 py-2.5 rounded-2xl border flex items-center gap-2.5 text-left cursor-pointer"
+                    data-testid={`mobile-${entry.testId}`}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => handlePickFromMore(entry.id)}
+                    className="w-full min-h-[48px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-3 text-left cursor-pointer"
                     style={{
-                      backgroundColor: 'var(--bg)',
-                      borderColor: 'var(--border)',
-                      color: 'var(--text)',
+                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                      borderColor: active ? 'var(--accent)' : 'var(--border)',
+                      color: active ? 'var(--accent-text)' : 'var(--text)',
                     }}
                   >
-                    <Settings className="w-4 h-4 shrink-0" />
-                    <span className="text-xs font-semibold leading-tight">Hồ sơ &amp; Cài đặt</span>
+                    <span className="flex items-center gap-3 min-w-0">
+                      <Icon className="w-4.5 h-4.5 shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold leading-tight">
+                          {entry.label}
+                        </span>
+                        <span className="block text-[11px]" style={{ color: 'var(--text3)' }}>
+                          {entry.subtitle}
+                        </span>
+                      </span>
+                    </span>
+                    <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
                   </button>
-                </div>
-              </div>
+                );
+              })}
+
+              {hasClassroomPortalAccess && (
+                <Link
+                  href="/giao-vien"
+                  data-testid="mobile-nav-teacher-portal"
+                  onClick={() => setMoreOpen(false)}
+                  className="w-full min-h-[48px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-3 text-left cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Users
+                      className="w-4.5 h-4.5 shrink-0"
+                      style={{ color: 'var(--accent-text)' }}
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold leading-tight">
+                        Lớp học / CLB
+                      </span>
+                      <span className="block text-[11px]" style={{ color: 'var(--text3)' }}>
+                        Cổng quản lý lớp &amp; giao bài
+                      </span>
+                    </span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+                </Link>
+              )}
             </div>
+
+            {/* Account, Theme, Guide & Pricing grid */}
+            <div
+              className="pt-2 border-t grid grid-cols-2 gap-2"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <button
+                type="button"
+                data-testid="mobile-more-nav-settings"
+                onClick={() => {
+                  setMoreOpen(false);
+                  onOpenAccountModal();
+                }}
+                className="min-h-[48px] px-3 py-2.5 rounded-2xl border flex items-center gap-2.5 text-left cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text)',
+                }}
+              >
+                <Settings className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+                <span className="text-xs font-semibold leading-tight">Hồ sơ &amp; Cài đặt</span>
+              </button>
+
+              {onToggleTheme && (
+                <button
+                  type="button"
+                  onClick={onToggleTheme}
+                  className="min-h-[48px] px-3 py-2.5 rounded-2xl border flex items-center gap-2.5 text-left cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  {theme === 'light' ? (
+                    <Moon className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+                  ) : (
+                    <Sun className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+                  )}
+                  <span className="text-xs font-semibold leading-tight">
+                    {theme === 'light' ? 'Giao diện tối' : 'Giao diện sáng'}
+                  </span>
+                </button>
+              )}
+
+              <Link
+                href="/huong-dan"
+                onClick={() => setMoreOpen(false)}
+                className="min-h-[48px] px-3 py-2.5 rounded-2xl border flex items-center gap-2.5 text-left cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text)',
+                }}
+              >
+                <HelpCircle className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+                <span className="text-xs font-semibold leading-tight">Hướng dẫn</span>
+              </Link>
+
+              <Link
+                href="/bang-gia"
+                onClick={() => setMoreOpen(false)}
+                className="min-h-[48px] px-3 py-2.5 rounded-2xl border flex items-center gap-2.5 text-left cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text)',
+                }}
+              >
+                <CreditCard className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+                <span className="text-xs font-semibold leading-tight">Bảng giá</span>
+              </Link>
+            </div>
+
+            {/* Separated Logout Action at bottom */}
+            {onLogout && (
+              <div className="pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onLogout();
+                  }}
+                  aria-label="Đăng xuất"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: 'var(--red-soft)',
+                    borderColor: 'var(--red-border)',
+                    color: 'var(--red-text)',
+                  }}
+                >
+                  <LogOut className="w-4 h-4 shrink-0" />
+                  <span>Đăng xuất</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1057,14 +1241,6 @@ export function MobileBottomNav({
               }}
             >
               <LayoutGrid className="w-4.5 h-4.5" />
-              {chatUnreadCount > 0 && (
-                <span
-                  className="absolute -top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold text-white flex items-center justify-center tabular-nums"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  {chatUnreadCount > 99 ? '99+' : chatUnreadCount}
-                </span>
-              )}
             </div>
             <span className={isMoreActive || moreOpen ? 'font-semibold' : ''}>
               {moreActiveLabel}

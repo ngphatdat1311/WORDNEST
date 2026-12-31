@@ -6,6 +6,45 @@
 
 ---
 
+## Bàn giao 31/12/2026 (HOÀN TẤT Đợt 3: Gom Gọn Cài Đặt `ProgressView` + Đồng Bộ `TeacherClubPortal` & `AdminShellChrome` · Trọn Bộ 3 Đợt Giao Diện + Bảo Trì + R2/Worker Đạt XANH 100% · Nhánh `chao_tro_ly`)
+- **Đợt 3 (Phòng 05 — Thiết kế UI/UX):**
+  - `src/components/ProgressView.tsx`: Gom 2 thanh cài đặt rời chồng nhau thành **1 khối accordion duy nhất mặc định đóng** (`toggle-study-settings-btn`, lồng gọn `Tùy chọn nâng cao` bên trong), trả toàn bộ trang trên về báo cáo tiến độ sạch sẽ (giữ nguyên 100% selector cho `e2e-verify.mjs` & `ui-foundation-system.test.ts`).
+  - `src/components/TeacherClubPortal.tsx`: Chuyển đầu trang & hàng tab quản lý lớp sang dùng chuẩn `PageHeader` và `PageTabs` đồng bộ toàn app.
+  - `src/components/admin/AdminShellChrome.tsx`: Đồng bộ thanh bên Admin cùng ngôn ngữ thiết kế Phương án 1 (`--surface-subtle`, `248px`, thẻ chọn `--card` + vạch nhấn `3px --accent`), giữ nguyên 100% RBAC và `AdminPortalShell.tsx` dưới trần `1,200` dòng.
+- **Kiểm định độc lập Phòng 06 (XANH 100%):** `tsc` Next.js & Worker (`0` lỗi), `eslint` (`0` lỗi), `npm test` (**875/875 pass**), `verify:commercial` (`100% PASS`), Playwright Desktop `1440×900` & Mobile `390×844` trên `ProgressView` & `/giao-vien` (`0` lỗi console/page, `0px` tràn ngang).
+- **Trạng thái Git & Production:** Cloudflare R2 (`180/180` file) & Cloudflare Worker đã live; toàn bộ mã nguồn Đợt 1 + Đợt 2 + Đợt 3 đang sẵn sàng trên nhánh `chao_tro_ly`, chờ Founder duyệt gộp `main` & đẩy lên Vercel.
+
+---
+
+## Bàn giao 31/12/2026 (HOÀN TẤT Đợt 2 Dọn Bố Cục 4 Trang Chính + Đồng Bộ 180 File R2 Private & Deploy Cloudflare Worker Vá Dứt Điểm `IMG-01` · Nhánh `chao_tro_ly` · Phòng 06 Chấm XANH 100%)
+- **1. Đồng bộ Production theo phê duyệt của Founder (Phòng 03 — Công nghệ):**
+  - `npm run upload:r2:private`: Tải lên thành công **180/180 file (183.31 MB)** vào bucket `wordnest-exam-assets-private`, gồm đủ **12/12 ảnh Part 1** của 2 bộ đề mới (`toeic-ai-450-t3` & `toeic-ai-600-t5`).
+  - `wrangler deploy` (`wordnest-d1-api`, Version `4ce2bf27-df6e-4254-a99b-2c08f834b0bb`): Kiểm chứng live `/health` (`200 OK`, `r2Bound: true`) và `/public/system-status` (`200 OK`).
+- **2. Đợt 2 — Chuẩn hóa bố cục 4 trang chính (Phòng 05 — Thiết kế UI/UX):**
+  - `HomeView.tsx`: Xóa lặp thanh "Mục tiêu hôm nay" trên Header, ẩn 3 thẻ lối tắt lặp Sidebar trên Desktop (giữ gọn trên Mobile).
+  - `VocabHubView.tsx`: Gọn đầu trang còn đúng 2 nút hành động + 1 hàng `PageTabs`, bỏ nút `6 Trò chơi` trùng lặp.
+  - `ExamView.tsx`: Chuyển đầu trang sang `PageHeader` chuẩn, rút còn 3 tab lõi (bỏ tab `Hành trình` lặp + thêm nút `Xem Hành trình`).
+  - `DictationView.tsx`: Nén thẻ `Gợi ý tuần` thành 1 dòng gọn (`58px`) giúp hàng đầu tiên của lưới bài nghe hiện rõ trên nếp gấp ở cả `1440×900` và `1366×768`.
+- **3. Kiểm định độc lập Phòng 06 (XANH 100%):** `tsc`, `eslint`, `npm test` (**875/875 pass**), `verify:commercial` (`100% PASS`), Playwright Desktop `1440×900`, Laptop `1366×768` & Mobile `390×844` (`0` lỗi console/page, `0px` tràn ngang, `12/12` ảnh bìa đề thi `360×480` hiển thị đầy đủ).
+- **Trạng thái Git & Web Vercel:** Toàn bộ code Đợt 1 + Đợt 2 đang nằm an toàn trên nhánh `chao_tro_ly` (chưa gộp vào `main` / chưa đẩy lên Vercel — chờ Founder duyệt).
+
+---
+
+## Bàn giao 31/12/2026 (HOÀN TẤT Đợt 1: Thanh Bên Phương Án 1 + Chế Độ Bảo Trì / Đang Cập Nhật 2 Trạng Thái + Kiểm Định Ảnh Đề Thi & Vá `IMG-03`/`IMG-04` · Nhánh `chao_tro_ly` · Phòng 06 Chấm XANH 100%)
+- **Điều phối 3 phòng ban (`Phòng 03 Công nghệ`, `Phòng 05 Thiết kế UI/UX`, `Phòng 06 QA & Bảo mật — Độc lập`):**
+  1. **Chế độ Bảo trì / Đang Cập Nhật (`src/lib/maintenance-mode.ts`, `src/proxy.ts`, `cloudflare/d1-worker/src/index.ts`, `src/components/MaintenanceScreen.tsx`, `src/app/bao-tri/page.tsx`, `src/app/admin/page.tsx`, `AdminSystemConfigTab.tsx`, `AppShell.tsx`):**
+     - Hỗ trợ 2 chế độ *Đang nâng cấp phiên bản mới* (`updating`, xanh dịu) và *Đang bảo trì hệ thống* (`maintenance`, hổ phách dịu), có đồng hồ dự kiến mở lại, hộp cam kết an toàn dữ liệu 100%, nút Kiểm tra lại + tự kiểm tra 30s, hẹn giờ báo trước 5 phút & tự lưu nháp bài thi đang làm dở (`examStudioActive`).
+     - Bảo vệ 2 tầng: Công tắc 1 chạm trong Admin Portal + biến môi trường khẩn cấp `WORDNEST_MAINTENANCE_MODE`; luôn miễn chặn cổng thanh toán PayOS (`/api/billing/payos/webhook`, `/webhooks/payos`), `/admin`, `/bao-tri`, `/api/auth/*`, `/api/health`, `/api/system-status` và phiên Admin hợp lệ; trả đúng HTTP `503` + `Retry-After` + `Cache-Control: private, no-store, max-age=0` + `X-Robots-Tag: noindex, nofollow`.
+  2. **Làm lại Thanh bên Phương án 1 (`src/components/shell/AppShellNavigation.tsx`, `src/components/AppShell.tsx`):**
+     - Đổi nền sang `--surface-subtle`, gom còn 2 cụm sạch (bỏ 4 nhóm vụn & mũi tên gập mở thừa), thêm nút thu gọn `248px ↔ 72px` (tự động thu gọn khi vào Phòng thi), gom chân thanh bên vào 1 thẻ Tài khoản + Account Popover (hết bấm nhầm Đăng xuất), và xóa trùng mục `Tin nhắn` trên Mobile sheet `Thêm`.
+  3. **Kiểm định toàn bộ hình ảnh đề thi & vá lỗi UI (`src/components/exam/WordPaperEditor.tsx`):**
+     - Xác minh 234/234 ảnh trong 87 file `.tex` và 45/45 ảnh bìa trên đĩa nguyên vẹn 100%.
+     - Vá `IMG-03`/`IMG-04`: `ExamPaperImage` tự reset trạng thái lỗi khi đổi `src`, nút thử tải lại gửi request mới (`?retry=N`) kèm thông báo thân thiện.
+     - **Mục chờ Founder duyệt chạy trên Production (`IMG-01`):** 2 bộ đề mới `toeic-ai-450-t3` & `toeic-ai-600-t5` (12 ảnh Part 1) chưa đồng bộ lên Cloudflare Private R2 Production — cần Founder duyệt trước khi chạy `npm run upload:r2:private` + `wrangler deploy`.
+- **Kiểm định Phòng 06 (XANH 100%):** `tsc` Next.js & Worker (`0` lỗi), `eslint` (`0` lỗi), `npm test` (**875/875 pass**), `verify:commercial` (`100% PASS`), Playwright Desktop `1440×900` & Mobile `390×844` (`0` lỗi console/page, `0px` tràn ngang, `6/6` ảnh Part 1 hiển thị), và Live HTTP `503` kill-switch test PASS. Chưa chạm Production.
+
+---
+
 ## Bàn giao 31/12/2026 (HOÀN TẤT Gộp Toàn Bộ 6 Phiên Song Song + Hệ Điều Hành 11 Phòng Ban + Vá 3 Xung Đột Kiểm Thử/Migration 0016 · Chuẩn Bị Đẩy Lên `origin/main`)
 - **6 phiên đã gộp đồng bộ sạch vào `main`:**
   1. **Admin Super Powers & Live Auto-Sync** (`feat/admin-super-powers`: 7 commit `bfc269a..28e976f`).
