@@ -6,6 +6,32 @@
 
 ---
 
+## Bàn giao 31/12/2026 (HOÀN TẤT Gộp Toàn Bộ 6 Phiên Song Song + Hệ Điều Hành 11 Phòng Ban + Vá 3 Xung Đột Kiểm Thử/Migration 0016 · Chuẩn Bị Đẩy Lên `origin/main`)
+- **6 phiên đã gộp đồng bộ sạch vào `main`:**
+  1. **Admin Super Powers & Live Auto-Sync** (`feat/admin-super-powers`: 7 commit `bfc269a..28e976f`).
+  2. **Chiến dịch 5 Đợt Pháp Lý, Bản Quyền & Quyền Riêng Tư 10 Năm** (`b8a0b65` + cập nhật câu chữ kiểm định đa lớp trong `ai-generated-exams-meta.ts` & `register-approved-exam.mjs`).
+  3. **Nâng cấp Chat Zalo (Ảnh, Sticker, Trả lời, Thông báo) + Migration `0016_chat_image_reply_refs.sql`** (`1ded7f8`).
+  4. **Nhà máy Đề TOEIC — Nạp 2 Bộ Đề Mới `toeic-ai-450-t3` & `toeic-ai-600-t5`** (tổng **14 bộ / 28 đề / 2.800 câu**, `b32ae6e`).
+  5. **Tinh chỉnh Giao diện & Độ rộng ~35 Màn hình** (`4dffd02`).
+  6. **Hệ Điều Hành Ban Điều Hành & 11 Phòng Ban Chuyên Trách EdTech** (`.agents/rules/wordnest-departments-orchestrator.md`, `.agents/skills/wordnest-departments/SKILL.md`, `docs/organization/*`, `b0f99a9`).
+- **3 xung đột liên phiên đã phát hiện & xử lý triệt để trước khi push:**
+  - Đăng ký `0016_chat_image_reply_refs.sql` vào `MIGRATION_CLASSIFICATION` (`scripts/d1-safe-migrate.mjs`) + bổ sung kiểm chứng `0016` vào `scripts/preflight-prod-check.mjs`, `tests/p8-production-readiness.test.ts` và `tests/p9-launch-simulation-dr.test.ts`.
+  - Cập nhật `tests/p11-super-admin-authority-matrix.test.ts` khớp hành vi `BE-05` (`404` cho feedback ID không tồn tại).
+  - Gộp sạch nhật ký `docs/launch-playbook/SESSION_HANDOFF.md` giữ nguyên 100% lịch sử; giữ nguyên 100% 6 thư mục `wordnest-social-*` (untracked) và `.env*`.
+- **Lưu ý vận hành Production sau khi push GitHub:** Khi muốn kích hoạt trên máy chủ thật, cần tự chạy thủ công (1) `d1-safe-migrate` cho `0016_chat_image_reply_refs.sql` + `wrangler deploy` cho Cloudflare Worker mới, và (2) `npm run publish:exams` nếu muốn phát hành OTA 2 bộ đề `450-t3` & `600-t5` cho máy Desktop.
+
+---
+
+## Bàn giao 31/12/2026 (HOÀN TẤT Thiết Lập Hệ Điều Hành Ban Điều Hành & 11 Phòng Ban Chuyên Trách EdTech · Nhánh `setup_edtech_departments_agents` · Không chạm mã nguồn app hay Production)
+- **Trạng thái Git & An toàn:** Chạy hoàn toàn trên nhánh riêng `setup_edtech_departments_agents` (trên nền `main` @ `86dc9aa`). Không chỉnh sửa bất kỳ mã nguồn ứng dụng (`src/`, `cloudflare/`, `electron/`), không chạm dữ liệu hay Production (`wordnest.io.vn`).
+- **Kiến trúc Tổ chức Đã Được Chủ Dự Án Phê Duyệt & Lưu Lâu Dài (17 tệp cấu hình & sổ tay):**
+  - **Luật tự động bật ở mọi phiên chat mới:** `.agents/rules/wordnest-departments-orchestrator.md` (Chánh Văn phòng Điều phối + cơ chế điều phối thông minh 3 mức + Báo cáo Founder 1 trang tiếng Việt đời thường).
+  - **Kỹ năng triệu tập & điều phối Subagent:** `.agents/skills/wordnest-departments/SKILL.md` (cơ chế progressive disclosure nạp đúng phòng ban cần thiết, phân quyền Đọc/Ghi tách bạch, chạy song song chỉ-đọc / tuần tự ghi file, bắt buộc qua Cổng Phủ Quyết `dept-qa-security`).
+  - **Bộ Hồ sơ Tổ chức (`docs/organization/`):** `ORG_CHARTER.md` (lộ trình 3 giai đoạn + bản đồ RACI 12 module WordNest), `WORKFLOW_AND_ROUTING.md` (ma trận phân tuyến yêu cầu + quy trình 7 bước + giải quyết mâu thuẫn), `EXECUTIVE_REPORT_TEMPLATE.md` (mẫu báo cáo 1 trang + từ điển chống thuật ngữ kỹ thuật), và **11 Hiến chương Phòng ban Tinh anh** (`docs/organization/departments/01-product.md` … `11-finance-legal.md`) gồm: `01 Sản phẩm`, `02 Học thuật`, `03 Công nghệ`, `04 AI & Giọng nói`, `05 Thiết kế UI/UX`, `06 QA & Bảo mật (Độc lập · Veto)`, `07 Dữ liệu & Phân tích`, `08 Marketing & Tăng trưởng`, `09 Kinh doanh B2B/CLB`, `10 CSKH & Vận hành`, `11 Tài chính, Pháp lý & Bản quyền`.
+  - **Đồng bộ chỉ mục:** Cập nhật `docs/INDEX.md` trỏ thẳng tới toàn bộ hệ thống phòng ban mới.
+
+---
+
 ## Bàn giao 31/12/2026 (HOÀN TẤT Admin Super Powers + Cập Nhật Thời Gian Thực Không Cần F5 + Kiểm Toán & Vá 6 Lỗi Backend + 9/9 Test Trình Duyệt Thật Chromium PASS · Nhánh `feat/admin-super-powers` · 0 Chạm File Phiên Song Song)
 - **Trạng thái Git & Cô lập song song:** Toàn bộ công việc nằm gọn trong **6 commit sạch trên nhánh `feat/admin-super-powers`** (`bfc269a`, `a2e9396`, `776b1c2`, `1613031`, `c3f5fde`, `5d185b2` trên nền `main` @ `86dc9aa`). Giữ nguyên 100% file đang chỉnh bởi các phiên song song khác & 6 thư mục `wordnest-social-*`, **0 migration D1**, chưa đẩy Production.
 - **14 Quyền Admin Mới (Đồng bộ 100% `local_file` & Cloudflare D1 Worker):**
@@ -36,7 +62,7 @@
 - **Đợt 2 — Chuẩn hóa 3 Trang Pháp Lý & Minh bạch TMĐT (`LEGAL-01..10`, `COPY-03..05`, `PRIV-03..04`, `PRIV-08`):** Nâng cấp `app-config.ts` (MST/ĐKKD/Đại diện/DPO/BCT/SLA thống nhất), `/chinh-sach-bao-mat` (Luật 91/2025/QH15 + NĐ 13 + 7 bên thứ ba + bảng thời hạn lưu trữ + trẻ em <16 tuổi + DPO), `/dieu-khoan` (Miễn trừ nhãn hiệu `TOEIC®`/`IELTS®`, DMCA Notice & Takedown, YouTube UGC, AI disclaimer, Fair-Use AI, hết hạn gói, giải quyết tranh chấp), `/chinh-sach-hoan-tien` (quy tắc đổi hạng gói, tiêu chí từng gói, đơn treo 15p/72h), Footer (`MarketingChrome.tsx`) & bảng giá (`billing-catalog.ts`, `bang-gia`, `PricingInteractive.tsx`).
 - **Đợt 3 — Quyền Riêng Tư Thực Thi Trong App (`PRIV-01`, `PRIV-02`, `PRIV-06`, `LEGAL-02`, `LEGAL-10`):** Thêm tóm tắt đơn hàng & checkbox đồng ý (mặc định `false`) ở `BillingCheckoutModal`, `RegisterOtpForm`, `EarlyBirdWaitlistCard` + ghi chú pháp lý ở `LoginPasswordForm`; thêm `GET /api/auth/export` (tải dữ liệu cá nhân JSON) và `POST /api/auth/account/delete` + `account-self-delete.server.ts` + Worker `account-anonymize.ts` (tự xóa/ẩn danh tài khoản an toàn, giữ chứng từ `orders` 10 năm, vá sót PII 6 bảng khi Admin xóa user) gắn vào `AccountProfileModal`.
 - **Đợt 4 & 5 — AppSec & Gia Cố Bền Vững 10 Năm (`SEC-A02..03`, `IP10-01`, `IP10-09`, `REG10-02`, `REG10-04..07`):** Đổi `LICENSE` gốc sang Proprietary (`All Rights Reserved`); xóa cụm so sánh nhất vi phạm Luật Quảng cáo 75/2025 trên bảng giá; bổ sung xóa/ẩn danh 7 bảng chat trong `account-anonymize.ts`; bổ sung dọn `user_devices` >90d, `quota_counters` >400d, `chat_friend_requests` >90d & trạng thái `degraded` trong `cron.ts`; thêm tôn trọng DNT/GPC + nút tắt Analytics trong `observability.client.ts` & `AccountProfileModal`; tạo mới trang `/giay-phep` (công bố OSS) gắn vào Footer & `sitemap.ts`; gắn nhãn minh bạch AI theo Luật 134/2025 ở `TutorChatMessagesList.tsx` & `SpeakingWritingStudio.tsx`; thêm `HSTS`/`nosniff`/`no-store` ở Worker `helpers.ts` & lọc log OTP ở `forgot-password/request-otp/route.ts`.
-- **Ghi chú bàn giao khi gộp nhánh (các file tránh đụng phiên song song):** `ai-generated-exams-meta.ts` (đổi câu `"Hội đồng Thầy Cô kiểm định độc lập"` → `"quy trình kiểm định đa lớp độc lập"`), `TeacherClubPortal.tsx` & `teacher-portal-db.server.ts` (checkbox cam kết CSV & ẩn danh `reallocatedFrom`), `DictationView.tsx:1063` (cộng `TOEIC_AUDIO_DICTATION_LESSONS.length`).
+- **Ghi chú bàn giao khi gộp nhánh (các file tránh đụng phiên song song):** `ai-generated-exams-meta.ts` (đã cập nhật `"Hội đồng Thầy Cô kiểm định độc lập"` → `"quy trình kiểm định đa lớp độc lập"`), `TeacherClubPortal.tsx` & `teacher-portal-db.server.ts` (checkbox cam kết CSV & ẩn danh `reallocatedFrom`), `DictationView.tsx:1063` (cộng `TOEIC_AUDIO_DICTATION_LESSONS.length`).
 - **Ghi chú triển khai tiếp — Mốc B (Lên chính chủ 100% cho tầm nhìn 10 năm, xem chi tiết `docs/legal-privacy-audit/TEN_YEAR_COMPLIANCE_ROADMAP.md`):** (1) Thay `node-edge-tts` bằng Azure AI Speech / Google Cloud TTS chính chủ & tái xuất 1 lần kho MP3 đề TOEIC giữ hóa đơn; (2) Thay phát âm `translate_tts`/`youdao` bằng TTS chính chủ + cache vĩnh viễn trên Cloudflare R2 và thay dịch `client=gtx` bằng API chính thức có cache; (3) Chuyển YouTube Dictation sang IFrame Player chính thức + BYO SRT/MP3 & xóa hẳn 2 file danh mục sách cũ (`drive-exam-catalog.ts`, `drive-media-allowlist.server.ts`, `/api/drive-media`) khỏi repo thương mại; (4) Thêm bảng `consent_records` append-only trên D1 & cơ chế xoay vòng khóa mã hóa (`enc:v2:<kid>`).
 - **Kiểm chứng:** `tsc` (`0` lỗi), Worker `tsc` (`0` lỗi), `eslint` (`0` lỗi trên toàn bộ file phạm vi), `verify:commercial` (`100% PASS`), `41/41` tests trọng yếu + `20/20` privacy/legal tests PASS, Playwright Desktop/Mobile 5 trang pháp lý + live `/api/auth/export` PASS.
 
