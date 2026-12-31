@@ -286,6 +286,41 @@ export function writeCommercialManifestInDir(targetPublicDir) {
   return commercialManifest;
 }
 
+function resolveVercelChunksDir(requestedDir) {
+  const resolved = path.resolve(requestedDir);
+  if (fs.existsSync(resolved) || process.env.VERCEL !== '1') {
+    return resolved;
+  }
+  const candidates = [
+    path.resolve(ROOT, '.vercel/output/static/_next/static/chunks'),
+    path.resolve(ROOT, '.next/standalone/.next/static/chunks'),
+    path.resolve(ROOT, '.next/build/static/chunks'),
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  // Search .vercel/output and .next for any static/chunks folder emitted by Vercel's Next 16.5 adapter
+  const searchRoots = [path.resolve(ROOT, '.vercel/output'), path.resolve(ROOT, '.next')];
+  const findStaticChunks = (dir, depth = 0) => {
+    if (depth > 5 || !fs.existsSync(dir)) return null;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.name === 'chunks' && path.basename(dir) === 'static') {
+        return full;
+      }
+      const nested = findStaticChunks(full, depth + 1);
+      if (nested) return nested;
+    }
+    return null;
+  };
+  for (const sr of searchRoots) {
+    const found = findStaticChunks(sr);
+    if (found) return found;
+  }
+  return resolved;
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const errors = auditCommercialSpecs();
@@ -294,7 +329,7 @@ if (isMain) {
 
   const chunksIdx = process.argv.indexOf('--check-chunks');
   if (chunksIdx >= 0 && process.argv[chunksIdx + 1]) {
-    const chunksDir = path.resolve(process.argv[chunksIdx + 1]);
+    const chunksDir = resolveVercelChunksDir(process.argv[chunksIdx + 1]);
     const chunkAudit = auditClientChunksDir(chunksDir);
     console.log(`Scanned ${chunkAudit.scannedFiles} client JS chunks in ${chunksDir}.`);
     errors.push(...chunkAudit.errors);

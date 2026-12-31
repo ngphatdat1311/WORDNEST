@@ -637,6 +637,40 @@ export function runFullBundleAudit(options = {}) {
   };
 }
 
+function resolveVercelChunksDir(rootDir, requestedDir) {
+  const resolved = path.resolve(requestedDir);
+  if (fs.existsSync(resolved) || process.env.VERCEL !== '1') {
+    return resolved;
+  }
+  const candidates = [
+    path.resolve(rootDir, '.vercel/output/static/_next/static/chunks'),
+    path.resolve(rootDir, '.next/standalone/.next/static/chunks'),
+    path.resolve(rootDir, '.next/build/static/chunks'),
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  const searchRoots = [path.resolve(rootDir, '.vercel/output'), path.resolve(rootDir, '.next')];
+  const findStaticChunks = (dir, depth = 0) => {
+    if (depth > 5 || !fs.existsSync(dir)) return null;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.name === 'chunks' && path.basename(dir) === 'static') {
+        return full;
+      }
+      const nested = findStaticChunks(full, depth + 1);
+      if (nested) return nested;
+    }
+    return null;
+  };
+  for (const sr of searchRoots) {
+    const found = findStaticChunks(sr);
+    if (found) return found;
+  }
+  return resolved;
+}
+
 function main() {
   const args = process.argv.slice(2);
   let rootDir = REPO_ROOT;
@@ -648,6 +682,8 @@ function main() {
     else if (args[i] === '--chunks-dir' && args[i + 1]) chunksDir = path.resolve(args[++i]);
     else if (args[i] === '--skip-chunks') skipChunks = true;
   }
+
+  chunksDir = resolveVercelChunksDir(rootDir, chunksDir);
 
   const report = runFullBundleAudit({ rootDir, chunksDir, skipChunks });
   console.log(
