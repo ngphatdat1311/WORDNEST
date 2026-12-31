@@ -6,6 +6,23 @@
 
 ---
 
+## Bàn giao 31/12/2026 (HOÀN TẤT Chiến Dịch 2 Đợt Tối Ưu Frontend & Giao Diện Cho AI · Nhánh `refactor/frontend-hygiene` · 7/7 Cổng QA Độc Lập + `11/11` Playwright E2E 7 Cỡ Màn Hình PASS · `852/852` Tests PASS · Không chạm Production)
+- **Trạng thái Git & An toàn:** Trước đó đã gộp nhánh Backend (`refactor/backend-and-repo-hygiene`) vào `main` cục bộ (`1730b7a`). Chiến dịch Frontend chạy sạch trên nhánh riêng `refactor/frontend-hygiene` (2 commit `8104608`, `a60cab8`). Nhánh `main` cục bộ và Production (`www.wordnest.io.vn`) giữ nguyên 100%; 6 thư mục `wordnest-social-*`, `.backups/`, `.env*`, `drafts/`, `docs/pitch/` nguyên vẹn.
+- **Frontend Đợt 1 (`8104608`) — Bản đồ AI + Giải cứu 2 file sát trần + Xóa code UI lặp:**
+  - Tạo bản đồ tra nhanh `docs/ai-engineering/FRONTEND_MODULE_INDEX.md` và gắn liên kết vào `docs/INDEX.md`.
+  - Giải cứu 2 màn hình chạm trần kiểm thử: `AdminPortalShell.tsx` (`1.198L → 812L`, tách `src/components/admin/AdminShellChrome.tsx`) và `ExamStudio.tsx` (`1.579L → 1.337L`, tách `src/components/exam/studio/ExamStudioModals.tsx`).
+  - Xóa code UI lặp: tạo `src/lib/ui-labels-vi.ts` (nhãn tiếng Việt dùng chung ở 6 view), tạo `src/components/ui/ToastBanner.tsx` (dùng chung cho `AppShell` & `AdminPortalShell`), thay form khóa Gemini viết tay trong `ProgressView.tsx` (`1.419L → 1.290L`) bằng `<PersonalGeminiKeyWizard />`.
+- **Frontend Đợt 2 (`a60cab8`) — Tách gọn 4 file Frontend lớn nhất (0 vỡ import / 0 lệch pixel):**
+  - `src/components/exam/InlineAnswerDock.tsx` (`1.795L → 927L`): tách `src/components/exam/ListeningAudioBar.tsx` (re-export giữ nguyên cửa ra cũ).
+  - `src/components/shell/useCloudAuthSync.ts` (`1.655L → 758L`): tách động cơ đồng bộ thuần sang `src/lib/cloud-auth-sync-engine.ts` (re-export đầy đủ 22 symbol/type cũ).
+  - `src/components/ChatView.tsx` (`2.503L → 2.302L`): tách `src/components/chat/chat-formatters.ts` & `src/components/chat/AdminChatReportsPanel.tsx`.
+  - `src/components/exam/WordPaperEditor.tsx` (`2.227L → 1.763L`): tách bộ xử lý bôi màu DOM thuần sang `src/components/exam/paper/teacher-mark-dom.ts`.
+  - Cập nhật 9 bài test kiểm tra mã nguồn tĩnh với mức kiểm định tương đương hoặc chặt hơn; cập nhật `docs/ai-engineering/FRONTEND_MODULE_INDEX.md`.
+- **Kết quả Kiểm định Độc lập (`qa-verifier` — 7/7 PASS):** `tsc` + Worker `tsc` (`0` lỗi), `eslint` (`0` lỗi), `npm test` (**852/852 PASS**, `117` suites), `verify:commercial` PASS (`0` rò rỉ), `build:commercial` PASS (`75/75` trang, `132` chunks, `0` vi phạm), `build:electron` PASS (`2.699` tệp sạch), và **Playwright E2E trình duyệt thật: 11/11 suites PASS trên đủ 7 cỡ màn hình (`320px–1920px`, Desktop + Mobile, `0` lỗi trang, `0` lỗi console, `0px` tràn ngang)**.
+- **Bước tiếp theo:** Chờ Chủ dự án duyệt gộp `refactor/frontend-hygiene` vào `main` cục bộ; sau đó cả 2 phần (Backend + Frontend + Thư mục AI) đều đã cực kỳ gọn gàng, sẵn sàng cho các bước triển khai lên `www.wordnest.io.vn` hoặc vibe code tính năng mới.
+
+---
+
 ## Bàn giao 31/12/2026 (HOÀN TẤT Chiến Dịch 3 Đợt Rà Soát Backend, Dọn Rác & Tối Ưu Thư Mục Cho AI · Nhánh `refactor/backend-and-repo-hygiene` · 9/9 Cổng QA Độc Lập PASS · 852/852 Tests + `build:commercial` PASS · Không chạm Production)
 - **Trạng thái Git & An toàn:** Chạy hoàn toàn trên nhánh riêng `refactor/backend-and-repo-hygiene` (3 commit sạch `f02b660`, `a47c161`, `51a08a8` trên nền `main` @ `e61b9ce`). Nhánh `main` và Production (`www.wordnest.io.vn`) giữ nguyên 100%; 6 thư mục `wordnest-social-*`, `.backups/`, `.env*`, `data/`, `.wordnest-data/`, `drafts/`, và `docs/pitch/` hoàn toàn nguyên vẹn.
 - **Đợt 1 (`f02b660`) — Dọn rác & Chuẩn hóa bản đồ cho AI:**
