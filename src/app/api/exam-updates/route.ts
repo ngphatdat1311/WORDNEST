@@ -136,7 +136,7 @@ export async function GET(req: NextRequest) {
 
   if (!remoteManifest) {
     lastRemoteFetchAt = now;
-    const appVersion = String(packageJson.version || '3.5.0');
+    const appVersion = String(packageJson.version || '3.5.1');
     for (const manifestUrl of REMOTE_MANIFEST_URLS) {
       try {
         const res = await fetch(manifestUrl, {
