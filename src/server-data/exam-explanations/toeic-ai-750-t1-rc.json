@@ -438,7 +438,7 @@
       "answer": "B",
       "explanationVi": "Đảo ngữ với \"Not only\" ở đầu câu: vế sau chia quá khứ đơn (\"lowered\") và \"cut\" là động từ nguyên mẫu → dùng trợ động từ quá khứ \"did\" (\"Not only did ... cut, but it also lowered\").",
       "translationVi": "Câu hoàn chỉnh (B): \"Not only did the redesigned packaging cut cardboard waste by 30 percent, but it also lowered shipping weight significantly.\"",
-      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"is\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (C) \"has\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh; (D) \"does\" sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh.",
+      "distractorAnalysisVi": "Loại phương án nhiễu: (A) \"is\" và (C) \"was\" (động từ to-be) không đi với động từ chủ động \"cut ... waste\"; (D) \"does\" (hiện tại) lệch thì với vế sau \"lowered\" (quá khứ).",
       "evidenceQuote": "Not only ___ the redesigned packaging cut ..., but it also lowered",
       "trapNoteVi": "Luôn kiểm tra thì của vế \"but it also...\" phía sau (\"lowered\" = quá khứ) để chốt trợ động từ đảo ngữ là \"did\" chứ không phải \"does\"!",
       "theoryTitle": "Đảo ngữ với Not only",

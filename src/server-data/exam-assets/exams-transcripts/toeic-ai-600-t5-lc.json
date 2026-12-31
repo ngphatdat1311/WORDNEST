@@ -1,0 +1,470 @@
+{
+  "examId": "toeic-ai-600-t5-lc",
+  "totalDurationSec": 2523,
+  "segments": [
+    {
+      "qStart": 1,
+      "qEnd": 6,
+      "part": "Part 1",
+      "startSec": 0,
+      "endSec": 21,
+      "text": "Listening Test. In the Listening test, you will be asked to demonstrate how well you understand spoken English. Part 1. Directions: For each question in this part, you will hear four statements about a picture in your test book. Select the one statement that best describes what you see in the picture."
+    },
+    {
+      "qStart": 1,
+      "qEnd": 1,
+      "part": "Part 1",
+      "startSec": 21,
+      "endSec": 46,
+      "text": "Number 1. Look at the picture marked number 1 in your test book.\n[speaker1 · US] (A) Hands rest on a laptop next to a dark mug.\n[speaker1 · US] (B) Some keys are being removed from a black keyboard.\n[speaker1 · US] (C) A person is pouring coffee into a ceramic mug.\n[speaker1 · US] (D) Printed invoices are stacked beside an open laptop."
+    },
+    {
+      "qStart": 2,
+      "qEnd": 2,
+      "part": "Part 1",
+      "startSec": 46,
+      "endSec": 72,
+      "text": "Number 2. Look at the picture marked number 2 in your test book.\n[speaker1 · UK] (A) A baker is placing bread rolls into a brown paper bag.\n[speaker1 · UK] (B) Empty baskets are being stacked on a tall metal shelf.\n[speaker1 · UK] (C) Customers are paying for pastries at a checkout desk.\n[speaker1 · UK] (D) Loaves of bread are piled in baskets behind glass."
+    },
+    {
+      "qStart": 3,
+      "qEnd": 3,
+      "part": "Part 1",
+      "startSec": 72,
+      "endSec": 99,
+      "text": "Number 3. Look at the picture marked number 3 in your test book.\n[speaker1 · AU] (A) A guide is pointing toward a window by a stone statue.\n[speaker1 · AU] (B) Visitors are browsing magazines near a narrow doorway.\n[speaker1 · AU] (C) Bookshelves stand between tall columns inside a hall.\n[speaker1 · AU] (D) Folding chairs are lined up in front of a wooden stage."
+    },
+    {
+      "qStart": 4,
+      "qEnd": 4,
+      "part": "Part 1",
+      "startSec": 99,
+      "endSec": 124,
+      "text": "Number 4. Look at the picture marked number 4 in your test book.\n[speaker1 · CA] (A) Pedestrians are walking down a narrow stone stairway.\n[speaker1 · CA] (B) Workers are replacing planks along an outdoor bridge.\n[speaker1 · CA] (C) Wide wooden steps are fitted with metal handrails.\n[speaker1 · CA] (D) Potted shrubs have been placed beside wooden benches."
+    },
+    {
+      "qStart": 5,
+      "qEnd": 5,
+      "part": "Part 1",
+      "startSec": 124,
+      "endSec": 149,
+      "text": "Number 5. Look at the picture marked number 5 in your test book.\n[speaker1 · US] (A) A woman is typing on a laptop in a black swivel chair.\n[speaker1 · US] (B) A woman in a hat stands by a window with plants.\n[speaker1 · US] (C) Potted plants are being carried out past a doorway.\n[speaker1 · US] (D) Wooden frames are leaning against an outside brick wall."
+    },
+    {
+      "qStart": 6,
+      "qEnd": 6,
+      "part": "Part 1",
+      "startSec": 149,
+      "endSec": 176,
+      "text": "Number 6. Look at the picture marked number 6 in your test book.\n[speaker1 · UK] (A) Waiters are collecting glasses from tables by a wall.\n[speaker1 · UK] (B) Small boats are tied to a pier below a stone stairway.\n[speaker1 · UK] (C) Umbrellas have been folded beside an indoor dining area.\n[speaker1 · UK] (D) Tables and chairs sit under an awning by the sea."
+    },
+    {
+      "qStart": 7,
+      "qEnd": 31,
+      "part": "Part 2",
+      "startSec": 176,
+      "endSec": 193,
+      "text": "Part 2. Directions: You will hear a question or statement and three responses spoken in English. They will not be printed in your test book and will be spoken only one time. Select the best response to the question or statement."
+    },
+    {
+      "qStart": 7,
+      "qEnd": 7,
+      "part": "Part 2",
+      "startSec": 193,
+      "endSec": 211,
+      "text": "Number 7.\n[speaker1 · US] Who's unlocking the bakery before six tomorrow morning?\n[speaker2 · UK] (A) Tomas has the early shift.\n[speaker2 · UK] (B) Around six-thirty on weekdays.\n[speaker2 · UK] (C) Yes, we're baking sourdough loaves."
+    },
+    {
+      "qStart": 8,
+      "qEnd": 8,
+      "part": "Part 2",
+      "startSec": 211,
+      "endSec": 229,
+      "text": "Number 8.\n[speaker1 · UK] Where did you store the extra woven bread baskets?\n[speaker2 · AU] (A) About thirty small loaves.\n[speaker2 · AU] (B) No, they aren't damaged.\n[speaker2 · AU] (C) Behind the pastry counter."
+    },
+    {
+      "qStart": 9,
+      "qEnd": 9,
+      "part": "Part 2",
+      "startSec": 229,
+      "endSec": 247,
+      "text": "Number 9.\n[speaker1 · AU] Is the terrace awning waterproof during light summer rain?\n[speaker2 · CA] (A) It's sunny all weekend long.\n[speaker2 · CA] (B) It's been tested in storms.\n[speaker2 · CA] (C) Around twelve outdoor tables."
+    },
+    {
+      "qStart": 10,
+      "qEnd": 10,
+      "part": "Part 2",
+      "startSec": 247,
+      "endSec": 264,
+      "text": "Number 10.\n[speaker1 · CA] When does the author signing begin at Wool Hall?\n[speaker2 · US] (A) In the east reading room.\n[speaker2 · US] (B) Right at six-thirty tonight.\n[speaker2 · US] (C) Over sixty paperback copies."
+    },
+    {
+      "qStart": 11,
+      "qEnd": 11,
+      "part": "Part 2",
+      "startSec": 264,
+      "endSec": 282,
+      "text": "Number 11.\n[speaker1 · US] You reserved the studio desk for Friday, didn't you?\n[speaker2 · CA] (A) I actually booked it for Thursday.\n[speaker2 · CA] (B) Near the large brick window.\n[speaker2 · CA] (C) The desk lamp broke last week."
+    },
+    {
+      "qStart": 12,
+      "qEnd": 12,
+      "part": "Part 2",
+      "startSec": 282,
+      "endSec": 299,
+      "text": "Number 12.\n[speaker1 · UK] Should we bake rye loaves or country baguettes first?\n[speaker2 · US] (A) Let's take a ten-minute break.\n[speaker2 · US] (B) The oven timer is already set.\n[speaker2 · US] (C) Start with the rye loaves."
+    },
+    {
+      "qStart": 13,
+      "qEnd": 13,
+      "part": "Part 2",
+      "startSec": 299,
+      "endSec": 319,
+      "text": "Number 13.\n[speaker1 · AU] Why was the bookstore courtyard closed this morning?\n[speaker2 · UK] (A) They're replacing some cracked stone tiles.\n[speaker2 · UK] (B) Right next to the history aisle.\n[speaker2 · UK] (C) At nine o'clock sharp every Saturday."
+    },
+    {
+      "qStart": 14,
+      "qEnd": 14,
+      "part": "Part 2",
+      "startSec": 319,
+      "endSec": 339,
+      "text": "Number 14.\n[speaker1 · CA] Didn't the flour supplier send our updated invoice yet?\n[speaker2 · AU] (A) She works in the upstairs office.\n[speaker2 · AU] (B) Twenty sacks of organic white flour.\n[speaker2 · AU] (C) I haven't checked my inbox today."
+    },
+    {
+      "qStart": 15,
+      "qEnd": 15,
+      "part": "Part 2",
+      "startSec": 339,
+      "endSec": 357,
+      "text": "Number 15.\n[speaker1 · US] How do visitors get to the upper gallery?\n[speaker2 · UK] (A) Yes, admission's completely free today.\n[speaker2 · UK] (B) The photography exhibit ends in June.\n[speaker2 · UK] (C) Take the wide wooden staircase."
+    },
+    {
+      "qStart": 16,
+      "qEnd": 16,
+      "part": "Part 2",
+      "startSec": 357,
+      "endSec": 375,
+      "text": "Number 16.\n[speaker1 · UK] What kind of lighting works best above studio desks?\n[speaker2 · CA] (A) Gareth reviewed the lighting guide.\n[speaker2 · CA] (B) They're closed on Sunday afternoons.\n[speaker2 · CA] (C) Right next to the printer cart."
+    },
+    {
+      "qStart": 17,
+      "qEnd": 17,
+      "part": "Part 2",
+      "startSec": 375,
+      "endSec": 394,
+      "text": "Number 17.\n[speaker1 · AU] The espresso grinder keeps jamming during the morning rush.\n[speaker2 · US] (A) A double latte to go, please.\n[speaker2 · US] (B) We opened thirty minutes early.\n[speaker2 · US] (C) I'll call our repair technician now."
+    },
+    {
+      "qStart": 18,
+      "qEnd": 18,
+      "part": "Part 2",
+      "startSec": 394,
+      "endSec": 414,
+      "text": "Number 18.\n[speaker1 · CA] Did Lantern Press confirm the delivery date for the novels?\n[speaker2 · UK] (A) It's a three-hundred-page historical novel.\n[speaker2 · UK] (B) I left a voicemail this morning.\n[speaker2 · UK] (C) By courier from the central warehouse."
+    },
+    {
+      "qStart": 19,
+      "qEnd": 19,
+      "part": "Part 2",
+      "startSec": 414,
+      "endSec": 433,
+      "text": "Number 19.\n[speaker1 · US] This studio chair feels remarkably sturdy, doesn't it?\n[speaker2 · AU] (A) We moved it beside the window.\n[speaker2 · AU] (B) About ninety dollars after discount.\n[speaker2 · AU] (C) Yes, it has a steel frame."
+    },
+    {
+      "qStart": 20,
+      "qEnd": 20,
+      "part": "Part 2",
+      "startSec": 433,
+      "endSec": 451,
+      "text": "Number 20.\n[speaker1 · UK] Where should guests leave their coats during the reception?\n[speaker2 · US] (A) The dinner starts at seven sharp.\n[speaker2 · US] (B) There's a rack near the stairs.\n[speaker2 · US] (C) They wore dark wool coats."
+    },
+    {
+      "qStart": 21,
+      "qEnd": 21,
+      "part": "Part 2",
+      "startSec": 451,
+      "endSec": 470,
+      "text": "Number 21.\n[speaker1 · AU] Who approved the summer patio seating layout for Friday?\n[speaker2 · CA] (A) Our general manager signed it.\n[speaker2 · CA] (B) We added six extra tables.\n[speaker2 · CA] (C) Only when the weather stays clear."
+    },
+    {
+      "qStart": 22,
+      "qEnd": 22,
+      "part": "Part 2",
+      "startSec": 470,
+      "endSec": 488,
+      "text": "Number 22.\n[speaker1 · CA] Would you prefer a window booth or a terrace table?\n[speaker2 · US] (A) It's pretty windy outside right now.\n[speaker2 · US] (B) The pasta specials sound delicious.\n[speaker2 · US] (C) At seven-thirty for four people."
+    },
+    {
+      "qStart": 23,
+      "qEnd": 23,
+      "part": "Part 2",
+      "startSec": 488,
+      "endSec": 507,
+      "text": "Number 23.\n[speaker1 · US] When can we pick up the printed bookshop posters?\n[speaker2 · AU] (A) They'll be ready after lunch.\n[speaker2 · AU] (B) At Canal Street Print Shop.\n[speaker2 · AU] (C) Five hundred glossy color flyers."
+    },
+    {
+      "qStart": 24,
+      "qEnd": 24,
+      "part": "Part 2",
+      "startSec": 507,
+      "endSec": 526,
+      "text": "Number 24.\n[speaker1 · UK] Isn't the coworking lounge open until nine on Fridays?\n[speaker2 · US] (A) Near the elevator on floor four.\n[speaker2 · US] (B) Check the notice on the door.\n[speaker2 · US] (C) My membership renews next month."
+    },
+    {
+      "qStart": 25,
+      "qEnd": 25,
+      "part": "Part 2",
+      "startSec": 526,
+      "endSec": 544,
+      "text": "Number 25.\n[speaker1 · AU] I'm heading downstairs to restock the wooden price tags.\n[speaker2 · CA] (A) Those shelves were built by hand.\n[speaker2 · CA] (B) The prices dropped last autumn.\n[speaker2 · CA] (C) Could you bring two markers too?"
+    },
+    {
+      "qStart": 26,
+      "qEnd": 26,
+      "part": "Part 2",
+      "startSec": 544,
+      "endSec": 562,
+      "text": "Number 26.\n[speaker1 · CA] How should we package the fragile olive oil bottles?\n[speaker2 · UK] (A) I put the extra aprons in storage.\n[speaker2 · UK] (B) They arrived from southern Spain.\n[speaker2 · UK] (C) Wrap each one in bubble wrap."
+    },
+    {
+      "qStart": 27,
+      "qEnd": 27,
+      "part": "Part 2",
+      "startSec": 562,
+      "endSec": 581,
+      "text": "Number 27.\n[speaker1 · US] You already emailed the catering quote, didn't you?\n[speaker2 · UK] (A) It includes salads and artisan bread.\n[speaker2 · UK] (B) I'm waiting on the final headcount.\n[speaker2 · UK] (C) In the upstairs conference lounge."
+    },
+    {
+      "qStart": 28,
+      "qEnd": 28,
+      "part": "Part 2",
+      "startSec": 581,
+      "endSec": 601,
+      "text": "Number 28.\n[speaker1 · UK] Which display case holds the walnut sourdough loaves today?\n[speaker2 · AU] (A) Yes, walnuts are freshly roasted.\n[speaker2 · AU] (B) The middle case by the window.\n[speaker2 · AU] (C) They cost six dollars a loaf."
+    },
+    {
+      "qStart": 29,
+      "qEnd": 29,
+      "part": "Part 2",
+      "startSec": 601,
+      "endSec": 620,
+      "text": "Number 29.\n[speaker1 · AU] Are we keeping the bookstore open late this Thursday?\n[speaker2 · CA] (A) Only for the book club meeting.\n[speaker2 · CA] (B) About forty poetry titles arrived.\n[speaker2 · CA] (C) I finished reading chapter three."
+    },
+    {
+      "qStart": 30,
+      "qEnd": 30,
+      "part": "Part 2",
+      "startSec": 620,
+      "endSec": 638,
+      "text": "Number 30.\n[speaker1 · CA] What time does the wholesale flour truck normally arrive?\n[speaker2 · US] (A) At the back loading dock.\n[speaker2 · US] (B) Around fifty bags each Monday.\n[speaker2 · US] (C) Usually right before seven o'clock."
+    },
+    {
+      "qStart": 31,
+      "qEnd": 31,
+      "part": "Part 2",
+      "startSec": 638,
+      "endSec": 657,
+      "text": "Number 31.\n[speaker1 · US] This meeting room's way too warm for our afternoon workshop.\n[speaker2 · AU] (A) We printed twenty workshop handouts.\n[speaker2 · AU] (B) I'll ask Kevin about the thermostat.\n[speaker2 · AU] (C) The slides look really clear."
+    },
+    {
+      "qStart": 32,
+      "qEnd": 70,
+      "part": "Part 3",
+      "startSec": 657,
+      "endSec": 673,
+      "text": "Part 3. Directions: You will hear some conversations between two or more people. You will be asked to answer three questions about what the speakers say in each conversation. Select the best response to each question."
+    },
+    {
+      "qStart": 32,
+      "qEnd": 34,
+      "part": "Part 3",
+      "startSec": 673,
+      "endSec": 750,
+      "text": "Questions 32 through 34 refer to the following conversation.\n[Woman · US] Hi, this is Rachel from Redbrick Stationers. I'm hoping to order fresh bread for our client breakfast next Friday morning.\n[Man · UK] Good morning, Rachel! Happy to help. How many guests are you expecting?\n[Woman · US] About forty, so we'll need six whole-wheat sourdough loaves and four trays of cinnamon rolls, all sliced.\n[Man · UK] We've got plenty of wheat flour in stock. We just ask for a twenty-five percent deposit on large catering orders.\n[Woman · US] That works for me. Can I pick it up at seven-fifteen Friday morning?\n[Man · UK] Yes, we'll box everything by seven. I'll email you the payment link right now.\nNumber 32. Why is the woman calling the bakery?\nNumber 33. What does the man say is required for large orders?\nNumber 34. What will the man do next?"
+    },
+    {
+      "qStart": 35,
+      "qEnd": 37,
+      "part": "Part 3",
+      "startSec": 750,
+      "endSec": 828,
+      "text": "Questions 35 through 37 refer to the following conversation.\n[Man · AU] Miriam, is everything set for Saturday's poetry reading at Wool Hall Books?\n[Woman · CA] Almost, Derek. I finished checking the microphones, and the folding chairs are stacked by the stone columns. We're still waiting on the signage from the print shop, though.\n[Man · AU] Okay, I'll drive over to pick up those banners around nine on Saturday morning.\n[Woman · CA] There's a big marathon downtown that morning.\n[Man · AU] Oh, right, I'd totally forgotten about the street closures! I'll leave an hour earlier and take the riverside bypass instead.\n[Woman · CA] Smart move. Once you get back, I'll help you hang them near the front entrance.\nNumber 35. What event are the speakers preparing for?\nNumber 36. What does the woman imply when she says, \"There's a big marathon downtown that morning.\"?\nNumber 37. What does the man say he will do differently?"
+    },
+    {
+      "qStart": 38,
+      "qEnd": 40,
+      "part": "Part 3",
+      "startSec": 828,
+      "endSec": 909,
+      "text": "Questions 38 through 40 refer to the following conversation.\n[Woman · UK] Hello, Alder Desk Interiors, customer support. How can I help you?\n[Man · US] Hi, my name's Kevin Walsh from Birch Design. We received our order of six swivel chairs yesterday, and one arrived with a cracked armrest.\n[Woman · UK] I'm really sorry about that, Kevin. Could you read me the order number on your packing slip so I can pull up the account?\n[Man · US] Sure, it's B-4-0-9. Honestly, we're hosting a client walkthrough on Wednesday, so we'd love a replacement before then.\n[Woman · UK] No problem at all. We'll ship a brand-new chair tomorrow morning by express courier, and they'll pick up the damaged one at the same time.\n[Man · US] Great, thanks for handling that so quickly!\nNumber 38. Why is the man calling customer support?\nNumber 39. Why does the man need the replacement quickly?\nNumber 40. What will the company do tomorrow morning?"
+    },
+    {
+      "qStart": 41,
+      "qEnd": 43,
+      "part": "Part 3",
+      "startSec": 909,
+      "endSec": 996,
+      "text": "Questions 41 through 43 refer to the following conversation with three speakers.\n[Woman 1 · US] Thanks for joining, Owen and Fiona. Let's finalize the booth setup for Saturday's Bayfront Food and Book Fair.\n[Man · UK] Sure, Tessa. I've already confirmed the power cords and tent weights for all twenty-two stalls.\n[Woman 2 · AU] That's great, Owen. Quick heads-up, though—the baker from Rye and Crumb told me her delivery van won't arrive until eight-fifteen.\n[Woman 1 · US] Good thing you flagged that. Our gates open at nine, so that only leaves forty-five minutes to arrange her display baskets.\n[Man · UK] I can reserve the spot nearest the service gate for her so she can unload right beside the table.\n[Woman 2 · AU] And I'll text her the gate code tonight so she doesn't waste time waiting at security.\n[Woman 1 · US] Perfect! That should keep opening morning running smoothly.\nNumber 41. What task has Owen already completed?\nNumber 42. What concern does Fiona raise about one of the vendors?\nNumber 43. What does Fiona offer to do tonight?"
+    },
+    {
+      "qStart": 44,
+      "qEnd": 46,
+      "part": "Part 3",
+      "startSec": 996,
+      "endSec": 1077,
+      "text": "Questions 44 through 46 refer to the following conversation.\n[Man · CA] Hi, I'm calling Driftwood Terrace to book a table for eighteen people on Thursday, October fifteenth, for a colleague's retirement dinner.\n[Woman · AU] Congratulations to your colleague! Our seaside terrace has room for eighteen that evening, and we can push three long tables together under the awning.\n[Man · CA] That sounds lovely. Just in case the weather turns chilly, do you have outdoor heaters available?\n[Woman · AU] We sure do, and we'll hold an indoor dining space as a backup if it rains. Do you have any dietary requests we should note?\n[Man · CA] Yes, two guests are vegetarian. I'll send you the confirmed menu choices by Monday afternoon.\n[Woman · AU] Wonderful, thank you for calling ahead!\nNumber 44. What occasion is the man organizing a dinner for?\nNumber 45. What backup plan does the restaurant offer if it rains?\nNumber 46. What will the man send by Monday afternoon?"
+    },
+    {
+      "qStart": 47,
+      "qEnd": 49,
+      "part": "Part 3",
+      "startSec": 1077,
+      "endSec": 1156,
+      "text": "Questions 47 through 49 refer to the following conversation.\n[Man · US] Ingrid, management's rearranging the studio desks next week so everyone gets more natural light near the windows.\n[Woman · UK] Oh, I heard about that! Moving the drafting tables closer to the brick wall window should really brighten up the whole room.\n[Man · US] Right, they offered me the corner desk facing directly west toward the main street outside.\n[Woman · UK] Aren't you planning to sit right across from the wide glass pane?\n[Man · US] Yeah, though my monitor turns into a mirror after two o'clock every sunny afternoon.\n[Woman · UK] Good point—we should ask facilities to adjust those wooden blinds before Monday so you can actually read your screen comfortably.\nNumber 47. Why is management rearranging the studio desks?\nNumber 48. What does the man mean when he says, \"my monitor turns into a mirror after two o'clock every sunny afternoon.\"?\nNumber 49. What does the woman suggest doing before Monday?"
+    },
+    {
+      "qStart": 50,
+      "qEnd": 52,
+      "part": "Part 3",
+      "startSec": 1156,
+      "endSec": 1238,
+      "text": "Questions 50 through 52 refer to the following conversation.\n[Woman · AU] Hi, Paul, it's Naomi at Millstone Bakery. Our morning consignment of organic rye flour just arrived, and we're short four sacks.\n[Man · CA] Oh no, I apologize, Naomi! Let me check the dispatch sheet right away. Yep, I see thirty bags were billed, but the driver only loaded twenty-six.\n[Woman · AU] We bake our weekend loaves tomorrow night, so we really need those remaining bags before noon tomorrow.\n[Man · CA] I completely understand. Our mid-morning route passes your block at ten-thirty tomorrow morning, so I'll put the missing four bags on that truck for free.\n[Woman · AU] Thank you so much—and please send a corrected invoice too.\n[Man · CA] Will do! You'll have it within the hour.\nNumber 50. What problem does the woman report?\nNumber 51. When will the remaining flour bags be delivered?\nNumber 52. What else does the woman ask the man to send?"
+    },
+    {
+      "qStart": 53,
+      "qEnd": 55,
+      "part": "Part 3",
+      "startSec": 1238,
+      "endSec": 1320,
+      "text": "Questions 53 through 55 refer to the following conversation.\n[Man · UK] Welcome to Foundry Loft Workspaces! Are you looking for a private office or a flexible desk plan?\n[Woman · US] A flexible plan, actually. I work from home three days a week, so I just need a quiet desk on Tuesdays and Thursdays.\n[Man · UK] Then our part-time pass would fit you well. It includes eight visits a month, high-speed internet, and two free hours in any small meeting booth.\n[Woman · US] Oh, I'd definitely use those booths for video calls. Can I store my spare laptop charger here between visits?\n[Man · UK] Yes, small lockers cost ten dollars a month, or you can grab a free day locker each morning you check in.\n[Woman · US] The free day locker sounds ideal. Let's sign me up starting next Tuesday.\nNumber 53. Why does the woman prefer a flexible desk plan?\nNumber 54. What perk is included in the part-time pass?\nNumber 55. Which locker option does the woman choose?"
+    },
+    {
+      "qStart": 56,
+      "qEnd": 58,
+      "part": "Part 3",
+      "startSec": 1320,
+      "endSec": 1402,
+      "text": "Questions 56 through 58 refer to the following conversation.\n[Woman · CA] Hi, Simon, I'm calling to confirm the installation date for the new retractable awning on our restaurant patio.\n[Man · UK] Hi, Sofia! Your beige fabric panels just passed final inspection this morning. My crew can install the frame on Thursday afternoon or wait until Saturday morning.\n[Woman · CA] Our weekend brunch list is already completely booked.\n[Man · UK] Understood! We'll definitely aim for Thursday at one o'clock so we finish well before your evening dinner service begins.\n[Woman · CA] Thanks, Simon. I'll make sure our back alley is cleared so your truck can pull straight up to the patio gate.\n[Man · UK] Appreciate it—we'll see your team on Thursday afternoon.\nNumber 56. What are the speakers arranging to install?\nNumber 57. What does the woman imply when she says, \"Our weekend brunch list is already completely booked.\"?\nNumber 58. What will the woman do to help the installation crew?"
+    },
+    {
+      "qStart": 59,
+      "qEnd": 61,
+      "part": "Part 3",
+      "startSec": 1402,
+      "endSec": 1486,
+      "text": "Questions 59 through 61 refer to the following conversation with three speakers.\n[Man 1 · AU] Diane and Tomas, let's check our renovation progress at Wool Hall Books before the city inspector arrives next week.\n[Woman · US] Sure, Gareth. The wide wooden outdoor steps are completely finished, and the metal handrails passed strength testing yesterday.\n[Man 2 · CA] And inside, the crew finished cleaning the tall stone columns without scratching the surface. We still need to test the pendant ceiling lights, though.\n[Man 1 · AU] When can your electrician run that lighting test, Tomas?\n[Man 2 · CA] Tomorrow morning around eight, right before the store opens at nine-thirty.\n[Woman · US] Great—I'll update our safety binder tonight so the inspector has every signed certificate ready at reception.\n[Man 1 · AU] Excellent teamwork. Let's meet briefly again Thursday afternoon to double-check everything.\nNumber 59. What are the speakers preparing for next week?\nNumber 60. What task still needs to be completed inside the building?\nNumber 61. What does Diane say she will do tonight?"
+    },
+    {
+      "qStart": 62,
+      "qEnd": 64,
+      "part": "Part 3",
+      "startSec": 1486,
+      "endSec": 1567,
+      "text": "Questions 62 through 64 refer to the following conversation and bookstore floor directory.\n[Woman · UK] Excuse me, I'm searching for a regional hiking guide and a laminated cycling map for our coastal trip next weekend.\n[Man · US] Welcome to Wool Hall Books! We just moved those titles last month when we renovated our ground floor.\n[Woman · UK] Oh, I remember they used to be over by the wooden reading tables in the west side.\n[Man · US] Right, that area now holds novels. Follow the center aisle past the stone statue, and head toward the bright area with arched windows on the east side.\n[Woman · UK] Thanks a lot—can I also reserve a spot for Friday's photography slide talk?\n[Man · US] Sure, just leave your name at the checkout desk before you leave.\nNumber 62. Look at the graphic. Which section is the woman looking for?\nNumber 63. What used to be located in the west side of the bookstore?\nNumber 64. What does the man suggest the woman do before leaving?"
+    },
+    {
+      "qStart": 65,
+      "qEnd": 67,
+      "part": "Part 3",
+      "startSec": 1567,
+      "endSec": 1651,
+      "text": "Questions 65 through 67 refer to the following conversation and delivery chart.\n[Man · CA] Bridget, a new boutique hotel just signed a daily bread contract with Millstone Bakery starting next Monday.\n[Woman · AU] That's fantastic news, Ben! Which neighborhood are they in so I can add them to our route sheet?\n[Man · CA] They're right near the eighteen-dollar route. Their breakfast manager wants deliveries finished before their guests come down at eight.\n[Woman · AU] Great, that line still has room for one more stop—and I'll ask our night baker to label their crates with a blue tag so the driver spots them easily.\n[Man · CA] Good idea. I'll send the hotel our monthly billing policy later this afternoon.\n[Woman · AU] And please remind them our order changes close at four P.M. the day before.\nNumber 65. Look at the graphic. Which delivery window will the new hotel use?\nNumber 66. Why will the night baker attach a blue tag to the hotel's crates?\nNumber 67. What deadline should the hotel know about?"
+    },
+    {
+      "qStart": 68,
+      "qEnd": 70,
+      "part": "Part 3",
+      "startSec": 1651,
+      "endSec": 1731,
+      "text": "Questions 68 through 70 refer to the following conversation and workspace floor guide.\n[Woman · US] Hi, Colin. Our design team's holding a client pitch next Wednesday, and we've got twelve attendees confirmed.\n[Man · UK] Let's check the Foundry Loft floor guide so we pick the right room. Do you need natural light for fabric samples, or presentation gear?\n[Woman · US] Definitely a projector and solid audio—we're showing a three-minute brand video to the client.\n[Man · UK] Got it, then the room on the south side is the only space that fits twelve people and has that setup.\n[Woman · US] Perfect! Should we book it from nine to eleven, or add thirty extra minutes for setup?\n[Man · UK] Let's book it starting at eight-thirty so we can test the video sound before everyone arrives.\nNumber 68. Look at the graphic. Which room will the speakers most likely book?\nNumber 69. What will the team show during the client meeting?\nNumber 70. What time will the room reservation begin?"
+    },
+    {
+      "qStart": 71,
+      "qEnd": 100,
+      "part": "Part 4",
+      "startSec": 1731,
+      "endSec": 1747,
+      "text": "Part 4. Directions: You will hear some talks given by a single speaker. You will be asked to answer three questions about what the speaker says in each talk. Select the best response to each question."
+    },
+    {
+      "qStart": 71,
+      "qEnd": 73,
+      "part": "Part 4",
+      "startSec": 1747,
+      "endSec": 1823,
+      "text": "Questions 71 through 73 refer to the following telephone message.\n[Speaker · US] Hi, Ms. Foster, this is Leila calling from Millstone Bakery regarding your catering order for tomorrow's morning workshop.\n[Speaker · US] I'm glad to let you know we've finished baking your walnut loaves and lemon tarts, and everything's packed inside insulated boxes to stay fresh during transport.\n[Speaker · US] Just remember we're closing an hour early tomorrow, at five P.M., for a routine deep cleaning in the main baking kitchen.\n[Speaker · US] When you stop by the front counter, please show your confirmation code so our staff can pull your order quickly without delay.\n[Speaker · US] Give us a ring at 555-0148 if you'd like us to hold anything later at the side window.\nNumber 71. Why is the speaker leaving this message?\nNumber 72. Why is the bakery closing early tomorrow?\nNumber 73. What is the listener asked to show at the front counter?"
+    },
+    {
+      "qStart": 74,
+      "qEnd": 76,
+      "part": "Part 4",
+      "startSec": 1823,
+      "endSec": 1902,
+      "text": "Questions 74 through 76 refer to the following radio advertisement.\n[Speaker · UK] Looking for an inspiring weekend outing? Don't miss the Autumn Readers Festival at Wool Hall Books, running from Friday, November sixth, through Sunday afternoon.\n[Speaker · UK] Wander between our towering stone columns, browse over three thousand signed hardcovers, and hear live panel talks with regional mystery and travel writers.\n[Speaker · UK] Saturday's main highlight is an illustrated workshop where visitors can try classic bookbinding techniques—no prior experience required.\n[Speaker · UK] Plus, anyone who spends forty dollars or more receives a sturdy canvas tote bag featuring a sketch of our historic arched ceiling.\n[Speaker · UK] Visit woolhallbooks.com today to reserve your complimentary talk seats before they're gone.\nNumber 74. What event is being advertised?\nNumber 75. What special activity will take place on Saturday?\nNumber 76. How can shoppers receive a free canvas tote bag?"
+    },
+    {
+      "qStart": 77,
+      "qEnd": 79,
+      "part": "Part 4",
+      "startSec": 1902,
+      "endSec": 1983,
+      "text": "Questions 77 through 79 refer to the following staff announcement.\n[Speaker · AU] Good afternoon, team—quick huddle before we start busy dinner service at Driftwood Terrace tonight.\n[Speaker · AU] Our retractable awning's staying open since the sky's clear and the sea breeze is mild, so please wipe down every bistro chair outside and check that the water glasses are completely spotless.\n[Speaker · AU] One important update from the pier coordinator: two tour buses just pulled up beside the seawall.\n[Speaker · AU] That means we'll want all printed menus and framed chalkboards updated with tonight's grilled sea bass special before doors open at five.\n[Speaker · AU] Also, Hector's shifting to the north patio tables while I cover the inside host stand.\nNumber 77. Who is the speaker most likely addressing?\nNumber 78. What does the speaker imply when she says, \"two tour buses just pulled up beside the seawall.\"?\nNumber 79. What will Hector be responsible for tonight?"
+    },
+    {
+      "qStart": 80,
+      "qEnd": 82,
+      "part": "Part 4",
+      "startSec": 1983,
+      "endSec": 2056,
+      "text": "Questions 80 through 82 refer to the following tour guide speech.\n[Speaker · CA] Welcome, everyone, to our historic architecture walk starting here in front of Wool Hall's grand public staircase.\n[Speaker · CA] Before we step inside, notice how these wide wooden outdoor steps double as community seating during summer concerts, with steel handrails built for heavy foot traffic.\n[Speaker · CA] Once inside the main hall, you'll see why the building's stayed so bright since 1904: curved skylight windows run across the iron ceiling arches.\n[Speaker · CA] Flash photography isn't allowed inside because intense light fades the antique book covers, though regular photos are fine.\n[Speaker · CA] We'll spend twenty minutes upstairs before finishing at the courtyard cafe.\nNumber 80. What secondary purpose do the wide wooden steps serve?\nNumber 81. Why are visitors asked not to use camera flashes indoors?\nNumber 82. Where will the tour end?"
+    },
+    {
+      "qStart": 83,
+      "qEnd": 85,
+      "part": "Part 4",
+      "startSec": 2056,
+      "endSec": 2133,
+      "text": "Questions 83 through 85 refer to the following recorded message.\n[Speaker · US] You've reached Foundry Loft Workspaces, downtown's bright flexible office community near the canal.\n[Speaker · US] Our staffed front desk is open Monday through Friday from eight A.M. to six P.M., while monthly pass holders enjoy twenty-four-hour keycard entry all year long.\n[Speaker · US] If you're calling about private team suite availability, press one. To schedule a complimentary fifteen-minute walkthrough of our studios, press two. For billing or monthly invoice questions, press three.\n[Speaker · US] You can also download our updated floor map and compare desk membership rates anytime on our website at foundryloft.com.\n[Speaker · US] Please stay on the line to speak directly with our front desk coordinator.\nNumber 83. Who can access the workspaces twenty-four hours a day?\nNumber 84. Why should callers press two?\nNumber 85. What can listeners find on the business website?"
+    },
+    {
+      "qStart": 86,
+      "qEnd": 88,
+      "part": "Part 4",
+      "startSec": 2133,
+      "endSec": 2215,
+      "text": "Questions 86 through 88 refer to the following excerpt from a meeting.\n[Speaker · UK] Thanks for gathering, everyone. Starting Monday, November sixteenth, Loom and Timber Studio's switching to a digital desk-booking app for all shared workstations across our studio.\n[Speaker · UK] Every desk will come equipped with a universal monitor dock, so you'll just plug in your own laptop cable each morning and start working.\n[Speaker · UK] Nobody enjoyed hauling monitors across two floors last quarter.\n[Speaker · UK] Reservations open seven days in advance, and you can release a desk with one tap if your schedule changes and you're working remotely that day.\n[Speaker · UK] IT's hosting a ten-minute live demo in Room B right after lunch, so please bring your mobile phone.\nNumber 86. What change is taking place on November 16?\nNumber 87. What does the speaker imply when she says, \"Nobody enjoyed hauling monitors across two floors last quarter.\"?\nNumber 88. What are listeners asked to bring to the afternoon demo?"
+    },
+    {
+      "qStart": 89,
+      "qEnd": 91,
+      "part": "Part 4",
+      "startSec": 2215,
+      "endSec": 2289,
+      "text": "Questions 89 through 91 refer to the following announcement.\n[Speaker · AU] Good morning, shoppers, and welcome to the weekly Bayfront Artisan Food Market!\n[Speaker · AU] Right beside the clock tower, Millstone Bakery's offering complimentary tastings of their roasted garlic country loaf until eleven A.M. while supplies last.\n[Speaker · AU] Just a quick reminder for anyone heading home by bus: the municipal shuttle now departs from the west seawall stop every twenty minutes instead of outside the main fountain.\n[Speaker · AU] We've also added extra shaded benches near the flower stalls so you can relax with a cold drink.\n[Speaker · AU] Don't forget to enter our free produce basket raffle at the information tent before noon.\nNumber 89. Where is the announcement most likely being made?\nNumber 90. What change affects shoppers taking the municipal shuttle?\nNumber 91. What can visitors do at the information tent before noon?"
+    },
+    {
+      "qStart": 92,
+      "qEnd": 94,
+      "part": "Part 4",
+      "startSec": 2289,
+      "endSec": 2364,
+      "text": "Questions 92 through 94 refer to the following introduction.\n[Speaker · CA] Good evening, everyone, and thank you for joining our autumn open house at Birch and Frame Design.\n[Speaker · CA] I'm thrilled to introduce tonight's keynote guest, Tomas Delgado, an interior architect who's spent fourteen years designing bright, adaptable coworking studios.\n[Speaker · CA] Tomas recently completed the acoustic wooden staircase for the new city annex, which won the Regional Civic Design Prize earlier this year.\n[Speaker · CA] Tonight he'll walk us through smart layout tips for turning narrow rooms into comfortable hybrid workspaces.\n[Speaker · CA] Immediately after his talk, we'll hold a short question-and-answer session, and refreshments will be served on the side terrace.\nNumber 92. Who is Tomas Delgado?\nNumber 93. What project earned Tomas Delgado an award this year?\nNumber 94. What will happen directly after the presentation?"
+    },
+    {
+      "qStart": 95,
+      "qEnd": 97,
+      "part": "Part 4",
+      "startSec": 2364,
+      "endSec": 2442,
+      "text": "Questions 95 through 97 refer to the following telephone message and rate chart.\n[Speaker · US] Hi, Mr. Novak, this is Valerie returning your call from Driftwood Terrace about your company's autumn dinner on Saturday, November fourteenth.\n[Speaker · US] I checked our calendar, and we do have space open for your group of thirty-five guests between six and nine P.M.\n[Speaker · US] Since you asked for shaded outdoor seating with water views under a retractable awning, I've tentatively held our matching deck option for twenty-four hours.\n[Speaker · US] Keep in mind our linen tablecloths and glass settings are already included in the three-hour fee.\n[Speaker · US] Just call me back before five tomorrow to confirm, and I'll send the reservation contract.\nNumber 95. Look at the graphic. How much is the three-hour rental fee for the recommended space?\nNumber 96. What items are already included in the rental price?\nNumber 97. What must Mr. Novak do before five o'clock tomorrow?"
+    },
+    {
+      "qStart": 98,
+      "qEnd": 100,
+      "part": "Part 4",
+      "startSec": 2442,
+      "endSec": 2523,
+      "text": "Questions 98 through 100 refer to the following recorded memo and maintenance schedule.\n[Speaker · UK] Hi everyone, this is Victor leaving a brief operations update for all Millstone Bakery branch managers regarding this month's deck oven inspections.\n[Speaker · UK] Please review the printed schedule attached to your staff bulletin board so your morning team knows when to cool down oven number two.\n[Speaker · UK] One quick change to note: technician C. Walsh has requested that the earliest loaves at that branch be baked before seven-thirty, since calibration takes about ninety minutes.\n[Speaker · UK] Remember to clear all proofing racks from the back aisle so technicians can wheel in their diagnostic cart safely.\n[Speaker · UK] Please email operations at least two days ahead if you need to swap dates.\nNumber 98. Look at the graphic. Which branch needs to finish baking early loaves before 7:30 A.M.?\nNumber 99. Why should staff clear the proofing racks from the back aisle?\nNumber 100. What should managers do if they need to change their inspection date?"
+    }
+  ]
+}

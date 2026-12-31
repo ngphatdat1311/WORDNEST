@@ -39,14 +39,14 @@ test('Phase 29: Commercial audit passes with 0 third-party books & scrubber remo
   assert.deepEqual(errors, []);
 
   const allowed = collectCommercialAllowedRelativePaths();
-  // Paid exam payloads NEVER live in public/; allowlist holds ONLY 12 book covers + 10 free sample assets (22 total).
-  assert.equal(allowed.size, 22);
+  // Paid exam payloads NEVER live in public/; allowlist holds ONLY 14 book covers + 10 free sample assets (24 total).
+  assert.equal(allowed.size, 24);
 
   const r2Files = listR2CommercialMediaFiles();
-  // Only the one free sample MP3, 6 free sample photos, and 12 public covers can use public R2.
-  assert.equal(r2Files.length, 19);
+  // Only the one free sample MP3, 6 free sample photos, and 14 public covers can use public R2.
+  assert.equal(r2Files.length, 21);
   assert.equal(r2Files.filter((f) => f.contentType === 'audio/mpeg').length, 1);
-  assert.equal(r2Files.filter((f) => f.contentType === 'image/jpeg').length, 18);
+  assert.equal(r2Files.filter((f) => f.contentType === 'image/jpeg').length, 20);
 
   // Simulate scrubbing a staged standalone public/ directory containing a leaked third-party book
   const tmpPub = fs.mkdtempSync(path.join(os.tmpdir(), 'wordnest-scrub-'));

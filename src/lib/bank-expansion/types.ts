@@ -114,7 +114,7 @@ function remapOptionLetterRefs(str: string, oldL: string, newL: string): string 
   if (!str || oldL === newL) return str;
   const protectedTokens: string[] = [];
   const protectRe =
-    /(?<![A-Za-zÀ-ỹ0-9_])(?:A\.M\.|P\.M\.)|\b(?:Wing\s+[A-D]|Zone\s+[A-D]|Site\s+[A-D]|Room\s+\d*[A-D]|Pillar\s+[A-D]|Terminal\s+[A-D]|Both\s+A\s+and\s+B|A\s+and\s+B|A\s+or\s+B|B1\+?|C1|Q&A|Q[1-4]|Level\s+3|ERP|LED|HR|IT|CFO|VIP|Wi-Fi)\b/g;
+    /(?<![A-Za-zÀ-ỹ0-9_])(?:A\.M\.|P\.M\.)|(?:[Nn]hà\s+ga|[Cc]ổng|[Kk]hu|[Pp]hòng|[Tt]òa|[Ss]ảnh|[Ll]ối|[Tt]uyến|[Bb]ến)\s+[A-D](?![A-Za-zÀ-ỹ0-9_])|\b(?:Wing\s+[A-D]|Zone\s+[A-D]|Site\s+[A-D]|Room\s+\d*[A-D]|Pillar\s+[A-D]|Terminal\s+[A-D]|Both\s+A\s+and\s+B|A\s+and\s+B|A\s+or\s+B|B1\+?|C1|Q&A|Q[1-4]|Level\s+3|ERP|LED|HR|IT|CFO|VIP|Wi-Fi)\b/g;
   let s = str.replace(protectRe, (m) => {
     const idx = protectedTokens.length;
     protectedTokens.push(m);

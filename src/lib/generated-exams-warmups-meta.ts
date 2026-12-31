@@ -3342,5 +3342,1106 @@ export const GENERATED_EXAM_WARMUPS: Record<string, ExamWarmupBundle> = {
         "example": "Base passes discounted 10% (4 × EUR 500 × 0.90 = EUR 1,800) + 2 non-discounted workshop tickets (2 × EUR 90 = EUR 180) = EUR 1,980."
       }
     ]
+  },
+  "toeic-ai-450-t3-lc": {
+    "topicTags": [
+      "Lớp Học Mỹ Thuật & Dụng Cụ Vẽ",
+      "Du Lịch Dã Ngoại & Bến Du Thuyền",
+      "Tiệm Cà Phê & Nhà Hàng Gia Đình",
+      "Xe Đạp Đô Thị, Giao Nhận & Trung Tâm Cộng Đồng"
+    ],
+    "grammarTags": [
+      "Part 1: Phân biệt tranh tĩnh vật không có người (trạng thái, vị trí đồ vật) và tranh có người đang thực hiện hành động",
+      "Part 2: Tỷ lệ 64% trực tiếp (16/25 câu) kết hợp 36% gián tiếp nhẹ (9/25 câu), gồm 2 câu hỏi đuôi, 2 câu hỏi phủ định và 2 câu trần thuật",
+      "Part 3–4: Paraphrase nền tảng (register = sign up, at no extra cost = free), 3 câu ngụ ý đời thường và 5 bảng biểu đối chiếu 2 bước"
+    ],
+    "vocabHighlights": [
+      {
+        "word": "sketchbook",
+        "phonetic": "/ˈsketʃbʊk/",
+        "meaning": "cuốn sổ vẽ phác thảo",
+        "example": "Nora carries a small spiral sketchbook whenever she travels by train.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "office_hr",
+        "appearsInQuestions": [
+          1,
+          16,
+          72
+        ]
+      },
+      {
+        "word": "paintbrush",
+        "phonetic": "/ˈpeɪntbrʌʃ/",
+        "meaning": "cây cọ vẽ dùng trong hội họa",
+        "example": "Remember to wash each paintbrush in warm water after class ends.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "office_hr",
+        "appearsInQuestions": [
+          1,
+          23,
+          71,
+          72,
+          73
+        ]
+      },
+      {
+        "word": "hiker",
+        "phonetic": "/ˈhaɪkər/",
+        "meaning": "người đi bộ đường dài khám phá thiên nhiên",
+        "example": "Every hiker should carry extra drinking water on sunny mountain paths.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "travel_hotel",
+        "appearsInQuestions": [
+          2,
+          77
+        ]
+      },
+      {
+        "word": "marina",
+        "phonetic": "/məˈriːnə/",
+        "meaning": "bến du thuyền, bến neo đậu thuyền nhỏ",
+        "example": "Small sailboats are lined up neatly along the calm harbor marina.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "travel_hotel",
+        "appearsInQuestions": [
+          3,
+          13,
+          35,
+          56,
+          68,
+          69,
+          70,
+          83,
+          84,
+          85
+        ]
+      },
+      {
+        "word": "bicycle",
+        "phonetic": "/ˈbaɪsɪkl/",
+        "meaning": "xe đạp di chuyển trong thành phố",
+        "example": "Commuting by bicycle saves time during busy morning traffic hours.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "travel_hotel",
+        "appearsInQuestions": [
+          4,
+          10,
+          25,
+          38,
+          39,
+          40,
+          50,
+          51,
+          52,
+          74,
+          83,
+          86,
+          87,
+          88,
+          95,
+          96,
+          97
+        ]
+      },
+      {
+        "word": "tablecloth",
+        "phonetic": "/ˈteɪbəlklɔːθ/",
+        "meaning": "khăn trải bàn ăn",
+        "example": "The server spread a clean linen tablecloth across the round dining table.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "dining_food",
+        "appearsInQuestions": [
+          5
+        ]
+      },
+      {
+        "word": "saucer",
+        "phonetic": "/ˈsɔːsər/",
+        "meaning": "chiếc đĩa nhỏ lót dưới tách trà hoặc cà phê",
+        "example": "Please place a metal spoon on the saucer beside each warm teacup.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "dining_food",
+        "appearsInQuestions": [
+          6
+        ]
+      },
+      {
+        "word": "watercolor",
+        "phonetic": "/ˈwɔːtərkʌlər/",
+        "meaning": "màu nước vẽ tranh",
+        "example": "Many beginners enjoy painting bright garden flowers with simple watercolor sets.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "office_hr",
+        "appearsInQuestions": [
+          7,
+          32,
+          33,
+          34,
+          65,
+          66,
+          67,
+          72,
+          92,
+          93,
+          94
+        ]
+      },
+      {
+        "word": "ferry",
+        "phonetic": "/ˈferi/",
+        "meaning": "phà chở hành khách qua sông hoặc ra đảo",
+        "example": "Passengers lined up early at the pier to board the evening island ferry.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "travel_hotel",
+        "appearsInQuestions": [
+          9,
+          68,
+          69,
+          70
+        ]
+      },
+      {
+        "word": "courier",
+        "phonetic": "/ˈkʊriər/",
+        "meaning": "nhân viên hoặc dịch vụ giao nhận bưu kiện nhanh",
+        "example": "Our office hired a local courier to deliver signed contracts across town.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "office_hr",
+        "appearsInQuestions": [
+          17,
+          38,
+          39,
+          40,
+          86,
+          87,
+          88
+        ]
+      },
+      {
+        "word": "apron",
+        "phonetic": "/ˈeɪprən/",
+        "meaning": "tạp dề đeo khi nấu ăn hoặc vẽ tranh",
+        "example": "Chefs and pottery students both wear an apron to keep their shirts clean.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "dining_food",
+        "appearsInQuestions": [
+          32,
+          33,
+          34
+        ]
+      },
+      {
+        "word": "vendor",
+        "phonetic": "/ˈvendər/",
+        "meaning": "người bán hàng, chủ gian hàng tại chợ phiên",
+        "example": "Each local vendor arranged handmade soaps and candles on a small booth.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "finance_shopping",
+        "appearsInQuestions": [
+          44,
+          45,
+          46
+        ]
+      },
+      {
+        "word": "overlook",
+        "phonetic": "/ˈoʊvərlʊk/",
+        "meaning": "điểm ngắm cảnh trên cao; nhìn bao quát xuống dưới",
+        "example": "Tourists paused at the stone overlook to photograph the quiet valley below.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "travel_hotel",
+        "appearsInQuestions": [
+          2,
+          77,
+          78,
+          79,
+          98,
+          99,
+          100
+        ]
+      },
+      {
+        "word": "helmet",
+        "phonetic": "/ˈhelmɪt/",
+        "meaning": "mũ bảo hiểm khi đi xe đạp hoặc làm việc",
+        "example": "Wearing a properly fitted helmet protects riders on busy city bike lanes.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "health_service",
+        "appearsInQuestions": [
+          10,
+          95,
+          96,
+          97
+        ]
+      }
+    ],
+    "preExamStructures": [
+      {
+        "id": "toeic-450-t3-p1-no-people",
+        "title": "Part 1 nền tảng: Bẫy tranh tĩnh vật không có bóng người",
+        "pattern": "Đồ vật + động từ chỉ vị trí tĩnh / bị động trạng thái ≠ Người + is/are V-ing / Vật + is/are being V3",
+        "trapVi": "Khi bức ảnh hoàn toàn không có con người, loại ngay các phương án nhắc chủ ngữ chỉ người đang thao tác và cấu trúc bị động tiếp diễn (vốn diễn tả hành động đang do ai đó thực hiện, không phải trạng thái tĩnh). Tập trung nghe đúng vị trí và tư thế đặt của đồ vật.",
+        "example": "A closed folder and a pair of glasses sit neatly beside a lamp."
+      },
+      {
+        "id": "toeic-450-t3-p2-balanced",
+        "title": "Part 2 mức 450–550: 64% Trực tiếp + 36% Gián tiếp nhẹ",
+        "pattern": "Wh-question → Trả lời thẳng hoặc gợi ý hướng kiểm tra | Statement → Phản hồi hoặc giải pháp lịch sự",
+        "trapVi": "Đừng chọn vội đáp án chỉ vì lặp lại từ vựng trong câu hỏi, và loại ngay Yes/No khi nghe câu hỏi Wh- hoặc câu hỏi lựa chọn có liên từ or. Với câu hỏi phủ định hoặc câu hỏi đuôi, chú ý từ nối Actually mở đầu cho lời đính chính lịch sự.",
+        "example": "Didn't you email the updated schedule? → Actually, Sam sent it before lunch."
+      },
+      {
+        "id": "toeic-450-t3-p34-graphics",
+        "title": "Part 3–4 Đồ họa & Đổi từ: Bắt đúng mốc đối chiếu sang bảng",
+        "pattern": "Audio nêu thời gian, vị trí lân cận hoặc thời lượng → Dóng hàng tương ứng trên bảng biểu để chọn tên mục hoặc giá tiền",
+        "trapVi": "Trong các cụm có bảng biểu, người nói thường không đọc nguyên tên phương án đáp án mà nêu một thông tin phụ ở cột khác (như khung giờ, số giờ thuê hoặc công trình nằm ngay bên cạnh). Đọc lướt tiêu đề cột trước khi audio phát để dóng hàng thật nhanh.",
+        "example": "Audio nhắc mốc thời gian 3:00 P.M. → Dóng cột giờ sang cột tên phòng hoặc điểm dừng tương ứng trên bảng."
+      }
+    ]
+  },
+  "toeic-ai-450-t3-rc": {
+    "topicTags": [
+      "Lớp học Mỹ thuật, Xưởng Gốm & Chợ phiên Thủ công",
+      "Du lịch Dã ngoại, Công viên & Bến du thuyền",
+      "Quán Cà phê, Nhà hàng Gia đình & Tiệc Văn phòng",
+      "Xe đạp Đô thị, Giao nhận Địa phương & Trung tâm Cộng đồng"
+    ],
+    "grammarTags": [
+      "Part 5 · 12 câu Từ loại (Danh – Động – Tính – Trạng) & 10 câu Ngữ pháp nền tảng (Thì, Giới từ, Đại từ, Liên từ, So sánh)",
+      "Part 6 · Chèn câu theo mạch điều kiện kết quả, từ nối tương phản và cụm quy chiếu (This + danh từ)",
+      "Part 7 · Đọc biên nhận, bảng giá, điều kiện miễn phí, câu NOT, Closest in meaning, Hàm ý & Chèn câu [1]–[4]"
+    ],
+    "vocabHighlights": [
+      {
+        "word": "reserve",
+        "phonetic": "/rɪˈzɜːrv/",
+        "meaning": "đặt trước chỗ ngồi, bàn ăn hoặc thuyền thuê",
+        "example": "You should reserve a quiet study room online before the afternoon rush.",
+        "type": "verb",
+        "level": "easy",
+        "topicTag": "dining_food",
+        "appearsInQuestions": [
+          103,
+          176,
+          177,
+          178,
+          179,
+          180
+        ]
+      },
+      {
+        "word": "invoice",
+        "phonetic": "/ˈɪn.vɔɪs/",
+        "meaning": "hóa đơn thanh toán ghi rõ khoản tiền phải trả",
+        "example": "Our office manager reviews every supplier invoice on Friday afternoon.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "finance_shopping",
+        "appearsInQuestions": [
+          107
+        ]
+      },
+      {
+        "word": "package",
+        "phonetic": "/ˈpæk.ɪdʒ/",
+        "meaning": "bưu kiện giao nhận hoặc gói dịch vụ trọn gói",
+        "example": "The receptionist signed for a heavy package delivered by the morning courier.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "office_hr",
+        "appearsInQuestions": [
+          112,
+          176,
+          177,
+          178,
+          179,
+          180
+        ]
+      },
+      {
+        "word": "visitor",
+        "phonetic": "/ˈvɪz.ɪ.tər/",
+        "meaning": "khách tham quan công viên, triển lãm hoặc trung tâm",
+        "example": "Every museum visitor receives an audio guide at the lobby counter.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "travel_hotel",
+        "appearsInQuestions": [
+          115,
+          143,
+          144,
+          145,
+          146,
+          151
+        ]
+      },
+      {
+        "word": "ticket",
+        "phonetic": "/ˈtɪk.ɪt/",
+        "meaning": "vé đi phà, tàu xe hoặc vé vào cửa tham quan",
+        "example": "Please show your paper or digital ticket before boarding the harbor boat.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "travel_hotel",
+        "appearsInQuestions": [
+          118,
+          127,
+          135,
+          136,
+          137,
+          138
+        ]
+      },
+      {
+        "word": "deposit",
+        "phonetic": "/dɪˈpɑː.zɪt/",
+        "meaning": "khoản tiền đặt cọc giữ chỗ trước ngày sự kiện",
+        "example": "The community hall requires a small deposit to hold a Saturday date.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "finance_shopping",
+        "appearsInQuestions": [
+          122
+        ]
+      },
+      {
+        "word": "brochure",
+        "phonetic": "/broʊˈʃʊr/",
+        "meaning": "tờ gấp quảng cáo liệt kê lịch trình và mức giá dịch vụ",
+        "example": "Pick up a colorful brochure near the entrance to see all weekend tours.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "travel_hotel",
+        "appearsInQuestions": [
+          127,
+          162,
+          163,
+          164
+        ]
+      },
+      {
+        "word": "repair",
+        "phonetic": "/rɪˈper/",
+        "meaning": "sửa chữa thiết bị, xe cộ hoặc công trình hư hỏng",
+        "example": "A neighborhood mechanic can repair a loose bicycle chain in ten minutes.",
+        "type": "verb",
+        "level": "easy",
+        "topicTag": "construction_tech",
+        "appearsInQuestions": [
+          130,
+          151,
+          152,
+          165,
+          166,
+          167
+        ]
+      },
+      {
+        "word": "inspect",
+        "phonetic": "/ɪnˈspekt/",
+        "meaning": "kiểm tra kỹ lưỡng thiết bị hoặc vật dụng an toàn",
+        "example": "Park rangers inspect every wooden lookout tower before the spring season begins.",
+        "type": "verb",
+        "level": "easy",
+        "topicTag": "construction_tech",
+        "appearsInQuestions": [
+          140,
+          165,
+          166,
+          167
+        ]
+      },
+      {
+        "word": "discount",
+        "phonetic": "/ˈdɪs.kaʊnt/",
+        "meaning": "mức giảm giá, chiết khấu khi đặt sớm hoặc mua số lượng lớn",
+        "example": "Students with a valid card get a ten percent discount at the campus cafe.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "finance_shopping",
+        "appearsInQuestions": [
+          139,
+          140,
+          141,
+          142,
+          149,
+          150
+        ]
+      },
+      {
+        "word": "receipt",
+        "phonetic": "/rɪˈsiːt/",
+        "meaning": "biên nhận bán hàng sau khi thanh toán",
+        "example": "Hold onto your store receipt in case you need to exchange an item later.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "finance_shopping",
+        "appearsInQuestions": [
+          149,
+          150,
+          190
+        ]
+      },
+      {
+        "word": "schedule",
+        "phonetic": "/ˈskedʒ.uːl/",
+        "meaning": "lịch hoạt động, thời gian biểu lớp học hoặc chuyến tàu",
+        "example": "The swimming center posted its updated autumn schedule on the main door.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "office_hr",
+        "appearsInQuestions": [
+          135,
+          136,
+          137,
+          138,
+          143,
+          144
+        ]
+      },
+      {
+        "word": "deliver",
+        "phonetic": "/dɪˈlɪv.ər/",
+        "meaning": "giao hàng, chuyển thực phẩm hoặc bưu phẩm tận nơi",
+        "example": "Local florists deliver fresh bouquets across the neighborhood before noon.",
+        "type": "verb",
+        "level": "easy",
+        "topicTag": "dining_food",
+        "appearsInQuestions": [
+          119,
+          159,
+          160,
+          172,
+          173,
+          174
+        ]
+      },
+      {
+        "word": "confirmation",
+        "phonetic": "/ˌkɑːn.fərˈmeɪ.ʃən/",
+        "meaning": "thư hoặc giấy xác nhận đặt chỗ và thanh toán",
+        "example": "Check your e-mail inbox for a booking confirmation right after submitting the form.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "office_hr",
+        "appearsInQuestions": [
+          126,
+          131,
+          186,
+          187,
+          188,
+          189
+        ]
+      }
+    ],
+    "preExamStructures": [
+      {
+        "id": "toeic-450-t3-p5-wordform-grammar",
+        "title": "Part 5 · Chốt nhanh Từ loại & Giới từ thời gian trong 10 giây",
+        "pattern": "a/the + Adj + N | V + O + Adv (-ly) | be/look + very + Adj | will + V-bare | at + giờ | during + cụm N | for + khoảng thời gian",
+        "trapVi": "Với câu Từ loại, chỉ cần nhìn hai từ sát trước và sau chỗ trống để xác định loại từ, tránh dịch dài dòng gây mất giờ. Nhớ phân biệt cặp bẫy quen thuộc: during đi với cụm danh từ sự kiện, còn while đi với mệnh đề có động từ.",
+        "example": "The instructor demonstrated every folding step patiently during the afternoon workshop."
+      },
+      {
+        "id": "toeic-450-t3-p6-cohesion-signals",
+        "title": "Part 6 · Ba tín hiệu khóa mạch cho câu Chèn câu",
+        "pattern": "Điều kiện → kết quả xử lý (nếu đổi kế hoạch → hỗ trợ điều chỉnh) | Tương phản (However + ý trái chiều) | Quy chiếu (this/these + danh từ đã nêu)",
+        "trapVi": "Đừng chọn câu chèn chỉ vì thấy có từ cùng chủ đề bài đọc. Luôn đọc liền một câu phía trước và một câu phía sau chỗ trống để bắt từ nối tương phản hoặc đại từ chỉ định nhằm chốt phương án khớp chặt mạch cả hai đầu.",
+        "example": "The parcel counter shuts at 4:00 P.M. However, the self-service locker room remains accessible all night."
+      },
+      {
+        "id": "toeic-450-t3-p7-insertion-implied",
+        "title": "Part 7 Đơn · Mẹo giải câu Hàm ý Tin nhắn & Chèn câu [1]–[4]",
+        "pattern": "Câu hàm ý tin nhắn: Nối tình huống câu trước + lời đáp câu trích dẫn | Câu chèn [1]–[4]: Bắt từ khóa lặp hoặc đại từ quy chiếu với câu liền trước",
+        "trapVi": "Ở câu hỏi hàm ý trong chuỗi tin nhắn, nghĩa thật của câu nói ngắn luôn phụ thuộc vào tình huống mà người gửi vừa nêu ở tin nhắn liền trước. Với câu chèn [1]–[4], tuyệt đối không đặt câu chứa đại từ quy chiếu đứng trước câu giới thiệu khái niệm đó.",
+        "example": "The hallway projector stopped working right before the briefing. -> \"No worries, I will bring the spare unit from Room 4.\""
+      },
+      {
+        "id": "toeic-450-t3-p7-tables-waiver-math",
+        "title": "Part 7 Đôi & Ba · Cộng tổng 2 bước & Kiểm tra Ngưỡng Miễn phí",
+        "pattern": "Bước 1: Cập nhật số lượng mới nhất từ văn bản cuối -> Bước 2: Cộng giá các mục -> Bước 3: Kiểm tra ngưỡng miễn phí hoặc giảm giá đặt sớm",
+        "trapVi": "Đề nhiều văn bản rất hay gài hai bẫy toán nhẹ: bẫy số lượng cũ chưa cập nhật ở văn bản giữa, và bẫy quên trừ ưu đãi nhóm hoặc quên miễn phí giao hàng khi tổng đơn vừa vượt ngưỡng quy định. Hãy kiểm tra dòng ghi chú cuối bảng giá trước khi chốt số tiền.",
+        "example": "10 binders ($30) + 5 extra binders ($15) = 15 binders -> qualifies for free courier shipping ($0 fee)."
+      }
+    ]
+  },
+  "toeic-ai-600-t5-lc": {
+    "topicTags": [
+      "Tiệm Bánh Thủ Công & Chuỗi Giao Sỉ",
+      "Nhà Sách Di Sản & Sự Kiện Văn Hóa",
+      "Sân Hiên Nhà Hàng Ven Biển & Mái Che",
+      "Không Gian Làm Việc Linh Hoạt & Thiết Kế Studio"
+    ],
+    "grammarTags": [
+      "Part 1: Phân biệt cảnh tĩnh không người/ít người (cấu trúc trạng thái are piled / sit under) với hành động đang diễn ra (is V-ing / are being V3)",
+      "Part 2: Cân bằng 56% trực tiếp (14/25) và 44% gián tiếp (11/25), gồm 3 câu hỏi đuôi, 2 câu phủ định và 3 câu trần thuật",
+      "Part 3–4: Đối chiếu 5 bảng biểu/sơ đồ phương hướng Bắc–Nam–Đông–Tây, 2 hội thoại 3 người và 5 câu hỏi hàm ý theo ngữ cảnh"
+    ],
+    "vocabHighlights": [
+      {
+        "word": "sourdough",
+        "phonetic": "/ˈsaʊ.ər.doʊ/",
+        "meaning": "bánh mì men chua lên men tự nhiên",
+        "example": "Many local cafes prefer sourdough bread for their toasted lunch sandwiches.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "dining_food",
+        "appearsInQuestions": [
+          7,
+          28,
+          32,
+          33,
+          34
+        ]
+      },
+      {
+        "word": "handrail",
+        "phonetic": "/ˈhænd.reɪl/",
+        "meaning": "tay vịn cầu thang an toàn",
+        "example": "Please hold the metal handrail when walking down wet outdoor stairs.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "construction_tech",
+        "appearsInQuestions": [
+          4,
+          59,
+          60,
+          61,
+          80,
+          81,
+          82
+        ]
+      },
+      {
+        "word": "awning",
+        "phonetic": "/ˈɔː.nɪŋ/",
+        "meaning": "mái che bằng vải bạt trước hiên",
+        "example": "Shop owners lowered the striped awning to block the bright midday sun.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "construction_tech",
+        "appearsInQuestions": [
+          6,
+          9,
+          44,
+          45,
+          46,
+          56,
+          57,
+          58,
+          77,
+          78,
+          79,
+          95,
+          96,
+          97
+        ]
+      },
+      {
+        "word": "retractable",
+        "phonetic": "/rɪˈtræk.tə.bəl/",
+        "meaning": "có thể kéo ra hoặc thu gọn vào được",
+        "example": "The stadium installed a retractable roof so concerts continue in the rain.",
+        "type": "adj",
+        "level": "medium",
+        "topicTag": "construction_tech",
+        "appearsInQuestions": [
+          56,
+          57,
+          58,
+          77,
+          78,
+          79,
+          95,
+          96,
+          97
+        ]
+      },
+      {
+        "word": "deposit",
+        "phonetic": "/dɪˈpɑː.zɪt/",
+        "meaning": "khoản tiền đặt cọc trước khi giao dịch",
+        "example": "Customers must pay a small deposit to hold a private dining room.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "finance_shopping",
+        "appearsInQuestions": [
+          32,
+          33,
+          34,
+          44,
+          45,
+          46,
+          92,
+          93,
+          94
+        ]
+      },
+      {
+        "word": "consignment",
+        "phonetic": "/kənˈsaɪn.mənt/",
+        "meaning": "lô hàng giao gửi theo hợp đồng",
+        "example": "The morning consignment of coffee beans arrived carefully sealed in boxes.",
+        "type": "noun",
+        "level": "hard",
+        "topicTag": "finance_shopping",
+        "appearsInQuestions": [
+          50,
+          51,
+          52
+        ]
+      },
+      {
+        "word": "invoice",
+        "phonetic": "/ˈɪn.vɔɪs/",
+        "meaning": "hóa đơn thanh toán thương mại",
+        "example": "Accounting sent a revised invoice after correcting the shipping fee.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "finance_shopping",
+        "appearsInQuestions": [
+          1,
+          14,
+          50,
+          51,
+          52,
+          65,
+          66,
+          67,
+          83,
+          84,
+          85
+        ]
+      },
+      {
+        "word": "complimentary",
+        "phonetic": "/ˌkɑːm.pləˈmen.tər.i/",
+        "meaning": "miễn phí, được tặng kèm",
+        "example": "Hotel guests receive a complimentary map of downtown walking routes.",
+        "type": "adj",
+        "level": "medium",
+        "topicTag": "dining_food",
+        "appearsInQuestions": [
+          53,
+          54,
+          55,
+          74,
+          75,
+          76,
+          83,
+          84,
+          85,
+          89,
+          90,
+          91,
+          95,
+          96,
+          97
+        ]
+      },
+      {
+        "word": "sturdy",
+        "phonetic": "/ˈstɜːr.di/",
+        "meaning": "chắc chắn, bền bỉ khi sử dụng",
+        "example": "We chose sturdy wooden crates to transport heavy ceramic tableware.",
+        "type": "adj",
+        "level": "medium",
+        "topicTag": "construction_tech",
+        "appearsInQuestions": [
+          19,
+          74,
+          75,
+          76
+        ]
+      },
+      {
+        "word": "renovation",
+        "phonetic": "/ˌren.əˈveɪ.ʃən/",
+        "meaning": "công trình cải tạo, nâng cấp tòa nhà",
+        "example": "The museum remained partly open during its six-month roof renovation.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "construction_tech",
+        "appearsInQuestions": [
+          59,
+          60,
+          61,
+          74,
+          75,
+          76
+        ]
+      },
+      {
+        "word": "inspector",
+        "phonetic": "/ɪnˈspek.tər/",
+        "meaning": "thanh tra viên kiểm định chất lượng và an toàn",
+        "example": "A safety inspector checked every emergency exit before the grand opening.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "office_hr",
+        "appearsInQuestions": [
+          59,
+          60,
+          61
+        ]
+      },
+      {
+        "word": "workstation",
+        "phonetic": "/ˈwɜːrk.steɪ.ʃən/",
+        "meaning": "bàn hoặc vị trí làm việc có đủ thiết bị",
+        "example": "Each shared workstation offers power outlets and an adjustable desk lamp.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "office_hr",
+        "appearsInQuestions": [
+          86,
+          87,
+          88
+        ]
+      },
+      {
+        "word": "calibration",
+        "phonetic": "/ˌkæl.ɪˈbreɪ.ʃən/",
+        "meaning": "quá trình hiệu chuẩn độ chính xác của máy móc",
+        "example": "Regular calibration keeps commercial kitchen ovens at accurate temperatures.",
+        "type": "noun",
+        "level": "hard",
+        "topicTag": "construction_tech",
+        "appearsInQuestions": [
+          98,
+          99,
+          100
+        ]
+      },
+      {
+        "word": "keycard",
+        "phonetic": "/ˈkiː.kɑːrd/",
+        "meaning": "thẻ từ ra vào tòa nhà hoặc phòng họp",
+        "example": "Please tap your keycard against the reader beside the main glass door.",
+        "type": "noun",
+        "level": "easy",
+        "topicTag": "office_hr",
+        "appearsInQuestions": [
+          83,
+          84,
+          85
+        ]
+      }
+    ],
+    "preExamStructures": [
+      {
+        "id": "toeic-600-t5-p1-passive-state",
+        "title": "Part 1 trung cấp: Phân biệt bị động trạng thái và bị động tiếp diễn",
+        "pattern": "Vật + are piled / stand / sit / are fitted with ≠ Vật + is/are being V3",
+        "trapVi": "Cấu trúc is/are being V3 mô tả một hành động ĐANG do ai đó trực tiếp thực hiện ngay lúc chụp ảnh (KHÔNG phải trạng thái tĩnh). Khi không thấy người thao tác vào đồ vật, hãy loại ngay dạng being V3 và ưu tiên động từ chỉ vị trí hoặc bị động trạng thái như are piled, sit under hay are fitted with.",
+        "example": "Boxes of supplies are stacked neatly beside a glass storage door."
+      },
+      {
+        "id": "toeic-600-t5-p2-indirect",
+        "title": "Part 2 mức 600–700: Bắt tín hiệu trả lời gián tiếp lịch sự",
+        "pattern": "Yes/No hoặc Tag Q → Bằng chứng / Chưa kiểm tra / Nhờ người khác | Choice (or) → Lý do loại 1 vế",
+        "trapVi": "Ở mức trung cấp, nhiều câu trả lời đúng không bắt đầu bằng Yes/No mà nêu tiến độ (chưa kiểm tra hộp thư, đã để lại tin nhắn thoại), chỉ sang người phụ trách hoặc đính chính nhẹ bằng Actually. Cũng cần cảnh giác với các bẫy lặp từ và sai từ để hỏi (Who ≠ thời gian, Where ≠ số lượng).",
+        "example": "Did the vendor confirm Friday's drop-off? → I just left them a voicemail."
+      },
+      {
+        "id": "toeic-600-t5-p34-multi-filter",
+        "title": "Part 3–4 Đồ họa & Hàm ý: Ghép 2 điều kiện và đọc câu liền kề",
+        "pattern": "Audio nêu sức chứa/mức phí/tên phụ trách/phương hướng → Dóng bảng | Câu hỏi hàm ý → Đọc câu trước + câu đáp ngay sau",
+        "trapVi": "Trong bài có sơ đồ hoặc bảng giá, hãy đọc lướt tiêu đề cột và hướng Bắc–Nam–Đông–Tây trước khi audio phát để khoanh nhanh đúng hàng bằng 2 dữ kiện (như số người + thiết bị, hoặc mức phí + khung giờ). Với câu hỏi ngụ ý, đáp án luôn nằm ở logic giữa câu ngay trước và phản ứng ngay sau câu trích dẫn.",
+        "example": "Audio nêu ngân sách theo mức phí → Quét cột Fee để dóng sang khung giờ hoặc tên gói tương ứng."
+      }
+    ]
+  },
+  "toeic-ai-600-t5-rc": {
+    "topicTags": [
+      "Tiệm bánh Thủ công, Giao nhận Bán sỉ & Hóa đơn Ngũ cốc",
+      "Nhà sách Di sản, Thư viện & Sự kiện Ra mắt Sách",
+      "Nhà hàng Sân hiên Ven biển, Hội chợ Ẩm thực & Khách hàng Thân thiết",
+      "Thiết kế Nội thất Studio, Văn phòng Linh hoạt & Chính sách Công tác"
+    ],
+    "grammarTags": [
+      "Part 5 · 10 câu Từ loại + 10 câu Ngữ pháp B1+ (whereas, provided that, despite, Only after đảo ngữ, mệnh đề rút gọn, whose, consider + V-ing) + 10 Từ vựng thương mại",
+      "Part 6 · Chèn câu hoàn chỉnh theo mạch thử mẫu, từ khóa quy chiếu, phương án thay thế và quy định đồ thất lạc",
+      "Part 7 · Đối chiếu bảng giá và ngoại lệ giảm giá, ngưỡng miễn phí giao hàng, câu NOT, Đồng nghĩa ngữ cảnh, Ý định người viết, Suy luận & Chèn câu [1]–[4]"
+    ],
+    "vocabHighlights": [
+      {
+        "word": "itinerary",
+        "phonetic": "/aɪˈtɪn.ə.rer.i/",
+        "meaning": "lịch trình chi tiết chuyến đi hoặc sự kiện",
+        "example": "Our travel agent sent a revised itinerary showing updated train departure times.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "travel_hotel",
+        "appearsInQuestions": [
+          109
+        ]
+      },
+      {
+        "word": "patron",
+        "phonetic": "/ˈpeɪ.trən/",
+        "meaning": "khách hàng quen, thực khách hoặc độc giả ghé thường xuyên",
+        "example": "Every regular patron receives an invitation to the gallery preview night.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "dining_food",
+        "appearsInQuestions": [
+          112,
+          196,
+          197,
+          198,
+          199,
+          200
+        ]
+      },
+      {
+        "word": "delegate",
+        "phonetic": "/ˈdel.ə.ɡeɪt/",
+        "meaning": "giao phó, phân công nhiệm vụ cho cộng sự",
+        "example": "Strong supervisors delegate routine billing checks to trained junior staff.",
+        "type": "verb",
+        "level": "medium",
+        "topicTag": "office_hr",
+        "appearsInQuestions": [
+          121
+        ]
+      },
+      {
+        "word": "reimburse",
+        "phonetic": "/ˌriː.ɪmˈbɜːrs/",
+        "meaning": "hoàn trả lại chi phí nhân viên đã chi hợp lệ",
+        "example": "The finance office will reimburse approved parking receipts within ten business days.",
+        "type": "verb",
+        "level": "medium",
+        "topicTag": "finance_shopping",
+        "appearsInQuestions": [
+          124,
+          172,
+          173,
+          174,
+          175
+        ]
+      },
+      {
+        "word": "eligible",
+        "phonetic": "/ˈel.ɪ.dʒə.bəl/",
+        "meaning": "đủ điều kiện hưởng ưu đãi hoặc quyền lợi",
+        "example": "Part-time staff working twenty hours weekly are eligible for paid holiday leave.",
+        "type": "adj",
+        "level": "medium",
+        "topicTag": "office_hr",
+        "appearsInQuestions": [
+          127,
+          153,
+          154,
+          155,
+          176,
+          177,
+          178,
+          179,
+          180,
+          196,
+          197,
+          198,
+          199,
+          200
+        ]
+      },
+      {
+        "word": "wholesale",
+        "phonetic": "/ˈhoʊl.seɪl/",
+        "meaning": "bán sỉ, bán buôn số lượng lớn cho đối tác",
+        "example": "Local coffee roasters offer lower wholesale prices to cafés ordering weekly.",
+        "type": "adj",
+        "level": "medium",
+        "topicTag": "dining_food",
+        "appearsInQuestions": [
+          131,
+          132,
+          133,
+          134,
+          149,
+          150,
+          159,
+          160,
+          161,
+          181,
+          182,
+          183,
+          184,
+          185
+        ]
+      },
+      {
+        "word": "surcharge",
+        "phonetic": "/ˈsɜːr.tʃɑːrdʒ/",
+        "meaning": "khoản phụ phí thu thêm ngoài giá chuẩn",
+        "example": "Same-day courier pickups carry a small evening surcharge after five o'clock.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "finance_shopping",
+        "appearsInQuestions": [
+          181,
+          182,
+          183,
+          184,
+          185
+        ]
+      },
+      {
+        "word": "backorder",
+        "phonetic": "/ˈbækˌɔːr.dər/",
+        "meaning": "tình trạng tạm hết hàng chờ nhập bổ sung",
+        "example": "Because the ceramic lamp is on backorder, our supplier proposed a similar bronze model.",
+        "type": "noun",
+        "level": "hard",
+        "topicTag": "finance_shopping",
+        "appearsInQuestions": [
+          191,
+          192,
+          193,
+          194,
+          195
+        ]
+      },
+      {
+        "word": "waive",
+        "phonetic": "/weɪv/",
+        "meaning": "miễn giảm một khoản phí hoặc điều kiện quy định",
+        "example": "Banks often waive the monthly maintenance fee when accounts keep a minimum balance.",
+        "type": "verb",
+        "level": "medium",
+        "topicTag": "finance_shopping",
+        "appearsInQuestions": [
+          181,
+          182,
+          183,
+          184,
+          185,
+          191,
+          192,
+          193,
+          194,
+          195
+        ]
+      },
+      {
+        "word": "archivist",
+        "phonetic": "/ˈɑːr.kə.vɪst/",
+        "meaning": "nhân viên lưu trữ, bảo quản tài liệu và bản đồ cổ",
+        "example": "The museum hired a trained archivist to catalog hundreds of fragile coastal maps.",
+        "type": "noun",
+        "level": "hard",
+        "topicTag": "office_hr",
+        "appearsInQuestions": [
+          107
+        ]
+      },
+      {
+        "word": "stipend",
+        "phonetic": "/ˈstaɪ.pend/",
+        "meaning": "khoản trợ cấp chi phí cố định theo định kỳ",
+        "example": "New remote engineers receive an annual stipend to upgrade their home lighting and chairs.",
+        "type": "noun",
+        "level": "hard",
+        "topicTag": "finance_shopping",
+        "appearsInQuestions": [
+          127
+        ]
+      },
+      {
+        "word": "acoustic",
+        "phonetic": "/əˈkuː.stɪk/",
+        "meaning": "thuộc về âm học, có khả năng tiêu âm hoặc cách âm",
+        "example": "Soft acoustic panels along the hallway wall keep meeting conversations noticeably quieter.",
+        "type": "adj",
+        "level": "medium",
+        "topicTag": "construction_tech",
+        "appearsInQuestions": [
+          126,
+          141,
+          165,
+          166,
+          167,
+          168,
+          169,
+          170,
+          171,
+          191,
+          192,
+          193,
+          194,
+          195
+        ]
+      },
+      {
+        "word": "modular",
+        "phonetic": "/ˈmɑː.dʒə.lər/",
+        "meaning": "dạng mô-đun có thể tháo lắp và sắp xếp linh hoạt",
+        "example": "Our studio prefers modular shelving units that expand easily whenever new staff arrive.",
+        "type": "adj",
+        "level": "medium",
+        "topicTag": "construction_tech",
+        "appearsInQuestions": [
+          128
+        ]
+      },
+      {
+        "word": "warranty",
+        "phonetic": "/ˈwɔːr.ən.ti/",
+        "meaning": "chế độ hoặc giấy bảo hành sửa chữa sản phẩm",
+        "example": "Every commercial espresso machine sold by our dealer includes a three-year warranty.",
+        "type": "noun",
+        "level": "medium",
+        "topicTag": "finance_shopping",
+        "appearsInQuestions": [
+          105
+        ]
+      }
+    ],
+    "preExamStructures": [
+      {
+        "id": "toeic-600-t5-p5-signals",
+        "title": "Part 5 · Phân biệt cặp bẫy Liên từ/Giới từ & Đảo ngữ nhẹ",
+        "pattern": "whereas / provided that + Clause | despite + Noun Phrase | Only after + ... + did + S + V-bare | N1 of N2 -> chia theo N1",
+        "trapVi": "Kiểm tra ngay thành phần đứng sau chỗ trống có động từ chia thì hay chỉ là cụm danh từ để chốt cặp although/despite hoặc whereas/because of. Với câu đảo ngữ nhẹ bắt đầu bằng Only after, nhìn động từ sau chủ ngữ ở dạng nguyên mẫu hay phân từ hai để chọn đúng trợ động từ.",
+        "example": "Only after reviewing the revised draft did the editor approve the print run."
+      },
+      {
+        "id": "toeic-600-t5-p6-insertion",
+        "title": "Part 6 · Nối mạch hai chiều cho câu Chèn câu hoàn chỉnh",
+        "pattern": "Câu trước (hành động/tình huống) -> Câu chèn (cầu nối/quy chiếu/hệ quả) -> Câu sau (bước kế tiếp)",
+        "trapVi": "Tránh bẫy chọn câu dài nhất hoặc câu có từ vựng nghe quen nhưng lệch mạch chủ đề. Hãy gạch chân đại từ chỉ định hoặc danh từ quy chiếu (instead, during the signing, unclaimed items) để khóa chặt cả hai đầu.",
+        "example": "Morning deliveries include sample loaves. Please send your thoughts to your rep before finalizing next week's order."
+      },
+      {
+        "id": "toeic-600-t5-p7-intent-insert",
+        "title": "Part 7 Đơn · Giải mã câu Ý định người viết & Chèn câu [1]–[4]",
+        "pattern": "Câu ý định: Nối câu trích dẫn với dòng tin nhắn liền trước | Câu chèn [1]–[4]: Tuyệt đối đặt cụm quy chiếu SAU câu giới thiệu khái niệm",
+        "trapVi": "Những câu nói ngắn trong nhóm chat luôn mang nghĩa ẩn dựa trên vấn đề vừa nêu ở lượt nhắn trước đó. Khi gặp từ nối như Those funds hoặc each uploaded image, chỉ chọn vị trí ngay sau câu đã giới thiệu đúng khái niệm đó.",
+        "example": "The spare key is finally back at the front desk. -> \"Great, let me know when it hits my inbox.\""
+      },
+      {
+        "id": "toeic-600-t5-p7-crossdoc-math",
+        "title": "Part 7 Đôi & Ba · Bẫy giảm giá giới hạn & Số liệu lệch giữa các tài liệu",
+        "pattern": "Bước 1: Cập nhật số lượng mới -> Bước 2: Áp giảm giá ĐÚNG hạng mục được phép -> Bước 3: Kiểm tra lại ngưỡng miễn phí ship",
+        "trapVi": "Rất hay có hai bẫy tinh vi trong đề nhiều văn bản: giảm giá chỉ áp dụng trên phí cơ bản chứ không giảm trên dịch vụ phụ, và khách hàng trong bài đánh giá nhớ sai mức quyền lợi so với bảng chính sách chính thức. Luôn tin bảng chính sách gốc thay vì lời kể cảm tính của khách.",
+        "example": "Base fee ($300 with 10% weekday discount = $270) + extra lamp ($40, no discount) = $310."
+      }
+    ]
   }
 };

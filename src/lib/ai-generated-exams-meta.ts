@@ -49,7 +49,7 @@ export interface AiGeneratedExamSpec {
 }
 
 /**
- * Client-safe metadata catalog for all 24 WordNest exclusive TOEIC exams.
+ * Client-safe metadata catalog for all 28 WordNest exclusive TOEIC exams.
  * Contains ZERO answer keys, ZERO explanation banks, and ZERO server-only imports.
  */
 export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
@@ -245,7 +245,7 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     badge: 'WORDNEST · 750–850 LC',
     durationMin: 45,
     description:
-      'Bộ đề độc quyền WordNest cho mục tiêu 750–850 (B2): tốc độ nhanh chuẩn đề khó (+3%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1 bẫy tinh vi, 60%+ hồi đáp gián tiếp Part 2, hội thoại 3 người, 5 bảng biểu/sơ đồ Part 3–4 & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.',
+      'Bộ đề độc quyền WordNest cho mục tiêu 750–850 (B2): tốc độ nhanh chuẩn đề khó (+3%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1 bẫy tinh vi, 60%+ hồi đáp gián tiếp Part 2, hội thoại 3 người, 5 bảng biểu/sơ đồ Part 3–4 & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
     latexUrl: '/exams-latex/toeic-ai-750-t2-lc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-750-t2.jpg',
     audioUrl: '/exam-audio/toeic-ai-750-t2-lc.mp3',
@@ -264,7 +264,7 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     badge: 'WORDNEST · 750–850 RC',
     durationMin: 75,
     description:
-      'Bộ đề độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 750–850 (B2): từ vựng công sở–hợp đồng nâng cao, 4 đoạn Part 6, 10 Single + 2 Double + 3 Triple Passages tính toán 2 bước & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.',
+      'Bộ đề độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 750–850 (B2): từ vựng công sở–hợp đồng nâng cao, 4 đoạn Part 6, 10 Single + 2 Double + 3 Triple Passages tính toán 2 bước & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
     latexUrl: '/exams-latex/toeic-ai-750-t2-rc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-750-t2.jpg',
     qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
@@ -281,7 +281,7 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     badge: 'WORDNEST · 450–550 LC',
     durationMin: 45,
     description:
-      'Bộ đề tự biên soạn độc quyền WordNest chuẩn cấu trúc 4 Part Nghe cho mục tiêu 450–550 (A2+–B1): 6 ảnh chụp thực tế Part 1, 4 chất giọng Mỹ·Anh·Úc·Canada tốc độ -4% rõ chữ, bảng biểu Part 3–4, Transcript mốc từng giây & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.',
+      'Bộ đề tự biên soạn độc quyền WordNest chuẩn cấu trúc 4 Part Nghe cho mục tiêu 450–550 (A2+–B1): 6 ảnh chụp thực tế Part 1, 4 chất giọng Mỹ·Anh·Úc·Canada tốc độ -4% rõ chữ, bảng biểu Part 3–4, Transcript mốc từng giây & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
     latexUrl: '/exams-latex/toeic-ai-450-t2-lc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-450-t2.jpg',
     audioUrl: '/exam-audio/toeic-ai-450-t2-lc.mp3',
@@ -300,7 +300,7 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     badge: 'WORDNEST · 450–550 RC',
     durationMin: 75,
     description:
-      'Bộ đề tự biên soạn độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 450–550 (A2+–B1): từ vựng công sở cốt lõi, 4 đoạn văn Part 6 có chèn câu, 10 Single + 2 Double + 3 Triple Passages & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.',
+      'Bộ đề tự biên soạn độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 450–550 (A2+–B1): từ vựng công sở cốt lõi, 4 đoạn văn Part 6 có chèn câu, 10 Single + 2 Double + 3 Triple Passages & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
     latexUrl: '/exams-latex/toeic-ai-450-t2-rc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-450-t2.jpg',
     qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
@@ -317,7 +317,7 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     badge: 'WORDNEST · 850–990 LC',
     durationMin: 45,
     description:
-      'Bộ đề đỉnh cao độc quyền WordNest cho mục tiêu 850–990 (B2+–C1): tốc độ cao (+6%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1 phân biệt chính xác từng chi tiết, 75%+ hồi đáp gián tiếp Part 2, 3 hội thoại 3 người, 5 bảng biểu/sơ đồ & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.',
+      'Bộ đề đỉnh cao độc quyền WordNest cho mục tiêu 850–990 (B2+–C1): tốc độ cao (+6%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1 phân biệt chính xác từng chi tiết, 75%+ hồi đáp gián tiếp Part 2, 3 hội thoại 3 người, 5 bảng biểu/sơ đồ & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
     latexUrl: '/exams-latex/toeic-ai-850-t2-lc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-850-t2.jpg',
     audioUrl: '/exam-audio/toeic-ai-850-t2-lc.mp3',
@@ -336,7 +336,7 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     badge: 'WORDNEST · 850–990 RC',
     durationMin: 75,
     description:
-      'Bộ đề đỉnh cao độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 850–990 (B2+–C1): đảo ngữ/giả định/thuật ngữ pháp lý–tài chính C1, 4 đoạn Part 6, 15 bộ Part 7 đối chiếu chéo 3 văn bản & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.',
+      'Bộ đề đỉnh cao độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 850–990 (B2+–C1): đảo ngữ/giả định/thuật ngữ pháp lý–tài chính C1, 4 đoạn Part 6, 15 bộ Part 7 đối chiếu chéo 3 văn bản & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
     latexUrl: '/exams-latex/toeic-ai-850-t2-rc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-850-t2.jpg',
     qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
@@ -353,7 +353,7 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     badge: 'WORDNEST · 600–700 LC',
     durationMin: 45,
     description:
-      'Bộ đề độc quyền WordNest cho mục tiêu 600–700 (B1–B1+): tốc độ chuẩn thi thật (+0%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1, hồi đáp gián tiếp Part 2, hội thoại 3 người, bảng biểu Part 3–4 & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.',
+      'Bộ đề độc quyền WordNest cho mục tiêu 600–700 (B1–B1+): tốc độ chuẩn thi thật (+0%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1, hồi đáp gián tiếp Part 2, hội thoại 3 người, bảng biểu Part 3–4 & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
     latexUrl: '/exams-latex/toeic-ai-600-t3-lc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-600-t3.jpg',
     audioUrl: '/exam-audio/toeic-ai-600-t3-lc.mp3',
@@ -372,7 +372,7 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     badge: 'WORDNEST · 600–700 RC',
     durationMin: 75,
     description:
-      'Bộ đề độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 600–700 (B1–B1+): 30 câu ngữ pháp trọng tâm, 4 đoạn Part 6, 10 Single + 2 Double + 3 Triple Passages đối chiếu chéo & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.',
+      'Bộ đề độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 600–700 (B1–B1+): 30 câu ngữ pháp trọng tâm, 4 đoạn Part 6, 10 Single + 2 Double + 3 Triple Passages đối chiếu chéo & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
     latexUrl: '/exams-latex/toeic-ai-600-t3-rc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-600-t3.jpg',
     qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
@@ -389,7 +389,7 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     badge: 'WORDNEST · 600–700 LC',
     durationMin: 45,
     description:
-      'Bộ đề độc quyền WordNest cho mục tiêu 600–700 (B1–B1+): tốc độ chuẩn thi thật (+0%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1, hồi đáp gián tiếp Part 2, hội thoại 3 người, bảng biểu Part 3–4 & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.',
+      'Bộ đề độc quyền WordNest cho mục tiêu 600–700 (B1–B1+): tốc độ chuẩn thi thật (+0%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1, hồi đáp gián tiếp Part 2, hội thoại 3 người, bảng biểu Part 3–4 & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
     latexUrl: '/exams-latex/toeic-ai-600-t4-lc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-600-t4.jpg',
     audioUrl: '/exam-audio/toeic-ai-600-t4-lc.mp3',
@@ -408,7 +408,7 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     badge: 'WORDNEST · 600–700 RC',
     durationMin: 75,
     description:
-      'Bộ đề độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 600–700 (B1–B1+): 30 câu ngữ pháp trọng tâm, 4 đoạn Part 6, 10 Single + 2 Double + 3 Triple Passages đối chiếu chéo & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.',
+      'Bộ đề độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 600–700 (B1–B1+): 30 câu ngữ pháp trọng tâm, 4 đoạn Part 6, 10 Single + 2 Double + 3 Triple Passages đối chiếu chéo & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
     latexUrl: '/exams-latex/toeic-ai-600-t4-rc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-600-t4.jpg',
     qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
@@ -425,7 +425,7 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     badge: 'WORDNEST · 750–850 LC',
     durationMin: 45,
     description:
-      'Bộ đề độc quyền WordNest cho mục tiêu 750–850 (B2): tốc độ nhanh chuẩn đề khó (+3%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1 bẫy tinh vi, 60%+ hồi đáp gián tiếp Part 2, hội thoại 3 người, 5 bảng biểu/sơ đồ Part 3–4 & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.',
+      'Bộ đề độc quyền WordNest cho mục tiêu 750–850 (B2): tốc độ nhanh chuẩn đề khó (+3%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1 bẫy tinh vi, 60%+ hồi đáp gián tiếp Part 2, hội thoại 3 người, 5 bảng biểu/sơ đồ Part 3–4 & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
     latexUrl: '/exams-latex/toeic-ai-750-t3-lc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-750-t3.jpg',
     audioUrl: '/exam-audio/toeic-ai-750-t3-lc.mp3',
@@ -444,7 +444,7 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     badge: 'WORDNEST · 750–850 RC',
     durationMin: 75,
     description:
-      'Bộ đề độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 750–850 (B2): từ vựng công sở–hợp đồng nâng cao, 4 đoạn Part 6, 10 Single + 2 Double + 3 Triple Passages tính toán 2 bước & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.',
+      'Bộ đề độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 750–850 (B2): từ vựng công sở–hợp đồng nâng cao, 4 đoạn Part 6, 10 Single + 2 Double + 3 Triple Passages tính toán 2 bước & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
     latexUrl: '/exams-latex/toeic-ai-750-t3-rc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-750-t3.jpg',
     qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
@@ -461,7 +461,7 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     badge: 'WORDNEST · 850–990 LC',
     durationMin: 45,
     description:
-      'Bộ đề đỉnh cao độc quyền WordNest cho mục tiêu 850–990 (B2+–C1): tốc độ cao (+6%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1 phân biệt chính xác từng chi tiết, 75%+ hồi đáp gián tiếp Part 2, 3 hội thoại 3 người, 5 bảng biểu/sơ đồ & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.',
+      'Bộ đề đỉnh cao độc quyền WordNest cho mục tiêu 850–990 (B2+–C1): tốc độ cao (+6%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1 phân biệt chính xác từng chi tiết, 75%+ hồi đáp gián tiếp Part 2, 3 hội thoại 3 người, 5 bảng biểu/sơ đồ & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
     latexUrl: '/exams-latex/toeic-ai-850-t3-lc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-850-t3.jpg',
     audioUrl: '/exam-audio/toeic-ai-850-t3-lc.mp3',
@@ -480,9 +480,81 @@ export const AI_GENERATED_EXAM_SPECS: AiGeneratedExamSpec[] = [
     badge: 'WORDNEST · 850–990 RC',
     durationMin: 75,
     description:
-      'Bộ đề đỉnh cao độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 850–990 (B2+–C1): đảo ngữ/giả định/thuật ngữ pháp lý–tài chính C1, 4 đoạn Part 6, 15 bộ Part 7 đối chiếu chéo 3 văn bản & 100/100 lời giải 4 lớp đã qua Hội đồng Thầy Cô kiểm định độc lập.',
+      'Bộ đề đỉnh cao độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 850–990 (B2+–C1): đảo ngữ/giả định/thuật ngữ pháp lý–tài chính C1, 4 đoạn Part 6, 15 bộ Part 7 đối chiếu chéo 3 văn bản & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
     latexUrl: '/exams-latex/toeic-ai-850-t3-rc.tex',
     coverImageUrl: '/exam-covers/toeic-ai-850-t3.jpg',
+    qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
+  },
+  {
+    id: 'toeic-ai-450-t3-lc',
+    track: 'toeic_lr',
+    skill: 'listening',
+    targetLevel: '450-550',
+    bookGroup: 'WordNest TOEIC 450–550 · Bộ 3',
+    testNumber: 3,
+    title: 'WordNest TOEIC 450–550 · Bộ 3 — Listening (LC)',
+    subtitle: 'Đề thực chiến TOEIC Listening chuẩn cấu trúc · Level 450–550 Nền tảng (100 câu · 45 phút)',
+    badge: 'WORDNEST · 450–550 LC',
+    durationMin: 45,
+    description:
+      'Bộ đề tự biên soạn độc quyền WordNest chuẩn cấu trúc 4 Part Nghe cho mục tiêu 450–550 (A2+–B1): 6 ảnh chụp thực tế Part 1, 4 chất giọng Mỹ·Anh·Úc·Canada tốc độ -4% rõ chữ, bảng biểu Part 3–4, Transcript mốc từng giây & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
+    latexUrl: '/exams-latex/toeic-ai-450-t3-lc.tex',
+    coverImageUrl: '/exam-covers/toeic-ai-450-t3.jpg',
+    audioUrl: '/exam-audio/toeic-ai-450-t3-lc.mp3',
+    transcriptSegmentsUrl: '/exams-transcripts/toeic-ai-450-t3-lc.json',
+    qSpec: { startNum: 1, count: 100, track: 'toeic_lr', skill: 'listening' },
+  },
+  {
+    id: 'toeic-ai-450-t3-rc',
+    track: 'toeic_lr',
+    skill: 'reading',
+    targetLevel: '450-550',
+    bookGroup: 'WordNest TOEIC 450–550 · Bộ 3',
+    testNumber: 3,
+    title: 'WordNest TOEIC 450–550 · Bộ 3 — Reading (RC)',
+    subtitle: 'Đề thực chiến TOEIC Reading chuẩn cấu trúc · Level 450–550 Nền tảng (100 câu · 75 phút)',
+    badge: 'WORDNEST · 450–550 RC',
+    durationMin: 75,
+    description:
+      'Bộ đề tự biên soạn độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 450–550 (A2+–B1): từ vựng công sở cốt lõi, 4 đoạn văn Part 6 có chèn câu, 10 Single + 2 Double + 3 Triple Passages & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
+    latexUrl: '/exams-latex/toeic-ai-450-t3-rc.tex',
+    coverImageUrl: '/exam-covers/toeic-ai-450-t3.jpg',
+    qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
+  },
+  {
+    id: 'toeic-ai-600-t5-lc',
+    track: 'toeic_lr',
+    skill: 'listening',
+    targetLevel: '600-700',
+    bookGroup: 'WordNest TOEIC 600–700 · Bộ 5',
+    testNumber: 5,
+    title: 'WordNest TOEIC 600–700 · Bộ 5 — Listening (LC)',
+    subtitle: 'Đề thực chiến TOEIC Listening chuẩn cấu trúc · Level 600–700 Trung cấp (100 câu · 45 phút)',
+    badge: 'WORDNEST · 600–700 LC',
+    durationMin: 45,
+    description:
+      'Bộ đề độc quyền WordNest cho mục tiêu 600–700 (B1–B1+): tốc độ chuẩn thi thật (+0%) với 4 chất giọng Mỹ·Anh·Úc·Canada, 6 ảnh Part 1, hồi đáp gián tiếp Part 2, hội thoại 3 người, bảng biểu Part 3–4 & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
+    latexUrl: '/exams-latex/toeic-ai-600-t5-lc.tex',
+    coverImageUrl: '/exam-covers/toeic-ai-600-t5.jpg',
+    audioUrl: '/exam-audio/toeic-ai-600-t5-lc.mp3',
+    transcriptSegmentsUrl: '/exams-transcripts/toeic-ai-600-t5-lc.json',
+    qSpec: { startNum: 1, count: 100, track: 'toeic_lr', skill: 'listening' },
+  },
+  {
+    id: 'toeic-ai-600-t5-rc',
+    track: 'toeic_lr',
+    skill: 'reading',
+    targetLevel: '600-700',
+    bookGroup: 'WordNest TOEIC 600–700 · Bộ 5',
+    testNumber: 5,
+    title: 'WordNest TOEIC 600–700 · Bộ 5 — Reading (RC)',
+    subtitle: 'Đề thực chiến TOEIC Reading chuẩn cấu trúc · Level 600–700 Trung cấp (100 câu · 75 phút)',
+    badge: 'WORDNEST · 600–700 RC',
+    durationMin: 75,
+    description:
+      'Bộ đề độc quyền WordNest chuẩn cấu trúc Part 5–7 cho mục tiêu 600–700 (B1–B1+): 30 câu ngữ pháp trọng tâm, 4 đoạn Part 6, 10 Single + 2 Double + 3 Triple Passages đối chiếu chéo & 100/100 lời giải 4 lớp đã qua quy trình kiểm định đa lớp độc lập.',
+    latexUrl: '/exams-latex/toeic-ai-600-t5-rc.tex',
+    coverImageUrl: '/exam-covers/toeic-ai-600-t5.jpg',
     qSpec: { startNum: 101, count: 100, track: 'toeic_lr', skill: 'reading' },
   },
 ];

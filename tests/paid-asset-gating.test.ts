@@ -63,7 +63,7 @@ const { isPaidGatedMediaPath, resolveMediaUrl } = await import('../src/lib/media
 const { proxy } = await import('../src/proxy.ts');
 const { GET: assetGet, HEAD: assetHead } = await import('../src/app/api/exam-pack-asset/route.ts');
 
-test('Paid asset relocation: 0 paid TOEIC assets or mini-lc clips remain in public/, all 160 exist in src/server-data/exam-assets/', () => {
+test('Paid asset relocation: 0 paid TOEIC assets or mini-lc clips remain in public/, all 180 exist in src/server-data/exam-assets/', () => {
   const root = process.cwd();
   const freeTex = new Set(['toeic-ai-450-t1-lc.tex', 'toeic-ai-450-t1-rc.tex']);
   const pubTex = fs.readdirSync(path.join(root, 'public', 'exams-latex')).filter((f) => f.startsWith('toeic-ai-'));
@@ -80,10 +80,10 @@ test('Paid asset relocation: 0 paid TOEIC assets or mini-lc clips remain in publ
   const srvTr = fs.readdirSync(path.join(root, 'src', 'server-data', 'exam-assets', 'exams-transcripts'));
   const srvImg = fs.readdirSync(path.join(root, 'src', 'server-data', 'exam-assets', 'exam-images'));
   const srvMini = fs.readdirSync(path.join(root, 'src', 'server-data', 'exam-assets', 'audio'));
-  assert.equal(srvTex.length, 22);
-  assert.equal(srvMp3.length, 11);
-  assert.equal(srvTr.length, 11);
-  assert.equal(srvImg.length, 66);
+  assert.equal(srvTex.length, 26);
+  assert.equal(srvMp3.length, 13);
+  assert.equal(srvTr.length, 13);
+  assert.equal(srvImg.length, 78);
   assert.equal(srvMini.length, 50);
 });
 

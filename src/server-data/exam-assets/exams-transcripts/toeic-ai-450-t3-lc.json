@@ -1,0 +1,478 @@
+{
+  "examId": "toeic-ai-450-t3-lc",
+  "totalDurationSec": 2462,
+  "segments": [
+    {
+      "qStart": 1,
+      "qEnd": 6,
+      "part": "Part 1",
+      "startSec": 0,
+      "endSec": 21,
+      "text": "Listening Test. In the Listening test, you will be asked to demonstrate how well you understand spoken English. Part 1. Directions: For each question in this part, you will hear four statements about a picture in your test book. Select the one statement that best describes what you see in the picture."
+    },
+    {
+      "qStart": 1,
+      "qEnd": 1,
+      "part": "Part 1",
+      "startSec": 21,
+      "endSec": 50,
+      "text": "Number 1. Look at the picture marked number 1 in your test book.\n[speaker1 · US] (A) A framed watercolor picture is hanging on a wooden wall.\n[speaker1 · US] (B) A blank sketchbook and paintbrushes lie on a wooden table.\n[speaker1 · US] (C) Some paintbrushes are soaking inside a tall glass of water.\n[speaker1 · US] (D) An artist is painting a landscape on a tall white canvas."
+    },
+    {
+      "qStart": 2,
+      "qEnd": 2,
+      "part": "Part 1",
+      "startSec": 50,
+      "endSec": 80,
+      "text": "Number 2. Look at the picture marked number 2 in your test book.\n[speaker1 · UK] (A) Some campers are setting up a large tent beside a quiet mountain lake.\n[speaker1 · UK] (B) A bicyclist is riding quickly down a winding paved mountain road.\n[speaker1 · UK] (C) A hiker is standing on a rocky hill overlooking a forested valley.\n[speaker1 · UK] (D) Several workers are planting young pine trees along a riverbank."
+    },
+    {
+      "qStart": 3,
+      "qEnd": 3,
+      "part": "Part 1",
+      "startSec": 80,
+      "endSec": 108,
+      "text": "Number 3. Look at the picture marked number 3 in your test book.\n[speaker1 · AU] (A) A large cruise ship is passing under an old stone bridge.\n[speaker1 · AU] (B) Several people are swimming near a sandy beach.\n[speaker1 · AU] (C) Shipping containers are being lifted onto a cargo truck.\n[speaker1 · AU] (D) Rows of boats are docked along piers in a marina."
+    },
+    {
+      "qStart": 4,
+      "qEnd": 4,
+      "part": "Part 1",
+      "startSec": 108,
+      "endSec": 137,
+      "text": "Number 4. Look at the picture marked number 4 in your test book.\n[speaker1 · CA] (A) A bicycle with wooden crates is parked outside a doorway.\n[speaker1 · CA] (B) Customers are sitting at outdoor tables beside a small cafe.\n[speaker1 · CA] (C) A worker is wiping down a blackboard with a damp cloth.\n[speaker1 · CA] (D) A woman is riding her brown bicycle past a flower shop."
+    },
+    {
+      "qStart": 5,
+      "qEnd": 5,
+      "part": "Part 1",
+      "startSec": 137,
+      "endSec": 164,
+      "text": "Number 5. Look at the picture marked number 5 in your test book.\n[speaker1 · US] (A) A waiter is pouring orange juice into an empty glass.\n[speaker1 · US] (B) Some diners are sharing a warm meal at a wooden counter.\n[speaker1 · US] (C) A glass of juice and food are on a checkered tablecloth.\n[speaker1 · US] (D) Dirty dishes are being stacked inside a metal kitchen sink."
+    },
+    {
+      "qStart": 6,
+      "qEnd": 6,
+      "part": "Part 1",
+      "startSec": 164,
+      "endSec": 195,
+      "text": "Number 6. Look at the picture marked number 6 in your test book.\n[speaker1 · UK] (A) A slice of cake has been served beside a small teapot.\n[speaker1 · UK] (B) Several empty mugs are stacked on a dark metal shelf.\n[speaker1 · UK] (C) A barista is stirring a cup of coffee with a plastic straw.\n[speaker1 · UK] (D) A coffee cup rests on a matching saucer on a wooden table."
+    },
+    {
+      "qStart": 7,
+      "qEnd": 31,
+      "part": "Part 2",
+      "startSec": 195,
+      "endSec": 212,
+      "text": "Part 2. Directions: You will hear a question or statement and three responses spoken in English. They will not be printed in your test book and will be spoken only one time. Select the best response to the question or statement."
+    },
+    {
+      "qStart": 7,
+      "qEnd": 7,
+      "part": "Part 2",
+      "startSec": 212,
+      "endSec": 233,
+      "text": "Number 7.\n[speaker1 · US] Who's teaching the watercolor painting class today?\n[speaker2 · AU] (A) Mr. Sato's leading it.\n[speaker2 · AU] (B) In the bright art studio upstairs.\n[speaker2 · AU] (C) Yes, I bought new watercolor brushes."
+    },
+    {
+      "qStart": 8,
+      "qEnd": 8,
+      "part": "Part 2",
+      "startSec": 233,
+      "endSec": 252,
+      "text": "Number 8.\n[speaker1 · UK] Where can I buy a map of the hiking trails?\n[speaker2 · CA] (A) Tomorrow afternoon right after two.\n[speaker2 · CA] (B) It's three dollars for a folded copy.\n[speaker2 · CA] (C) At the park visitor center."
+    },
+    {
+      "qStart": 9,
+      "qEnd": 9,
+      "part": "Part 2",
+      "startSec": 252,
+      "endSec": 271,
+      "text": "Number 9.\n[speaker1 · AU] When does the ferry leave for Green Island?\n[speaker2 · US] (A) From the north dock near Pier Four.\n[speaker2 · US] (B) Just a round-trip ticket, please.\n[speaker2 · US] (C) Every hour on the half hour."
+    },
+    {
+      "qStart": 10,
+      "qEnd": 10,
+      "part": "Part 2",
+      "startSec": 271,
+      "endSec": 292,
+      "text": "Number 10.\n[speaker1 · CA] How much does it cost to rent a bicycle for two hours?\n[speaker2 · UK] (A) Along the river bike path.\n[speaker2 · UK] (B) It's twelve dollars, with a helmet.\n[speaker2 · UK] (C) I rented one two hours ago."
+    },
+    {
+      "qStart": 11,
+      "qEnd": 11,
+      "part": "Part 2",
+      "startSec": 292,
+      "endSec": 311,
+      "text": "Number 11.\n[speaker1 · US] What kind of soup is on the lunch special today?\n[speaker2 · CA] (A) Roasted tomato with basil.\n[speaker2 · CA] (B) Usually at twelve-thirty sharp.\n[speaker2 · CA] (C) Actually, we ate lunch by the harbor."
+    },
+    {
+      "qStart": 12,
+      "qEnd": 12,
+      "part": "Part 2",
+      "startSec": 311,
+      "endSec": 332,
+      "text": "Number 12.\n[speaker1 · AU] Would you like your coffee iced or hot?\n[speaker2 · UK] (A) You can pay at the front counter.\n[speaker2 · UK] (B) Hot, with some milk, please.\n[speaker2 · UK] (C) Yes, I really love this coffee shop."
+    },
+    {
+      "qStart": 13,
+      "qEnd": 13,
+      "part": "Part 2",
+      "startSec": 332,
+      "endSec": 353,
+      "text": "Number 13.\n[speaker1 · CA] Do you accept credit cards at the marina snack bar?\n[speaker2 · US] (A) Yes, cards and cash are fine.\n[speaker2 · US] (B) Just a bottle of cold water, please.\n[speaker2 · US] (C) The snack bar closes at six tonight."
+    },
+    {
+      "qStart": 14,
+      "qEnd": 14,
+      "part": "Part 2",
+      "startSec": 353,
+      "endSec": 374,
+      "text": "Number 14.\n[speaker1 · UK] Why's the community center parking lot closed?\n[speaker2 · AU] (A) Workers are painting new white lines.\n[speaker2 · AU] (B) Across from the library.\n[speaker2 · AU] (C) About thirty parking spaces."
+    },
+    {
+      "qStart": 15,
+      "qEnd": 15,
+      "part": "Part 2",
+      "startSec": 374,
+      "endSec": 394,
+      "text": "Number 15.\n[speaker1 · US] How long does it take to walk to the harbor from here?\n[speaker2 · CA] (A) The harbor looks lovely every summer.\n[speaker2 · CA] (B) About ten minutes down Main Street.\n[speaker2 · CA] (C) That bridge is fifty meters wide."
+    },
+    {
+      "qStart": 16,
+      "qEnd": 16,
+      "part": "Part 2",
+      "startSec": 394,
+      "endSec": 414,
+      "text": "Number 16.\n[speaker1 · AU] Which sketchbook size works best for outdoor drawing?\n[speaker2 · US] (A) In the art aisle right on your left.\n[speaker2 · US] (B) He draws landscapes every Sunday.\n[speaker2 · US] (C) The small one fits a backpack."
+    },
+    {
+      "qStart": 17,
+      "qEnd": 17,
+      "part": "Part 2",
+      "startSec": 414,
+      "endSec": 434,
+      "text": "Number 17.\n[speaker1 · CA] Did the courier deliver the package of art supplies?\n[speaker2 · AU] (A) Probably next Tuesday morning.\n[speaker2 · AU] (B) He always rides his blue delivery bike.\n[speaker2 · AU] (C) Yes, it's at the front desk."
+    },
+    {
+      "qStart": 18,
+      "qEnd": 18,
+      "part": "Part 2",
+      "startSec": 434,
+      "endSec": 454,
+      "text": "Number 18.\n[speaker1 · UK] How many chairs do we need for the garden workshop?\n[speaker2 · US] (A) Twenty should be enough.\n[speaker2 · US] (B) Out in the back garden area.\n[speaker2 · US] (C) No, those folding chairs are metal."
+    },
+    {
+      "qStart": 19,
+      "qEnd": 19,
+      "part": "Part 2",
+      "startSec": 454,
+      "endSec": 474,
+      "text": "Number 19.\n[speaker1 · US] Where should I return the borrowed life jacket?\n[speaker2 · UK] (A) Anytime before five o'clock today.\n[speaker2 · UK] (B) On the rack beside Dock Two.\n[speaker2 · UK] (C) Try the blue one for a better fit."
+    },
+    {
+      "qStart": 20,
+      "qEnd": 20,
+      "part": "Part 2",
+      "startSec": 474,
+      "endSec": 495,
+      "text": "Number 20.\n[speaker1 · CA] When's the bakery opening its outdoor patio?\n[speaker2 · AU] (A) Starting this Saturday morning.\n[speaker2 · AU] (B) Right behind the main brick building.\n[speaker2 · AU] (C) Mostly fresh bread and fruit pies."
+    },
+    {
+      "qStart": 21,
+      "qEnd": 21,
+      "part": "Part 2",
+      "startSec": 495,
+      "endSec": 515,
+      "text": "Number 21.\n[speaker1 · AU] The cafe stays open until nine on Fridays, doesn't it?\n[speaker2 · CA] (A) Right by the bus stop.\n[speaker2 · CA] (B) An iced green tea, please.\n[speaker2 · CA] (C) Yes, they added an extra hour."
+    },
+    {
+      "qStart": 22,
+      "qEnd": 22,
+      "part": "Part 2",
+      "startSec": 515,
+      "endSec": 536,
+      "text": "Number 22.\n[speaker1 · UK] Should we deliver the flyers by bike or by van?\n[speaker2 · US] (A) The van's better for heavy boxes.\n[speaker2 · US] (B) I'll drop them at the post office.\n[speaker2 · US] (C) Yes, we printed five hundred copies."
+    },
+    {
+      "qStart": 23,
+      "qEnd": 23,
+      "part": "Part 2",
+      "startSec": 536,
+      "endSec": 556,
+      "text": "Number 23.\n[speaker1 · US] Where did Hannah put the extra paintbrushes?\n[speaker2 · AU] (A) She's a wonderful art teacher.\n[speaker2 · AU] (B) We'll need more blue paint soon.\n[speaker2 · AU] (C) Try checking the supply closet."
+    },
+    {
+      "qStart": 24,
+      "qEnd": 24,
+      "part": "Part 2",
+      "startSec": 556,
+      "endSec": 577,
+      "text": "Number 24.\n[speaker1 · CA] Didn't you reserve a table for our group at Harbor Grill?\n[speaker2 · UK] (A) Actually, David called them this morning.\n[speaker2 · UK] (B) A table for six people.\n[speaker2 · UK] (C) It's a seafood restaurant."
+    },
+    {
+      "qStart": 25,
+      "qEnd": 25,
+      "part": "Part 2",
+      "startSec": 577,
+      "endSec": 596,
+      "text": "Number 25.\n[speaker1 · AU] When will my bicycle tire be ready for pickup?\n[speaker2 · CA] (A) I rode my mountain bike here today.\n[speaker2 · CA] (B) It's actually a brand-new tire.\n[speaker2 · CA] (C) A mechanic's checking it now."
+    },
+    {
+      "qStart": 26,
+      "qEnd": 26,
+      "part": "Part 2",
+      "startSec": 596,
+      "endSec": 616,
+      "text": "Number 26.\n[speaker1 · UK] I forgot to bring my membership card to the art studio.\n[speaker2 · US] (A) I really like the new card design.\n[speaker2 · US] (B) That landscape's hanging on the wall.\n[speaker2 · US] (C) No problem, I'll check your number."
+    },
+    {
+      "qStart": 27,
+      "qEnd": 27,
+      "part": "Part 2",
+      "startSec": 616,
+      "endSec": 638,
+      "text": "Number 27.\n[speaker1 · US] You enjoyed the boat tour around the bay, didn't you?\n[speaker2 · UK] (A) Just two tickets for the tour, please.\n[speaker2 · UK] (B) Actually, it was canceled for wind.\n[speaker2 · UK] (C) It usually leaves from Pier Four."
+    },
+    {
+      "qStart": 28,
+      "qEnd": 28,
+      "part": "Part 2",
+      "startSec": 638,
+      "endSec": 659,
+      "text": "Number 28.\n[speaker1 · CA] Who's organizing the neighborhood cleanup this weekend?\n[speaker2 · AU] (A) The park always looks super clean.\n[speaker2 · AU] (B) Check the bulletin board list.\n[speaker2 · AU] (C) We meet every Saturday morning."
+    },
+    {
+      "qStart": 29,
+      "qEnd": 29,
+      "part": "Part 2",
+      "startSec": 659,
+      "endSec": 680,
+      "text": "Number 29.\n[speaker1 · AU] Isn't the local post office open on Saturday mornings?\n[speaker2 · US] (A) I mailed a postcard yesterday.\n[speaker2 · US] (B) Two blocks past the bank.\n[speaker2 · US] (C) Let me check their hours on my phone."
+    },
+    {
+      "qStart": 30,
+      "qEnd": 30,
+      "part": "Part 2",
+      "startSec": 680,
+      "endSec": 700,
+      "text": "Number 30.\n[speaker1 · UK] Could you help me carry these potted plants inside?\n[speaker2 · CA] (A) I bought them at the nursery yesterday.\n[speaker2 · CA] (B) Sure, once I lock my bike.\n[speaker2 · CA] (C) The front door's painted bright green."
+    },
+    {
+      "qStart": 31,
+      "qEnd": 31,
+      "part": "Part 2",
+      "startSec": 700,
+      "endSec": 722,
+      "text": "Number 31.\n[speaker1 · US] The espresso machine at the cafe sounds unusually loud today.\n[speaker2 · AU] (A) A medium iced cappuccino, please.\n[speaker2 · AU] (B) We booked a repair for tomorrow.\n[speaker2 · AU] (C) At that round table by the window."
+    },
+    {
+      "qStart": 32,
+      "qEnd": 70,
+      "part": "Part 3",
+      "startSec": 722,
+      "endSec": 738,
+      "text": "Part 3. Directions: You will hear some conversations between two or more people. You will be asked to answer three questions about what the speakers say in each conversation. Select the best response to each question."
+    },
+    {
+      "qStart": 32,
+      "qEnd": 34,
+      "part": "Part 3",
+      "startSec": 738,
+      "endSec": 812,
+      "text": "Questions 32 through 34 refer to the following conversation.\n[speaker1 · US] Hello, Oak Street Art Studio. How can I help you today?\n[speaker2 · UK] Hi! I'd like to register for your beginner watercolor painting class next Tuesday evening.\n[speaker1 · US] We still have three spots left for that class. We provide all the brushes, paints, and watercolor paper, so you don't need to buy anything beforehand.\n[speaker2 · UK] That sounds very convenient. Should I bring anything else from home?\n[speaker1 · US] Just wear an old shirt or bring an apron so you don't get paint on your clothes.\nNumber 32. Why is the woman calling the art studio?\nNumber 33. What does the studio provide to students?\nNumber 34. What does the man advise the woman to bring or wear?"
+    },
+    {
+      "qStart": 35,
+      "qEnd": 37,
+      "part": "Part 3",
+      "startSec": 812,
+      "endSec": 881,
+      "text": "Questions 35 through 37 refer to the following conversation.\n[speaker1 · AU] Are we still going to Pine Ridge Park this Sunday to try the new mountain trail?\n[speaker2 · CA] Yes, definitely! The weather forecast says it'll be sunny and cool all morning.\n[speaker1 · AU] Great. What time should we leave the city?\n[speaker2 · CA] Let's leave at seven-thirty so we can find a parking spot near the trailhead before it gets crowded.\n[speaker1 · AU] Good idea. I'll pack some turkey sandwiches and plenty of bottled water for both of us.\nNumber 35. Where do the speakers plan to go on Sunday?\nNumber 36. Why does the man suggest leaving at 7:30?\nNumber 37. What will the woman bring for the trip?"
+    },
+    {
+      "qStart": 38,
+      "qEnd": 40,
+      "part": "Part 3",
+      "startSec": 881,
+      "endSec": 953,
+      "text": "Questions 38 through 40 refer to the following conversation.\n[speaker1 · UK] Good morning. I brought this box of printed brochures to send to a client downtown. You offer same-day bike delivery here, right?\n[speaker2 · US] Yes, we're MetroCycle Courier, and we deliver across the city by bicycle. When does the package need to get there?\n[speaker1 · UK] Before three o'clock this afternoon, because their trade show starts at four.\n[speaker2 · US] No problem. A rider's leaving in twenty minutes, so it'll get there by two. I'll print your tracking receipt right now.\nNumber 38. What does the man want to send across town?\nNumber 39. When must the package arrive at the client's office?\nNumber 40. What will the woman give the man next?"
+    },
+    {
+      "qStart": 41,
+      "qEnd": 43,
+      "part": "Part 3",
+      "startSec": 953,
+      "endSec": 1026,
+      "text": "Questions 41 through 43 refer to the following conversation.\n[speaker1 · AU] Lisa, I just checked the back shelf, and we're almost out of medium paper cups before the morning rush.\n[speaker2 · CA] Oh no, our regular delivery doesn't arrive until Thursday. Let me think for a second. The supply store is just two blocks away.\n[speaker1 · AU] Thanks, that'd really save us! If you go now, I can watch the front counter and take customer orders while you're gone.\n[speaker2 · CA] Sounds good. I'll grab two packs of cups and be back in fifteen minutes.\nNumber 41. What problem does the man mention?\nNumber 42. What does the woman mean when she says, \"The supply store is just two blocks away\"?\nNumber 43. What will the man do while the woman is gone?"
+    },
+    {
+      "qStart": 44,
+      "qEnd": 46,
+      "part": "Part 3",
+      "startSec": 1026,
+      "endSec": 1097,
+      "text": "Questions 44 through 46 refer to the following conversation with three speakers.\n[speaker1 · US] Owen and Priya, thanks for meeting to go over our checklist for Saturday's community craft fair.\n[speaker2 · UK] Sure, Maya. I already called all twenty local vendors and confirmed their arrival times for Saturday morning.\n[speaker3 · CA] That's a big help, Owen. On Friday afternoon, I can set up the folding tables and put up the directional signs in the courtyard.\n[speaker1 · US] Wonderful. Then I'll pick up the welcome banners from the print shop on Friday morning.\nNumber 44. What event are the speakers organizing?\nNumber 45. What task has Owen already completed?\nNumber 46. What does Priya offer to do on Friday afternoon?"
+    },
+    {
+      "qStart": 47,
+      "qEnd": 49,
+      "part": "Part 3",
+      "startSec": 1097,
+      "endSec": 1171,
+      "text": "Questions 47 through 49 refer to the following conversation.\n[speaker1 · US] Sunny Kitchen Restaurant, this is Marcus speaking. How may I assist you?\n[speaker2 · AU] Hi Marcus, I'd like to reserve a table for six people for my mother's birthday dinner this Friday at seven P.M.\n[speaker1 · US] Happy early birthday to her! We have space available at seven. Do you have any special seating requests?\n[speaker2 · AU] Yes, if possible, we'd love a quiet table near the garden window.\n[speaker1 · US] I'll note that down for you. Could you please confirm your phone number so we can text you a reminder?\nNumber 47. Why is the woman calling the restaurant?\nNumber 48. What special request does the woman make?\nNumber 49. What does the man ask the woman to confirm?"
+    },
+    {
+      "qStart": 50,
+      "qEnd": 52,
+      "part": "Part 3",
+      "startSec": 1171,
+      "endSec": 1242,
+      "text": "Questions 50 through 52 refer to the following conversation.\n[speaker1 · UK] Hi there. I brought my bicycle in because the back brake has been making a loud squeaking noise whenever I stop.\n[speaker2 · CA] Let me take a quick look. Yes, the brake pads are worn out, so we should replace them. Also, I notice your front tire is quite low on air.\n[speaker1 · UK] Oh, thanks for catching that! Can you pump it up for me too?\n[speaker2 · CA] Of course, there's no charge for air. You can pick up your bicycle later this afternoon at five o'clock.\nNumber 50. Why did the woman bring her bicycle to the shop?\nNumber 51. What else does the man notice about the bicycle?\nNumber 52. When can the woman pick up her bicycle?"
+    },
+    {
+      "qStart": 53,
+      "qEnd": 55,
+      "part": "Part 3",
+      "startSec": 1242,
+      "endSec": 1312,
+      "text": "Questions 53 through 55 refer to the following conversation.\n[speaker1 · US] Daniel, we're running low on printer ink and colored paper for next week's community newsletter.\n[speaker2 · AU] Thanks for letting me know. Should I order them from the online warehouse we used last month?\n[speaker1 · US] Actually, I recommend Maple Stationery on Oak Street instead. They offer free same-day delivery for local offices.\n[speaker2 · AU] Oh, that's much faster than waiting three days! Before I place the order, I'll ask Ms. Rivera to approve the budget.\nNumber 53. What are the speakers discussing?\nNumber 54. Why does the woman recommend Maple Stationery?\nNumber 55. What will the man do before placing the order?"
+    },
+    {
+      "qStart": 56,
+      "qEnd": 58,
+      "part": "Part 3",
+      "startSec": 1312,
+      "endSec": 1384,
+      "text": "Questions 56 through 58 refer to the following conversation.\n[speaker1 · CA] Hello, I'd like four tickets for the two o'clock harbor sightseeing boat.\n[speaker2 · UK] Certainly! Since you're buying four tickets together, you qualify for our ten percent group discount.\n[speaker1 · CA] Oh, that's great news. By the way, I'm just wearing a light T-shirt. Should I go back to my car for a jacket?\n[speaker2 · UK] It gets quite breezy out on the open water.\n[speaker1 · CA] Got it, I'll grab my jacket right now before we board.\nNumber 56. Where does the conversation most likely take place?\nNumber 57. What does the woman imply when she says, \"It gets quite breezy out on the open water\"?\nNumber 58. Why does the man receive a ten percent discount?"
+    },
+    {
+      "qStart": 59,
+      "qEnd": 61,
+      "part": "Part 3",
+      "startSec": 1384,
+      "endSec": 1455,
+      "text": "Questions 59 through 61 refer to the following conversation.\n[speaker1 · AU] Hi, I'm from Bloom Garden Delivery. I have six potted herbs and two baskets of fresh flowers for Riverside Cafe.\n[speaker2 · US] Oh, wonderful! Thanks for getting here before we open. Could you please bring them through the side entrance?\n[speaker1 · AU] Sure, no problem. Is the front door locked?\n[speaker2 · US] Actually, our staff is washing the front sidewalk right now, so it's very wet. You can set the plants near the back storage shelf, and I'll sign your form.\nNumber 59. What is the man delivering?\nNumber 60. Why does the woman ask the man to use the side entrance?\nNumber 61. Where will the man put the delivery?"
+    },
+    {
+      "qStart": 62,
+      "qEnd": 64,
+      "part": "Part 3",
+      "startSec": 1455,
+      "endSec": 1530,
+      "text": "Questions 62 through 64 refer to the following conversation and waterfront map guide.\n[speaker1 · UK] Elena, where should our drawing club meet for this Saturday's outdoor sketching session?\n[speaker2 · CA] We'd originally planned to meet at the city square, but there's a big street festival there on Saturday, so it'll be way too crowded.\n[speaker1 · UK] Good catch. Let's pick one of the quieter spots from the waterfront guide instead. How about the area on the south side that faces the docked boats?\n[speaker2 · CA] That sounds peaceful and scenic! I'll send a quick message to the other members about moving to the south side.\nNumber 62. What activity are the speakers planning?\nNumber 63. Why do they decide not to meet at the city square?\nNumber 64. Look at the graphic. Where do they agree to meet instead?"
+    },
+    {
+      "qStart": 65,
+      "qEnd": 67,
+      "part": "Part 3",
+      "startSec": 1530,
+      "endSec": 1610,
+      "text": "Questions 65 through 67 refer to the following conversation and class schedule.\n[speaker1 · US] Hello, I saw your weekend schedule on the board and I want to join an art class this weekend.\n[speaker2 · AU] Welcome to Cedar Art Center! All four classes still have open seats. Which day works best for you?\n[speaker1 · US] Well, I have to work a shift on Saturday morning, and I'm visiting my parents all day Sunday. So Saturday afternoon is the only time I'm free.\n[speaker2 · AU] That makes choosing easy! That session is great for beginners, and the fee already covers all necessary brushes and paints. Just fill out this short form at the desk to sign up.\nNumber 65. Look at the graphic. Which class will the woman most likely take?\nNumber 66. Why can the woman NOT attend a morning session on Saturday?\nNumber 67. What does the man say is included in the fee?"
+    },
+    {
+      "qStart": 68,
+      "qEnd": 70,
+      "part": "Part 3",
+      "startSec": 1610,
+      "endSec": 1685,
+      "text": "Questions 68 through 70 refer to the following conversation and marina directory.\n[speaker1 · CA] Excuse me, my friend and I booked the morning sightseeing cruise. Could you point us toward the right dock?\n[speaker2 · UK] Sure! Your boat departs from the pier right next to the ticket office. Boarding starts at nine-fifteen, so you have plenty of time.\n[speaker1 · CA] Great, thank you. Also, I'm carrying a pretty heavy backpack. Is there anywhere safe I can leave it during the ride?\n[speaker2 · UK] Yes, we offer free lockers inside the waiting lounge. Just ask the attendant there for a key.\nNumber 68. Look at the graphic. Which pier should the man go to?\nNumber 69. When will boarding begin?\nNumber 70. Where can the man store his large backpack?"
+    },
+    {
+      "qStart": 71,
+      "qEnd": 100,
+      "part": "Part 4",
+      "startSec": 1685,
+      "endSec": 1701,
+      "text": "Part 4. Directions: You will hear some talks given by a single speaker. You will be asked to answer three questions about what the speaker says in each talk. Select the best response to each question."
+    },
+    {
+      "qStart": 71,
+      "qEnd": 73,
+      "part": "Part 4",
+      "startSec": 1701,
+      "endSec": 1772,
+      "text": "Questions 71 through 73 refer to the following telephone message.\n[speaker1 · US] Hello Ms. Morales, this is Chloe calling from BrightBrush Art Supplies. I'm calling to let you know that your special order of fine paintbrushes and four canvas boards has arrived at our store. You can pick everything up at our customer counter anytime before six P.M. this Friday. Please remember to bring your order number when you visit so we can quickly locate your package. If you need us to hold your items until next week, just give us a quick call back. Thanks!\nNumber 71. What is the purpose of the message?\nNumber 72. What items did the listener purchase?\nNumber 73. What should the listener bring when visiting the store?"
+    },
+    {
+      "qStart": 74,
+      "qEnd": 76,
+      "part": "Part 4",
+      "startSec": 1772,
+      "endSec": 1848,
+      "text": "Questions 74 through 76 refer to the following radio advertisement.\n[speaker1 · UK] Looking for a peaceful spot to start your morning? Visit Willow Tree Cafe on Baker Street! This week, we're excited to open our brand-new backyard garden seating area, surrounded by shade trees and flowering plants. Our kitchen begins serving warm breakfast and fresh pastries at seven A.M. every day. To celebrate the grand opening of our garden, if you buy a pastry this week, you'll get a small coffee at no extra cost. Stop by Willow Tree Cafe and enjoy a relaxing start to your day!\nNumber 74. What new feature is Willow Tree Cafe promoting?\nNumber 75. What time does the cafe start serving breakfast?\nNumber 76. How can customers receive a free small coffee this week?"
+    },
+    {
+      "qStart": 77,
+      "qEnd": 79,
+      "part": "Part 4",
+      "startSec": 1848,
+      "endSec": 1924,
+      "text": "Questions 77 through 79 refer to the following tour guide speech.\n[speaker1 · AU] Welcome everyone to our half-day guided hike along the Cedar Valley Trail! Before we start walking, please take a folded trail map from the basket beside me. The forest path branches off in several places, so be sure to stay together and follow the blue wooden markers painted on the trees. After climbing for about one hour, we'll reach a wide rocky overlook with wonderful views of the valley. We'll pause there for twenty minutes to rest, take photos, and eat our packed lunches before heading back.\nNumber 77. Who is the speaker most likely addressing?\nNumber 78. What color markers should listeners follow on the path?\nNumber 79. What will the group do at the rocky overlook?"
+    },
+    {
+      "qStart": 80,
+      "qEnd": 82,
+      "part": "Part 4",
+      "startSec": 1924,
+      "endSec": 1997,
+      "text": "Questions 80 through 82 refer to the following announcement.\n[speaker1 · CA] Attention, Brookside Community Center visitors. Please note an important room change for this evening's beginner yoga class. Our maintenance team finished repainting the walls of Room 201 just two hours ago. As you know, fresh paint needs a full day to dry properly. Therefore, tonight's yoga class has been moved downstairs to Room 105 on the ground floor, right next to the main lobby. Extra yoga mats are already waiting inside Room 105, and we'll return to the second floor next Wednesday.\nNumber 80. What is the announcement mainly about?\nNumber 81. Why does the speaker say, \"fresh paint needs a full day to dry properly\"?\nNumber 82. Where will tonight's yoga class be held?"
+    },
+    {
+      "qStart": 83,
+      "qEnd": 85,
+      "part": "Part 4",
+      "startSec": 1997,
+      "endSec": 2070,
+      "text": "Questions 83 through 85 refer to the following recorded message.\n[speaker1 · US] Thank you for calling Harbor Point Marina, your local gateway to the bay! Our summer hours are six-thirty A.M. to eight P.M., seven days a week. If you'd like to reserve a single or double kayak for a day trip, please press one. To ask about monthly boat parking spaces and fuel services, please press two. You can also visit our website at harborpointmarina.com anytime to check local water weather forecasts and wave conditions before heading out. To speak with a staff member, please stay on the line.\nNumber 83. What business recorded this message?\nNumber 84. Why should callers press two?\nNumber 85. What information is available on the business website?"
+    },
+    {
+      "qStart": 86,
+      "qEnd": 88,
+      "part": "Part 4",
+      "startSec": 2070,
+      "endSec": 2146,
+      "text": "Questions 86 through 88 refer to the following excerpt from a meeting.\n[speaker1 · UK] Before we wrap up our Monday staff meeting, I have a quick update about our local mailings. Starting this week, we'll use SwiftPedal, an urban bicycle courier service, for all document envelopes going within five kilometers. Using bike riders helps us avoid heavy downtown traffic delays and cuts our monthly delivery costs. Every weekday, a rider stops by our front desk at noon. Please make sure you attach printed address labels to your envelopes before eleven A.M. so nothing gets missed.\nNumber 86. What change is the speaker announcing?\nNumber 87. What advantage of the new service does the speaker mention?\nNumber 88. What must staff do before 11:00 A.M.?"
+    },
+    {
+      "qStart": 89,
+      "qEnd": 91,
+      "part": "Part 4",
+      "startSec": 2146,
+      "endSec": 2216,
+      "text": "Questions 89 through 91 refer to the following announcement.\n[speaker1 · AU] Good evening, guests, and thank you for dining with us at Cornerstone Family Diner! Our chef's just prepared a fresh batch of homemade pumpkin soup, available tonight as a side dish or starter. Also, if you parked in the garage behind our restaurant, please remember to get your parking ticket stamped at the cash register to receive two hours of free parking. Finally, don't forget to join us this Friday evening at seven o'clock, when a local acoustic guitar band performs live music in the dining room.\nNumber 89. Where is the announcement being made?\nNumber 90. How can customers get two hours of free parking?\nNumber 91. What special event will take place on Friday evening?"
+    },
+    {
+      "qStart": 92,
+      "qEnd": 94,
+      "part": "Part 4",
+      "startSec": 2216,
+      "endSec": 2292,
+      "text": "Questions 92 through 94 refer to the following introduction.\n[speaker1 · CA] Good afternoon, everyone, and thank you for coming to the Lakeside Art Center. It's my pleasure to introduce today's guest speaker, Daniel Park. Daniel's an award-winning children's book illustrator who's worked with watercolors for twelve years. His cheerful drawings of forest animals and coastal towns have appeared in over twenty published books. Today, he'll give a short talk and then demonstrate simple color-mixing techniques on stage. Immediately after the demonstration, he'll sign copies of his newest storybook in the main lobby.\nNumber 92. What is Daniel Park's profession?\nNumber 93. How many years has Daniel Park worked with watercolors?\nNumber 94. What will happen right after the demonstration?"
+    },
+    {
+      "qStart": 95,
+      "qEnd": 97,
+      "part": "Part 4",
+      "startSec": 2292,
+      "endSec": 2376,
+      "text": "Questions 95 through 97 refer to the following talk and rental chart.\n[speaker1 · AU] Welcome to CityWheel Bike Rentals! Whether you're riding along the river path or exploring downtown, we've got a comfortable city bicycle ready for you. Most visitors like to ride in the morning and stop for lunch at the farmers market before returning early in the afternoon, so our four-hour option is by far our most popular choice. It even comes with a lock and a front basket at no extra charge. Before we unlock your bike, please show a valid photo ID at the counter, and remember to bring all bicycles back by seven P.M. to avoid a late fee.\nNumber 95. Look at the graphic. How much does the most popular rental option cost?\nNumber 96. What are customers asked to show before taking a bicycle?\nNumber 97. What time must rented bicycles be returned by?"
+    },
+    {
+      "qStart": 98,
+      "qEnd": 100,
+      "part": "Part 4",
+      "startSec": 2376,
+      "endSec": 2455,
+      "text": "Questions 98 through 100 refer to the following announcement and shuttle schedule.\n[speaker1 · CA] Attention, Pine Valley National Park visitors. Since a crew's doing brief path maintenance near the lake this morning, that lower trail's temporarily closed. If you're hoping for great valley views without taking a long detour, we encourage you to take our eleven A.M. shuttle bus up to the scenic ridge. Please remember that open food containers aren't allowed on board, though closed water bottles are fine. Our drivers announce each stop clearly over the speaker. Finally, please note that the last return bus back to the main entrance leaves promptly at five-thirty P.M.\nNumber 98. Why does the speaker mention path maintenance near the lake?\nNumber 99. Look at the graphic. Where does the recommended shuttle bus take visitors?\nNumber 100. When does the final return bus leave for the main entrance?"
+    },
+    {
+      "qStart": 100,
+      "qEnd": 100,
+      "part": "Part 4",
+      "startSec": 2455,
+      "endSec": 2462,
+      "text": "This is the end of the Listening test. Turn to Part 5 in your test book."
+    }
+  ]
+}

@@ -141,7 +141,7 @@ after(() => {
 });
 
 describe('S01 Learning Engine, LaTeX Parser & AI Guardrails', () => {
-  it('AI-01: Zero [4pt] leaks across all 24 commercial .tex files, supports \\texttt, and preserves % in Q69/Service Credit/Q188', () => {
+  it('AI-01: Zero [4pt] leaks across all 28 commercial .tex files, supports \\texttt, and preserves % in Q69/Service Credit/Q188', () => {
     const texDirs = [
       path.join(REPO_ROOT, 'public/exams-latex'),
       path.join(REPO_ROOT, 'src/server-data/exam-assets/exams-latex'),
@@ -155,7 +155,7 @@ describe('S01 Learning Engine, LaTeX Parser & AI Guardrails', () => {
         }
       }
     }
-    assert.equal(commercialFiles.length, 24, 'Must verify all 24 commercial WordNest TOEIC .tex files');
+    assert.equal(commercialFiles.length, 28, 'Must verify all 28 commercial WordNest TOEIC .tex files');
 
     for (const filePath of commercialFiles) {
       const raw = fs.readFileSync(filePath, 'utf8');

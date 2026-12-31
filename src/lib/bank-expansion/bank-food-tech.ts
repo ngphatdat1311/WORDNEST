@@ -743,7 +743,7 @@ const FOOD_AND_TECH_PART6_PASSAGES: readonly Part6PassageSpec[] = [
     paragraphs: [
       'To: All Harbor Bistro Kitchen Staff · From: Head Chef Claire Sato · Date: April 6',
       'Starting next Monday, our kitchen will follow a stricter daily schedule for checking all walk-in coolers. Every line cook must record the storage temperature [1] ______ before the lunch service begins. Last Friday, a local health inspector [2] ______ our pantry and praised our clean preparation counters.',
-      'However, she reminded us to label every sauce container with the preparation date [3] ______ avoiding waste. If any refrigerator door fails to seal tightly, the maintenance supervisor [4] ______ immediately so repairs can be completed the same afternoon.',
+      'However, she reminded us to label every sauce container with the preparation date [3] ______ quick freshness checks. If any refrigerator door fails to seal tightly, the maintenance supervisor [4] ______ immediately so repairs can be completed the same afternoon.',
     ],
     blanks: [
       {
@@ -780,15 +780,15 @@ const FOOD_AND_TECH_PART6_PASSAGES: readonly Part6PassageSpec[] = [
         id: 'bank-p6-food-03',
         blankNumber: 3,
         grammar: 'prepositions_conj',
-        prompt: 'Blank [3] — she reminded us to label every sauce container with the preparation date ______ avoiding waste.',
+        prompt: 'Blank [3] — she reminded us to label every sauce container with the preparation date ______ quick freshness checks.',
         opts: ['for', 'because', 'although', 'unless'],
         ans: 'A',
-        evidenceQuote: 'she reminded us to label every sauce container with the preparation date [3] ______ avoiding waste.',
-        trap: 'Loại "because / although / unless" vì chúng là liên từ cần mệnh đề S + V phía sau, trong khi sau chỗ trống là danh động từ "avoiding waste".',
-        exp: 'Phía sau chỗ trống là cụm V-ing ("avoiding waste") diễn tả mục đích -> dùng giới từ "for + V-ing" -> chọn A (for).',
-        hint: 'Sau chỗ trống là "avoiding" (V-ing) chứ không phải mệnh đề S+V -> chọn giới từ hay liên từ?',
-        title: 'Giới từ For + V-ing chỉ mục đích',
-        formula: 'for + V-ing (mục đích) ≠ because/although/unless + S + V',
+        evidenceQuote: 'she reminded us to label every sauce container with the preparation date [3] ______ quick freshness checks.',
+        trap: 'Loại "because / although / unless" vì chúng là liên từ cần mệnh đề S + V phía sau, trong khi sau chỗ trống là cụm danh từ "quick freshness checks".',
+        exp: 'Phía sau chỗ trống là cụm danh từ ("quick freshness checks") diễn tả mục đích -> dùng giới từ "for + Cụm danh từ" -> chọn A (for).',
+        hint: 'Sau chỗ trống là cụm danh từ "quick freshness checks" chứ không phải mệnh đề S+V -> chọn giới từ hay liên từ?',
+        title: 'Giới từ For + Cụm danh từ chỉ mục đích',
+        formula: 'for + Danh từ/Cụm danh từ (mục đích) ≠ because/although/unless + S + V',
         vocab: ['container', '/kənˈteɪnər/', 'hộp đựng thực phẩm', 'Label each sauce container before placing it on the shelf.', 'noun'],
       },
       {

@@ -628,7 +628,7 @@ export function buildOfflineTeachingActions(params: {
             `• **Passage 1 (Câu 1–13 · ~15 phút):** Dễ nhất, tập trung ăn trọn điểm bằng Scanning từ khóa (tên riêng, năm, con số).`,
             `• **Passage 2 (Câu 14–26 · ~20 phút):** Độ khó trung bình — ưu tiên làm Gap Fill / MCQ trước, Matching Headings làm sau khi đã đọc lướt.`,
             `• **Passage 3 (Câu 27–40 · ~25 phút):** Học thuật sâu nhất — chú ý bẫy cực đoan (\`all\`, \`only\`, \`never\`) ở câu TFNG / YNNG.`,
-            `💡 *Mẹo:* Không kẹt quá 90 giây ở 1 câu; cắm cờ 🚩 rồi quay lại sau. *(Bấm nút Cài đặt AI ở góc trên phải để gắn Gemini API Key miễn phí cho Cô My trả lời tự do mọi câu hỏi nhé!)*`,
+            `💡 *Mẹo:* Không kẹt quá 90 giây ở 1 câu; cắm cờ 🚩 rồi quay lại sau. *(Nâng cấp gói Gia Sư Pro hoặc gắn Khóa Gemini cá nhân ở gói Tự Học để trao đổi chi tiết cùng Cô My nhé!)*`,
           ].join('\n\n')
         : isListening
           ? [
@@ -637,14 +637,14 @@ export function buildOfflineTeachingActions(params: {
               `• **Part 2 (Câu 7–31 · ~9 phút):** Hỏi–Đáp 3 lựa chọn (A/B/C) — bắt ngay từ để hỏi đầu câu (\`Who/Where/When/Why/How\`), cẩn thận bẫy lặp từ đồng âm.`,
               `• **Part 3 (Câu 32–70 · ~17 phút):** 13 đoạn hội thoại (3 câu/đoạn) — **tận dụng thời gian đọc Directions & khoảng nghỉ 8 giây để đọc trước 3 câu hỏi tiếp theo!**`,
               `• **Part 4 (Câu 71–100 · ~16 phút):** 10 bài nói ngắn (3 câu/bài) — áp dụng y hệt kỹ thuật đọc trước câu hỏi và bắt từ paraphrase.`,
-              `💡 *Lưu ý âm thanh:* Một số bộ đề như ETS 2026 tách thành từng track ngắn nối tiếp (VD: 54 track cho 100 câu) — trình phát sẽ **tự động chuyển tiếp** sang track kế tiếp khi hết track. *(Bấm nút Cài đặt AI góc trên phải để gắn Gemini API Key miễn phí cho Cô My trò chuyện AI đầy đủ nhé!)*`,
+              `💡 *Lưu ý âm thanh:* Một số bộ đề Listening tách thành từng track ngắn nối tiếp (VD: 54 track cho 100 câu) — trình phát sẽ **tự động chuyển tiếp** sang track kế tiếp khi hết track. *(Nâng cấp gói Gia Sư Pro hoặc gắn Khóa Gemini cá nhân ở gói Tự Học để trao đổi chi tiết cùng Cô My nhé!)*`,
             ].join('\n\n')
           : [
               `📖 **Giới thiệu nhanh ${title}** (${totalQ} câu · ${dur} phút):`,
               `• **Part 5 (Câu 101–130 · 10–12 phút):** 30 câu Ngữ pháp & Từ vựng — trung bình ~20 giây/câu; câu từ loại nhìn 4 đáp án chốt trong 5 giây.`,
               `• **Part 6 (Câu 131–146 · 8–10 phút):** 4 bài điền đoạn văn — đọc cả câu trước & sau chỗ trống, đặc biệt là 4 câu điền cả câu.`,
               `• **Part 7 (Câu 147–200 · 53–55 phút):** 54 câu Đọc hiểu (đoạn đơn → đoạn đôi → đoạn ba) — trung bình ~1 phút/câu; đọc câu hỏi trước rồi Scan từ khóa trong bài.`,
-              `💡 *Mẹo phân bổ:* Không vượt quá mốc **22 phút** khi xong Part 5–6 để giữ đủ sức cho bài đôi/ba cuối Part 7. *(Bấm nút Cài đặt AI góc trên phải để gắn Gemini API Key miễn phí cho Cô My phân tích sâu từng câu nhé!)*`,
+              `💡 *Mẹo phân bổ:* Không vượt quá mốc **22 phút** khi xong Part 5–6 để giữ đủ sức cho bài đôi/ba cuối Part 7. *(Nâng cấp gói Gia Sư Pro hoặc gắn Khóa Gemini cá nhân ở gói Tự Học để trao đổi chi tiết cùng Cô My nhé!)*`,
             ].join('\n\n');
 
       actions.push({ type: 'speak', text: overviewReply });
@@ -859,7 +859,7 @@ export function buildOfflineTeachingActions(params: {
           : [
               `📍 **Gợi ý nhanh Câu ${question.number}** *(đang ở chế độ Offline)*:`,
               `🔍 ${question.socraticHintVi}`,
-              `💡 Hiện Cô My đang chạy chế độ **Offline** (chưa kết nối AI) nên chỉ hỗ trợ giới thiệu cấu trúc đề, phân bổ thời gian, tra từ & dịch câu cơ bản. Bạn bấm nút **🟠 Offline** ở góc trên phải để gắn **Gemini API Key miễn phí** (hoặc bật Antigravity Local) — lúc đó Cô My sẽ đọc toàn bộ đề và trò chuyện tự do 100% nhé!`,
+              `💡 Hiện Cô My đang chạy chế độ **Offline** (chưa kết nối AI) nên chỉ hỗ trợ giới thiệu cấu trúc đề, phân bổ thời gian, tra từ & dịch câu cơ bản. Bạn hãy nâng cấp gói **Gia Sư Pro** hoặc bấm nút **🟠 Offline** ở góc trên phải để gắn **Khóa Gemini cá nhân** (từ gói Tự Học trở lên) để trao đổi chi tiết cùng Cô My nhé!`,
             ].join('\n\n');
         actions.push({ type: 'speak', text: hint });
         return {
@@ -891,7 +891,7 @@ export function buildOfflineTeachingActions(params: {
 
       if (alreadySpokeFull) {
         actions.push({ type: 'move_avatar', anchorId: qAnchor, emotion: 'encouraging' });
-        const followUp = `Câu ${question.number} mình đã chốt đáp án ${question.correctAnswer} rồi đó bạn! Nếu muốn hỏi sâu thêm câu hỏi mở, bạn bấm nút "Cài đặt AI" ở góc trên phải để dán Gemini API Key miễn phí nhé!`;
+        const followUp = `Câu ${question.number} mình đã chốt đáp án ${question.correctAnswer} rồi đó bạn! Nếu muốn hỏi sâu thêm câu hỏi mở, bạn có thể nâng cấp gói Gia Sư Pro hoặc gắn Khóa Gemini cá nhân ở gói Tự Học trong mục Cài đặt AI nhé!`;
         actions.push({ type: 'speak', text: followUp });
         return {
           actions,
@@ -909,7 +909,7 @@ export function buildOfflineTeachingActions(params: {
       `⚠️ **Cô My đang ở chế độ Offline (chưa kết nối AI)** và bộ đề này chưa có đáp án tĩnh cho Câu ${question.number}.`,
       `🔑 Để Cô My đọc trực tiếp đề thi / đoạn bạn vừa bôi đen rồi giải thích, dịch nghĩa và phân tích đáp án chính xác:`,
       `• **Bước 1:** Bấm vào nút **🟠 Offline** ở góc trên bên phải khung chat này.`,
-      `• **Bước 2:** Dán **Gemini API Key** (miễn phí tại Google AI Studio) hoặc kết nối Antigravity Local → đèn chuyển sang xanh/dương là chat AI tự do 100% nhé!`,
+      `• **Bước 2:** Nâng cấp gói **Gia Sư Pro** hoặc gắn **Khóa Gemini cá nhân** (từ gói Tự Học trở lên) trong mục Cài đặt AI để trao đổi chi tiết cùng Cô My nhé!`,
     ].join('\n\n');
     actions.push({ type: 'speak', text: unkeyedOffline });
     return {

@@ -234,6 +234,6 @@ test('Worker Private R2: /public/assets/* & /public/ota/manifest enforce JWT, ti
   );
   assert.equal(paidManifestRes.status, 200);
   const paidManifest = await paidManifestRes.json();
-  assert.equal(paidManifest.exams.length, 24);
+  assert.equal(paidManifest.exams.length, 28);
   assert.equal('answerKeys' in paidManifest, false);
 });

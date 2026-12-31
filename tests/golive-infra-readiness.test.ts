@@ -356,22 +356,22 @@ test('P0-1: Web production cloudflare_d1 mode routes PayOS checkout, poll, and c
   }
 });
 
-test('P0-2: upload-media-to-r2.mjs supports public (19 files), private (160 paid files), and all dry-run targets', () => {
+test('P0-2: upload-media-to-r2.mjs supports public (21 files), private (180 paid files), and all dry-run targets', () => {
   assert.equal(parseR2UploadTarget([]), 'public');
   assert.equal(parseR2UploadTarget(['--target', 'private']), 'private');
   assert.equal(parseR2UploadTarget(['--target=all']), 'all');
   assert.throws(() => parseR2UploadTarget(['--target', 'invalid']), /Invalid --target/);
 
   const publicFiles = listR2CommercialMediaFiles();
-  assert.equal(publicFiles.length, 19);
+  assert.equal(publicFiles.length, 21);
 
   const privateFiles = listR2PrivateExamAssetFiles();
-  assert.equal(privateFiles.length, 160);
+  assert.equal(privateFiles.length, 180);
   assert.equal(privateFiles.filter((f) => f.key.startsWith('audio/')).length, 50);
-  assert.equal(privateFiles.filter((f) => f.key.startsWith('exam-audio/')).length, 11);
-  assert.equal(privateFiles.filter((f) => f.key.startsWith('exam-images/')).length, 66);
-  assert.equal(privateFiles.filter((f) => f.key.startsWith('exams-latex/')).length, 22);
-  assert.equal(privateFiles.filter((f) => f.key.startsWith('exams-transcripts/')).length, 11);
+  assert.equal(privateFiles.filter((f) => f.key.startsWith('exam-audio/')).length, 13);
+  assert.equal(privateFiles.filter((f) => f.key.startsWith('exam-images/')).length, 78);
+  assert.equal(privateFiles.filter((f) => f.key.startsWith('exams-latex/')).length, 26);
+  assert.equal(privateFiles.filter((f) => f.key.startsWith('exams-transcripts/')).length, 13);
   for (const f of privateFiles) {
     assert.equal(f.cacheControl, R2_PRIVATE_CACHE_CONTROL);
   }
@@ -381,14 +381,14 @@ test('P0-2: upload-media-to-r2.mjs supports public (19 files), private (160 paid
     ['--experimental-strip-types', 'scripts/upload-media-to-r2.mjs', '--dry-run'],
     { cwd: REPO_ROOT, encoding: 'utf8' }
   );
-  assert.match(publicDry, /bucket "wordnest-media" \(19 files/);
+  assert.match(publicDry, /bucket "wordnest-media" \(21 files/);
 
   const privateDry = execFileSync(
     process.execPath,
     ['--experimental-strip-types', 'scripts/upload-media-to-r2.mjs', '--target', 'private', '--dry-run'],
     { cwd: REPO_ROOT, encoding: 'utf8' }
   );
-  assert.match(privateDry, /bucket "wordnest-exam-assets-private" \(160 files/);
+  assert.match(privateDry, /bucket "wordnest-exam-assets-private" \(180 files/);
   assert.match(privateDry, /Cache-Control: private, no-store, max-age=0/);
   assert.ok(!privateDry.includes('CORS SET'), 'Private R2 bucket must never configure public CORS');
 
@@ -397,8 +397,8 @@ test('P0-2: upload-media-to-r2.mjs supports public (19 files), private (160 paid
     ['--experimental-strip-types', 'scripts/upload-media-to-r2.mjs', '--target', 'all', '--dry-run'],
     { cwd: REPO_ROOT, encoding: 'utf8' }
   );
-  assert.match(allDry, /bucket "wordnest-media" \(19 files/);
-  assert.match(allDry, /bucket "wordnest-exam-assets-private" \(160 files/);
+  assert.match(allDry, /bucket "wordnest-media" \(21 files/);
+  assert.match(allDry, /bucket "wordnest-exam-assets-private" \(180 files/);
 });
 
 test('P0-3: next.config.ts traces /api/exam-explanations for Web builds and excludes it for Electron builds', async () => {
@@ -431,7 +431,7 @@ test('P0-3: next.config.ts traces /api/exam-explanations for Web builds and excl
 
 test('P1-1: verify-commercial-clean.mjs blocks paid assets & leaked mini-lc audio while preserving free dictation/placement audio', () => {
   const allowed = collectCommercialAllowedRelativePaths();
-  assert.equal(allowed.size, 22);
+  assert.equal(allowed.size, 24);
   // Paid exam assets MUST NOT be whitelisted for public/
   assert.equal(allowed.has('exams-latex/toeic-ai-600-t1-lc.tex'), false);
   assert.equal(allowed.has('exam-audio/toeic-ai-600-t1-lc.mp3'), false);

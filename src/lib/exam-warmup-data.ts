@@ -145,7 +145,7 @@ export const TOEIC_450_T1_LC_WARMUP: ExamWarmupBundle = {
   preExamStructures: [
     {
       id: 'lc-p1-passive',
-      title: 'Part 1: Phân biệt đang làm (is V-ing) & trạng thái (is being V3 / is V3)',
+      title: 'Part 1: Phân biệt đang diễn ra (is V-ing / is being V3) & trạng thái (is V3)',
       pattern: 'S + is/are + V-ing (có người)  ≠  S + is/are + being + V3 (đang bị tác động)',
       trapVi: 'Ảnh KHÔNG có người mà câu đọc "is being + V3" (đang được làm) → loại ngay lập tức!',
       example: 'Boxes are stacked on the floor (đúng trạng thái) ≠ Boxes are being stacked (phải có người đang xếp).',
@@ -262,14 +262,14 @@ export const TOEIC_450_T1_RC_WARMUP: ExamWarmupBundle = {
       appearsInQuestions: [108, 186, 187],
     },
     {
-      word: 'applicant',
-      phonetic: '/ˈæplɪkənt/',
-      meaning: 'ứng viên nộp đơn xin việc/học bổng',
-      example: 'More than forty qualified applicants sent their résumés.',
+      word: 'deadline',
+      phonetic: '/ˈdedlaɪn/',
+      meaning: 'hạn chót, thời hạn nộp hồ sơ hoặc hoàn thành việc',
+      example: 'The deadline for submitting scholarship applications has been extended.',
       type: 'noun',
-      level: 'medium',
+      level: 'easy',
       topicTag: 'office_hr',
-      appearsInQuestions: [120, 160],
+      appearsInQuestions: [116],
     },
     {
       word: 'equipment',

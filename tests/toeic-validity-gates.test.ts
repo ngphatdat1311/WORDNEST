@@ -105,9 +105,9 @@ describe('MR-17: TOEIC Statistical QA Calibration & Reproducible Verifier', () =
 
     const wn = byName.get('WordNest Current');
     assert.ok(wn);
-    assert.equal(wn.n, 24);
-    assert.equal(wn.lcCount, 12);
-    assert.equal(wn.rcCount, 12);
+    assert.equal(wn.n, 28);
+    assert.equal(wn.lcCount, 14);
+    assert.equal(wn.rcCount, 14);
     assert.equal(wn.hardFailCount, 0);
     assert.deepEqual(wn.hCounts, { H1: 0, H2: 0, H3: 0, H4: 0 });
     assert.equal(wn.anyWarnCount, 0);
@@ -163,10 +163,10 @@ describe('MR-17: TOEIC Statistical QA Calibration & Reproducible Verifier', () =
 });
 
 describe('MR-20 & MR-17 Verifier: Verbatim English evidenceQuote & Audio Audit', () => {
-  it('verifies all 24 WordNest explanation JSONs are 100% verbatim English (0 empty, 0 Vietnamese, 0 non-verbatim)', () => {
+  it('verifies all 28 WordNest explanation JSONs are 100% verbatim English (0 empty, 0 Vietnamese, 0 non-verbatim)', () => {
     const quoteReport = verifyEvidenceQuotes(REPO_ROOT);
-    assert.equal(quoteReport.examCount, 24);
-    assert.equal(quoteReport.totalQuestions, 2400);
+    assert.equal(quoteReport.examCount, 28);
+    assert.equal(quoteReport.totalQuestions, 2800);
     assert.equal(quoteReport.totalEmpty, 0);
     assert.equal(
       quoteReport.totalVietnamese,
@@ -221,14 +221,14 @@ describe('MR-20 & MR-17 Verifier: Verbatim English evidenceQuote & Audio Audit',
     }
   });
 
-  it('audits all 12 WordNest LC MP3 durations and transcripts pass the 2640s cap with <=2s drift', () => {
+  it('audits all 14 WordNest LC MP3 durations and transcripts pass the 2640s cap with <=2s drift', () => {
     const audioReport = verifyListeningAudioDurations(REPO_ROOT);
-    assert.equal(audioReport.examCount, 12);
+    assert.equal(audioReport.examCount, 14);
     assert.equal(audioReport.maxDurationSec, 2640);
-    assert.equal(audioReport.passCount, 12);
+    assert.equal(audioReport.passCount, 14);
     assert.equal(audioReport.failCount, 0);
     assert.equal(audioReport.ok, true);
-    // All 12 existing MP3s must exist and stay within 2s ffprobe/transcript sync
+    // All 14 existing MP3s must exist and stay within 2s ffprobe/transcript sync
     for (const ex of audioReport.exams) {
       assert.equal(ex.mp3Exists, true, `${ex.examId} MP3 must exist`);
       assert.equal(ex.ok, true, `${ex.examId} audio validity check failed`);

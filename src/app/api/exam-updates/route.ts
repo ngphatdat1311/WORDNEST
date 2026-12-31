@@ -60,7 +60,7 @@ const inFlightOtaSyncByScope = new Map<
 >();
 
 const THIRD_PARTY_HIGHLIGHT_RE =
-  /\b(ets\s*20\d{2}|ets\s*toeic|hackers|ybm|sinagong|cambridge\s*\d+|new\s*economy|jim['’]?s\s*toeic)\b/i;
+  /\b(ets\s*20\d{2}|ets\s*toeic|hackers|ybm|sinagong|cambridge\s*\d+|new\s*economy|jim['’]?s\s*toeic)\b|chuẩn\s+ETS/i;
 
 function isDesktopRuntime(): boolean {
   return process.env.WORDNEST_ELECTRON_APP === '1';
