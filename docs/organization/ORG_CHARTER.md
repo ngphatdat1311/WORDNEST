@@ -1,7 +1,7 @@
-# WordNest — Hiến Chương Tổ Chức & Mô Hình 11 Phòng Ban EdTech (`ORG_CHARTER.md`)
+# WordNest — Hiến Chương Tổ Chức & Mô Hình 13 Phòng Ban EdTech Tinh Anh v2.0 (`ORG_CHARTER.md`)
 
-> **Tài liệu nền tảng dài hạn của WordNest** — Thiết lập cấu trúc công ty EdTech thu nhỏ gồm **Ban Điều Hành + 11 Phòng Ban Chuyên Trách** vận hành dưới dạng hệ thống Subagent chuyên sâu trên Antigravity.
-> **Hiệu lực:** Áp dụng cho mọi phiên làm việc từ 31/12/2026 trở đi, đồng bộ hoàn toàn với `AGENTS.md`, `.agents/rules/wordnest-engineering-policy.md`, `docs/PROJECT_GOVERNANCE.md`, và `docs/launch-playbook/MASTER_AI_BRIEF.md`.
+> **Tài liệu nền tảng dài hạn của WordNest (v3.5.3+)** — Thiết lập cấu trúc công ty EdTech thu nhỏ gồm **Ban Điều Hành + 13 Phòng Ban Chuyên Trách Tinh Anh** vận hành dưới dạng hệ thống Subagent chuyên sâu trên Antigravity (nâng cấp từ 11 lên 13 phòng ban vào 01/01/2027 để tách chuyên sâu mảng Hiệu năng/SRE và Nội dung Đa phương tiện/Cộng đồng).
+> **Hiệu lực:** Áp dụng cho mọi phiên làm việc từ 01/01/2027 trở đi, đồng bộ hoàn toàn với `AGENTS.md`, `.agents/rules/wordnest-engineering-policy.md`, `docs/PROJECT_GOVERNANCE.md`, và `docs/launch-playbook/MASTER_AI_BRIEF.md`.
 
 ---
 
@@ -84,6 +84,8 @@ flowchart TD
 | **09** | `dept-sales` | **Kinh doanh & Đối tác B2B** | Head of EdTech B2B Sales & Channel Partnerships | Tăng trưởng doanh thu Gói Lớp học/CLB (`/giao-vien`), Gói Học Kỳ ĐH, trường/trung tâm |
 | **10** | `dept-cs-ops` | **Chăm sóc Học viên & Vận hành** | Head of Customer Success & Operations (ITIL / RevOps / Retention Ops) | Hướng dẫn học viên, xử lý ticket/lỗi thanh toán, vận hành Admin Portal & ứng phó sự cố |
 | **11** | `dept-finance-legal` | **Tài chính, Pháp lý & Bản quyền** | Startup CFO + Tech General Counsel (VN Law / IP / SaaS Unit Economics) | Bảo vệ biên lợi nhuận từng gói, tuân thủ pháp luật VN & giữ sạch 100% bản quyền |
+| **12** | `dept-sre-perf` | **Hiệu năng, Hạ tầng & Độ tin cậy SRE** | Principal SRE & Web Performance Architect (Google CWV / Cloudflare Edge / Electron) | Sở hữu tốc độ tải (`LCP < 1.5s`), độ mượt `60fps`, bundle budget, D1/R2 latency & DR |
+| **13** | `dept-content-community` | **Nội dung Đa phương tiện & Cộng đồng** | Head of EdTech Content Studio & Student Community (Duolingo Social / Organic 0đ) | Sở hữu TikTok/Reels/Shorts, Blog SEO `/kien-thuc`, Đại sứ sinh viên & Cộng đồng giữ chân |
 
 ---
 

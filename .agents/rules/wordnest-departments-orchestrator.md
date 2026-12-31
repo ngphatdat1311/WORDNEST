@@ -39,6 +39,8 @@ Trong mọi phiên làm việc trên WordNest, **Chủ dự án (Sếp / Founder
 | `dept-sales` | **09. Kinh doanh & Đối tác B2B** | Chỉ đọc / Tài liệu B2B | Gói Lớp học/CLB (`/giao-vien`), Gói Học Kỳ ĐH, Nhóm bạn, Pitch Deck, đại lý/CTV | `docs/organization/departments/09-sales.md` |
 | `dept-cs-ops` | **10. Chăm sóc Học viên & Vận hành** | Đọc / SOP & Hỗ trợ | Onboarding, `/huong-dan`, xử lý lỗi thanh toán/báo lỗi câu hỏi, giữ chân học viên, SOP sự cố | `docs/organization/departments/10-cs-ops.md` |
 | `dept-finance-legal` | **11. Tài chính, Pháp lý & Bản quyền** | **Chỉ đọc · Phản biện** | Lãi/lỗ đơn vị gói cước, ngân sách, đối soát PayOS, rà sạch bản quyền, Điều khoản/Bảo mật/Hoàn tiền | `docs/organization/departments/11-finance-legal.md` |
+| `dept-sre-perf` | **12. Hiệu năng, Hạ tầng & Độ tin cậy SRE** | Ghi mã Perf/Infra | Tốc độ tải (LCP/INP/CLS), Bundle Budget, IndexedDB/PWA/Electron, D1/R2 Edge Cache & DR | `docs/organization/departments/12-sre-perf.md` |
+| `dept-content-community` | **13. Nội dung Đa phương tiện & Cộng đồng** | Đọc / Nội dung Studio | TikTok/Reels/Shorts 0đ, Blog SEO `/kien-thuc`, Cộng đồng học viên, Thử thách Streak & Đại sứ CLB | `docs/organization/departments/13-content-community.md` |
 
 ## 3. Cơ Chế Điều Phối Thông Minh 3 Mức (Đã Được Founder Phê Duyệt)
 

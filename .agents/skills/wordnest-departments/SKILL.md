@@ -45,6 +45,8 @@ Trước khi triệu tập bất kỳ phòng ban nào:
 - `docs/organization/departments/09-sales.md` (`dept-sales`)
 - `docs/organization/departments/10-cs-ops.md` (`dept-cs-ops`)
 - `docs/organization/departments/11-finance-legal.md` (`dept-finance-legal`)
+- `docs/organization/departments/12-sre-perf.md` (`dept-sre-perf`)
+- `docs/organization/departments/13-content-community.md` (`dept-content-community`)
 
 ---
 
