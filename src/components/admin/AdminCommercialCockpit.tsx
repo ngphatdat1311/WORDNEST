@@ -251,7 +251,10 @@ export function AdminCommercialCockpit({
           {
             label: 'Lãi ròng dự kiến (30 ngày)',
             value: formatVnd(rev?.estimatedNetMargin30dVnd || 0),
-            sub: `Quỹ AI dự tính: ${formatVnd(rev?.estimatedMonthlyAiCostVnd || 0)}/tháng`,
+            sub:
+              rev?.aiCostSource === 'telemetry_30d'
+                ? `Chi phí AI thực tế 30 ngày: ${formatVnd(rev?.actualAiCost30dVnd || 0)} · Dự phòng: ${formatVnd(rev?.estimatedMonthlyAiCostVnd || 0)}/tháng`
+                : `AI thực tế 30 ngày: ${formatVnd(rev?.actualAiCost30dVnd || 0)} (đang tính theo dự phòng: ${formatVnd(rev?.estimatedMonthlyAiCostVnd || 0)}/tháng)`,
             icon: ShieldCheck,
             tone: (rev?.estimatedNetMargin30dVnd || 0) >= 0 ? 'var(--green-text)' : 'var(--red)',
           },

@@ -135,6 +135,7 @@ interface LocalCommercialStore {
   coupons: CouponRecord[];
   couponRedemptions?: Record<string, string>; // key: `${couponCode}::${userId}` -> ISO timestamp (BE-09)
   quotaCounters: Record<string, QuotaCounterRecord>;
+  quotaRefundIds?: Record<string, string>; // key: refundId -> ISO timestamp (idempotent local refund)
   questionFeedback: QuestionFeedbackRecord[];
   waitlist: WaitlistRecord[];
 }
@@ -187,6 +188,10 @@ async function readLocalCommercialDb(): Promise<LocalCommercialStore> {
             : {},
         quotaCounters:
           parsed.quotaCounters && typeof parsed.quotaCounters === 'object' ? parsed.quotaCounters : {},
+        quotaRefundIds:
+          parsed.quotaRefundIds && typeof parsed.quotaRefundIds === 'object'
+            ? parsed.quotaRefundIds
+            : {},
         questionFeedback: Array.isArray(parsed.questionFeedback) ? parsed.questionFeedback : [],
         waitlist: Array.isArray(parsed.waitlist) ? parsed.waitlist : [],
       };
@@ -1922,6 +1927,44 @@ export async function commercialRefundQuota(params: {
       usedCount: Number(res.usedCount ?? 0),
     };
   }
+
+  if (getStorageMode() !== 'cloudflare_d1') {
+    return withCommercialLock(async () => {
+      const db = await readLocalCommercialDb();
+      const refundId = String(params.refundId || '').trim();
+      const key = quotaKey(params.userId, params.periodKey, params.metric);
+      const existing = db.quotaCounters[key];
+      const prev = existing?.usedCount || 0;
+      const refundMap = db.quotaRefundIds || {};
+      if (refundId && refundMap[refundId]) {
+        return { refunded: false, duplicate: true, usedCount: prev };
+      }
+      if (!existing || prev <= 0) {
+        return { refunded: false, usedCount: 0 };
+      }
+      const next = Math.max(0, prev - delta);
+      db.quotaCounters[key] = {
+        userId: params.userId,
+        periodKey: params.periodKey,
+        metric: params.metric,
+        usedCount: next,
+        updatedAt: new Date().toISOString(),
+      };
+      if (refundId) {
+        refundMap[refundId] = new Date().toISOString();
+        const keys = Object.keys(refundMap);
+        if (keys.length > 2000) {
+          for (const oldKey of keys.slice(0, keys.length - 1500)) {
+            delete refundMap[oldKey];
+          }
+        }
+        db.quotaRefundIds = refundMap;
+      }
+      await writeLocalCommercialDb(db);
+      return { refunded: true, usedCount: next };
+    });
+  }
+
   return { refunded: false, usedCount: 0 };
 }
 

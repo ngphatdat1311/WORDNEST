@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  GEMINI_DEEP_MODELS,
-  GEMINI_FAST_MODELS,
-  GEMINI_MULTIMODAL_MODELS,
+  resolveEffectiveModelChain,
   shouldRouteToProModel,
 } from '@/lib/ai-models';
 import { buildAiGeneratedExamsMeta } from '@/lib/ai-generated-exams-meta';
@@ -35,6 +33,10 @@ import {
   resolveByokHeaderForUser,
 } from '@/lib/ai-quota-guard.server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
+import {
+  distributedRateLimitCheck,
+  distributedRateLimitRecord,
+} from '@/lib/auth/distributed-rate-limit.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { captureServerError } from '@/lib/observability.server';
 import { getSystemConfig } from '@/lib/system-config.server';
@@ -181,14 +183,26 @@ async function handleExamTutorPost(request: NextRequest) {
   }
 
   const ip = getClientIp(request.headers);
+  const ipWinSec = Math.ceil(EXAM_TUTOR_ASK_IP_LIMIT.windowMs / 1000);
+  const userWinSec = Math.ceil(API_RATE_LIMITS.aiTutor.windowMs / 1000);
+  const [distIp, distUser] = await Promise.all([
+    distributedRateLimitCheck({ scope: EXAM_TUTOR_ASK_IP_LIMIT.bucket, key: ip, limit: EXAM_TUTOR_ASK_IP_LIMIT.maxRequests, windowSec: ipWinSec }),
+    distributedRateLimitCheck({ scope: API_RATE_LIMITS.aiTutor.bucket, key: auth.user.id, limit: API_RATE_LIMITS.aiTutor.maxRequests, windowSec: userWinSec }),
+  ]);
   const rl = checkApiRateLimit(EXAM_TUTOR_ASK_IP_LIMIT, ip);
   const userRl = checkApiRateLimit(API_RATE_LIMITS.aiTutor, auth.user.id);
-  if (!rl.allowed || !userRl.allowed) {
-    const retrySec = Math.max(rl.retryAfterSec || 0, userRl.retryAfterSec || 0, 5);
+  if (!distIp.allowed || !distUser.allowed || !rl.allowed || !userRl.allowed) {
+    const retrySec = Math.max(distIp.retryAfterSec || 0, distUser.retryAfterSec || 0, rl.retryAfterSec || 0, userRl.retryAfterSec || 0, 5);
     return NextResponse.json(
       { error: 'Bạn thao tác hơi nhanh, vui lòng chờ vài giây.' },
       { status: 429, headers: { 'Retry-After': String(retrySec) } }
     );
+  }
+  if (distIp.backend === 'cloudflare_d1' || distUser.backend === 'cloudflare_d1') {
+    await Promise.all([
+      distributedRateLimitRecord({ scope: EXAM_TUTOR_ASK_IP_LIMIT.bucket, key: ip, limit: EXAM_TUTOR_ASK_IP_LIMIT.maxRequests, windowSec: ipWinSec }),
+      distributedRateLimitRecord({ scope: API_RATE_LIMITS.aiTutor.bucket, key: auth.user.id, limit: API_RATE_LIMITS.aiTutor.maxRequests, windowSec: userWinSec }),
+    ]);
   }
 
   const ct = (request.headers.get('content-type') || '').toLowerCase();
@@ -660,11 +674,9 @@ async function handleExamTutorPost(request: NextRequest) {
         track: exam.track,
         hasPdfImage: Boolean(attachedImageBase64 || audioClip),
       });
-      const models = audioClip
-        ? GEMINI_MULTIMODAL_MODELS
-        : useProRoute
-          ? GEMINI_DEEP_MODELS
-          : GEMINI_FAST_MODELS;
+      const models = resolveEffectiveModelChain(
+        audioClip ? 'multimodal' : useProRoute ? 'deep' : 'fast'
+      );
       const priorTeacherTurns = chatHistory.filter(
         (m) =>
           m.role === 'teacher' &&

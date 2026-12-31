@@ -133,6 +133,7 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
          )`
       ),
       db.prepare('CREATE INDEX IF NOT EXISTS idx_user_devices_user_active ON user_devices(user_id, last_active_at DESC)'),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_user_devices_last_active ON user_devices(last_active_at)'),
       db.prepare('CREATE INDEX IF NOT EXISTS idx_user_devices_revoked_at ON user_devices(revoked_at) WHERE revoked_at IS NOT NULL'),
       db.prepare(
         `CREATE TABLE IF NOT EXISTS subscriptions (
@@ -271,6 +272,8 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
            club_name TEXT NOT NULL,
            join_code TEXT NOT NULL UNIQUE,
            seat_limit INTEGER NOT NULL DEFAULT 30,
+           expires_at TEXT,
+           status TEXT NOT NULL DEFAULT 'active',
            created_at TEXT NOT NULL,
            updated_at TEXT NOT NULL
          )`
@@ -339,6 +342,19 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
         .run();
     }
 
+    const classCols = await db
+      .prepare('PRAGMA table_info(teacher_classes)')
+      .all<{ name?: string }>();
+    const existingClassCols = new Set(classCols.results.map((c) => String(c.name || '')));
+    if (!existingClassCols.has('expires_at')) {
+      await db.prepare('ALTER TABLE teacher_classes ADD COLUMN expires_at TEXT').run();
+    }
+    if (!existingClassCols.has('status')) {
+      await db
+        .prepare("ALTER TABLE teacher_classes ADD COLUMN status TEXT NOT NULL DEFAULT 'active'")
+        .run();
+    }
+
     // Backwards-compatible migration for legacy D1 databases where `user_devices` had single-column PK `id`
     const devCols = await db.prepare('PRAGMA table_info(user_devices)').all<{ name?: string; pk?: number }>();
     const userIdCol = devCols.results.find((c) => String(c.name || '') === 'user_id');
@@ -366,6 +382,7 @@ export async function ensureCommercialTables(db: D1Database): Promise<void> {
         db.prepare('DROP TABLE user_devices'),
         db.prepare('ALTER TABLE user_devices_v2 RENAME TO user_devices'),
         db.prepare('CREATE INDEX IF NOT EXISTS idx_user_devices_user_active ON user_devices(user_id, last_active_at DESC)'),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_user_devices_last_active ON user_devices(last_active_at)'),
       db.prepare('CREATE INDEX IF NOT EXISTS idx_user_devices_revoked_at ON user_devices(revoked_at) WHERE revoked_at IS NOT NULL'),
       ]);
     }
@@ -433,16 +450,17 @@ export async function ensureAppSettingsTable(db: D1Database): Promise<void> {
 
 export async function ensureExamAiCacheTable(db: D1Database): Promise<void> {
   return runSchemaOnce(db, examAiCacheTableReadyDbs, examAiCacheInFlight, async () => {
-    await db
-      .prepare(
+    await db.batch([
+      db.prepare(
         `CREATE TABLE IF NOT EXISTS exam_ai_cache (
            cache_key TEXT PRIMARY KEY,
            kind TEXT NOT NULL,
            payload_json TEXT NOT NULL,
            updated_at TEXT NOT NULL
          )`
-      )
-      .run();
+      ),
+      db.prepare('CREATE INDEX IF NOT EXISTS idx_exam_ai_cache_updated ON exam_ai_cache(updated_at)'),
+    ]);
   });
 }
 
@@ -590,6 +608,9 @@ export async function ensureChatTables(db: D1Database): Promise<void> {
       ),
       db.prepare(
         'CREATE INDEX IF NOT EXISTS idx_chat_friend_requests_requester_status ON chat_friend_requests(requester_id, status, updated_at DESC)'
+      ),
+      db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_chat_friend_req_status_updated ON chat_friend_requests(status, updated_at)'
       ),
       db.prepare(
         `CREATE TABLE IF NOT EXISTS chat_friendships (

@@ -93,9 +93,7 @@ export function verifySqlDumpInDisposableSqlite(sqlText) {
 }
 
 function findWranglerBin() {
-  const cached = '/home/nguyendat/.npm/_npx/32026684e21afda6/node_modules/.bin/wrangler';
-  if (fs.existsSync(cached)) return cached;
-  return 'npx';
+  return process.platform === 'win32' ? 'npx.cmd' : 'npx';
 }
 
 async function main() {
@@ -116,6 +114,7 @@ async function main() {
 
   const bin = findWranglerBin();
   const baseArgs = [
+    'wrangler',
     'd1',
     'export',
     dbName,
@@ -126,9 +125,8 @@ async function main() {
     '--output',
     outputFile,
   ];
-  const finalArgs = bin === 'npx' ? ['wrangler', ...baseArgs] : baseArgs;
   console.log(`Exporting D1 (${envName}: ${dbName}) to ${path.relative(ROOT, outputFile)}...`);
-  execFileSync(bin, finalArgs, { cwd: ROOT, stdio: 'inherit' });
+  execFileSync(bin, baseArgs, { cwd: ROOT, stdio: 'inherit' });
 
   const sqlText = fs.readFileSync(outputFile, 'utf8');
   const report = verifySqlDumpInDisposableSqlite(sqlText);

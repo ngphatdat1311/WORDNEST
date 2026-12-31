@@ -15,10 +15,13 @@ import {
   FileSpreadsheet,
   GraduationCap,
   MessageCircle,
+  Pencil,
   Plus,
   Search,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
+  Trophy,
   Upload,
   Users,
 } from 'lucide-react';
@@ -69,6 +72,13 @@ export function TeacherClubPortal() {
     () => new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10)
   );
   const [asgAntiTab, setAsgAntiTab] = useState(true);
+
+  // Assignment inline edit & delete confirmation state
+  const [editingAsgId, setEditingAsgId] = useState<string | null>(null);
+  const [editingAsgTitle, setEditingAsgTitle] = useState('');
+  const [editingAsgDueAt, setEditingAsgDueAt] = useState('');
+  const [editingAsgAntiTab, setEditingAsgAntiTab] = useState(false);
+  const [confirmDeleteAsgId, setConfirmDeleteAsgId] = useState<string | null>(null);
 
   // Roster search & filter state
   const [rosterQuery, setRosterQuery] = useState('');
@@ -199,6 +209,18 @@ export function TeacherClubPortal() {
     [activeMembers, reallocFromId]
   );
 
+  const topLeaderboardMembers = useMemo(() => {
+    return [...activeMembers]
+      .sort(
+        (a, b) =>
+          (b.predictedToeicScore || 0) - (a.predictedToeicScore || 0) ||
+          (b.streakDays || 0) - (a.streakDays || 0) ||
+          (b.weeklyAssignmentsDone || 0) - (a.weeklyAssignmentsDone || 0) ||
+          (b.weeklyFsrsCards || 0) - (a.weeklyFsrsCards || 0)
+      )
+      .slice(0, 10);
+  }, [activeMembers]);
+
   const handleCreateClass = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newClassName.trim()) {
@@ -316,6 +338,216 @@ export function TeacherClubPortal() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleStartEditAssignment = (asg: TeacherClassroom['assignments'][number]) => {
+    setEditingAsgId(asg.id);
+    setEditingAsgTitle(asg.title);
+    setEditingAsgDueAt(asg.dueAt);
+    setEditingAsgAntiTab(Boolean(asg.antiTabSwitch));
+    setConfirmDeleteAsgId(null);
+  };
+
+  const handleSaveEditAssignment = async (assignmentId: string) => {
+    if (!activeClass) return;
+    if (!editingAsgTitle.trim()) {
+      setNotice({ text: 'Tiêu đề bài tập không được để trống.', tone: 'err' });
+      return;
+    }
+    if (!editingAsgDueAt.trim()) {
+      setNotice({ text: 'Vui lòng chọn hạn nộp hợp lệ.', tone: 'err' });
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/teacher/classes/${activeClass.id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update_assignment',
+          assignmentId,
+          title: editingAsgTitle.trim(),
+          dueDate: editingAsgDueAt.trim(),
+          dueAt: editingAsgDueAt.trim(),
+          antiTabSwitch: editingAsgAntiTab,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setNotice({ text: data.error || 'Không thể cập nhật bài tập.', tone: 'err' });
+        return;
+      }
+      setEditingAsgId(null);
+      await loadClasses();
+      setNotice({ text: `Đã cập nhật bài tập (hạn mới: ${editingAsgDueAt.trim()}).`, tone: 'ok' });
+    } catch {
+      setNotice({ text: 'Mất kết nối máy chủ khi cập nhật bài tập.', tone: 'err' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteAssignment = async (assignmentId: string) => {
+    if (!activeClass) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/teacher/classes/${activeClass.id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'delete_assignment',
+          assignmentId,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setNotice({ text: data.error || 'Không thể xóa bài tập.', tone: 'err' });
+        return;
+      }
+      setConfirmDeleteAsgId(null);
+      if (editingAsgId === assignmentId) setEditingAsgId(null);
+      await loadClasses();
+      setNotice({ text: 'Đã xóa bài tập khỏi danh sách lớp.', tone: 'ok' });
+    } catch {
+      setNotice({ text: 'Mất kết nối máy chủ khi xóa bài tập.', tone: 'err' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleExportClubCertificatePng = () => {
+    if (!activeClass) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 630;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      setNotice({ text: 'Trình duyệt không hỗ trợ vẽ Thẻ Chứng Nhận (.png).', tone: 'err' });
+      return;
+    }
+
+    const clubDisplay = (activeClass.clubName || activeClass.name).trim();
+    const topMembers = topLeaderboardMembers.slice(0, 5);
+    const maxStreak = activeMembers.reduce((max, m) => Math.max(max, m.streakDays || 0), 0);
+
+    // Background gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, 1200, 630);
+    bgGrad.addColorStop(0, '#133C38');
+    bgGrad.addColorStop(0.55, '#1B524C');
+    bgGrad.addColorStop(1, '#2B4C3F');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 1200, 630);
+
+    // Subtle decorative geometric accent circles
+    ctx.fillStyle = 'rgba(245, 224, 181, 0.08)';
+    ctx.beginPath();
+    ctx.arc(1080, 90, 210, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(120, 560, 170, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Outer & inner certificate frame
+    ctx.strokeStyle = 'rgba(232, 200, 134, 0.55)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(26, 26, 1148, 578);
+    ctx.strokeStyle = 'rgba(232, 200, 134, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(38, 38, 1124, 554);
+
+    // Top badge
+    ctx.fillStyle = 'rgba(232, 200, 134, 0.18)';
+    ctx.fillRect(68, 62, 340, 36);
+    ctx.fillStyle = '#F5DCA4';
+    ctx.font = '700 15px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    ctx.fillText('WORDNEST · CHỨNG NHẬN THÀNH TÍCH CLB', 84, 86);
+
+    // Club / School Name
+    ctx.fillStyle = '#FFFDF7';
+    ctx.font = '800 40px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    const titleText = clubDisplay.length > 42 ? `${clubDisplay.slice(0, 41)}…` : clubDisplay;
+    ctx.fillText(titleText, 68, 152);
+
+    // Subtitle
+    ctx.fillStyle = '#D2E4DF';
+    ctx.font = '500 20px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    ctx.fillText(
+      `Lớp: ${activeClass.name}  ·  Mã lớp: ${activeClass.joinCode}  ·  GV/BCN: ${activeClass.ownerName}`,
+      68,
+      190
+    );
+
+    // 3 KPI Summary boxes
+    const kpis = [
+      { label: 'SĨ SỐ ĐANG HỌC', value: `${activeMembers.length}/${activeClass.seatLimit} HV` },
+      { label: 'TOEIC DỰ BÁO TB', value: avgPredictedToeic !== null ? `${avgPredictedToeic}/990` : '—' },
+      {
+        label: 'HOÀN THÀNH / STREAK MAX',
+        value: `${weeklyCompletionPct !== null ? `${weeklyCompletionPct}%` : '—'} · 🔥 ${maxStreak} ngày`,
+      },
+    ];
+    kpis.forEach((kpi, idx) => {
+      const x = 68 + idx * 362;
+      const y = 220;
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.10)';
+      ctx.fillRect(x, y, 342, 92);
+      ctx.strokeStyle = 'rgba(232, 200, 134, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x, y, 342, 92);
+      ctx.fillStyle = '#F5DCA4';
+      ctx.font = '700 13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+      ctx.fillText(kpi.label, x + 20, y + 32);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 28px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+      ctx.fillText(kpi.value, x + 20, y + 70);
+    });
+
+    // Top Leaderboard Honors
+    ctx.fillStyle = '#F5DCA4';
+    ctx.font = '700 16px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    ctx.fillText('VINH DANH TOP HỌC VIÊN DẪN ĐẦU LỚP', 68, 354);
+
+    if (topMembers.length === 0) {
+      ctx.fillStyle = '#D2E4DF';
+      ctx.font = '500 18px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+      ctx.fillText('Sẵn sàng ghi nhận bảng vàng thành tích của lớp ngay khi học viên tham gia.', 68, 404);
+    } else {
+      topMembers.forEach((m, idx) => {
+        const y = 374 + idx * 38;
+        ctx.fillStyle = idx === 0 ? 'rgba(245, 220, 164, 0.18)' : 'rgba(255, 255, 255, 0.06)';
+        ctx.fillRect(68, y, 1064, 32);
+        ctx.fillStyle = idx === 0 ? '#F5DCA4' : '#E5EFEA';
+        ctx.font = '700 16px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+        ctx.fillText(`#${idx + 1}`, 86, y + 22);
+        ctx.fillStyle = '#FFFFFF';
+        const displayName = m.displayName.length > 34 ? `${m.displayName.slice(0, 33)}…` : m.displayName;
+        ctx.fillText(`${displayName} (${m.studentCode})`, 140, y + 22);
+        ctx.fillStyle = '#F5DCA4';
+        ctx.font = '700 16px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText(`${m.predictedToeicScore}/990 TOEIC`, 770, y + 22);
+        ctx.fillStyle = '#A7F3D0';
+        ctx.fillText(`🔥 ${m.streakDays} ngày`, 980, y + 22);
+      });
+    }
+
+    // Footer
+    const todayLabel = new Date().toLocaleDateString('vi-VN');
+    ctx.fillStyle = 'rgba(210, 228, 223, 0.85)';
+    ctx.font = '500 14px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    ctx.fillText(`Xuất ngày ${todayLabel} · Hệ thống Luyện thi TOEIC Thực Chiến WordNest (wordnest.io.vn)`, 68, 578);
+
+    const dataUrl = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    const safeSlug = (activeClass.joinCode || 'club').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    a.download = `wordnest-chung-nhan-clb-${safeSlug}.png`;
+    a.click();
+    setNotice({
+      tone: 'ok',
+      text: `Đã xuất Thẻ Chứng Nhận CLB "${clubDisplay}" (1200×630 .png) sẵn sàng đăng Facebook/Zalo!`,
+    });
   };
 
   const handleReallocateSeat = async (e: React.FormEvent) => {
@@ -659,7 +891,7 @@ export function TeacherClubPortal() {
                 <input
                   type="number"
                   min={3}
-                  max={500}
+                  max={user?.role === 'admin' ? 500 : 100}
                   value={newSeatLimit}
                   onChange={(e) => setNewSeatLimit(Number(e.target.value) || 20)}
                   className="w-24 px-2.5 py-1.5 rounded-lg border text-xs text-right font-mono"
@@ -1238,6 +1470,96 @@ export function TeacherClubPortal() {
                         </tbody>
                       </table>
                     </div>
+
+                    {/* Class Leaderboard (Top 10) + Club Certificate PNG Export */}
+                    <div
+                      data-testid="teacher-class-leaderboard"
+                      className="p-4 sm:p-5 border-t space-y-3"
+                      style={{ backgroundColor: 'var(--surface-subtle)', borderColor: 'var(--border)' }}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-2">
+                          <Trophy className="w-4 h-4 shrink-0" style={{ color: 'var(--amber-text)' }} />
+                          <div>
+                            <h3 className="text-sm font-bold">Bảng Xếp Hạng Lớp (Top 10)</h3>
+                            <p className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                              Xếp hạng theo điểm TOEIC dự báo &amp; chuỗi ngày học đều đặn
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          data-testid="btn-export-club-certificate"
+                          onClick={handleExportClubCertificatePng}
+                          className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
+                          style={{ backgroundColor: 'var(--accent)' }}
+                        >
+                          <Award className="w-3.5 h-3.5 shrink-0" />
+                          <span>Xuất Thẻ Chứng Nhận CLB (.png)</span>
+                        </button>
+                      </div>
+
+                      {topLeaderboardMembers.length === 0 ? (
+                        <p className="text-xs py-2" style={{ color: 'var(--text3)' }}>
+                          Chưa có học viên hoạt động trong lớp để xếp hạng.
+                        </p>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {topLeaderboardMembers.map((m, idx) => (
+                            <div
+                              key={m.id}
+                              className="px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs"
+                              style={{
+                                backgroundColor: idx < 3 ? 'var(--card)' : 'var(--bg)',
+                                borderColor: idx === 0 ? 'var(--amber-border)' : 'var(--border)',
+                              }}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                  className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[11px] font-bold shrink-0"
+                                  style={{
+                                    backgroundColor:
+                                      idx === 0
+                                        ? 'var(--amber-soft)'
+                                        : idx < 3
+                                          ? 'var(--accent-soft)'
+                                          : 'var(--surface-subtle)',
+                                    color:
+                                      idx === 0
+                                        ? 'var(--amber-text)'
+                                        : idx < 3
+                                          ? 'var(--accent-text)'
+                                          : 'var(--text3)',
+                                  }}
+                                >
+                                  #{idx + 1}
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="font-bold truncate">{m.displayName}</div>
+                                  <div className="text-[10.5px] truncate" style={{ color: 'var(--text3)' }}>
+                                    {m.studentCode}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className="font-mono font-bold" style={{ color: 'var(--accent-text)' }}>
+                                  {m.predictedToeicScore}/990
+                                </span>
+                                <span
+                                  className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                  style={{
+                                    backgroundColor: m.streakDays > 0 ? 'var(--green-soft)' : 'var(--red-soft)',
+                                    color: m.streakDays > 0 ? 'var(--green-text)' : 'var(--red-text)',
+                                  }}
+                                >
+                                  🔥 {m.streakDays}d
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -1406,31 +1728,146 @@ export function TeacherClubPortal() {
                           Chưa có bài tập nào được giao.
                         </p>
                       ) : (
-                        activeClass.assignments.map((a) => (
-                          <div
-                            key={a.id}
-                            className="p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs"
-                            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-                          >
-                            <div>
-                              <div className="font-bold">{a.title}</div>
-                              <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
-                                {a.targetLabel} · Hạn: {a.dueAt}
-                              </div>
+                        activeClass.assignments.map((a) => {
+                          const isEditing = editingAsgId === a.id;
+                          const isConfirmingDelete = confirmDeleteAsgId === a.id;
+                          return (
+                            <div
+                              key={a.id}
+                              data-testid={`teacher-assignment-card-${a.id}`}
+                              className="p-3 rounded-xl border space-y-2.5 text-xs"
+                              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                            >
+                              {isEditing ? (
+                                <div className="space-y-2.5">
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <input
+                                      type="text"
+                                      data-testid={`input-edit-assignment-title-${a.id}`}
+                                      value={editingAsgTitle}
+                                      onChange={(e) => setEditingAsgTitle(e.target.value)}
+                                      placeholder="Tiêu đề bài tập"
+                                      className="px-2.5 py-1.5 rounded-lg border text-xs"
+                                      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                                    />
+                                    <input
+                                      type="date"
+                                      data-testid={`input-edit-assignment-due-${a.id}`}
+                                      value={editingAsgDueAt}
+                                      onChange={(e) => setEditingAsgDueAt(e.target.value)}
+                                      className="px-2.5 py-1.5 rounded-lg border text-xs"
+                                      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                                    />
+                                  </div>
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <label className="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+                                      <input
+                                        type="checkbox"
+                                        checked={editingAsgAntiTab}
+                                        onChange={(e) => setEditingAsgAntiTab(e.target.checked)}
+                                      />
+                                      <span>Chống rời tab</span>
+                                    </label>
+                                    <div className="flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingAsgId(null)}
+                                        className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer"
+                                        style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                                      >
+                                        Hủy
+                                      </button>
+                                      <button
+                                        type="button"
+                                        data-testid={`btn-save-assignment-${a.id}`}
+                                        disabled={busy}
+                                        onClick={() => handleSaveEditAssignment(a.id)}
+                                        className="px-3 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
+                                        style={{ backgroundColor: 'var(--accent)' }}
+                                      >
+                                        Lưu thay đổi
+                                      </button>
+                                    </div>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div className="min-w-0 flex-1">
+                                    <div className="font-bold">{a.title}</div>
+                                    <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                                      {a.targetLabel} · Hạn: {a.dueAt}
+                                    </div>
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                    {a.antiTabSwitch && (
+                                      <span
+                                        className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                        style={{
+                                          backgroundColor: 'var(--amber-soft)',
+                                          color: 'var(--amber-text)',
+                                        }}
+                                      >
+                                        Chống rời tab BẬT
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      data-testid={`btn-edit-assignment-${a.id}`}
+                                      disabled={busy}
+                                      onClick={() => handleStartEditAssignment(a)}
+                                      className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-80 disabled:opacity-50"
+                                      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+                                    >
+                                      <Pencil className="w-3 h-3" />
+                                      Sửa hạn
+                                    </button>
+                                    {isConfirmingDelete ? (
+                                      <div className="inline-flex items-center gap-1">
+                                        <button
+                                          type="button"
+                                          data-testid={`btn-confirm-delete-assignment-${a.id}`}
+                                          disabled={busy}
+                                          onClick={() => handleDeleteAssignment(a.id)}
+                                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
+                                          style={{ backgroundColor: 'var(--red)' }}
+                                        >
+                                          Xác nhận xóa
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setConfirmDeleteAsgId(null)}
+                                          className="px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer"
+                                          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text3)' }}
+                                        >
+                                          Hủy
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        data-testid={`btn-delete-assignment-${a.id}`}
+                                        disabled={busy}
+                                        onClick={() => {
+                                          setConfirmDeleteAsgId(a.id);
+                                          setEditingAsgId(null);
+                                        }}
+                                        className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-80 disabled:opacity-50"
+                                        style={{
+                                          backgroundColor: 'var(--red-soft)',
+                                          borderColor: 'var(--red-border)',
+                                          color: 'var(--red-text)',
+                                        }}
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                        Xóa
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
                             </div>
-                            {a.antiTabSwitch && (
-                              <span
-                                className="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                                style={{
-                                  backgroundColor: 'var(--amber-soft)',
-                                  color: 'var(--amber-text)',
-                                }}
-                              >
-                                Chống rời tab BẬT
-                              </span>
-                            )}
-                          </div>
-                        ))
+                          );
+                        })
                       )}
                     </div>
                   </div>

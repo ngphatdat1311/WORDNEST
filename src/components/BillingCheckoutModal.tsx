@@ -43,7 +43,6 @@ import {
   type EntitlementSyncReason,
 } from '@/lib/entitlement-sync';
 import { formatVnd } from '@/lib/format';
-import { trackProductEvent } from '@/lib/observability.client';
 import { trackFunnelEvent } from '@/lib/observability-funnel';
 import { PLAN_ENTITLEMENTS } from '@/lib/plan-entitlements';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
@@ -272,11 +271,7 @@ export function BillingCheckoutModal({
     setPollNotice(null);
     setPendingRecoveryCode(null);
     setRecheckCooldownSec(0);
-    trackProductEvent('checkout_paid', {
-      method: opts.method,
-      plan_tier: opts.planTier,
-      amount_vnd: opts.finalAmountVnd,
-    });
+    // Consolidated legacy 'checkout_paid' into canonical funnel_checkout_paid (avoid double-counting)
     trackFunnelEvent('funnel_checkout_paid', {
       method: opts.method,
       plan_tier: opts.planTier,
@@ -340,10 +335,7 @@ export function BillingCheckoutModal({
   useEffect(() => {
     if (!open) return;
     let active = true;
-    trackProductEvent('checkout_opened', {
-      initial_sku: initialSku,
-      initial_tab: initialTab,
-    });
+    // Consolidated legacy 'checkout_opened' into canonical funnel_checkout_open (avoid double-counting)
     trackFunnelEvent('funnel_checkout_open', {
       initial_sku: initialSku,
       initial_tab: initialTab,
@@ -833,10 +825,7 @@ export function BillingCheckoutModal({
       const expText = data.expiresAt
         ? new Date(data.expiresAt).toLocaleDateString('vi-VN')
         : '';
-      trackProductEvent('checkout_paid', {
-        method: 'club_code',
-        plan_tier: 'club',
-      });
+      // Consolidated legacy 'checkout_paid' (club_code) into canonical funnel_club_redeemed
       trackFunnelEvent('funnel_club_redeemed', {
         plan_tier: 'club',
       });

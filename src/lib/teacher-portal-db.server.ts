@@ -243,12 +243,14 @@ async function d1LoadClassByCode(joinCode: string): Promise<TeacherClassroom | n
 
 async function d1SaveClass(
   classroom: TeacherClassroom,
-  expectedUpdatedAt?: string | null
+  expectedUpdatedAt?: string | null,
+  isAdmin?: boolean
 ): Promise<TeacherClassroom> {
-  const payload =
-    expectedUpdatedAt !== undefined
-      ? { classroom, expectedUpdatedAt }
-      : { classroom };
+  const payload = {
+    classroom,
+    ...(expectedUpdatedAt !== undefined ? { expectedUpdatedAt } : {}),
+    ...(typeof isAdmin === 'boolean' ? { isAdmin } : {}),
+  };
   const res = await callD1WorkerJson<{ ok?: boolean; classroom?: TeacherClassroom }>(
     `/api/teacher/classes/${encodeURIComponent(classroom.id)}`,
     {
@@ -432,7 +434,7 @@ export async function createTeacherClassroom(params: {
       createdAt: now,
       updatedAt: now,
     };
-    return d1SaveClass(created, null);
+    return d1SaveClass(created, null, Boolean(params.isAdmin));
   }
 
   return withTeacherStoreLock(async () => {
@@ -651,6 +653,115 @@ export async function createClassAssignment(params: {
     const updated = apply(cls);
     await writeStore(store);
     return updated;
+  });
+}
+
+export async function updateClassAssignment(params: {
+  classId: string;
+  actorUserId: string;
+  isAdmin: boolean;
+  assignmentId: string;
+  title?: string;
+  dueDate?: string;
+  dueAt?: string;
+  antiTabSwitch?: boolean;
+}): Promise<TeacherClassroom> {
+  const assignmentId = String(params.assignmentId || '').trim();
+  if (!assignmentId) {
+    throw new Error('Thiếu mã bài tập cần chỉnh sửa.');
+  }
+  const rawDue = params.dueDate !== undefined ? params.dueDate : params.dueAt;
+
+  if (isD1TeacherMode()) {
+    const res = await callD1WorkerJson<{ ok?: boolean; classroom?: TeacherClassroom }>(
+      `/api/teacher/classes/${encodeURIComponent(params.classId)}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'update_assignment',
+          actorUserId: params.actorUserId,
+          isAdmin: params.isAdmin,
+          assignmentId,
+          ...(params.title !== undefined ? { title: params.title } : {}),
+          ...(rawDue !== undefined ? { dueDate: rawDue, dueAt: rawDue } : {}),
+          ...(typeof params.antiTabSwitch === 'boolean' ? { antiTabSwitch: params.antiTabSwitch } : {}),
+        }),
+      }
+    );
+    if (!res.classroom) throw new Error('Không thể cập nhật bài tập trên máy chủ.');
+    return res.classroom;
+  }
+
+  return withTeacherStoreLock(async () => {
+    const store = await readStore();
+    const cls = store.classes.find((c) => c.id === params.classId);
+    if (!cls) throw new Error('Không tìm thấy lớp học.');
+    if (!params.isAdmin && cls.ownerUserId !== params.actorUserId) {
+      throw new Error('Bạn không có quyền chỉnh sửa bài tập của lớp học này.');
+    }
+    const asg = cls.assignments.find((a) => a.id === assignmentId);
+    if (!asg) throw new Error('Không tìm thấy bài tập cần cập nhật.');
+
+    if (params.title !== undefined) {
+      const cleanTitle = String(params.title).trim().slice(0, 120);
+      if (!cleanTitle) throw new Error('Tiêu đề bài tập không được để trống.');
+      asg.title = cleanTitle;
+    }
+    if (rawDue !== undefined) {
+      const cleanDue = String(rawDue).trim().slice(0, 32);
+      if (!cleanDue) throw new Error('Hạn nộp bài tập không hợp lệ.');
+      asg.dueAt = cleanDue;
+    }
+    if (typeof params.antiTabSwitch === 'boolean') {
+      asg.antiTabSwitch = params.antiTabSwitch;
+    }
+    cls.updatedAt = new Date().toISOString();
+    await writeStore(store);
+    return cls;
+  });
+}
+
+export async function deleteClassAssignment(params: {
+  classId: string;
+  actorUserId: string;
+  isAdmin: boolean;
+  assignmentId: string;
+}): Promise<TeacherClassroom> {
+  const assignmentId = String(params.assignmentId || '').trim();
+  if (!assignmentId) {
+    throw new Error('Thiếu mã bài tập cần xóa.');
+  }
+
+  if (isD1TeacherMode()) {
+    const res = await callD1WorkerJson<{ ok?: boolean; classroom?: TeacherClassroom }>(
+      `/api/teacher/classes/${encodeURIComponent(params.classId)}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'delete_assignment',
+          actorUserId: params.actorUserId,
+          isAdmin: params.isAdmin,
+          assignmentId,
+        }),
+      }
+    );
+    if (!res.classroom) throw new Error('Không thể xóa bài tập trên máy chủ.');
+    return res.classroom;
+  }
+
+  return withTeacherStoreLock(async () => {
+    const store = await readStore();
+    const cls = store.classes.find((c) => c.id === params.classId);
+    if (!cls) throw new Error('Không tìm thấy lớp học.');
+    if (!params.isAdmin && cls.ownerUserId !== params.actorUserId) {
+      throw new Error('Bạn không có quyền xóa bài tập của lớp học này.');
+    }
+    const idx = cls.assignments.findIndex((a) => a.id === assignmentId);
+    if (idx === -1) throw new Error('Không tìm thấy bài tập cần xóa.');
+    cls.assignments.splice(idx, 1);
+    cls.updatedAt = new Date().toISOString();
+    await writeStore(store);
+    return cls;
   });
 }
 

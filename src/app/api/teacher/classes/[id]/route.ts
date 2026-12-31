@@ -6,8 +6,10 @@ import { resolveSafeApiError } from '@/lib/safe-api-error.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 import {
   createClassAssignment,
+  deleteClassAssignment,
   importMembersFromCsv,
   reallocateClassSeat,
+  updateClassAssignment,
 } from '@/lib/teacher-portal-db.server';
 
 export const runtime = 'nodejs';
@@ -46,12 +48,19 @@ export async function POST(
       );
     }
     let body: {
-      action?: 'import_csv' | 'create_assignment' | 'reallocate_seat';
+      action?:
+        | 'import_csv'
+        | 'create_assignment'
+        | 'update_assignment'
+        | 'delete_assignment'
+        | 'reallocate_seat';
       csvText?: string;
+      assignmentId?: string;
       title?: string;
       examId?: string;
       targetLabel?: string;
       dueAt?: string;
+      dueDate?: string;
       antiTabSwitch?: boolean;
       fromMemberId?: string;
       newDisplayName?: string;
@@ -96,6 +105,44 @@ export async function POST(
         targetLabel: body.targetLabel || 'Hoàn thành 100 câu',
         dueAt: body.dueAt || new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10),
         antiTabSwitch: Boolean(body.antiTabSwitch),
+      });
+      return NextResponse.json({ ok: true, classroom }, { headers: PRIVATE_NO_STORE_HEADERS });
+    }
+
+    if (body.action === 'update_assignment') {
+      const assignmentId = String(body.assignmentId || '').trim();
+      if (!assignmentId) {
+        return NextResponse.json(
+          { error: 'Thiếu mã bài tập (assignmentId) cần cập nhật.' },
+          { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
+      const classroom = await updateClassAssignment({
+        classId: id,
+        actorUserId: auth.user.id,
+        isAdmin,
+        assignmentId,
+        ...(body.title !== undefined ? { title: body.title } : {}),
+        ...(body.dueDate !== undefined ? { dueDate: body.dueDate } : {}),
+        ...(body.dueAt !== undefined ? { dueAt: body.dueAt } : {}),
+        ...(typeof body.antiTabSwitch === 'boolean' ? { antiTabSwitch: body.antiTabSwitch } : {}),
+      });
+      return NextResponse.json({ ok: true, classroom }, { headers: PRIVATE_NO_STORE_HEADERS });
+    }
+
+    if (body.action === 'delete_assignment') {
+      const assignmentId = String(body.assignmentId || '').trim();
+      if (!assignmentId) {
+        return NextResponse.json(
+          { error: 'Thiếu mã bài tập (assignmentId) cần xóa.' },
+          { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+        );
+      }
+      const classroom = await deleteClassAssignment({
+        classId: id,
+        actorUserId: auth.user.id,
+        isAdmin,
+        assignmentId,
       });
       return NextResponse.json({ ok: true, classroom }, { headers: PRIVATE_NO_STORE_HEADERS });
     }

@@ -727,7 +727,7 @@ function createSwSandbox(origin = 'https://wordnest.vn') {
 }
 
 describe('MR-05 & PR-MED-5: Service Worker v3 Isolation, Media Bypass, Private/No-Store Guard & CLEAR_USER_CACHES', () => {
-  it('bumps cache to wordnest-v3-offline-v3, evicts v1/v2 on activate, and excludes exam PDFs, audio, mini-lc, LaTeX, transcripts, images, and keys', async () => {
+  it('bumps cache to wordnest-v3-offline-v4, evicts v1/v2/v3 on activate, and excludes exam PDFs, audio, mini-lc, LaTeX, transcripts, images, and keys', async () => {
     const sw = createSwSandbox();
     const v1Map = new Map();
     v1Map.set('https://wordnest.vn/exams-latex/secret.tex', {
@@ -736,13 +736,15 @@ describe('MR-05 & PR-MED-5: Service Worker v3 Isolation, Media Bypass, Private/N
     });
     sw.cacheStore.set('wordnest-v3-offline-v1', v1Map);
     sw.cacheStore.set('wordnest-v3-offline-v2', new Map());
+    sw.cacheStore.set('wordnest-v3-offline-v3', new Map());
 
     await sw.dispatchLifecycle('install');
     await sw.dispatchLifecycle('activate');
 
     assert.equal(sw.cacheStore.has('wordnest-v3-offline-v1'), false, 'Old v1 cache must be deleted on activate');
     assert.equal(sw.cacheStore.has('wordnest-v3-offline-v2'), false, 'Old v2 cache must be deleted on activate');
-    assert.equal(sw.cacheStore.has('wordnest-v3-offline-v3'), true, 'New v3 cache must be active');
+    assert.equal(sw.cacheStore.has('wordnest-v3-offline-v3'), false, 'Old v3 cache must be deleted on activate');
+    assert.equal(sw.cacheStore.has('wordnest-v3-offline-v4'), true, 'New v4 cache must be active');
 
     // Exam content & gated media paths MUST NOT be intercepted or cached
     for (const excludedPath of [
@@ -787,7 +789,7 @@ describe('MR-05 & PR-MED-5: Service Worker v3 Isolation, Media Bypass, Private/N
     await sw.dispatchFetch('/lessons/private-lesson.json');
     await sw.dispatchFetch('/_next/static/chunks/no-store-chunk.js');
 
-    const bucket = sw.cacheStore.get('wordnest-v3-offline-v3');
+    const bucket = sw.cacheStore.get('wordnest-v3-offline-v4');
     assert.equal(bucket?.has('https://wordnest.vn/lessons/private-lesson.json') ?? false, false);
     assert.equal(
       bucket?.has('https://wordnest.vn/_next/static/chunks/no-store-chunk.js') ?? false,
@@ -816,7 +818,7 @@ describe('MR-05 & PR-MED-5: Service Worker v3 Isolation, Media Bypass, Private/N
     await sw.dispatchFetch('/lessons/l1.json');
     await sw.dispatchFetch('/_next/static/chunks/app-hash123.js');
 
-    const bucket = sw.cacheStore.get('wordnest-v3-offline-v3')!;
+    const bucket = sw.cacheStore.get('wordnest-v3-offline-v4')!;
     assert.equal(bucket.has('https://wordnest.vn/bang-gia'), true);
     assert.equal(bucket.has('https://wordnest.vn/lessons/l1.json'), true);
     assert.equal(bucket.has('https://wordnest.vn/_next/static/chunks/app-hash123.js'), true);

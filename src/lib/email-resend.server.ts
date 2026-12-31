@@ -449,3 +449,320 @@ export async function sendWordNestCustomEmail(params: {
     };
   }
 }
+
+interface WaitlistRoadmapPlan {
+  labelVi: string;
+  weeks: Array<{ week: string; focus: string; detail: string }>;
+}
+
+function resolveWaitlistRoadmapPlan(targetTrack?: string): WaitlistRoadmapPlan {
+  const norm = String(targetTrack || '').trim().toLowerCase();
+  if (norm.includes('850') || norm.includes('900')) {
+    return {
+      labelVi: 'Mục tiêu TOEIC 850–990',
+      weeks: [
+        {
+          week: 'Tuần 1 (Ngày 1–7)',
+          focus: 'Khóa chắc Part 1–2–5 không mất điểm oan',
+          detail: 'Làm Bộ 1 miễn phí để đo điểm yếu từng Part, lưu toàn bộ câu sai vào Sổ lỗi và ôn 20 từ vựng nâng cao/ngày bằng FSRS.',
+        },
+        {
+          week: 'Tuần 2 (Ngày 8–14)',
+          focus: 'Phá bẫy suy luận Part 3–4 & paraphrase',
+          detail: 'Luyện nghe 4 giọng Mỹ · Anh · Úc · Canada liên tục 30 phút/ngày, nghe chép các đoạn tốc độ cao có câu hỏi hàm ý.',
+        },
+        {
+          week: 'Tuần 3 (Ngày 15–21)',
+          focus: 'Tăng tốc Part 7 đa đoạn (2–3 đoạn)',
+          detail: 'Rèn kỹ thuật đối chiếu thông tin chéo dưới áp lực đồng hồ, giữ nhịp dưới 55 giây/câu đọc hiểu.',
+        },
+        {
+          week: 'Tuần 4 (Ngày 22–30)',
+          focus: 'Thi thử Full 200 câu & tổng ôn Sổ lỗi',
+          detail: 'Làm luân phiên đề LC + RC bấm giờ chuẩn 120 phút, rà lại toàn bộ câu sai với lời giải tiếng Việt và Cô My.',
+        },
+      ],
+    };
+  }
+  if (norm.includes('750') || norm.includes('700')) {
+    return {
+      labelVi: 'Mục tiêu TOEIC 750–850',
+      weeks: [
+        {
+          week: 'Tuần 1 (Ngày 1–7)',
+          focus: 'Kiểm tra nền & vá lỗ hổng Part 5–6',
+          detail: 'Làm thử Bộ 1 miễn phí trên WordNest, gom gọn 5 nhóm ngữ pháp hay bẫy (từ loại, thì, giới từ, mệnh đề quan hệ, bị động).',
+        },
+        {
+          week: 'Tuần 2 (Ngày 8–14)',
+          focus: 'Nâng phản xạ nghe Part 2–3–4',
+          detail: 'Mỗi ngày 15 phút Nghe chép + 15 phút luyện Part 3–4 theo chủ đề công sở, khách sạn và tài chính.',
+        },
+        {
+          week: 'Tuần 3 (Ngày 15–21)',
+          focus: 'Đọc hiểu Part 7 & nạp cụm từ đồng nghĩa',
+          detail: 'Luyện đọc email, thông báo và bài đọc đôi; lưu ngay các cặp từ paraphrase vào Sổ từ FSRS để ôn đúng lúc sắp quên.',
+        },
+        {
+          week: 'Tuần 4 (Ngày 22–30)',
+          focus: 'Ghép đề Full bấm giờ & chữa sâu từng bẫy',
+          detail: 'Làm ít nhất 2 bộ đề LC + RC trọn vẹn, đọc kỹ giải thích 4 lớp và hỏi Cô My ở các câu còn phân vân.',
+        },
+      ],
+    };
+  }
+  if (norm.includes('450') || norm.includes('550') || norm.includes('foundation')) {
+    return {
+      labelVi: 'Mục tiêu TOEIC 450–550',
+      weeks: [
+        {
+          week: 'Tuần 1 (Ngày 1–7)',
+          focus: 'Xây nền từ vựng cốt lõi & làm quen đề',
+          detail: 'Mở Bộ 1 miễn phí chế độ Học kèm Cô My, nạp 15 từ vựng công sở mỗi ngày bằng thẻ FSRS.',
+        },
+        {
+          week: 'Tuần 2 (Ngày 8–14)',
+          focus: 'Ăn chắc điểm Part 1 & Part 2',
+          detail: 'Luyện nhận diện tranh hành động/trạng thái Part 1 và từ để hỏi Wh-question ở Part 2 (15 phút/ngày).',
+        },
+        {
+          week: 'Tuần 3 (Ngày 15–21)',
+          focus: 'Chắc công thức ngữ pháp Part 5',
+          detail: 'Tập trung nhận diện vị trí danh/động/tính/trạng từ và liên từ cơ bản qua ngân hàng luyện theo chủ đề.',
+        },
+        {
+          week: 'Tuần 4 (Ngày 22–30)',
+          focus: 'Hoàn thành trọn Bộ 1 bấm giờ & ôn Sổ lỗi',
+          detail: 'Thi thử 100 câu LC + 100 câu RC để xem điểm quy đổi thực tế và tự tin bước sang mốc 600–700.',
+        },
+      ],
+    };
+  }
+  return {
+    labelVi: 'Mục tiêu TOEIC 600–700',
+    weeks: [
+      {
+        week: 'Tuần 1 (Ngày 1–7)',
+        focus: 'Đo điểm xuất phát & nạp 150 từ cốt lõi',
+        detail: 'Làm thử Bộ 1 miễn phí trên WordNest để xác định Part yếu nhất, lưu từ mới trực tiếp vào Sổ từ FSRS.',
+      },
+      {
+        week: 'Tuần 2 (Ngày 8–14)',
+        focus: 'Gỡ sạch bẫy từ loại & ngữ pháp Part 5–6',
+        detail: 'Mỗi ngày luyện 20 câu Part 5–6 theo chuyên đề, đọc kỹ giải thích tiếng Việt để không lặp lại lỗi cũ.',
+      },
+      {
+        week: 'Tuần 3 (Ngày 15–21)',
+        focus: 'Bắt từ khóa Part 3–4 & scan nhanh Part 7',
+        detail: 'Kết hợp 15 phút nghe phản xạ 4 giọng đọc chuẩn và luyện đọc đoạn đơn/đôi theo nhóm câu hỏi thường gặp.',
+      },
+      {
+        week: 'Tuần 4 (Ngày 22–30)',
+        focus: 'Thi thử bấm giờ chuẩn phòng thi',
+        detail: 'Hoàn thành đề LC 45 phút & RC 75 phút, tổng ôn Sổ lỗi sai và hỏi Cô My những câu khó hiểu nhất.',
+      },
+    ],
+  };
+}
+
+export function buildWaitlistRoadmapEmailHtml(params: {
+  targetTrack?: string;
+}): { subject: string; html: string; text: string } {
+  const plan = resolveWaitlistRoadmapPlan(params.targetTrack);
+  const freeExamUrl = 'https://wordnest.io.vn/?app=1';
+  const subject = sanitizeEmailSubject(
+    `[WordNest] Lộ trình tự học TOEIC 30 ngày (${plan.labelVi})`
+  );
+
+  const weeksHtml = plan.weeks
+    .map(
+      (w) => `<tr>
+            <td style="padding:10px 0;border-bottom:1px solid #ECE3D3;">
+              <div style="font-size:12px;font-weight:700;color:#174B46;text-transform:uppercase;letter-spacing:0.03em;">${escapeHtml(w.week)}</div>
+              <div style="font-size:14px;font-weight:700;color:#2C221B;margin-top:2px;">${escapeHtml(w.focus)}</div>
+              <div style="font-size:13px;line-height:1.55;color:#5A4C3E;margin-top:4px;">${escapeHtml(w.detail)}</div>
+            </td>
+          </tr>`
+    )
+    .join('\n');
+
+  const html = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px;background:#F5F0E6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#2C221B;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#FFFDF9;border:1px solid #E5DAC8;border-radius:20px;overflow:hidden;">
+    <tr>
+      <td style="padding:24px 28px;background:#174B46;color:#FFFDF9;">
+        <div style="font-size:18px;font-weight:700;">WordNest · Lộ trình TOEIC 30 ngày</div>
+        <div style="font-size:12px;opacity:0.9;margin-top:4px;">${escapeHtml(plan.labelVi)} · Gọn nhẹ 15–30 phút mỗi ngày</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:26px 28px;">
+        <p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#4E4034;">Chào bạn,</p>
+        <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#4E4034;">
+          Cảm ơn bạn đã đăng ký nhận thông tin từ WordNest. Dưới đây là <strong>Lộ trình tự học TOEIC 30 ngày</strong> được sắp sẵn cho <strong>${escapeHtml(plan.labelVi)}</strong> để bạn bắt tay vào học ngay hôm nay:
+        </p>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FAF6EE;border:1px solid #E5DAC8;border-radius:14px;padding:6px 18px;">
+          ${weeksHtml}
+        </table>
+        <div style="margin-top:22px;text-align:center;">
+          <a href="${escapeHtml(freeExamUrl)}" style="display:inline-block;padding:13px 26px;background:#174B46;color:#FFFDF9;text-decoration:none;border-radius:12px;font-weight:700;font-size:14px;">Mở Bộ 1 miễn phí ngay →</a>
+        </div>
+        <p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#7B6B5A;text-align:center;">
+          Bộ 1 Đề Thực Chiến WordNest (LC &amp; RC) mở miễn phí kèm lời giải tiếng Việt chi tiết và gia sư 1-1 Cô My.
+        </p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:14px 28px;background:#FAF6EE;border-top:1px solid #ECE3D3;font-size:11px;color:#8C7C6B;text-align:center;">
+        © ${COPYRIGHT_YEAR} WordNest · Hỗ trợ: ${SUPPORT_EMAIL}
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const weeksText = plan.weeks
+    .map((w) => `- ${w.week}: ${w.focus}\n  ${w.detail}`)
+    .join('\n');
+  const text = `Chào bạn,\n\nDưới đây là Lộ trình tự học TOEIC 30 ngày (${plan.labelVi}) từ WordNest:\n\n${weeksText}\n\nMở Bộ 1 miễn phí ngay tại: ${freeExamUrl}\n\nChúc bạn giữ nhịp học đều mỗi ngày cùng WordNest!`;
+
+  return { subject, html, text };
+}
+
+export async function sendWaitlistRoadmapEmail(params: {
+  to: string;
+  targetTrack?: string;
+}): Promise<{ sent: boolean; provider: 'resend' | 'local_dev_preview' | 'skipped' }> {
+  const email = String(params.to || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) {
+    return { sent: false, provider: 'skipped' };
+  }
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  const fromEmail = (process.env.WORDNEST_EMAIL_FROM || '').trim() || DEFAULT_EMAIL_FROM;
+  const { subject, html, text } = buildWaitlistRoadmapEmailHtml({
+    targetTrack: params.targetTrack,
+  });
+
+  if (!apiKey) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.info(
+        `[WordNest Local Waitlist Roadmap] to=${email} track=${params.targetTrack || 'default'}`
+      );
+      return { sent: true, provider: 'local_dev_preview' };
+    }
+    return { sent: false, provider: 'skipped' };
+  }
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ from: fromEmail, to: [email], subject, html, text }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    return { sent: res.ok, provider: 'resend' };
+  } catch {
+    return { sent: false, provider: 'resend' };
+  }
+}
+
+export function buildFeedbackResolvedEmailHtml(params: {
+  examId: string;
+  questionNumber: number;
+  examTitle?: string | null;
+  displayName?: string | null;
+}): { subject: string; html: string; text: string } {
+  const rawName = String(params.displayName || '').trim();
+  const greetingHtml = rawName ? `Chào <strong>${escapeHtml(rawName)}</strong>,` : 'Chào bạn,';
+  const greetingText = rawName ? `Chào ${rawName},` : 'Chào bạn,';
+  const examLabel = String(params.examTitle || '').trim() || String(params.examId || '').trim();
+  const qNum = Number.isFinite(params.questionNumber) ? Math.max(1, Math.floor(params.questionNumber)) : 1;
+  const subject = sanitizeEmailSubject(
+    `[WordNest] Cảm ơn bạn! Báo lỗi câu ${qNum} (${examLabel}) đã được xử lý`
+  );
+  const safeExamLabel = escapeHtml(examLabel);
+  const appOrigin = escapeHtml(getPublicAppOrigin());
+
+  const html = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px;background:#F5F0E6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#2C221B;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px;margin:0 auto;background:#FFFDF9;border:1px solid #E5DAC8;border-radius:20px;overflow:hidden;">
+    <tr>
+      <td style="padding:22px 28px;background:#174B46;color:#FFFDF9;">
+        <div style="font-size:18px;font-weight:700;">WordNest · Phản hồi học thuật</div>
+        <div style="font-size:12px;opacity:0.9;margin-top:3px;">Cảm ơn bạn đã góp sức hoàn thiện kho đề thực chiến</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:26px 28px;">
+        <p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#4E4034;">${greetingHtml}</p>
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.65;color:#4E4034;">
+          Đội ngũ Học thuật WordNest xin chân thành cảm ơn bạn đã gửi báo lỗi cho <strong>Câu ${qNum}</strong> thuộc bộ đề <strong>${safeExamLabel}</strong>.
+        </p>
+        <div style="margin:0 0 18px;padding:14px 16px;background:#FAF6EE;border:1px solid #E5DAC8;border-radius:12px;font-size:13px;line-height:1.6;color:#4E4034;">
+          Báo lỗi của bạn đã được rà soát và đánh dấu <strong>Đã xử lý</strong>. Nhờ những đóng góp tỉ mỉ như của bạn, kho đề TOEIC WordNest ngày càng chính xác hơn cho cộng đồng người học.
+        </div>
+        <div style="text-align:center;margin-top:20px;">
+          <a href="${appOrigin}" style="display:inline-block;padding:12px 24px;background:#174B46;color:#FFFDF9;text-decoration:none;border-radius:12px;font-weight:700;font-size:13px;">Quay lại luyện đề trên WordNest →</a>
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:14px 28px;background:#FAF6EE;border-top:1px solid #ECE3D3;font-size:11px;color:#8C7C6B;text-align:center;">
+        © ${COPYRIGHT_YEAR} WordNest · Hỗ trợ: ${SUPPORT_EMAIL}
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const text = `${greetingText}\n\nĐội ngũ Học thuật WordNest xin cảm ơn bạn đã báo lỗi Câu ${qNum} (${examLabel}). Báo lỗi của bạn đã được rà soát và đánh dấu Đã xử lý.\n\nChúc bạn học tập thật hiệu quả cùng WordNest!`;
+  return { subject, html, text };
+}
+
+export async function sendFeedbackResolvedEmail(params: {
+  to: string | null | undefined;
+  examId: string;
+  questionNumber: number;
+  examTitle?: string | null;
+  displayName?: string | null;
+}): Promise<{ sent: boolean; provider: 'resend' | 'local_dev_preview' | 'skipped' }> {
+  const email = String(params.to || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) {
+    return { sent: false, provider: 'skipped' };
+  }
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  const fromEmail = (process.env.WORDNEST_EMAIL_FROM || '').trim() || DEFAULT_EMAIL_FROM;
+  const { subject, html, text } = buildFeedbackResolvedEmailHtml(params);
+
+  if (!apiKey) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.info(
+        `[WordNest Local Feedback Resolved] to=${email} exam=${params.examId} q=${params.questionNumber}`
+      );
+      return { sent: true, provider: 'local_dev_preview' };
+    }
+    return { sent: false, provider: 'skipped' };
+  }
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ from: fromEmail, to: [email], subject, html, text }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    return { sent: res.ok, provider: 'resend' };
+  } catch {
+    return { sent: false, provider: 'resend' };
+  }
+}

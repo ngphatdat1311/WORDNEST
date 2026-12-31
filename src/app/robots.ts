@@ -29,6 +29,7 @@ export default function robots(): MetadataRoute.Robots {
           '/bang-gia',
           '/huong-dan',
           '/tinh-diem-toeic',
+          '/kien-thuc',
           '/chinh-sach-bao-mat',
           '/dieu-khoan',
           '/chinh-sach-hoan-tien',

@@ -306,19 +306,19 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
       className="mt-2 mb-1 px-2.5 py-2 rounded-xl border font-sans flex flex-wrap items-center justify-between gap-2 select-none transition-colors"
       style={{
         borderColor: isActive
-          ? 'rgba(30, 86, 72, 0.45)'
+          ? 'var(--accent)'
           : isCorrect === true
-            ? 'rgba(22, 163, 74, 0.4)'
+            ? 'var(--green-border)'
             : isCorrect === false
-              ? 'rgba(220, 38, 38, 0.4)'
-              : '#E5E7EB',
+              ? 'var(--red-border)'
+              : 'var(--border)',
         backgroundColor: isActive
-          ? 'rgba(30, 86, 72, 0.06)'
+          ? 'var(--accent-soft)'
           : isCorrect === true
-            ? 'rgba(22, 163, 74, 0.05)'
+            ? 'var(--green-soft)'
             : isCorrect === false
-              ? 'rgba(220, 38, 38, 0.05)'
-              : '#F9FAFB',
+              ? 'var(--red-soft)'
+              : 'var(--bg2)',
       }}
     >
       <div className="flex items-center gap-1.5 flex-wrap">
@@ -359,8 +359,12 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
               }
             }}
             placeholder={`Nhập đáp án câu ${question.number}...`}
-            className="h-8 w-52 px-2.5 rounded-lg border text-xs font-semibold outline-none bg-white text-neutral-900"
-            style={{ borderColor: isActive ? 'var(--accent)' : '#D1D5DB' }}
+            className="h-8 w-52 px-2.5 rounded-lg border text-xs font-semibold outline-none"
+            style={{
+              borderColor: isActive ? 'var(--accent)' : 'var(--border)',
+              backgroundColor: 'var(--card)',
+              color: 'var(--text)',
+            }}
           />
         ) : question.type === 'tfng' ? (
           (['TRUE', 'FALSE', 'NOT GIVEN'] as const).map((optId) => {
@@ -386,20 +390,20 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
                 style={{
                   borderColor:
                     isRightOpt || aiCircled
-                      ? '#16A34A'
+                      ? 'var(--green)'
                       : isWrongPick
-                        ? '#DC2626'
+                        ? 'var(--red)'
                         : selected
                           ? 'var(--accent)'
-                          : '#D1D5DB',
+                          : 'var(--border)',
                   backgroundColor: isRightOpt
-                    ? '#16A34A'
+                    ? 'var(--green)'
                     : isWrongPick
-                      ? '#DC2626'
+                      ? 'var(--red)'
                       : selected
                         ? 'var(--accent)'
-                        : '#FFFFFF',
-                  color: isRightOpt || isWrongPick || selected ? '#FFFFFF' : '#1F2937',
+                        : 'var(--card)',
+                  color: isRightOpt || isWrongPick || selected ? 'var(--accent-fg)' : 'var(--text)',
                 }}
               >
                 {optId}
@@ -463,20 +467,20 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
                     style={{
                       borderColor:
                         isRightOpt || aiCircled
-                          ? '#16A34A'
+                          ? 'var(--green)'
                           : isWrongPick
-                            ? '#DC2626'
+                            ? 'var(--red)'
                             : selected
                               ? 'var(--accent)'
-                              : '#D1D5DB',
+                              : 'var(--border)',
                       backgroundColor: isRightOpt
-                        ? '#16A34A'
+                        ? 'var(--green)'
                         : isWrongPick
-                          ? '#DC2626'
+                          ? 'var(--red)'
                           : selected
                             ? 'var(--accent)'
-                            : '#FFFFFF',
-                      color: isRightOpt || isWrongPick || selected ? '#FFFFFF' : '#1F2937',
+                            : 'var(--card)',
+                      color: isRightOpt || isWrongPick || selected ? 'var(--accent-fg)' : 'var(--text)',
                     }}
                   >
                     <span className="font-bold shrink-0">{opt.label}</span>
@@ -526,9 +530,9 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
                 }}
                 className="w-10 h-10 min-w-[40px] min-h-[40px] sm:w-8 sm:h-8 sm:min-w-0 sm:min-h-0 rounded-lg border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 hover:opacity-85"
                 style={{
-                  borderColor: isThisPlaying ? 'var(--accent)' : '#E2E8F0',
-                  backgroundColor: isThisPlaying ? 'var(--accent)' : '#FFFFFF',
-                  color: isThisPlaying ? '#FFFFFF' : 'var(--accent)',
+                  borderColor: isThisPlaying ? 'var(--accent)' : 'var(--border)',
+                  backgroundColor: isThisPlaying ? 'var(--accent)' : 'var(--card)',
+                  color: isThisPlaying ? 'var(--accent-fg)' : 'var(--accent-text)',
                 }}
                 aria-label={
                   isThisPlaying
@@ -562,8 +566,8 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
             }}
             className="inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-[32px] px-2 py-1 rounded-lg text-[10px] font-semibold hover:opacity-80 cursor-pointer"
             style={{
-              color: isFlagged ? '#D97706' : '#6B7280',
-              backgroundColor: isFlagged ? 'rgba(245,158,11,0.14)' : 'transparent',
+              color: isFlagged ? 'var(--amber-text)' : 'var(--text2)',
+              backgroundColor: isFlagged ? 'var(--amber-soft)' : 'transparent',
             }}
             title="Cắm cờ câu phân vân"
           >
@@ -580,9 +584,9 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
             }}
             className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-[32px] px-2.5 sm:px-2 py-1 rounded-lg border text-[11px] font-semibold hover:opacity-85 cursor-pointer"
             style={{
-              borderColor: showQuickExplanation ? 'var(--accent)' : '#D1D5DB',
-              backgroundColor: showQuickExplanation ? 'var(--accent-soft)' : '#FFFFFF',
-              color: explGate.allowed ? 'var(--accent-text)' : '#6B7280',
+              borderColor: showQuickExplanation ? 'var(--accent)' : 'var(--border)',
+              backgroundColor: showQuickExplanation ? 'var(--accent-soft)' : 'var(--card)',
+              color: explGate.allowed ? 'var(--accent-text)' : 'var(--text2)',
             }}
             title={
               explGate.allowed
@@ -652,9 +656,9 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
           data-testid={`mini-listening-script-${question.number}`}
           className="w-full mt-1.5 px-2.5 py-1.5 rounded-lg border text-[12px] leading-relaxed select-text"
           style={{
-            borderColor: '#BFDBFE',
-            backgroundColor: '#EFF6FF',
-            color: '#1E3A8A',
+            borderColor: 'var(--blue-border)',
+            backgroundColor: 'var(--blue-soft)',
+            color: 'var(--blue-text)',
           }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -669,14 +673,14 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
           className={`w-full mt-1.5 pt-2 border-t text-xs space-y-1.5 select-text ${
             isActive && (Boolean(userVal) || mode === 'review') ? 'lg:hidden' : ''
           }`}
-          style={{ borderColor: '#E5E7EB', color: '#1F2937' }}
+          style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center gap-1.5 flex-wrap">
             {hasKey && (
               <span
                 className="px-2 py-0.5 rounded-md text-[10.5px] font-bold"
-                style={{ backgroundColor: '#DCFCE7', color: '#166534' }}
+                style={{ backgroundColor: 'var(--green-soft)', color: 'var(--green-text)' }}
               >
                 Đáp án: {question.correctAnswer}
               </span>
@@ -684,7 +688,7 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
             {question.topicTag && (
               <span
                 className="px-2 py-0.5 rounded-md text-[10.5px] font-semibold"
-                style={{ backgroundColor: '#EFF6FF', color: '#1D4ED8' }}
+                style={{ backgroundColor: 'var(--blue-soft)', color: 'var(--blue-text)' }}
               >
                 {question.topicTag}
               </span>
@@ -692,7 +696,7 @@ export const InlineQuestionAnswerControls = React.memo(function InlineQuestionAn
             {question.grammarTag && (
               <span
                 className="px-2 py-0.5 rounded-md text-[10.5px] font-semibold"
-                style={{ backgroundColor: '#F3E8FF', color: '#6D28D9' }}
+                style={{ backgroundColor: 'var(--indigo-soft)', color: 'var(--indigo-text)' }}
               >
                 {question.grammarTag}
               </span>
@@ -859,9 +863,9 @@ export function PdfInlineAnswerDock({
                 onClick={() => controls.onSelectAnswer(controls.activeQIndex, q, optId)}
                 className="min-h-[40px] sm:min-h-0 sm:h-8 px-3 rounded-lg text-xs font-bold border transition-colors cursor-pointer"
                 style={{
-                  borderColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--border)',
-                  backgroundColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--bg)',
-                  color: isRight || isWrong || selected ? '#fff' : 'var(--text)',
+                  borderColor: isRight ? 'var(--green)' : isWrong ? 'var(--red)' : selected ? 'var(--accent)' : 'var(--border)',
+                  backgroundColor: isRight ? 'var(--green)' : isWrong ? 'var(--red)' : selected ? 'var(--accent)' : 'var(--bg)',
+                  color: isRight || isWrong || selected ? 'var(--accent-fg)' : 'var(--text)',
                 }}
               >
                 {optId}
@@ -888,9 +892,9 @@ export function PdfInlineAnswerDock({
                 onClick={() => controls.onSelectAnswer(controls.activeQIndex, q, opt.id)}
                 className="min-h-[40px] min-w-[44px] sm:min-h-0 sm:min-w-[40px] sm:h-8 px-3 rounded-lg text-xs font-bold border transition-colors cursor-pointer"
                 style={{
-                  borderColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--border)',
-                  backgroundColor: isRight ? '#16A34A' : isWrong ? '#DC2626' : selected ? 'var(--accent)' : 'var(--bg)',
-                  color: isRight || isWrong || selected ? '#fff' : 'var(--text)',
+                  borderColor: isRight ? 'var(--green)' : isWrong ? 'var(--red)' : selected ? 'var(--accent)' : 'var(--border)',
+                  backgroundColor: isRight ? 'var(--green)' : isWrong ? 'var(--red)' : selected ? 'var(--accent)' : 'var(--bg)',
+                  color: isRight || isWrong || selected ? 'var(--accent-fg)' : 'var(--text)',
                 }}
               >
                 {opt.label}

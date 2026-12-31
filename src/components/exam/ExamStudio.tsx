@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import confetti from 'canvas-confetti';
 import { installMobileAudioUnlock, stopAllAudioChannels } from '@/lib/audio-coordinator';
 import {
   gradeExamAttempt,
@@ -578,7 +577,12 @@ export function ExamStudio({
         setAttemptResult({ summary, perQuestionCorrect });
         setMode('review');
         const ratio = summary.totalCount > 0 ? summary.correctCount / summary.totalCount : 0;
-        if (hasKeyed && ratio >= 0.7) confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 }, disableForReducedMotion: true });
+        if (hasKeyed && ratio >= 0.7) {
+          void (async () => {
+            const { default: confetti } = await import('canvas-confetti');
+            confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 }, disableForReducedMotion: true });
+          })().catch(() => {});
+        }
         const wrapMsg = hasKeyed
           ? autoSubmitted
             ? `⏱️ **Hết giờ làm bài!** Bạn đạt **${summary.correctCount}/${summary.totalCount} (${summary.scoreLabel})**.\n\nBấm vào bất kỳ câu nào bị sai bên Phiếu trả lời hoặc bấm **"Hỏi Cô My"** để mình gạch thẳng chỗ bẫy trên đề và chữa chi tiết nhé!`

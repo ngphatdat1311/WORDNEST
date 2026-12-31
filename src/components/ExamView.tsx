@@ -27,6 +27,7 @@ import {
   Star,
   Timer,
   Trash2,
+  X,
 } from 'lucide-react';
 import { Badge, PageHeader, PageTabs } from '@/components/ui';
 import { AI_EXAM_LEVELS, AI_EXAM_LEVEL_MAP } from '@/lib/ai-exam-levels';
@@ -141,6 +142,10 @@ export function ExamView() {
   const setActivePlanTier = useWordNestStore((s) => s.setActivePlanTier);
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [lockedExamPrompt, setLockedExamPrompt] = useState<{
+    examTitle: string;
+    reason: string;
+  } | null>(null);
 
   const recommendedTargetLevel: AiExamTargetLevel =
     studyGoalTrack === 'toeic_900'
@@ -320,17 +325,16 @@ export function ExamView() {
         isCustomExam: isCustomExamPaper(paper),
       });
       if (!access.allowed) {
+        const reason =
+          access.reasonVi ||
+          'Bộ đề này yêu cầu gói Tự Học trở lên. Nâng cấp để mở khóa toàn bộ 14 Bộ Đề Thực Chiến (2.800 câu) nhé!';
         trackProductEvent('paywall_prompt_viewed', {
           exam_id: paper.id,
           tier: activePlanTier,
           surface: 'exam_library',
         });
-        showToast(
-          access.reasonVi ||
-            'Bộ đề này yêu cầu gói Tự Học trở lên. Nâng cấp để mở khóa toàn bộ 14 Bộ Đề (2.800 câu) nhé!',
-          'error'
-        );
-        setShowUpgradeModal(true);
+        showToast(reason, 'error');
+        setLockedExamPrompt({ examTitle: paper.title, reason });
         return;
       }
       pendingUrlPaperRef.current = null;
@@ -754,12 +758,16 @@ export function ExamView() {
         isCustomExam: isCustomExamPaper(target),
       });
       if (!access.allowed) {
+        const reason =
+          access.reasonVi ||
+          'Đề này thuộc gói Tự Học trở lên. Nâng cấp để mở trọn 14 Bộ Đề Thực Chiến (2.800 câu) hoặc làm thử Bộ 1 miễn phí trước nhé!';
         trackProductEvent('paywall_prompt_viewed', {
           exam_id: target.id,
           tier: activePlanTierRef.current,
           surface: 'exam_deep_link',
         });
-        showToast(access.reasonVi || 'Nâng cấp gói Tự Học để mở trọn bộ đề này nhé!', 'error');
+        showToast(reason, 'error');
+        setLockedExamPrompt({ examTitle: target.title, reason });
         return;
       }
       setActiveSession({ exam: target, mode: 'tutor', initialPartNumber: partNum });
@@ -2155,6 +2163,109 @@ export function ExamView() {
         onChangeSettings={updateTeacherSettings}
         onClose={() => setShowConnectModal(false)}
       />
+
+      {lockedExamPrompt && (
+        <div
+          data-testid="locked-exam-prompt"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="locked-exam-prompt-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]"
+          onClick={() => setLockedExamPrompt(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-4"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border2)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    color: 'var(--accent-text)',
+                  }}
+                >
+                  Đề dành cho gói Tự Học &amp; Pro
+                </div>
+                <h3
+                  id="locked-exam-prompt-title"
+                  className="text-base sm:text-lg font-bold leading-snug"
+                  style={{ color: 'var(--text)' }}
+                >
+                  {lockedExamPrompt.examTitle}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLockedExamPrompt(null)}
+                aria-label="Đóng thông báo mở khóa đề"
+                className="p-1.5 rounded-xl hover:bg-black/5 cursor-pointer shrink-0"
+                style={{ color: 'var(--text3)' }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+              {lockedExamPrompt.reason}
+            </p>
+
+            <div className="flex flex-col gap-2.5 pt-1">
+              <button
+                type="button"
+                data-testid="locked-exam-upgrade-btn"
+                onClick={() => {
+                  setLockedExamPrompt(null);
+                  setShowUpgradeModal(true);
+                }}
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-bold text-white cursor-pointer transition-opacity hover:opacity-90"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                Nâng cấp mở 14 bộ đề
+              </button>
+              <button
+                type="button"
+                data-testid="locked-exam-try-free-btn"
+                onClick={() => {
+                  setLockedExamPrompt(null);
+                  const freeSample =
+                    allExamsRef.current.find((e) => e.id === 'toeic-ai-450-t1-lc') ||
+                    allExamsRef.current.find(
+                      (e) =>
+                        canAccessExam(activePlanTierRef.current, e.id, {
+                          isCustomExam: isCustomExamPaper(e),
+                        }).allowed
+                    );
+                  if (freeSample) {
+                    setActiveSession({ exam: freeSample, mode: 'tutor' });
+                    syncBrowserUrl({
+                      tab: 'exam',
+                      examShelf: shelfModeRef.current,
+                      examPaperId: freeSample.id,
+                      examMode: 'tutor',
+                    });
+                  } else {
+                    showToast('Chưa tìm thấy Bộ 1 miễn phí trong kho đề.', 'error');
+                  }
+                }}
+                className="w-full min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer transition-colors hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border2)',
+                  color: 'var(--text)',
+                }}
+              >
+                Hoặc làm thử Bộ 1 miễn phí trước
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showUpgradeModal && (
         <BillingCheckoutModal

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
+import {
+  distributedRateLimitCheck,
+  distributedRateLimitRecord,
+} from '@/lib/auth/distributed-rate-limit.server';
 import { buildAdminCommercialDashboard } from '@/lib/admin-commercial.server';
 import { formatAdminAuditDetail, type AdminScope } from '@/lib/admin-rbac';
 import { dbGetAdminOverview, dbListUsers, dbRecordAuditEvent } from '@/lib/auth-db.server';
@@ -37,18 +41,34 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     auditDeniedAction: `admin_csv_export_${resource}`,
   });
   if (auth.errorResponse) return auth.errorResponse;
+  const exportWindowSec = Math.ceil(API_RATE_LIMITS.adminExport.windowMs / 1000);
+  const distRl = await distributedRateLimitCheck({
+    scope: API_RATE_LIMITS.adminExport.bucket,
+    key: auth.user.id,
+    limit: API_RATE_LIMITS.adminExport.maxRequests,
+    windowSec: exportWindowSec,
+  });
   const rl = checkApiRateLimit(API_RATE_LIMITS.adminExport, auth.user.id);
-  if (!rl.allowed) {
+  if (!distRl.allowed || !rl.allowed) {
+    const retryAfterSec = Math.max(distRl.retryAfterSec || 0, rl.retryAfterSec || 0, 1);
     return NextResponse.json(
-      { error: `Bạn xuất CSV quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.` },
+      { error: `Bạn xuất CSV quá nhanh. Vui lòng thử lại sau ${retryAfterSec} giây.` },
       {
         status: 429,
         headers: {
           ...PRIVATE_NO_STORE_HEADERS,
-          'Retry-After': String(rl.retryAfterSec),
+          'Retry-After': String(retryAfterSec),
         },
       }
     );
+  }
+  if (distRl.backend === 'cloudflare_d1') {
+    await distributedRateLimitRecord({
+      scope: API_RATE_LIMITS.adminExport.bucket,
+      key: auth.user.id,
+      limit: API_RATE_LIMITS.adminExport.maxRequests,
+      windowSec: exportWindowSec,
+    });
   }
 
   try {

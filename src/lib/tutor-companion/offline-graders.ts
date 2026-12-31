@@ -115,45 +115,242 @@ export function evaluateSpeakingLocally(
   };
 }
 
-export function evaluateWritingLocally(taskLabel: string, essay: string, wordCount: number): WritingEvalResult {
-  const words = essay.split(/\s+/).filter(Boolean);
-  const sentences = essay
+export interface WritingEvalOptions {
+  taskType?: string;
+  prompt?: string;
+  targetWords?: number;
+}
+
+function isToeicPictureSentenceTask(
+  taskLabel: string,
+  options?: WritingEvalOptions
+): boolean {
+  if (/picture\s*sentence|picture_sentence/i.test(taskLabel)) return true;
+  if (/toeic\s*writing\s*q[1-5]\b/i.test(taskLabel)) return true;
+  if (/\bq[1-5]\b.*picture/i.test(taskLabel)) return true;
+  if (options?.taskType && /picture_sentence/i.test(options.taskType)) return true;
+  if (
+    options?.prompt &&
+    /\bwrite\s+one\b[\s\S]{0,80}\b(?:sentence|picture)\b/i.test(options.prompt)
+  ) {
+    return true;
+  }
+  if (
+    typeof options?.targetWords === 'number' &&
+    options.targetWords > 0 &&
+    options.targetWords <= 35 &&
+    /toeic/i.test(taskLabel)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function evaluateWritingLocally(
+  taskLabel: string,
+  essay: string,
+  wordCount: number,
+  options?: WritingEvalOptions
+): WritingEvalResult {
+  const trimmedEssay = essay.trim();
+  const words = trimmedEssay.split(/\s+/).filter(Boolean);
+  const resolvedWordCount =
+    typeof wordCount === 'number' && Number.isFinite(wordCount) && wordCount >= 0
+      ? wordCount
+      : words.length;
+  const sentences = trimmedEssay
     .split(/[.!?]+/)
     .map((s) => s.trim())
     .filter(Boolean);
   const cleanWords = words.map((w) => w.toLowerCase().replace(/[^a-z']/g, '')).filter(Boolean);
   const uniqueRatio = cleanWords.length > 0 ? new Set(cleanWords).size / cleanWords.length : 0;
-  // Coherence / real-prose heuristic: genuine English essays contain common function words (the, is, to, of, in, a, that, for, are, be...)
+  // Coherence / real-prose heuristic: genuine English prose contains common function words
   const commonFunctionWords = new Set([
-    'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'to', 'of', 'in', 'on', 'for',
+    'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'to', 'of', 'in', 'on', 'at', 'for',
     'with', 'that', 'this', 'it', 'as', 'by', 'from', 'or', 'and', 'but', 'not', 'have', 'has',
-    'can', 'will', 'would', 'should', 'they', 'their', 'we', 'our', 'people', 'more', 'than',
+    'can', 'will', 'would', 'should', 'they', 'their', 'we', 'our', 'his', 'her', 'its', 'people',
+    'more', 'than', 'beside', 'near', 'under', 'over', 'around', 'into', 'onto', 'while', 'although',
   ]);
   const functionHitRatio =
     cleanWords.length > 0
       ? cleanWords.filter((w) => commonFunctionWords.has(w)).length / cleanWords.length
       : 0;
+
+  // Dedicated TOEIC Writing Q1–Q5 (Write a Sentence Based on a Picture) rubric:
+  // Natural single sentence of ~8–35 words; NEVER apply IELTS Academic 150–250 word penalties.
+  if (isToeicPictureSentenceTask(taskLabel, options)) {
+    const looksGibberishOrEmpty =
+      resolvedWordCount < 4 ||
+      sentences.length === 0 ||
+      (functionHitRatio < 0.1 && !/\b(?:is|are|was|were|has|have|had|\w+ing|\w+ed)\b/i.test(trimmedEssay));
+
+    const startsCapitalized = /^[A-Z]/.test(trimmedEssay);
+    const endsPunctuated = /[.!?]$/.test(trimmedEssay);
+    const isSingleSentence = sentences.length === 1;
+    const hasVerbStructure =
+      /\b(?:is|are|was|were|has|have|had|be|been|can|will|would|should|do|does|did|\w+ing|\w+ed|\w+s)\b/i.test(
+        trimmedEssay
+      );
+    const hasRichModifierOrClause =
+      /\b(although|while|because|which|who|where|wearing|holding|beside|behind|between|inside|outside|under|around|carefully|neatly|patiently|next to|in front of)\b/i.test(
+        trimmedEssay
+      );
+    const inIdealLength = resolvedWordCount >= 8 && resolvedWordCount <= 35;
+
+    let tr = 3.0;
+    let cc = 3.0;
+    let lr = 3.5;
+    let gra = 3.0;
+
+    if (!looksGibberishOrEmpty) {
+      tr = clampBand(
+        inIdealLength && isSingleSentence && hasVerbStructure
+          ? resolvedWordCount >= 10 && resolvedWordCount <= 30
+            ? 7.0
+            : 6.5
+          : resolvedWordCount >= 5
+            ? 5.5
+            : 4.5
+      );
+      cc = clampBand(
+        isSingleSentence && startsCapitalized && endsPunctuated
+          ? 7.0
+          : isSingleSentence
+            ? 6.5
+            : 5.5
+      );
+      lr = clampBand(
+        inIdealLength && uniqueRatio >= 0.65
+          ? 6.5
+          : resolvedWordCount >= 6
+            ? 6.0
+            : 5.0
+      );
+      gra = clampBand(
+        hasVerbStructure && hasRichModifierOrClause && isSingleSentence
+          ? 7.0
+          : hasVerbStructure
+            ? 6.5
+            : 5.0
+      );
+    }
+
+    const avg = Math.round(((tr + cc + lr + gra) / 4) * 2) / 2;
+
+    const strengths: string[] = [];
+    if (!looksGibberishOrEmpty) {
+      if (inIdealLength) {
+        strengths.push(
+          `Độ dài câu tự nhiên (${resolvedWordCount} từ), nằm đúng khung chuẩn 8–35 từ của TOEIC Writing Q1–Q5.`
+        );
+      }
+      if (isSingleSentence && hasVerbStructure) {
+        strengths.push('Đúng yêu cầu viết 1 câu hoàn chỉnh có chủ ngữ và động từ rõ ràng.');
+      }
+      if (hasRichModifierOrClause) {
+        strengths.push('Biết mở rộng câu bằng cụm giới từ/trạng từ hoặc mệnh đề phụ giúp mô tả tranh sinh động hơn.');
+      }
+      if (strengths.length === 0) {
+        strengths.push('Đã tạo được câu tiếng Anh mô tả ngữ cảnh tranh.');
+      }
+    } else {
+      strengths.push(
+        'Câu hiện tại quá ngắn hoặc chưa đủ cấu trúc chủ ngữ – động từ hoàn chỉnh theo yêu cầu TOEIC Writing Q1–Q5.'
+      );
+    }
+
+    const fixes: Array<{ original: string; upgraded: string; reasonVi: string }> = [];
+    if (!looksGibberishOrEmpty) {
+      if (!isSingleSentence) {
+        fixes.push({
+          original: trimmedEssay.slice(0, 140),
+          upgraded: sentences.slice(0, 2).join(', while ').replace(/,\s*while\s+([A-Z])/, (_, c: string) => `, while ${c.toLowerCase()}`) + '.',
+          reasonVi:
+            'TOEIC Writing Q1–Q5 yêu cầu viết DUY NHẤT 1 câu hoàn chỉnh — hãy gộp các ý thành 1 câu bằng liên từ hoặc mệnh đề quan hệ.',
+        });
+      }
+      if (!startsCapitalized || !endsPunctuated) {
+        const normalized = `${trimmedEssay.charAt(0).toUpperCase()}${trimmedEssay.slice(1)}${endsPunctuated ? '' : '.'}`;
+        fixes.push({
+          original: trimmedEssay.slice(0, 140),
+          upgraded: normalized.slice(0, 160),
+          reasonVi:
+            'Chú ý viết hoa chữ cái đầu câu và kết thúc bằng dấu chấm (.) để không mất điểm hình thức câu trong TOEIC Writing Q1–Q5.',
+        });
+      }
+      if (resolvedWordCount < 8) {
+        fixes.push({
+          original: trimmedEssay.slice(0, 140),
+          upgraded: `${trimmedEssay.replace(/[.!?]+$/, '')} in the office.`,
+          reasonVi:
+            'Câu hơi ngắn so với mức tự nhiên 8–35 từ; thêm cụm chỉ nơi chốn hoặc trạng từ miêu tả hành động sẽ giúp đạt trọn 3/3 điểm.',
+        });
+      } else if (resolvedWordCount > 35) {
+        fixes.push({
+          original: trimmedEssay.slice(0, 140),
+          upgraded: words.slice(0, 22).join(' ').replace(/[,;:\s]+$/, '') + '.',
+          reasonVi:
+            'Câu hơi dài cho dạng TOEIC Writing Q1–Q5 (nên gọn trong 8–35 từ) để tránh lỗi ngữ pháp rườm rà.',
+        });
+      }
+    }
+
+    const mentorReplyVi = looksGibberishOrEmpty
+      ? `Chế độ chấm cục bộ nhận thấy câu viết (${resolvedWordCount} từ) chưa thành 1 câu tiếng Anh hoàn chỉnh theo chuẩn ${taskLabel}. Bạn hãy viết 1 câu rõ chủ ngữ – động từ (khoảng 10–20 từ) có đủ cả 2 từ gợi ý rồi gửi lại để Cô My chấm chi tiết hơn nhé!`
+      : `Mình vừa chấm nhanh câu ${taskLabel} dài ${resolvedWordCount} từ theo chuẩn TOEIC Writing Q1–Q5 (khung 8–35 từ)! ${
+          inIdealLength && isSingleSentence
+            ? 'Độ dài câu tự nhiên và đúng cấu trúc 1 câu hoàn chỉnh rồi đó — nhớ kiểm tra kỹ xem đã dùng đủ cả 2 từ khóa đề bài yêu cầu và chia đúng thì chưa nhé.'
+            : !isSingleSentence
+              ? 'Lưu ý dạng Q1–Q5 chỉ được viết đúng 1 câu duy nhất, hãy gộp lại thành 1 câu hoàn chỉnh nhé.'
+              : resolvedWordCount < 8
+                ? 'Câu hơi ngắn một chút — bạn có thể thêm 1 cụm nơi chốn hoặc trạng từ để câu mô tả tranh đầy đủ hơn.'
+                : 'Câu hơi dài hơn khung gọn 8–35 từ — nên rút gọn để câu sắc nét và hạn chế lỗi ngữ pháp.'
+        } Bạn có thể thử bấm chấm lại sau vài giây để Cô My đối chiếu trực tiếp 2 từ khóa bắt buộc và ngữ cảnh tranh nhé!`;
+
+    return {
+      provider: 'offline-local-coach',
+      estimatedBand: avg,
+      wordCount: resolvedWordCount,
+      criteria: { taskResponse: tr, coherence: cc, lexical: lr, grammar: gra },
+      mentorReplyVi,
+      strengthsVi: strengths,
+      fixes: fixes.slice(0, 4),
+      band8SampleParagraph: '',
+    };
+  }
+
   const looksGibberishOrFragment =
-    functionHitRatio < 0.12 || sentences.length === 0 || (wordCount >= 20 && sentences.length === 1 && wordCount > 55);
+    functionHitRatio < 0.12 || sentences.length === 0 || (resolvedWordCount >= 20 && sentences.length === 1 && resolvedWordCount > 55);
 
   const linkers =
-    essay.match(
+    trimmedEssay.match(
       /\b(however|although|furthermore|moreover|consequently|therefore|nevertheless|whereas|in addition|on the other hand|for instance|for example|despite|while)\b/gi
     ) || [];
 
-  const targetWords = /task 1/i.test(taskLabel) ? 150 : 250;
+  const isToeicWriting = /toeic/i.test(taskLabel);
+  const isToeicEmail = isToeicWriting && /\b(q[67]|email|memo)\b/i.test(taskLabel);
+  const targetWords =
+    typeof options?.targetWords === 'number' && options.targetWords > 0
+      ? options.targetWords
+      : isToeicEmail
+        ? 110
+        : isToeicWriting
+          ? 300
+          : /task 1/i.test(taskLabel)
+            ? 150
+            : 250;
   const tr = looksGibberishOrFragment
     ? 3.0
-    : clampBand(wordCount >= targetWords * 0.85 ? 6.5 : wordCount >= 80 ? 5.5 : 4.5);
+    : clampBand(resolvedWordCount >= targetWords * 0.85 ? 6.5 : resolvedWordCount >= 80 ? 5.5 : 4.5);
   const cc = looksGibberishOrFragment
     ? 3.0
     : clampBand(linkers.length >= 3 && sentences.length >= 4 ? 6.5 : linkers.length >= 1 && sentences.length >= 2 ? 5.5 : 4.5);
   const lr = looksGibberishOrFragment
     ? 3.5
-    : clampBand(uniqueRatio >= 0.6 && wordCount >= 80 ? 6.0 : 5.0);
+    : clampBand(uniqueRatio >= 0.6 && resolvedWordCount >= 80 ? 6.0 : 5.0);
   const gra = looksGibberishOrFragment
     ? 3.0
-    : clampBand(sentences.length >= 3 && /\b(which|although|whereas|because|while|that)\b/i.test(essay) ? 6.0 : 5.0);
+    : clampBand(sentences.length >= 3 && /\b(which|although|whereas|because|while|that)\b/i.test(trimmedEssay) ? 6.0 : 5.0);
   const avg = Math.round(((tr + cc + lr + gra) / 4) * 2) / 2;
 
   const strengths: string[] = [];
@@ -162,40 +359,43 @@ export function evaluateWritingLocally(taskLabel: string, essay: string, wordCou
     if (uniqueRatio >= 0.6) strengths.push('Độ đa dạng từ vựng ổn, ít lặp từ đơn điệu.');
     if (strengths.length === 0) strengths.push('Đã triển khai được câu hoàn chỉnh bằng tiếng Anh.');
   } else {
-    strengths.push('Bài viết hiện chưa đủ cấu trúc câu học thuật mạch lạc — cần viết lại câu có chủ ngữ, động từ và luận điểm rõ ràng.');
+    strengths.push('Bài viết hiện chưa đủ cấu trúc câu mạch lạc — cần viết lại câu có chủ ngữ, động từ và luận điểm rõ ràng.');
   }
 
   const fixes: Array<{ original: string; upgraded: string; reasonVi: string }> = [];
+  const styleLabel = isToeicWriting ? 'TOEIC Writing công sở' : 'IELTS Academic';
   const weakPhrases: Array<[RegExp, string, string]> = [
-    [/\bvery good\b/i, 'highly effective / beneficial', 'Tránh "very good" trong IELTS Academic, thay bằng tính từ học thuật mạnh hơn.'],
-    [/\ba lot of\b/i, 'a significant number of / substantial', '"a lot of" mang văn phong nói; đổi sang cụm học thuật giúp tăng điểm Lexical Resource.'],
-    [/\bvery important\b/i, 'crucial / indispensable', 'Thay "very important" bằng "crucial" hoặc "indispensable" để nâng band từ vựng.'],
-    [/\bbig\b/i, 'considerable / substantial', 'Trong văn viết IELTS nên thay "big" bằng "considerable" hoặc "substantial".'],
+    [/\bvery good\b/i, 'highly effective / beneficial', `Tránh "very good" trong ${styleLabel}, thay bằng tính từ chuyên nghiệp mạnh hơn.`],
+    [/\ba lot of\b/i, 'a significant number of / substantial', '"a lot of" mang văn phong nói; đổi sang cụm trang trọng hơn giúp tăng điểm từ vựng.'],
+    [/\bvery important\b/i, 'crucial / indispensable', 'Thay "very important" bằng "crucial" hoặc "indispensable" để nâng điểm từ vựng.'],
+    [/\bbig\b/i, 'considerable / substantial', `Trong văn viết ${styleLabel} nên thay "big" bằng "considerable" hoặc "substantial".`],
   ];
   for (const [re, upgraded, reasonVi] of weakPhrases) {
-    const hit = essay.match(re);
+    const hit = trimmedEssay.match(re);
     if (hit) {
       fixes.push({ original: hit[0], upgraded, reasonVi });
     }
   }
-  if (fixes.length === 0 && sentences[0] && !looksGibberishOrFragment) {
+  if (fixes.length === 0 && sentences[0] && !looksGibberishOrFragment && !isToeicEmail) {
     fixes.push({
       original: sentences[0].slice(0, 140),
       upgraded: `It is widely argued that ${sentences[0].charAt(0).toLowerCase()}${sentences[0].slice(1, 140)}.`,
-      reasonVi: 'Mở đầu bằng cấu trúc khách quan học thuật giúp tăng điểm Grammatical Range & Task Response.',
+      reasonVi: isToeicWriting
+        ? 'Mở đầu bằng cấu trúc khách quan trang trọng giúp tăng tính thuyết phục cho bài luận TOEIC Writing.'
+        : 'Mở đầu bằng cấu trúc khách quan học thuật giúp tăng điểm Grammatical Range & Task Response.',
     });
   }
 
   return {
     provider: 'offline-local-coach',
     estimatedBand: avg,
-    wordCount,
+    wordCount: resolvedWordCount,
     criteria: { taskResponse: tr, coherence: cc, lexical: lr, grammar: gra },
     mentorReplyVi: looksGibberishOrFragment
-      ? `Chế độ chấm cục bộ phát hiện đoạn viết (${wordCount} từ) chưa tạo thành câu văn tiếng Anh mạch lạc đúng chuẩn ${taskLabel}. Bạn hãy viết ít nhất 2–3 đoạn văn rõ luận điểm (mở bài – thân bài – ví dụ) rồi thử gửi lại sau vài giây để Cô My sửa chi tiết từng câu nhé!`
-      : `Mình vừa chấm nhanh bài ${taskLabel} dài ${wordCount} từ ở chế độ cục bộ nè! ${
-          wordCount < targetWords * 0.7
-            ? `Điểm cần lưu ý nhất là độ dài mới đạt ${wordCount}/${targetWords} từ, nên triển khai thêm 1 đoạn ví dụ cụ thể.`
+      ? `Chế độ chấm cục bộ phát hiện đoạn viết (${resolvedWordCount} từ) chưa tạo thành câu văn tiếng Anh mạch lạc đúng chuẩn ${taskLabel}. Bạn hãy viết ít nhất 2–3 đoạn văn rõ luận điểm (mở bài – thân bài – ví dụ) rồi thử gửi lại sau vài giây để Cô My sửa chi tiết từng câu nhé!`
+      : `Mình vừa chấm nhanh bài ${taskLabel} dài ${resolvedWordCount} từ ở chế độ cục bộ nè! ${
+          resolvedWordCount < targetWords * 0.7
+            ? `Điểm cần lưu ý nhất là độ dài mới đạt ${resolvedWordCount}/${targetWords} từ, nên triển khai thêm 1 đoạn ví dụ cụ thể.`
             : 'Độ dài và bố cục cơ bản đang đi đúng hướng rồi đó.'
         } Bạn có thể thử gửi lại sau vài giây để Cô My phân tích sâu từng đoạn bài viết của bạn nhé!`,
     strengthsVi: strengths,

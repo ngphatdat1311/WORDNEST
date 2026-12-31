@@ -82,6 +82,11 @@ const OSS_ATTRIBUTIONS = [
     usage: 'Kết nối WebSocket phía máy chủ cho tác vụ phát âm tổng hợp giọng nói.',
   },
   {
+    name: 'node-edge-tts',
+    license: 'MIT',
+    usage: 'Tổng hợp giọng nói (Text-to-Speech) phía máy chủ cho phát âm từ vựng và giọng giảng dự phòng.',
+  },
+  {
     name: 'Electron',
     license: 'MIT',
     usage: 'Nền tảng đóng gói ứng dụng máy tính để bàn (Windows, macOS, Linux).',

@@ -160,6 +160,49 @@ function defaultLevelForTrack(track: StudyGoalTrack): Exclude<SelfAssessedLevel,
   return 'advanced';
 }
 
+function parseOnboardingUrlPreset(): {
+  track?: StudyGoalTrack;
+  focus?: PrioritySkillFocus;
+} {
+  if (typeof window === 'undefined') return {};
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const rawTrack = (params.get('track') || '').trim().toLowerCase();
+    const rawFocus = (params.get('focus') || '').trim().toLowerCase();
+
+    let track: StudyGoalTrack | undefined;
+    if (rawTrack === 'foundation') {
+      track = 'foundation';
+    } else if (rawTrack === '450-550' || rawTrack === 'toeic_450' || rawTrack === 'toeic_550') {
+      track = 'toeic_550';
+    } else if (
+      rawTrack === '600-700' ||
+      rawTrack === '750-850' ||
+      rawTrack === 'toeic_600' ||
+      rawTrack === 'toeic_750'
+    ) {
+      track = 'toeic_750';
+    } else if (rawTrack === '850-990' || rawTrack === 'toeic_850' || rawTrack === 'toeic_900') {
+      track = 'toeic_900';
+    }
+
+    let focus: PrioritySkillFocus | undefined;
+    if (rawFocus === 'listening') {
+      focus = 'listening';
+    } else if (rawFocus === 'reading' || rawFocus === 'grammar_reading') {
+      focus = 'grammar_reading';
+    } else if (rawFocus === 'vocab') {
+      focus = 'vocab';
+    } else if (rawFocus === 'all_round' || rawFocus === 'balanced') {
+      focus = 'all_round';
+    }
+
+    return { track, focus };
+  } catch {
+    return {};
+  }
+}
+
 export function OnboardingWizard({
   open,
   initialMode = 'welcome',
@@ -175,7 +218,8 @@ export function OnboardingWizard({
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const showToast = useWordNestStore((s) => s.showToast);
 
-  const initialTrack: StudyGoalTrack = storedTrack || 'toeic_550';
+  const urlPreset = useMemo(() => parseOnboardingUrlPreset(), []);
+  const initialTrack: StudyGoalTrack = urlPreset.track || storedTrack || 'toeic_550';
 
   const [step, setStep] = useState<WizardStep>(() =>
     initialMode === 'test' ? 'test' : 'goal'
@@ -183,7 +227,10 @@ export function OnboardingWizard({
   const [selectedGoal, setSelectedGoal] = useState<StudyGoalTrack>(initialTrack);
   const [dailyMinutes, setDailyMinutes] = useState<DailyStudyMinutes>(storedMinutes || 30);
   const [selfAssessedLevel, setSelfAssessedLevel] = useState<SelfAssessedLevel>(
-    () => storedLearningPrefs?.selfAssessedLevel ?? defaultLevelForTrack(initialTrack)
+    () =>
+      urlPreset.track
+        ? defaultLevelForTrack(urlPreset.track)
+        : storedLearningPrefs?.selfAssessedLevel ?? defaultLevelForTrack(initialTrack)
   );
   const [hasTouchedLevel, setHasTouchedLevel] = useState<boolean>(
     () => Boolean(storedLearningPrefs?.selfAssessedLevel)
@@ -192,7 +239,7 @@ export function OnboardingWizard({
     () => storedLearningPrefs?.preferredMode ?? 'balanced'
   );
   const [prioritySkill, setPrioritySkill] = useState<PrioritySkillFocus>(
-    () => storedLearningPrefs?.prioritySkill ?? 'all_round'
+    () => urlPreset.focus ?? storedLearningPrefs?.prioritySkill ?? 'all_round'
   );
 
   // Placement test state (10 questions)

@@ -59,6 +59,9 @@ check('D1 schema.sql loads cleanly on empty SQLite DB', () => {
   }
   const waitlistCols = db.prepare('PRAGMA table_info(waitlist)').all().map((r) => String(r.name));
   assert.ok(waitlistCols.includes('note'), 'waitlist.note missing in schema.sql');
+  const classCols = db.prepare('PRAGMA table_info(teacher_classes)').all().map((r) => String(r.name));
+  assert.ok(classCols.includes('expires_at'), 'teacher_classes.expires_at missing in schema.sql');
+  assert.ok(classCols.includes('status'), 'teacher_classes.status missing in schema.sql');
   const indexes = db
     .prepare("SELECT name FROM sqlite_master WHERE type='index'")
     .all()
@@ -66,6 +69,9 @@ check('D1 schema.sql loads cleanly on empty SQLite DB', () => {
   for (const reqIdx of [
     'idx_email_otps_created_at',
     'idx_user_devices_revoked_at',
+    'idx_user_devices_last_active',
+    'idx_chat_friend_req_status_updated',
+    'idx_exam_ai_cache_updated',
     'idx_orders_status_provider_updated',
     'idx_orders_paid_at',
     'idx_teacher_members_lower_email',
@@ -140,6 +146,7 @@ check('D1 migration chain 0002 -> 0014 upgrades legacy DB cleanly without losing
   assert.ok(migFiles.includes('0012_hardening_parity.sql'), '0012_hardening_parity.sql missing');
   assert.ok(migFiles.includes('0013_waitlist_note.sql'), '0013_waitlist_note.sql missing');
   assert.ok(migFiles.includes('0014_parity_indexes.sql'), '0014_parity_indexes.sql missing');
+  assert.ok(migFiles.includes('0017_sre_indexes_and_class_lifecycle.sql'), '0017_sre_indexes_and_class_lifecycle.sql missing');
 
   // Seed legacy pre-0002 columns on users before 0002/0005 if needed
   const userColsBefore = new Set(db.prepare('PRAGMA table_info(users)').all().map((r) => String(r.name)));
@@ -190,6 +197,9 @@ check('D1 migration chain 0002 -> 0014 upgrades legacy DB cleanly without losing
   assert.ok(finalUserCols.includes('admin_scopes'), 'admin_scopes column missing after 0009');
   const finalWaitlistCols = db.prepare('PRAGMA table_info(waitlist)').all().map((r) => String(r.name));
   assert.ok(finalWaitlistCols.includes('note'), 'waitlist.note column missing after 0013');
+  const finalClassCols = db.prepare('PRAGMA table_info(teacher_classes)').all().map((r) => String(r.name));
+  assert.ok(finalClassCols.includes('expires_at'), 'teacher_classes.expires_at column missing after 0017');
+  assert.ok(finalClassCols.includes('status'), 'teacher_classes.status column missing after 0017');
   const finalTables = db
     .prepare("SELECT name FROM sqlite_master WHERE type='table'")
     .all()
@@ -211,11 +221,14 @@ check('D1 migration chain 0002 -> 0014 upgrades legacy DB cleanly without losing
   for (const reqIdx of [
     'idx_email_otps_created_at',
     'idx_user_devices_revoked_at',
+    'idx_user_devices_last_active',
+    'idx_chat_friend_req_status_updated',
+    'idx_exam_ai_cache_updated',
     'idx_orders_status_provider_updated',
     'idx_orders_paid_at',
     'idx_teacher_members_lower_email',
   ]) {
-    assert.ok(finalIndexes.includes(reqIdx), `Missing operational index ${reqIdx} after 0014`);
+    assert.ok(finalIndexes.includes(reqIdx), `Missing operational index ${reqIdx} after 0017`);
   }
   db.close();
 });
@@ -226,7 +239,7 @@ check('D1 migration chain 0002 -> 0014 upgrades legacy DB cleanly without losing
 check('D1 out-of-order migration hazards verified (0009/0013 duplicate + 0005-after-admin_scopes drop)', () => {
   const db = new DatabaseSync(':memory:');
   db.exec(fs.readFileSync(path.join(ROOT, 'cloudflare/d1-worker/schema.sql'), 'utf8'));
-  for (const oneShotMig of ['0009_admin_scopes.sql', '0013_waitlist_note.sql']) {
+  for (const oneShotMig of ['0009_admin_scopes.sql', '0013_waitlist_note.sql', '0017_sre_indexes_and_class_lifecycle.sql']) {
     let duplicateFailed = false;
     try {
       db.exec(

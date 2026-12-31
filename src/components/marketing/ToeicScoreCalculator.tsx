@@ -6,8 +6,10 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  CheckCircle2,
   Compass,
   Headphones,
+  Mail,
   RotateCcw,
   Scale,
   Target,
@@ -31,6 +33,9 @@ function parseRawInput(raw: string): number {
 export function ToeicScoreCalculator() {
   const [listeningRaw, setListeningRaw] = useState<number>(65);
   const [readingRaw, setReadingRaw] = useState<number>(60);
+  const [roadmapEmail, setRoadmapEmail] = useState('');
+  const [roadmapStatus, setRoadmapStatus] = useState<'idle' | 'submitting' | 'sent' | 'error'>('idle');
+  const [roadmapFeedback, setRoadmapFeedback] = useState('');
 
   const result = useMemo(
     () => convertToeicRawToScaled(listeningRaw, readingRaw),
@@ -40,6 +45,54 @@ export function ToeicScoreCalculator() {
   const totalPct = Math.min(100, Math.round((result.totalScaled / 990) * 100));
   const listeningPct = Math.min(100, Math.round((result.listeningScaled / 495) * 100));
   const readingPct = Math.min(100, Math.round((result.readingScaled / 495) * 100));
+
+  const weakSkill =
+    result.balanceStatus === 'reading_stronger'
+      ? 'listening'
+      : result.balanceStatus === 'listening_stronger'
+        ? 'grammar_reading'
+        : 'all_round';
+
+  const tryFreeHref = `/?app=1&track=${encodeURIComponent(result.recommendation.band)}&focus=${encodeURIComponent(weakSkill)}`;
+
+  const handleSendRoadmap = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = roadmapEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+      setRoadmapStatus('error');
+      setRoadmapFeedback('Vui lòng nhập địa chỉ email hợp lệ.');
+      return;
+    }
+    setRoadmapStatus('submitting');
+    setRoadmapFeedback('');
+    try {
+      const targetTrack = `toeic_${result.recommendation.band.split('-')[0]}`;
+      const res = await fetch('/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: cleaned,
+          targetTrack,
+          source: 'tinh_diem_toeic',
+          note: `band=${result.recommendation.band};score=${result.totalScaled};focus=${weakSkill}`,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !data?.ok) {
+        setRoadmapStatus('error');
+        setRoadmapFeedback(data?.error || 'Chưa thể gửi lúc này. Vui lòng thử lại sau giây lát.');
+        return;
+      }
+      setRoadmapStatus('sent');
+      setRoadmapFeedback(
+        `Đã gửi Lộ trình TOEIC 30 ngày (${result.recommendation.band}) tới ${cleaned}!`
+      );
+      setRoadmapEmail('');
+    } catch {
+      setRoadmapStatus('error');
+      setRoadmapFeedback('Mất kết nối mạng. Vui lòng thử lại sau vài giây.');
+    }
+  };
 
   return (
     <div
@@ -385,7 +438,7 @@ export function ToeicScoreCalculator() {
         {/* Action CTAs */}
         <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
           <Link
-            href="/?app=1"
+            href={tryFreeHref}
             data-testid="calculator-cta-try-free"
             className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-bold text-white inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-90"
             style={{ backgroundColor: 'var(--accent)' }}
@@ -404,6 +457,67 @@ export function ToeicScoreCalculator() {
           >
             Xem lộ trình &amp; gói học
           </Link>
+        </div>
+
+        {/* Optional 30-day Roadmap Email Capture */}
+        <div
+          data-testid="calculator-roadmap-email-box"
+          className="rounded-xl p-3.5 border space-y-2.5"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+        >
+          <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: 'var(--text)' }}>
+            <Mail className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+            <span>Nhận Lộ trình TOEIC 30 ngày qua email (miễn phí)</span>
+          </div>
+          {roadmapStatus === 'sent' ? (
+            <div
+              className="flex items-start gap-2 text-xs leading-relaxed font-medium"
+              style={{ color: 'var(--green-text)' }}
+            >
+              <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>{roadmapFeedback}</span>
+            </div>
+          ) : (
+            <form onSubmit={handleSendRoadmap} className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="email"
+                value={roadmapEmail}
+                onChange={(e) => {
+                  setRoadmapEmail(e.target.value);
+                  if (roadmapStatus === 'error') {
+                    setRoadmapStatus('idle');
+                    setRoadmapFeedback('');
+                  }
+                }}
+                placeholder="Email của bạn (VD: minh@gmail.com)"
+                aria-label="Nhập email để nhận lộ trình TOEIC 30 ngày"
+                required
+                className="flex-1 min-h-[40px] px-3 py-1.5 rounded-xl border text-xs focus:outline-none focus:ring-2"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border2)',
+                  color: 'var(--text)',
+                }}
+              />
+              <button
+                type="submit"
+                disabled={roadmapStatus === 'submitting'}
+                className="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-60 shrink-0"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--accent)',
+                  color: 'var(--accent-text)',
+                }}
+              >
+                {roadmapStatus === 'submitting' ? 'Đang gửi...' : 'Gửi lộ trình'}
+              </button>
+            </form>
+          )}
+          {roadmapStatus === 'error' && roadmapFeedback && (
+            <p className="text-[11px] font-medium" style={{ color: 'var(--red-text, #B91C1C)' }}>
+              {roadmapFeedback}
+            </p>
+          )}
         </div>
       </div>
     </div>

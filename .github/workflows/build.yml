@@ -35,6 +35,8 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
       - run: npm ci
+      - name: Security audit production dependencies (High/Critical)
+        run: npm audit --omit=dev --audit-level=high
       - run: npx tsc --noEmit
       - run: cd cloudflare/d1-worker && npx tsc --noEmit
       - run: npm run lint

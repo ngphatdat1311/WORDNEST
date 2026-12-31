@@ -1,9 +1,16 @@
 import type { MetadataRoute } from 'next';
 import { getPublicSiteOrigin } from '../lib/app-config.ts';
+import { KNOWLEDGE_ARTICLES } from '../lib/knowledge-articles.ts';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = getPublicSiteOrigin().replace(/\/$/, '');
   const now = new Date();
+  const knowledgeArticleEntries: MetadataRoute.Sitemap = KNOWLEDGE_ARTICLES.map((article) => ({
+    url: `${siteUrl}/kien-thuc/${article.slug}`,
+    lastModified: new Date(article.updatedAt),
+    changeFrequency: 'monthly',
+    priority: 0.75,
+  }));
   return [
     {
       url: `${siteUrl}/`,
@@ -29,6 +36,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.85,
     },
+    {
+      url: `${siteUrl}/kien-thuc`,
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: 0.85,
+    },
+    ...knowledgeArticleEntries,
     {
       url: `${siteUrl}/chinh-sach-bao-mat`,
       lastModified: now,

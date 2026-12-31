@@ -88,6 +88,9 @@ export interface Env {
   WORDNEST_MAINTENANCE_TITLE?: string;
   WORDNEST_MAINTENANCE_MESSAGE?: string;
   WORDNEST_MAINTENANCE_ETA?: string;
+  /** Optional Telegram Bot credentials for zero-cost Founder Ops alerts (B3). */
+  TELEGRAM_BOT_TOKEN?: string;
+  TELEGRAM_CHAT_ID?: string;
 }
 
 export type PlanTier = SharedPlanTier;

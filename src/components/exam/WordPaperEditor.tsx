@@ -116,13 +116,14 @@ function ExamPaperImage({
         <div
           data-testid="exam-image-fallback"
           role="status"
-          className="flex flex-col items-center justify-center gap-2 py-8 px-4 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 text-center font-sans"
+          className="flex flex-col items-center justify-center gap-2 py-8 px-4 rounded-lg border border-dashed text-center font-sans"
+          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg2)' }}
         >
-          <ImageOff className="w-6 h-6 text-neutral-400" />
-          <p className="text-xs font-semibold text-neutral-700">
+          <ImageOff className="w-6 h-6" style={{ color: 'var(--text3)' }} />
+          <p className="text-xs font-semibold" style={{ color: 'var(--text)' }}>
             Không tải được hình minh họa đề thi
           </p>
-          <p className="text-[11px] text-neutral-500 max-w-xs leading-relaxed">
+          <p className="text-[11px] max-w-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
             Vui lòng kiểm tra lại kết nối mạng rồi bấm thử tải lại. Nếu phiên đăng nhập vừa hết hạn, hãy tải lại trang để tiếp tục nhé.
           </p>
           <button
@@ -131,7 +132,12 @@ function ExamPaperImage({
               setRetryCount((c) => c + 1);
               setFailed(false);
             }}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-semibold text-neutral-800 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-lg border text-xs font-semibold hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] cursor-pointer transition-colors"
+            style={{
+              borderColor: 'var(--border)',
+              backgroundColor: 'var(--card)',
+              color: 'var(--text)',
+            }}
           >
             <RotateCw className="w-3.5 h-3.5" />
             {retryCount > 0 ? `Thử tải lại ảnh (lần ${retryCount + 1})` : 'Thử tải lại ảnh'}
@@ -150,7 +156,7 @@ function ExamPaperImage({
         />
       )}
       {caption && (
-        <figcaption className="mt-1.5 text-center font-sans text-[11px] font-medium text-neutral-500">
+        <figcaption className="mt-1.5 text-center font-sans text-[11px] font-medium" style={{ color: 'var(--text3)' }}>
           {caption}
         </figcaption>
       )}
@@ -167,7 +173,7 @@ function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.R
     }
     if (node.kind === 'bold') {
       return (
-        <strong key={key} className="font-bold text-neutral-900">
+        <strong key={key} className="font-bold text-[var(--text)]">
           {renderInlineNodes(node.children, key)}
         </strong>
       );
@@ -181,7 +187,7 @@ function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.R
     }
     if (node.kind === 'underline') {
       return (
-        <span key={key} className="underline underline-offset-2 decoration-neutral-700">
+        <span key={key} className="underline underline-offset-2 decoration-[var(--text2)]">
           {renderInlineNodes(node.children, key)}
         </span>
       );
@@ -190,7 +196,7 @@ function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.R
       return (
         <span
           key={key}
-          className="font-serif italic px-0.5 text-[1.03em] text-neutral-900"
+          className="font-serif italic px-0.5 text-[1.03em] text-[var(--text)]"
           data-latex-math="true"
         >
           {node.value}
@@ -201,14 +207,14 @@ function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.R
       return (
         <span
           key={key}
-          className="inline-flex items-baseline gap-1 mx-1 font-sans font-bold text-neutral-800"
+          className="inline-flex items-baseline gap-1 mx-1 font-sans font-bold text-[var(--text)]"
         >
           {node.number && (
-            <span className="text-[0.82em] px-1.5 py-0.2 rounded bg-neutral-100 border border-neutral-300">
+            <span className="text-[0.82em] px-1.5 py-0.2 rounded bg-[var(--bg2)] border border-[var(--border)]">
               {node.number}
             </span>
           )}
-          <span className="inline-block min-w-[78px] border-b-2 border-neutral-800 translate-y-[-2px]">
+          <span className="inline-block min-w-[78px] border-b-2 border-[var(--text)] translate-y-[-2px]">
             &nbsp;
           </span>
         </span>
@@ -220,7 +226,7 @@ function renderInlineNodes(nodes: LatexInlineNode[], keyPrefix: string): React.R
           key={`${key}_${node.src}`}
           src={node.src}
           caption={node.caption}
-          figureClassName="my-3 rounded-xl border border-neutral-300 bg-white p-2 shadow-xs max-w-[520px]"
+          figureClassName="my-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2 shadow-xs max-w-[520px]"
         />
       );
     }
@@ -245,18 +251,18 @@ function renderBlockNodes(
       return (
         <header
           key={block.id}
-          className="pb-4 mb-5 border-b-2 border-neutral-900 text-center space-y-1.5"
+          className="pb-4 mb-5 border-b-2 border-[var(--text)] text-center space-y-1.5"
         >
           {block.badge && (
-            <div className="font-sans text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-600">
+            <div className="font-sans text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text2)]">
               {block.badge} · ACADEMIC PAPER
             </div>
           )}
-          <h2 className="font-serif text-[1.4em] font-bold text-neutral-950 leading-snug">
+          <h2 className="font-serif text-[1.4em] font-bold text-[var(--text)] leading-snug">
             {block.title}
           </h2>
           {block.subtitle && (
-            <p className="font-sans text-[0.82em] text-neutral-600">{block.subtitle}</p>
+            <p className="font-sans text-[0.82em] text-[var(--text2)]">{block.subtitle}</p>
           )}
         </header>
       );
@@ -266,7 +272,7 @@ function renderBlockNodes(
       return (
         <h3
           key={block.id}
-          className="font-sans text-[1.05em] font-bold tracking-wide text-neutral-950 mt-6 mb-2.5 pb-1 border-b border-neutral-300"
+          className="font-sans text-[1.05em] font-bold tracking-wide text-[var(--text)] mt-6 mb-2.5 pb-1 border-b border-[var(--border)]"
         >
           {block.text}
         </h3>
@@ -277,7 +283,7 @@ function renderBlockNodes(
       return (
         <h4
           key={block.id}
-          className="font-sans text-[0.95em] font-bold text-neutral-900 mt-4 mb-1.5"
+          className="font-sans text-[0.95em] font-bold text-[var(--text)] mt-4 mb-1.5"
         >
           {block.text}
         </h4>
@@ -285,7 +291,7 @@ function renderBlockNodes(
     }
 
     if (block.kind === 'rule') {
-      return <hr key={block.id} className="my-6 border-t-2 border-dashed border-neutral-300" />;
+      return <hr key={block.id} className="my-6 border-t-2 border-dashed border-[var(--border)]" />;
     }
 
     if (block.kind === 'image') {
@@ -294,7 +300,7 @@ function renderBlockNodes(
           key={`${block.id}_${block.src}`}
           src={block.src}
           caption={block.caption}
-          figureClassName="my-4 mx-auto rounded-xl border border-neutral-300 bg-white p-2.5 shadow-xs max-w-[540px]"
+          figureClassName="my-4 mx-auto rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 shadow-xs max-w-[540px]"
         />
       );
     }
@@ -305,7 +311,12 @@ function renderBlockNodes(
           <div
             key={block.id}
             data-wn-ui="true"
-            className="my-4 rounded-xl border border-dashed border-blue-300 bg-blue-50/70 px-4 py-3 text-xs font-sans text-blue-800 italic"
+            className="my-4 rounded-xl border border-dashed px-4 py-3 text-xs font-sans italic"
+            style={{
+              borderColor: 'var(--blue-border)',
+              backgroundColor: 'var(--blue-soft)',
+              color: 'var(--blue-text)',
+            }}
           >
             🎧 Đang ẩn Transcript để luyện nghe chuẩn phòng thi — bấm &ldquo;Hiện Script đối chiếu&rdquo; ở thanh Audio bên trên sau khi nghe xong.
           </div>
@@ -314,10 +325,10 @@ function renderBlockNodes(
       return (
         <div
           key={block.id}
-          className="my-4 rounded-lg border border-neutral-700 bg-neutral-50/90 px-4 py-3 space-y-2"
+          className="my-4 rounded-lg border border-[var(--border2)] bg-[var(--bg2)] px-4 py-3 space-y-2"
         >
           {block.title && (
-            <div className="font-sans text-[0.82em] font-bold uppercase tracking-wider text-neutral-800 pb-1.5 border-b border-neutral-300">
+            <div className="font-sans text-[0.82em] font-bold uppercase tracking-wider text-[var(--text)] pb-1.5 border-b border-[var(--border)]">
               {block.title}
             </div>
           )}
@@ -336,7 +347,7 @@ function renderBlockNodes(
 
     if (block.kind === 'center') {
       return (
-        <div key={block.id} className="my-2.5 text-center font-medium text-neutral-900">
+        <div key={block.id} className="my-2.5 text-center font-medium text-[var(--text)]">
           {renderInlineNodes(block.inlines, block.id)}
         </div>
       );
@@ -357,8 +368,8 @@ function renderBlockNodes(
                   key={`${block.id}_r${rIdx}`}
                   className={
                     rIdx === 0
-                      ? 'bg-neutral-200/70 font-semibold text-neutral-900'
-                      : 'odd:bg-white even:bg-neutral-50/70'
+                      ? 'bg-[var(--bg2)] font-semibold text-[var(--text)]'
+                      : 'odd:bg-[var(--card)] even:bg-[var(--bg2)]'
                   }
                 >
                   {row.map((cell, cIdx) => {
@@ -373,7 +384,7 @@ function renderBlockNodes(
                       <Tag
                         key={`${block.id}_r${rIdx}_c${cIdx}`}
                         colSpan={cell.colSpan && cell.colSpan > 1 ? cell.colSpan : undefined}
-                        className={`border border-neutral-400 px-2.5 py-1.5 ${alignClass} align-top`}
+                        className={`border border-[var(--border2)] px-2.5 py-1.5 ${alignClass} align-top`}
                       >
                         {renderInlineNodes(cell.inlines, `${block.id}_r${rIdx}_c${cIdx}`)}
                       </Tag>
@@ -393,7 +404,12 @@ function renderBlockNodes(
           <div
             key={block.id}
             data-wn-ui="true"
-            className="mb-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/70 px-3.5 py-2.5 text-xs font-sans text-blue-800 italic"
+            className="mb-3 rounded-xl border border-dashed px-3.5 py-2.5 text-xs font-sans italic"
+            style={{
+              borderColor: 'var(--blue-border)',
+              backgroundColor: 'var(--blue-soft)',
+              color: 'var(--blue-text)',
+            }}
           >
             🎧 Đang ẩn Transcript để luyện nghe chuẩn phòng thi — bấm &ldquo;Hiện Script đối chiếu&rdquo; ở thanh Audio bên trên sau khi nghe xong.
           </div>
@@ -402,7 +418,7 @@ function renderBlockNodes(
       if (block.label) {
         return (
           <div key={block.id} className="flex items-start gap-3 mb-3.5 text-justify">
-            <span className="font-sans font-bold text-[0.95em] text-neutral-900 min-w-[22px] pt-0.5 select-none">
+            <span className="font-sans font-bold text-[0.95em] text-[var(--text)] min-w-[22px] pt-0.5 select-none">
               {block.label}
             </span>
             <p className="flex-1 m-0">{renderInlineNodes(block.inlines, block.id)}</p>
@@ -572,7 +588,7 @@ function renderBlockNodes(
                     : undefined
                 }
               >
-                <span className="font-sans font-bold text-[0.92em] text-neutral-900 min-w-[26px] shrink-0 pt-0.5">
+                <span className="font-sans font-bold text-[0.92em] text-[var(--text)] min-w-[26px] shrink-0 pt-0.5">
                   {item.label || (block.ordered ? `${idx + 1}.` : '•')}
                 </span>
                 <div className="flex-1 leading-relaxed">
@@ -1607,7 +1623,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                     setFloatMenu(null);
                   }}
                   className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer hover:opacity-90 transition-opacity"
-                  style={{ backgroundColor: 'rgba(37, 99, 235, 0.12)', color: '#1D4ED8' }}
+                  style={{ backgroundColor: 'var(--blue-soft)', color: 'var(--blue-text)' }}
                   title="Tra từ điển & phát âm"
                 >
                   <BookOpen className="w-3.5 h-3.5" />
@@ -1618,7 +1634,7 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
                   type="button"
                   onClick={() => void handleQuickTranslateSelection(floatMenu.text)}
                   className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer hover:opacity-90 transition-opacity"
-                  style={{ backgroundColor: 'rgba(37, 99, 235, 0.12)', color: '#1D4ED8' }}
+                  style={{ backgroundColor: 'var(--blue-soft)', color: 'var(--blue-text)' }}
                   title="Dịch nhanh đoạn vừa bôi đen"
                 >
                   <Languages className="w-3.5 h-3.5" />
@@ -1786,16 +1802,16 @@ export const WordPaperEditor = React.memo(function WordPaperEditor({
           data-paper-surface={paperSurface}
           onMouseUp={handlePaperMouseUp}
           onTouchEnd={handlePaperTouchEnd}
-          className="mx-auto max-w-[940px] min-h-full bg-[#FFFEFA] text-neutral-900 rounded-lg shadow-md border border-neutral-200 px-7 sm:px-12 py-8 sm:py-10 font-serif select-text transition-colors"
+          className="mx-auto max-w-[940px] min-h-full bg-[var(--card)] text-[var(--text)] rounded-lg shadow-md border border-[var(--border)] px-7 sm:px-12 py-8 sm:py-10 font-serif select-text transition-colors"
           style={{
             fontSize: `${fontSize}px`,
             lineHeight: 1.72,
           }}
         >
           {typesetting ? (
-            <div className="py-20 flex flex-col items-center justify-center gap-3 font-sans text-sm text-neutral-500">
+            <div className="py-20 flex flex-col items-center justify-center gap-3 font-sans text-sm text-[var(--text3)]">
               <Loader2 className="w-7 h-7 animate-spin" style={{ color: 'var(--accent-text)' }} />
-              <p className="font-semibold text-neutral-700">
+              <p className="font-semibold text-[var(--text)]">
                 AI đang quét PDF và biên tập chuẩn LaTeX sắc nét...
               </p>
               <p className="text-xs">Chỉ mất vài giây — xong là bạn bôi đen, tô sáng &amp; ghi chú mượt như Word!</p>

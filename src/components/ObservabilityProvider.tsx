@@ -12,10 +12,19 @@ import {
   formatWebVitalsPayload,
   shouldSampleWebVitals,
 } from '@/lib/observability-funnel';
+import {
+  captureFirstTouchAttribution,
+  getFirstTouchAttribution,
+  toAttributionEventProps,
+} from '@/lib/utm-attribution.client';
 
 interface LayoutShiftLikeEntry extends PerformanceEntry {
   value?: number;
   hadRecentInput?: boolean;
+}
+
+interface EventTimingLikeEntry extends PerformanceEntry {
+  interactionId?: number;
 }
 
 /**
@@ -44,8 +53,16 @@ export function ObservabilityProvider() {
   }, []);
 
   useEffect(() => {
+    captureFirstTouchAttribution();
+  }, []);
+
+  useEffect(() => {
     if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
-    trackProductEvent('$pageview', { pathname: pathname || '/' });
+    const attribution = captureFirstTouchAttribution() ?? getFirstTouchAttribution();
+    trackProductEvent('$pageview', {
+      pathname: pathname || '/',
+      ...toAttributionEventProps(attribution),
+    });
   }, [pathname]);
 
   useEffect(() => {
@@ -59,7 +76,7 @@ export function ObservabilityProvider() {
     };
   }, []);
 
-  // Zero-dependency Core Web Vitals (LCP + CLS) sampled at <= 15% of sessions, sent once on hide
+  // Zero-dependency Core Web Vitals (LCP + CLS + INP) sampled at <= 15% of sessions, sent once on hide
   useEffect(() => {
     if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
     if (typeof window === 'undefined' || typeof PerformanceObserver === 'undefined') return;
@@ -68,10 +85,12 @@ export function ObservabilityProvider() {
 
     let lcpMs: number | null = null;
     let clsScore: number | null = null;
+    let inpMs: number | null = null;
     let reported = false;
 
     let lcpObserver: PerformanceObserver | null = null;
     let clsObserver: PerformanceObserver | null = null;
+    let inpObserver: PerformanceObserver | null = null;
 
     try {
       lcpObserver = new PerformanceObserver((list) => {
@@ -100,7 +119,30 @@ export function ObservabilityProvider() {
       clsObserver = null;
     }
 
-    if (!lcpObserver && !clsObserver) return;
+    try {
+      inpObserver = new PerformanceObserver((list) => {
+        for (const rawEntry of list.getEntries()) {
+          const entry = rawEntry as EventTimingLikeEntry;
+          if (
+            typeof entry.duration === 'number' &&
+            Number.isFinite(entry.duration) &&
+            entry.duration >= 0 &&
+            (typeof entry.interactionId !== 'number' || entry.interactionId > 0)
+          ) {
+            inpMs = inpMs === null ? entry.duration : Math.max(inpMs, entry.duration);
+          }
+        }
+      });
+      inpObserver.observe({
+        type: 'event',
+        buffered: true,
+        durationThreshold: 40,
+      } as PerformanceObserverInit);
+    } catch {
+      inpObserver = null;
+    }
+
+    if (!lcpObserver && !clsObserver && !inpObserver) return;
 
     const disconnectAll = () => {
       try {
@@ -113,8 +155,14 @@ export function ObservabilityProvider() {
       } catch {
         // ignore
       }
+      try {
+        inpObserver?.disconnect();
+      } catch {
+        // ignore
+      }
       lcpObserver = null;
       clsObserver = null;
+      inpObserver = null;
     };
 
     const reportOnce = () => {
@@ -122,15 +170,16 @@ export function ObservabilityProvider() {
       reported = true;
       disconnectAll();
       if (isAnalyticsOptedOut()) return;
-      if (lcpMs === null && clsScore === null) return;
-      trackProductEvent(
-        'web_vitals_snapshot',
-        formatWebVitalsPayload({
-          lcpMs,
-          clsScore,
-          pathname: window.location?.pathname || '/',
-        })
-      );
+      if (lcpMs === null && clsScore === null && inpMs === null) return;
+      const basePayload = formatWebVitalsPayload({
+        lcpMs,
+        clsScore,
+        pathname: window.location?.pathname || '/',
+      });
+      if (typeof inpMs === 'number' && Number.isFinite(inpMs) && inpMs >= 0) {
+        basePayload.inp_ms = Math.round(inpMs);
+      }
+      trackProductEvent('web_vitals_snapshot', basePayload);
     };
 
     const onVisibilityChange = () => {

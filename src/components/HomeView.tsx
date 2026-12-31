@@ -51,6 +51,28 @@ const JourneyMapCard = dynamic(
   { ssr: false }
 );
 
+const BillingCheckoutModal = dynamic(
+  () => import('./BillingCheckoutModal').then((m) => ({ default: m.BillingCheckoutModal })),
+  { ssr: false }
+);
+
+let planExpiryCache: {
+  scopeKey: string;
+  fetchedAt: number;
+  planExpiresAt: string | null;
+} | null = null;
+
+function readFreshPlanExpiryCache(scopeKey: string): string | null | undefined {
+  if (
+    planExpiryCache &&
+    planExpiryCache.scopeKey === scopeKey &&
+    Date.now() - planExpiryCache.fetchedAt < ASSIGNMENTS_CACHE_TTL_MS
+  ) {
+    return planExpiryCache.planExpiresAt;
+  }
+  return undefined;
+}
+
 function formatVietnameseDate(d: Date): string {
   const days = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
   return `${days[d.getDay()]}, ngày ${d.getDate()} tháng ${d.getMonth() + 1}`;
@@ -138,6 +160,8 @@ export function HomeView() {
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const openDictationLesson = useWordNestStore((s) => s.openDictationLesson);
   const showToast = useWordNestStore((s) => s.showToast);
+  const activePlanTier = useWordNestStore((s) => s.activePlanTier);
+  const setActivePlanTier = useWordNestStore((s) => s.setActivePlanTier);
 
   const [showStreakPopover, setShowStreakPopover] = useState(false);
   const streakPopoverWrapRef = useRef<HTMLDivElement | null>(null);
@@ -149,12 +173,67 @@ export function HomeView() {
   const [classAssignments, setClassAssignments] = useState<ClassAssignmentItem[]>(
     () => readFreshAssignmentsCache(assignmentsScopeKey) ?? []
   );
+  const [planExpiresAt, setPlanExpiresAt] = useState<string | null>(
+    () => readFreshPlanExpiryCache(assignmentsScopeKey) ?? null
+  );
+  const [mountNowMs] = useState<number>(() => Date.now());
+  const [renewalDismissed, setRenewalDismissed] = useState(false);
+  const [showRenewalModal, setShowRenewalModal] = useState(false);
+
+  const isPaidPlan =
+    activePlanTier === 'self_study' || activePlanTier === 'pro' || activePlanTier === 'club';
 
   useEffect(() => {
     return subscribeCrossTabAuthSync(() => {
       classAssignmentsCache = null;
+      planExpiryCache = null;
     });
   }, []);
+
+  useEffect(() => {
+    if (!isPaidPlan) return;
+    const cached = readFreshPlanExpiryCache(assignmentsScopeKey);
+    if (cached !== undefined) return;
+    let cancelled = false;
+    void fetch('/api/auth/me', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user?: { planExpiresAt?: string | null } } | null) => {
+        if (cancelled) return;
+        const exp = typeof data?.user?.planExpiresAt === 'string' ? data.user.planExpiresAt : null;
+        planExpiryCache = {
+          scopeKey: assignmentsScopeKey,
+          fetchedAt: Date.now(),
+          planExpiresAt: exp,
+        };
+        setPlanExpiresAt(exp);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isPaidPlan, assignmentsScopeKey]);
+
+  const renewalReminder = useMemo(() => {
+    if (!isPaidPlan || !planExpiresAt || renewalDismissed) return null;
+    const expMs = Date.parse(planExpiresAt);
+    if (!Number.isFinite(expMs)) return null;
+    const msLeft = expMs - mountNowMs;
+    if (msLeft <= 0) return null;
+    const daysLeft = Math.ceil(msLeft / (24 * 60 * 60 * 1000));
+    if (daysLeft < 1 || daysLeft > 5) return null;
+    const planLabel =
+      activePlanTier === 'pro'
+        ? 'Pro'
+        : activePlanTier === 'club'
+          ? 'CLB / Lớp học'
+          : 'Tự Học';
+    const expiryDateLabel = new Date(expMs).toLocaleDateString('vi-VN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+    return { daysLeft, planLabel, expiryDateLabel };
+  }, [isPaidPlan, planExpiresAt, renewalDismissed, activePlanTier, mountNowMs]);
 
   useEffect(() => {
     if (!showStreakPopover) return;
@@ -696,6 +775,51 @@ export function HomeView() {
           </div>
         </div>
       </header>
+
+      {/* ═══ GENTLE RENEWAL REMINDER (<= 5 DAYS LEFT FOR PAID PLANS) ═══ */}
+      {renewalReminder && (
+        <section
+          data-testid="home-renewal-reminder"
+          className="rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          style={{
+            backgroundColor: 'var(--amber-soft)',
+            borderColor: 'var(--amber-border, var(--border2))',
+          }}
+        >
+          <div className="min-w-0 flex items-start gap-2.5">
+            <Clock className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--amber-text)' }} />
+            <div className="min-w-0 space-y-0.5">
+              <div className="text-xs sm:text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                Gói {renewalReminder.planLabel} của bạn còn{' '}
+                <strong>{renewalReminder.daysLeft} ngày</strong> (đến {renewalReminder.expiryDateLabel})
+              </div>
+              <p className="text-[11px] sm:text-xs" style={{ color: 'var(--text2)' }}>
+                WordNest không tự động trừ tiền — bạn có thể chủ động gia hạn bất cứ lúc nào để giữ liền mạch 14 bộ đề và Sổ từ.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="home-renewal-cta-btn"
+              onClick={() => setShowRenewalModal(true)}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold text-white cursor-pointer transition-opacity hover:opacity-90"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              Gia hạn gói
+            </button>
+            <button
+              type="button"
+              onClick={() => setRenewalDismissed(true)}
+              aria-label="Ẩn nhắc gia hạn"
+              className="p-1.5 rounded-xl hover:bg-black/5 cursor-pointer"
+              style={{ color: 'var(--text3)' }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* ═══ MAIN 2-COLUMN CALM DESK ═══ */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -1582,6 +1706,28 @@ export function HomeView() {
           </div>
         </aside>
       </div>
+
+      {showRenewalModal && (
+        <BillingCheckoutModal
+          open={showRenewalModal}
+          onClose={() => setShowRenewalModal(false)}
+          initialSku={activePlanTier === 'pro' ? 'pro_month' : 'self_study_year'}
+          initialTab="vietqr"
+          onActivated={() => {
+            setShowRenewalModal(false);
+            setRenewalDismissed(true);
+            planExpiryCache = null;
+            showToast('Đã gia hạn gói học thành công! Chúc bạn tiếp tục giữ vững nhịp học.', 'success');
+            void fetch('/api/auth/me', { cache: 'no-store' })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d: { user?: { planTier?: 'free' | 'self_study' | 'pro' | 'club'; planExpiresAt?: string | null } } | null) => {
+                if (d?.user?.planTier) setActivePlanTier(d.user.planTier);
+                if (typeof d?.user?.planExpiresAt === 'string') setPlanExpiresAt(d.user.planExpiresAt);
+              })
+              .catch(() => {});
+          }}
+        />
+      )}
     </div>
   );
 }

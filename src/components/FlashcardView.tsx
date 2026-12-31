@@ -988,7 +988,7 @@ export function FlashcardView() {
                         e.stopPropagation();
                         speakEnglish(current.word);
                       }}
-                      className="w-9 h-9 rounded-full border flex items-center justify-center transition-colors hover:opacity-80 cursor-pointer"
+                      className="w-10 h-10 min-h-[40px] min-w-[40px] rounded-full border flex items-center justify-center transition-colors hover:opacity-80 cursor-pointer shrink-0"
                       style={{
                         backgroundColor: 'var(--accent-soft)',
                         borderColor: 'var(--border)',
@@ -1046,7 +1046,7 @@ export function FlashcardView() {
                       e.stopPropagation();
                       speakEnglish(current.word);
                     }}
-                    className="w-8 h-8 rounded-full border flex items-center justify-center cursor-pointer"
+                    className="w-10 h-10 min-h-[40px] min-w-[40px] rounded-full border flex items-center justify-center cursor-pointer shrink-0"
                     style={{
                       backgroundColor: 'var(--accent-soft)',
                       borderColor: 'var(--border)',
@@ -1085,7 +1085,7 @@ export function FlashcardView() {
                       e.stopPropagation();
                       speakEnglish(current.example);
                     }}
-                    className="w-7 h-7 rounded-full border flex items-center justify-center shrink-0 cursor-pointer"
+                    className="w-10 h-10 min-h-[40px] min-w-[40px] rounded-full border flex items-center justify-center shrink-0 cursor-pointer"
                     style={{
                       backgroundColor: 'var(--bg2)',
                       borderColor: 'var(--border)',
@@ -1094,7 +1094,7 @@ export function FlashcardView() {
                     title="Nghe câu ví dụ"
                     aria-label="Nghe câu ví dụ"
                   >
-                    <Volume2 className="w-3.5 h-3.5" />
+                    <Volume2 className="w-4 h-4" />
                   </button>
                 </div>
               )}
@@ -1149,9 +1149,11 @@ export function FlashcardView() {
         </div>
       )}
 
-      {/* 4-Level Anki SM-2 / FSRS Rating Row (appears when flipped) */}
+      {/* 4-Level Anki SM-2 / FSRS Rating Row (appears when flipped; sticky bottom on mobile for 1-hand thumb reach) */}
       {current && flipped && previews ? (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div
+          className="sticky bottom-2 z-20 md:static grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-2xl p-1.5 md:p-0 border md:border-0 shadow-lg md:shadow-none bg-[var(--card)] md:bg-transparent border-[var(--border)]"
+        >
           {(
             [
               { rating: 'again', label: 'Quên', hint: previews.again, bg: 'var(--red-soft)', bdr: 'var(--red-border)', color: 'var(--red-text)' },

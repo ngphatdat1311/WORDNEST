@@ -14,6 +14,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { SUPPORT_EMAIL } from '@/lib/app-config';
 import {
   GUIDED_TOURS,
   QUICK_HELP_ITEMS,
@@ -42,8 +43,7 @@ const TROUBLESHOOTING_TIPS: readonly TroubleshootingTip[] = [
     id: 'fix-payos',
     tag: 'PayOS',
     question: 'Đã chuyển khoản VietQR (PayOS) nhưng chưa thấy lên gói?',
-    answer:
-      'Hệ thống tự đối soát sau 5–30 giây khi bạn chuyển đúng số tiền và nội dung trên mã QR. Nếu sau 2 phút vẫn chưa cập nhật, hãy tải lại trang hoặc mở Hồ sơ tài khoản; vẫn chưa thấy hãy gửi mã đơn hàng qua Zalo OA hoặc email hỗ trợ để kích hoạt ngay.',
+    answer: `Hệ thống tự đối soát sau 5–30 giây khi bạn chuyển đúng số tiền và nội dung trên mã QR. Bạn hãy bấm nút "Tôi đã chuyển khoản — Kiểm tra ngay" ngay trên màn hình chờ VietQR PayOS để đối soát tức thì. Nếu sau 2 phút vẫn chưa cập nhật, hãy tải lại trang hoặc mở Hồ sơ tài khoản; vẫn chưa thấy hãy gửi mã đơn hàng và ảnh biên lai về email hỗ trợ ${SUPPORT_EMAIL} để kích hoạt ngay.`,
     keywords: 'payos vietqr chuyen khoan thanh toan chua len goi kich hoat don hang',
   },
   {

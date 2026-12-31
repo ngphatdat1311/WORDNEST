@@ -35,9 +35,10 @@ export const CSKH_MACROS: readonly CskhMacroItem[] = [
     shortLabel: 'PayOS chờ mở gói',
     body:
       'Chào bạn, hệ thống thanh toán tự động thường xác nhận và mở gói sau 10–30 giây kể từ lúc chuyển khoản thành công.\n' +
-      'Bạn thử làm 2 bước nhanh này nhé:\n' +
-      '1. Tải lại trang (F5) hoặc thoát ra mở lại ứng dụng.\n' +
-      '2. Nếu gói vẫn chưa cập nhật sau 5 phút, bạn gửi giúp mình ảnh biên lai chuyển khoản (hoặc mã đơn hàng + email tài khoản) để mình đối soát và kích hoạt ngay cho bạn nhé!',
+      'Bạn thử làm 3 bước nhanh này nhé:\n' +
+      '1. Ngay trên màn hình chờ mã VietQR PayOS, bấm nút "Tôi đã chuyển khoản — Kiểm tra ngay" để hệ thống đối soát tức thì.\n' +
+      '2. Tải lại trang (F5) hoặc thoát ra mở lại ứng dụng để làm mới quyền lợi.\n' +
+      '3. Nếu gói vẫn chưa cập nhật sau 5 phút, bạn gửi giúp mình ảnh biên lai chuyển khoản (hoặc mã đơn hàng + email tài khoản) để mình đối soát và kích hoạt ngay cho bạn nhé!',
   },
   {
     id: 'device_limit',

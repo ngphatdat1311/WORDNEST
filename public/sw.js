@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wordnest-v3-offline-v3';
+const CACHE_NAME = 'wordnest-v3-offline-v4';
 const PRECACHE_URLS = [
   '/?app=1',
   '/',
@@ -204,18 +204,21 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     const isAppStartUrl = url.pathname === '/' && url.searchParams.get('app') === '1';
     const navCacheKey = isAppStartUrl ? '/?app=1' : url.pathname || '/';
-    const networkAndCache = fetch(request).then((res) => {
+    let cacheWritePromise = Promise.resolve();
+    const networkFetch = fetch(request).then((res) => {
       const ct = (res && res.headers ? res.headers.get('content-type') || '' : '').toLowerCase();
       if (isResponseCacheable(res) && ct.includes('text/html')) {
         const copy = res.clone();
-        // Keep cache write inside the response chain instead of calling event.waitUntil asynchronously
-        return putInCache(navCacheKey, copy).then(() => res);
+        // Fire-and-forget cache write via event.waitUntil so HTML delivery is never blocked by Cache API I/O
+        cacheWritePromise = putInCache(navCacheKey, copy);
       }
       return res;
     });
 
+    event.waitUntil(networkFetch.then(() => cacheWritePromise).catch(() => {}));
+
     event.respondWith(
-      networkAndCache.catch(() =>
+      networkFetch.catch(() =>
         caches
           .match(navCacheKey)
           .then((matched) => {

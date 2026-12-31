@@ -192,6 +192,12 @@ export interface AdminTelemetrySummary {
       estimatedCostUsd: number;
       estimatedCostVnd: number;
     };
+    last30Days: {
+      requests: number;
+      totalTokens: number;
+      estimatedCostUsd: number;
+      estimatedCostVnd: number;
+    };
     byUser: UserTokenUsageRow[];
     byEndpoint: Array<{
       endpoint: AiFeatureEndpoint;
@@ -723,6 +729,7 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
   const nextResetMs = getNextVietnamMidnightMs(now);
   const secondsUntilReset = Math.max(0, Math.round((nextResetMs - now) / 1000));
   const sevenDaysAgoMs = now - 7 * 24 * 60 * 60 * 1000;
+  const thirtyDaysAgoMs = now - 30 * 24 * 60 * 60 * 1000;
 
   // Build 7-day calendar buckets (oldest -> today)
   const dayBuckets = new Map<string, { tokens: number; requests: number }>();
@@ -750,6 +757,10 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
   let weekTotal = 0;
   let weekCostUsd = 0;
   let weekCostVnd = 0;
+  let monthReqs = 0;
+  let monthTotal = 0;
+  let monthCostUsd = 0;
+  let monthCostVnd = 0;
 
   const userTokenAcc = new Map<
     string,
@@ -799,6 +810,12 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
       weekTotal += ev.totalTokens;
       weekCostUsd += evCost.costUsd;
       weekCostVnd += evCost.costVnd;
+    }
+    if (Number.isFinite(evMs) && evMs >= thirtyDaysAgoMs) {
+      monthReqs++;
+      monthTotal += ev.totalTokens;
+      monthCostUsd += evCost.costUsd;
+      monthCostVnd += evCost.costVnd;
     }
     const dayBucket = dayBuckets.get(evDateKey);
     if (dayBucket) {
@@ -1113,6 +1130,12 @@ export async function getAdminTelemetrySummary(): Promise<AdminTelemetrySummary>
         totalTokens: weekTotal,
         estimatedCostUsd: roundEstimatedUsd(weekCostUsd),
         estimatedCostVnd: roundEstimatedVnd(weekCostVnd),
+      },
+      last30Days: {
+        requests: monthReqs,
+        totalTokens: monthTotal,
+        estimatedCostUsd: roundEstimatedUsd(monthCostUsd),
+        estimatedCostVnd: roundEstimatedVnd(monthCostVnd),
       },
       byUser: byUserTokens,
       byEndpoint,

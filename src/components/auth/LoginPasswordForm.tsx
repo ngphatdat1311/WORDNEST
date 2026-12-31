@@ -5,6 +5,7 @@ import { Eye, EyeOff, Lock, User } from 'lucide-react';
 import { Button, getButtonClassName, getButtonStyle } from '@/components/ui';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 import { trackProductEvent } from '@/lib/observability.client';
+import { trackFunnelEvent } from '@/lib/observability-funnel';
 
 export const REMEMBER_USER_KEY = 'wn_remembered_username_v1';
 
@@ -211,6 +212,10 @@ export function LoginPasswordForm({
         // ignore storage errors
       }
       trackProductEvent('auth_login_completed', {
+        method: 'password',
+        role: data.user.role,
+      });
+      trackFunnelEvent('funnel_login', {
         method: 'password',
         role: data.user.role,
       });

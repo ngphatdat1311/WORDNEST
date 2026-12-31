@@ -596,12 +596,114 @@ export async function handleTeacherAdminRoutes(
     return jsonResponse({ classroom });
   }
 
+  // POST /api/teacher/classes/:id — atomic assignment mutations (`update_assignment`, `delete_assignment`)
+  if (request.method === 'POST' && byIdMatch) {
+    const classId = decodeURIComponent(byIdMatch[1]);
+    const body = (await request.json().catch(() => null)) as {
+      action?: 'update_assignment' | 'delete_assignment';
+      actorUserId?: string;
+      isAdmin?: boolean;
+      assignmentId?: string;
+      title?: string;
+      dueDate?: string;
+      dueAt?: string;
+      antiTabSwitch?: boolean;
+    } | null;
+
+    const action = body?.action;
+    if (action !== 'update_assignment' && action !== 'delete_assignment') {
+      return jsonResponse({ error: 'Hành động không hợp lệ.' }, 400);
+    }
+
+    const classRow = await env.DB
+      .prepare('SELECT * FROM teacher_classes WHERE id = ? LIMIT 1')
+      .bind(classId)
+      .first<TeacherClassRow>();
+    if (!classRow) {
+      return jsonResponse({ error: 'Không tìm thấy lớp học.' }, 404);
+    }
+
+    const isAdminActor =
+      (adminAuth?.mode === 'admin_bearer' && adminAuth.user.role === 'admin') ||
+      (adminAuth?.mode === 'secret' && Boolean(body?.isAdmin));
+    const actorUserId =
+      adminAuth?.mode === 'admin_bearer'
+        ? adminAuth.user.id
+        : String(body?.actorUserId || '').trim();
+
+    if (!isAdminActor && (!actorUserId || classRow.owner_user_id !== actorUserId)) {
+      return jsonResponse({ error: 'Bạn không có quyền quản trị bài tập của lớp học này.' }, 403);
+    }
+
+    const assignmentId = String(body?.assignmentId || '').trim();
+    if (!assignmentId) {
+      return jsonResponse({ error: 'Thiếu mã bài tập (assignmentId).' }, 400);
+    }
+
+    const existingAsg = await env.DB
+      .prepare('SELECT * FROM teacher_assignments WHERE id = ? AND class_id = ? LIMIT 1')
+      .bind(assignmentId, classId)
+      .first<TeacherAssignmentRow>();
+    if (!existingAsg) {
+      return jsonResponse({ error: 'Không tìm thấy bài tập cần thao tác.' }, 404);
+    }
+
+    const now = new Date().toISOString();
+
+    if (action === 'update_assignment') {
+      const nextTitle =
+        body?.title !== undefined ? String(body.title).trim().slice(0, 120) : String(existingAsg.title);
+      if (!nextTitle) {
+        return jsonResponse({ error: 'Tiêu đề bài tập không được để trống.' }, 400);
+      }
+      const rawDue = body?.dueDate !== undefined ? body.dueDate : body?.dueAt;
+      const nextDueAt =
+        rawDue !== undefined ? String(rawDue).trim().slice(0, 32) : String(existingAsg.due_at);
+      if (!nextDueAt) {
+        return jsonResponse({ error: 'Hạn nộp bài tập không hợp lệ.' }, 400);
+      }
+      const nextAntiTab =
+        typeof body?.antiTabSwitch === 'boolean'
+          ? body.antiTabSwitch
+            ? 1
+            : 0
+          : Number(existingAsg.anti_tab_switch || 0);
+
+      await env.DB.batch([
+        env.DB
+          .prepare(
+            `UPDATE teacher_assignments
+             SET title = ?, due_at = ?, anti_tab_switch = ?
+             WHERE id = ? AND class_id = ?`
+          )
+          .bind(nextTitle, nextDueAt, nextAntiTab, assignmentId, classId),
+        env.DB
+          .prepare('UPDATE teacher_classes SET updated_at = ? WHERE id = ?')
+          .bind(now, classId),
+      ]);
+      const [classroom] = await hydrateClassrooms(env.DB, [{ ...classRow, updated_at: now }]);
+      return jsonResponse({ ok: true, classroom });
+    }
+
+    await env.DB.batch([
+      env.DB
+        .prepare('DELETE FROM teacher_assignments WHERE id = ? AND class_id = ?')
+        .bind(assignmentId, classId),
+      env.DB
+        .prepare('UPDATE teacher_classes SET updated_at = ? WHERE id = ?')
+        .bind(now, classId),
+    ]);
+    const [classroom] = await hydrateClassrooms(env.DB, [{ ...classRow, updated_at: now }]);
+    return jsonResponse({ ok: true, classroom });
+  }
+
   // PUT /api/teacher/classes/:id — atomic upsert of classroom + members + assignments with optional CAS (`expectedUpdatedAt`)
   if (request.method === 'PUT' && byIdMatch) {
     const classId = decodeURIComponent(byIdMatch[1]);
     const body = (await request.json().catch(() => null)) as {
       classroom?: D1TeacherClassroom;
       expectedUpdatedAt?: string | null;
+      isAdmin?: boolean;
     } | null;
     const cls = body?.classroom;
     if (!cls || cls.id !== classId || !cls.name || !cls.joinCode) {
@@ -613,7 +715,20 @@ export async function handleTeacherAdminRoutes(
       Object.prototype.hasOwnProperty.call(body, 'expectedUpdatedAt') &&
       body.expectedUpdatedAt !== undefined;
     const expectedUpdatedAt = hasExpected ? (body.expectedUpdatedAt ?? null) : undefined;
-    const safeSeatLimit = Math.max(3, Math.min(500, Math.floor(cls.seatLimit || 30)));
+    let callerIsAdmin = adminAuth?.mode === 'admin_bearer' && adminAuth.user.role === 'admin';
+    if (!callerIsAdmin && body?.isAdmin === true && adminAuth?.mode === 'secret') {
+      callerIsAdmin = true;
+    } else if (!callerIsAdmin && body?.isAdmin === undefined && cls.ownerUserId) {
+      const ownerRow = await env.DB
+        .prepare('SELECT role FROM users WHERE id = ? LIMIT 1')
+        .bind(cls.ownerUserId)
+        .first<{ role?: string }>();
+      if (ownerRow?.role === 'admin') {
+        callerIsAdmin = true;
+      }
+    }
+    const maxSeatCap = callerIsAdmin ? 500 : 100;
+    const safeSeatLimit = Math.max(3, Math.min(maxSeatCap, Math.floor(cls.seatLimit || 30)));
 
     // Ensure monotonic next updatedAt strictly greater than expectedUpdatedAt so CAS-chained statements are uniquely scoped
     const prevMs =

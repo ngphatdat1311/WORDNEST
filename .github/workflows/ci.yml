@@ -70,6 +70,9 @@ jobs:
 
       - run: npm run verify:bundle -- --chunks-dir .next/static/chunks
 
+      - name: Verify client JS chunk performance budget (450 KB cap)
+        run: node scripts/verify-perf-budget.mjs --chunks-dir .next/static/chunks --max-kb 450
+
       - run: npm run test:e2e
         env:
           COMMERCIAL_BUILD: 'true'

@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPublicAppOrigin } from '@/lib/app-config';
 import { checkApiRateLimit } from '@/lib/api-rate-limit.server';
+import {
+  distributedRateLimitCheck,
+  distributedRateLimitRecord,
+} from '@/lib/auth/distributed-rate-limit.server';
 import { isCloudGatewayMode, isValidPassword, normalizeEmail } from '@/lib/auth-db.server';
 import { completePasswordResetByEmail, isValidEmailAddress } from '@/lib/auth-self-signup.server';
 import {
@@ -68,16 +72,60 @@ export async function POST(req: NextRequest) {
     }
     const email = normalizeEmail(body?.email || '');
     const clientIp = getClientIp(req);
+    const ipWindowSec = Math.ceil(RESET_VERIFY_IP_LIMIT.windowMs / 1000);
+    const emailWindowSec = Math.ceil(RESET_VERIFY_EMAIL_LIMIT.windowMs / 1000);
+    const [distIpRate, distEmailRate] = await Promise.all([
+      distributedRateLimitCheck({
+        scope: RESET_VERIFY_IP_LIMIT.bucket,
+        key: clientIp,
+        limit: RESET_VERIFY_IP_LIMIT.maxRequests,
+        windowSec: ipWindowSec,
+      }),
+      email
+        ? distributedRateLimitCheck({
+            scope: RESET_VERIFY_EMAIL_LIMIT.bucket,
+            key: email,
+            limit: RESET_VERIFY_EMAIL_LIMIT.maxRequests,
+            windowSec: emailWindowSec,
+          })
+        : Promise.resolve({ allowed: true, retryAfterSec: 0, backend: 'local_memory' as const }),
+    ]);
     const ipRate = checkApiRateLimit(RESET_VERIFY_IP_LIMIT, clientIp);
     const emailRate = email
       ? checkApiRateLimit(RESET_VERIFY_EMAIL_LIMIT, email)
       : { allowed: true, remaining: RESET_VERIFY_EMAIL_LIMIT.maxRequests, retryAfterSec: 0 };
-    if (!ipRate.allowed || !emailRate.allowed) {
-      const wait = Math.max(ipRate.retryAfterSec, emailRate.retryAfterSec);
+    if (!distIpRate.allowed || !distEmailRate.allowed || !ipRate.allowed || !emailRate.allowed) {
+      const wait = Math.max(
+        distIpRate.retryAfterSec || 0,
+        distEmailRate.retryAfterSec || 0,
+        ipRate.retryAfterSec,
+        emailRate.retryAfterSec,
+        1
+      );
       return NextResponse.json(
         { error: `Bạn thử xác thực đặt lại mật khẩu quá nhiều lần. Vui lòng thử lại sau ${wait} giây.` },
         { status: 429, headers: { ...PRIVATE_NO_STORE_HEADERS, 'Retry-After': String(wait) } }
       );
+    }
+    if (distIpRate.backend === 'cloudflare_d1' || distEmailRate.backend === 'cloudflare_d1') {
+      await Promise.all([
+        distributedRateLimitRecord({
+          scope: RESET_VERIFY_IP_LIMIT.bucket,
+          key: clientIp,
+          limit: RESET_VERIFY_IP_LIMIT.maxRequests,
+          windowSec: ipWindowSec,
+        }),
+        ...(email
+          ? [
+              distributedRateLimitRecord({
+                scope: RESET_VERIFY_EMAIL_LIMIT.bucket,
+                key: email,
+                limit: RESET_VERIFY_EMAIL_LIMIT.maxRequests,
+                windowSec: emailWindowSec,
+              }),
+            ]
+          : []),
+      ]);
     }
 
     const code = String(body?.code || '').replace(/\s+/g, '');

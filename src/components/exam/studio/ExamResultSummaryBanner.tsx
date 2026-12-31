@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
-import { BookmarkPlus, ChevronDown, ChevronUp, RotateCcw, Save, Share2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { BookmarkPlus, ChevronDown, ChevronUp, Crown, RotateCcw, Save, Share2 } from 'lucide-react';
 import { ShareableResultCardModal } from '@/components/ShareableResultCardModal';
 import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
 import type { ExamDraftRecord } from '@/lib/exam-draft-storage';
+import { trackFunnelEvent } from '@/lib/observability-funnel';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
+import { useWordNestStore } from '@/store/useWordNestStore';
 import type { ExamAttemptSummary, ExamQuestion } from '@/types/exam';
 import { formatClock } from './studio-helpers';
 
@@ -20,6 +22,7 @@ interface ExamResultSummaryBannerProps {
   onCloseShareModal: () => void;
   onImportVocab: () => void;
   onPracticeMistakes?: () => void;
+  onOpenUpgrade?: () => void;
   onToast: (msg: string, variant?: 'default' | 'success' | 'error') => void;
 }
 
@@ -34,10 +37,25 @@ export const ExamResultSummaryBanner = React.memo(function ExamResultSummaryBann
   onCloseShareModal,
   onImportVocab,
   onPracticeMistakes,
+  onOpenUpgrade,
   onToast,
 }: ExamResultSummaryBannerProps) {
   const wrongCount = Math.max(0, summary.totalCount - summary.correctCount);
   const [collapsed, setCollapsed] = useState(false);
+  const plan = useWordNestStore((s) => s.activePlanTier);
+  const isFreePlan = plan === 'free';
+  const trackedFreeSubmitRef = useRef(false);
+
+  useEffect(() => {
+    if (!isFreePlan || trackedFreeSubmitRef.current) return;
+    trackedFreeSubmitRef.current = true;
+    trackFunnelEvent('funnel_free_exam_submit', {
+      mode: summary.mode,
+      total_questions: summary.totalCount,
+      correct_count: summary.correctCount,
+      unkeyed: Boolean(summary.unkeyed),
+    });
+  }, [isFreePlan, summary.mode, summary.totalCount, summary.correctCount, summary.unkeyed]);
   return (
     <>
       <div
@@ -146,6 +164,51 @@ export const ExamResultSummaryBanner = React.memo(function ExamResultSummaryBann
           </button>
         </div>
       </div>
+
+      {isFreePlan && !collapsed && (
+        <div
+          data-testid="exam-result-soft-paywall"
+          className="rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0"
+          style={{
+            backgroundColor: 'var(--accent-soft)',
+            borderColor: 'var(--border2)',
+          }}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <Crown className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+            <p className="text-xs font-medium leading-snug" style={{ color: 'var(--text)' }}>
+              Mở trọn 14 Bộ Đề Thực Chiến (2.800 câu) &amp; lời giải chi tiết chỉ từ{' '}
+              <strong style={{ color: 'var(--accent-text)' }}>149k/năm</strong>
+            </p>
+          </div>
+          {onOpenUpgrade ? (
+            <button
+              type="button"
+              data-testid="btn-exam-result-soft-paywall-cta"
+              onClick={() => {
+                trackFunnelEvent('funnel_paywall_hit', { trigger: 'exam_result_soft_paywall' });
+                onOpenUpgrade();
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white shrink-0 cursor-pointer hover:opacity-90"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              Xem gói nâng cấp
+            </button>
+          ) : (
+            <a
+              href="/bang-gia"
+              data-testid="btn-exam-result-soft-paywall-cta"
+              onClick={() => {
+                trackFunnelEvent('funnel_paywall_hit', { trigger: 'exam_result_soft_paywall' });
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white shrink-0 hover:opacity-90"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              Xem gói nâng cấp
+            </a>
+          )}
+        </div>
+      )}
 
       <ShareableResultCardModal
         open={showShareResultModal}

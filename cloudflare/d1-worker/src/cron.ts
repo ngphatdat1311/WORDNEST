@@ -9,6 +9,7 @@ import {
   ensureAppSettingsTable,
   ensureChatTables,
   ensureCommercialTables,
+  ensureExamAiCacheTable,
   ensureSecurityStateTables,
 } from './schema.ts';
 import type { Env } from './types.ts';
@@ -29,6 +30,7 @@ async function cleanupExpiredSecurityRows(
     const nowIso = new Date(nowMs).toISOString();
     const otpCutoffIso = new Date(nowMs - 24 * 60 * 60 * 1000).toISOString();
     const dedupCutoffIso = new Date(nowMs - 48 * 60 * 60 * 1000).toISOString();
+    const thirtyDaysIso = new Date(nowMs - 30 * 24 * 60 * 60 * 1000).toISOString();
     const ninetyDaysIso = new Date(nowMs - 90 * 24 * 60 * 60 * 1000).toISOString();
     const auditCutoffIso = new Date(nowMs - 180 * 24 * 60 * 60 * 1000).toISOString();
     // 400-day (~13 months) cutoff using UTC+7 YYYY-MM key: safely prunes both YYYY-MM and YYYY-MM-DD keys older than 400 days.
@@ -54,6 +56,14 @@ async function cleanupExpiredSecurityRows(
       env.DB.prepare('DELETE FROM audit_logs WHERE created_at <= ?').bind(auditCutoffIso),
       env.DB.prepare('DELETE FROM admin_idempotency_keys WHERE expires_at <= ?').bind(nowIso),
     ]);
+    try {
+      await ensureExamAiCacheTable(env.DB);
+      await env.DB.prepare('DELETE FROM exam_ai_cache WHERE updated_at <= ?')
+        .bind(thirtyDaysIso)
+        .run();
+    } catch {
+      // Non-fatal 30-day TTL cleanup for exam_ai_cache
+    }
     return { ok: true };
   } catch (err) {
     const errorName = err instanceof Error ? err.name : 'UnknownError';

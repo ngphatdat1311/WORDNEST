@@ -50,9 +50,11 @@ export { ensureSchema, resetInMemorySecurityCaches };
 
 const WORKER_MAINTENANCE_CACHE_TTL_MS = 5_000;
 let workerMaintenanceCache: { config: MaintenanceConfig; expiresAt: number } | null = null;
+let appSettingsTableEnsured = false;
 
 export function resetWorkerMaintenanceCache(): void {
   workerMaintenanceCache = null;
+  appSettingsTableEnsured = false;
 }
 
 async function resolveWorkerMaintenanceConfig(env: Env): Promise<MaintenanceConfig> {
@@ -68,7 +70,10 @@ async function resolveWorkerMaintenanceConfig(env: Env): Promise<MaintenanceConf
 
   let resolved: MaintenanceConfig = { ...DEFAULT_MAINTENANCE_CONFIG };
   try {
-    await ensureAppSettingsTable(env.DB);
+    if (!appSettingsTableEnsured) {
+      await ensureAppSettingsTable(env.DB);
+      appSettingsTableEnsured = true;
+    }
     const row = await env.DB.prepare('SELECT value_json FROM app_settings WHERE key = ?')
       .bind('system_config_v1')
       .first<{ value_json?: string }>();
@@ -79,6 +84,7 @@ async function resolveWorkerMaintenanceConfig(env: Env): Promise<MaintenanceConf
       }
     }
   } catch {
+    appSettingsTableEnsured = false;
     // Keep safe defaults if app_settings lookup fails transiently
   }
 

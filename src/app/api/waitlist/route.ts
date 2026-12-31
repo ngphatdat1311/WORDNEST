@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import { getClientIp, PRIVATE_NO_STORE_HEADERS, verifySameOriginRequest } from '@/lib/auth-session.server';
 import { commercialAddWaitlistEntry } from '@/lib/commercial-db.server';
+import { sendWaitlistRoadmapEmail } from '@/lib/email-resend.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -49,13 +50,20 @@ export async function POST(req: NextRequest) {
         { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
+    const targetTrack = body?.targetTrack || 'toeic_600';
+    const source = body?.source || 'landing';
     const res = await commercialAddWaitlistEntry({
       email,
       fullName: body?.fullName,
-      targetTrack: body?.targetTrack || 'toeic_600',
-      source: body?.source || 'landing',
+      targetTrack,
+      source,
       note: typeof body?.note === 'string' ? body.note : undefined,
     });
+
+    // Non-blocking, fail-safe roadmap email delivery (skips silently when RESEND_API_KEY is unset)
+    if (!res.alreadyRegistered || source === 'tinh_diem_toeic') {
+      void sendWaitlistRoadmapEmail({ to: email, targetTrack }).catch(() => {});
+    }
 
     return NextResponse.json(
       {

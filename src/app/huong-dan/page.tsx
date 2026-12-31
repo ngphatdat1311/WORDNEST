@@ -129,8 +129,7 @@ const QUICK_FIX_ISSUES = [
     bg: 'var(--green-soft)',
     fg: 'var(--green-text)',
     title: 'Chuyển khoản PayOS xong nhưng chưa lên gói',
-    steps:
-      'Đợi 15–30 giây rồi bấm tải lại trang (F5) hoặc mở mục Hồ sơ & Cài đặt để làm mới quyền lợi. Nếu sau 2 phút vẫn chưa kích hoạt, giữ mã đơn hàng / ảnh biên lai và gửi email hỗ trợ để đối soát ngay.',
+    steps: `Trên màn hình chờ mã VietQR PayOS, hãy bấm nút "Tôi đã chuyển khoản — Kiểm tra ngay" để hệ thống đối soát tức thì (thường mở gói sau 5–30 giây), hoặc bấm tải lại trang (F5) / mở Hồ sơ & Cài đặt. Nếu sau 2 phút vẫn chưa kích hoạt, giữ mã đơn hàng / ảnh biên lai và gửi về ${SUPPORT_EMAIL} để đối soát ngay.`,
   },
   {
     icon: Smartphone,

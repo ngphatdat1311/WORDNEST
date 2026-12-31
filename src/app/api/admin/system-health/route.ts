@@ -4,7 +4,7 @@ import { callD1WorkerJson, getD1EndpointUrl, getStorageMode } from '@/lib/auth-d
 import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
 import { DRIVE_LIBRARY_EXAMS } from '@/lib/drive-exam-catalog';
 import { LOCAL_EXAM_CATALOG_MANIFEST } from '@/lib/exam-catalog-version';
-import { isExternalCopyrightedExamsEnabled } from '@/lib/feature-flags';
+import { isCommercialBuild, isExternalCopyrightedExamsEnabled } from '@/lib/feature-flags';
 import { getSharedGeminiKeySummary } from '@/lib/gemini-key-pool.server';
 
 export const runtime = 'nodejs';
@@ -86,24 +86,72 @@ export async function GET(req: NextRequest) {
 
   const aiSummary = await getSharedGeminiKeySummary();
   const mem = process.memoryUsage();
+  const serverGeminiConfigured =
+    aiSummary.enabled > 0 ||
+    Boolean((process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEYS || '').trim());
   const d1Healthy =
     storageMode !== 'cloudflare_d1' ||
     (d1Status.reachable && (workerInternalHealth ? workerInternalHealth.d1Ok : true));
-  const status = d1Healthy ? 'ok' : 'degraded';
+  const allGeminiKeysFailed = aiSummary.total > 0 && aiSummary.healthy === 0;
+
+  const warnings: string[] = [];
+  if (storageMode === 'cloudflare_d1' && !d1Status.reachable) {
+    warnings.push('Không kết nối được Cloudflare D1 Worker (/health).');
+  }
+  if (workerInternalHealth && !workerInternalHealth.d1Ok) {
+    warnings.push('Cơ sở dữ liệu Cloudflare D1 bên trong Worker đang báo lỗi.');
+  }
+  if (allGeminiKeysFailed) {
+    warnings.push(
+      `Toàn bộ ${aiSummary.total} khóa Gemini trong bể khóa đều đang không khả dụng (healthyKeys = 0).`
+    );
+  } else if (!serverGeminiConfigured) {
+    warnings.push('Chưa cấu hình khóa Gemini phía máy chủ (Cô My sẽ không trả lời bằng khóa hệ thống).');
+  }
+  if (isCommercialBuild()) {
+    if (storageMode !== 'cloudflare_d1') {
+      warnings.push('Chế độ thương mại đang chạy Local DB thay vì Cloudflare D1.');
+    }
+    if (workerInternalHealth) {
+      if (!workerInternalHealth.payosConfigured) {
+        warnings.push('Chế độ thương mại thiếu cấu hình PayOS trên Cloudflare Worker.');
+      }
+      if (!workerInternalHealth.resendConfigured) {
+        warnings.push('Chế độ thương mại thiếu cấu hình Resend email (OTP/biên lai) trên Cloudflare Worker.');
+      }
+      if (!workerInternalHealth.privateR2Bound) {
+        warnings.push('Chế độ thương mại chưa gắn Private R2 bucket (EXAM_ASSETS) trên Cloudflare Worker.');
+      }
+    } else if (storageMode !== 'cloudflare_d1') {
+      const hasLocalPayos = Boolean(
+        (process.env.PAYOS_CLIENT_ID || '').trim() &&
+          (process.env.PAYOS_API_KEY || '').trim() &&
+          (process.env.PAYOS_CHECKSUM_KEY || '').trim()
+      );
+      if (!hasLocalPayos) {
+        warnings.push('Chế độ thương mại thiếu cấu hình PayOS.');
+      }
+      if (!(process.env.RESEND_API_KEY || '').trim()) {
+        warnings.push('Chế độ thương mại thiếu cấu hình Resend email.');
+      }
+    }
+  }
+
+  const isDegraded = !d1Healthy || allGeminiKeysFailed;
+  const status = isDegraded ? 'degraded' : 'ok';
   return NextResponse.json(
     {
       ok: true,
       status,
-      healthy: d1Healthy,
+      healthy: !isDegraded,
+      warnings,
       checkedAt: new Date().toISOString(),
       storageMode,
       d1WorkerUrl: d1Url,
       d1Status,
       ...(workerInternalHealth ? { workerInternalHealth } : {}),
       ai: {
-        serverGeminiConfigured:
-          aiSummary.enabled > 0 ||
-          Boolean((process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEYS || '').trim()),
+        serverGeminiConfigured,
         totalKeys: aiSummary.total,
         enabledKeys: aiSummary.enabled,
         healthyKeys: aiSummary.healthy,

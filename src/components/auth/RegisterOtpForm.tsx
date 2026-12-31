@@ -6,6 +6,7 @@ import { Button } from '@/components/ui';
 import { POLICY_VERSION } from '@/lib/app-config';
 import type { PublicAuthUser, StorageBackendMode } from '@/lib/auth-db.server';
 import { trackProductEvent } from '@/lib/observability.client';
+import { trackFunnelEvent } from '@/lib/observability-funnel';
 import { REMEMBER_USER_KEY } from './LoginPasswordForm';
 
 interface RegisterOtpFormProps {
@@ -184,6 +185,9 @@ export function RegisterOtpForm({
         // ignore
       }
       trackProductEvent('auth_signup_completed', {
+        method: 'email_otp',
+      });
+      trackFunnelEvent('funnel_signup', {
         method: 'email_otp',
       });
       onLoginSuccess(data.user, data.storageMode || 'local_file');
