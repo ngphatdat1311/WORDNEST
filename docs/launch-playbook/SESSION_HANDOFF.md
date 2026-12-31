@@ -6,6 +6,17 @@
 
 ---
 
+## Bàn giao 31/12/2026 (HOÀN TẤT Thiết Lập Hệ Điều Hành Ban Điều Hành & 11 Phòng Ban Chuyên Trách EdTech · Nhánh `setup_edtech_departments_agents` · Không chạm mã nguồn app hay Production)
+- **Trạng thái Git & An toàn:** Chạy hoàn toàn trên nhánh riêng `setup_edtech_departments_agents` (trên nền `main` @ `86dc9aa`). Không chỉnh sửa bất kỳ mã nguồn ứng dụng (`src/`, `cloudflare/`, `electron/`), không chạm dữ liệu hay Production (`wordnest.io.vn`).
+- **Kiến trúc Tổ chức Đã Được Chủ Dự Án Phê Duyệt & Lưu Lâu Dài (17 tệp cấu hình & sổ tay):**
+  - **Luật tự động bật ở mọi phiên chat mới:** `.agents/rules/wordnest-departments-orchestrator.md` (Chánh Văn phòng Điều phối + cơ chế điều phối thông minh 3 mức + Báo cáo Founder 1 trang tiếng Việt đời thường).
+  - **Kỹ năng triệu tập & điều phối Subagent:** `.agents/skills/wordnest-departments/SKILL.md` (cơ chế progressive disclosure nạp đúng phòng ban cần thiết, phân quyền Đọc/Ghi tách bạch, chạy song song chỉ-đọc / tuần tự ghi file, bắt buộc qua Cổng Phủ Quyết `dept-qa-security`).
+  - **Bộ Hồ sơ Tổ chức (`docs/organization/`):** `ORG_CHARTER.md` (lộ trình 3 giai đoạn + bản đồ RACI 12 module WordNest), `WORKFLOW_AND_ROUTING.md` (ma trận phân tuyến yêu cầu + quy trình 7 bước + giải quyết mâu thuẫn), `EXECUTIVE_REPORT_TEMPLATE.md` (mẫu báo cáo 1 trang + từ điển chống thuật ngữ kỹ thuật), và **11 Hiến chương Phòng ban Tinh anh** (`docs/organization/departments/01-product.md` … `11-finance-legal.md`) gồm: `01 Sản phẩm`, `02 Học thuật`, `03 Công nghệ`, `04 AI & Giọng nói`, `05 Thiết kế UI/UX`, `06 QA & Bảo mật (Độc lập · Veto)`, `07 Dữ liệu & Phân tích`, `08 Marketing & Tăng trưởng`, `09 Kinh doanh B2B/CLB`, `10 CSKH & Vận hành`, `11 Tài chính, Pháp lý & Bản quyền`.
+  - **Đồng bộ chỉ mục:** Cập nhật `docs/INDEX.md` trỏ thẳng tới toàn bộ hệ thống phòng ban mới.
+- **Bước tiếp theo:** Chờ Chủ dự án duyệt gộp nhánh `setup_edtech_departments_agents` vào `main` cục bộ để mọi phiên chat sau tự động kích hoạt Hệ Điều Hành 11 Phòng Ban.
+
+---
+
 ## Bàn giao 31/12/2026 (HOÀN TẤT Chiến Dịch 2 Đợt Tối Ưu Frontend & Giao Diện Cho AI · Nhánh `refactor/frontend-hygiene` · 7/7 Cổng QA Độc Lập + `11/11` Playwright E2E 7 Cỡ Màn Hình PASS · `852/852` Tests PASS · Không chạm Production)
 - **Trạng thái Git & An toàn:** Trước đó đã gộp nhánh Backend (`refactor/backend-and-repo-hygiene`) vào `main` cục bộ (`1730b7a`). Chiến dịch Frontend chạy sạch trên nhánh riêng `refactor/frontend-hygiene` (2 commit `8104608`, `a60cab8`). Nhánh `main` cục bộ và Production (`www.wordnest.io.vn`) giữ nguyên 100%; 6 thư mục `wordnest-social-*`, `.backups/`, `.env*`, `drafts/`, `docs/pitch/` nguyên vẹn.
 - **Frontend Đợt 1 (`8104608`) — Bản đồ AI + Giải cứu 2 file sát trần + Xóa code UI lặp:**

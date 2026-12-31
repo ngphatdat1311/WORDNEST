@@ -8,6 +8,12 @@ Use this index to locate authoritative project documentation and avoid reading a
 | :--- | :--- |
 | `AGENTS.md` | Core AI session rules: exam integration, Cô My tutor rules, live testing, local dev commands. |
 | `.agents/rules/wordnest-engineering-policy.md` | Permanent engineering policy: commercial/brand invariants, security & RBAC, protected actions, verification gates. |
+| `.agents/rules/wordnest-departments-orchestrator.md` | Always-on Executive Orchestrator rule: Smart 3-Tier routing across 11 EdTech departments + 1-page Founder Executive Report. |
+| `.agents/skills/wordnest-departments/SKILL.md` | Operational runbook for defining, invoking, coordinating, and QA-gating WordNest's 11 department subagents. |
+| `docs/organization/ORG_CHARTER.md` | Master EdTech Organization Charter (Executive Layer + 11 Departments, 3-Phase long-term roadmap, 12-module RACI). |
+| `docs/organization/WORKFLOW_AND_ROUTING.md` | Request routing matrix, 7-step feature delivery lifecycle, concurrency & conflict-resolution protocol. |
+| `docs/organization/EXECUTIVE_REPORT_TEMPLATE.md` | Plain-Vietnamese 1-page Founder Executive Report template, QA traffic-light verdicts & anti-jargon dictionary. |
+| `docs/organization/departments/01-product.md` … `11-finance-legal.md` | Detailed elite charters, KPIs, WordNest codebase territories, guardrails & subagent prompts for all 11 departments. |
 | `docs/PROJECT_GOVERNANCE.md` | Governance, approval boundaries, technical rigor, and evidence discipline. |
 | `docs/launch-playbook/MASTER_AI_BRIEF.md` | Locked commercial strategy (`wordnest.io.vn`, Plan 1 pricing, Web-First, 12 exclusive TOEIC exams). |
 | `docs/launch-playbook/SESSION_HANDOFF.md` | Chronological handoff log across active sessions. |
