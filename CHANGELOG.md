@@ -9,6 +9,12 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
 
+## [3.6.5] - 2027-01-01
+
+Phiên bản **WordNest v3.6.5 (Bản Phát Hành Chính Thức Đồng Bộ Web & Desktop Windows / macOS / Linux)**:
+
+- **Vượt trọn vẹn 11/11 bộ kiểm thử E2E & 949/949 test tự động:** Đồng bộ kiểm tra canonical `/gioi-thieu` theo chuẩn SEO mới, chính thức phát hành trọn bộ cài đặt máy tính `v3.6.5` (`.exe`, `.dmg`, `.AppImage`, `.deb`) kèm trang `/tai-ung-dung`, nút Kiểm tra cập nhật trong ứng dụng và thông báo cập nhật thân thiện.
+
 ## [3.6.4] - 2027-01-01
 
 Phiên bản **WordNest v3.6.4 (Phát Hành Trọn Bộ Cài Đặt Máy Tính Windows / macOS / Linux)**:

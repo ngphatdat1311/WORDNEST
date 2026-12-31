@@ -532,7 +532,7 @@ export function AccountProfileModal({
   };
 
   const isDesktopApp = typeof window !== 'undefined' && Boolean(window.wordnestDesktop);
-  const currentAppVersion = String(APP_VERSION || '3.6.4');
+  const currentAppVersion = String(APP_VERSION || '3.6.5');
 
   const handleCheckAppUpdates = async () => {
     if (updateCheckStatus === 'checking') return;
