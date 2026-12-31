@@ -120,6 +120,26 @@ const SHOW_EXTERNAL_COPYRIGHTED_EXAMS = isExternalCopyrightedExamsEnabled();
 const EXCLUSIVE_WORDNEST_EXAMS: ExamPaper[] =
   AI_GENERATED_EXAM_SPECS.length > 0 ? buildAiGeneratedExams() : [];
 
+const preloadedLatexUrls = new Set<string>();
+
+/**
+ * Lightweight browser-cache preload for public/free `.tex` exam files on card hover/focus.
+ * Deduped per session via `preloadedLatexUrls` and strictly restricted to `/exams-latex/` URLs
+ * so locked paid exams (`/api/exam-pack-asset`) are never preloaded (avoiding unnecessary 403s).
+ */
+export function preloadExamLatex(url?: string | null): boolean {
+  if (!url || !url.startsWith('/exams-latex/')) return false;
+  if (preloadedLatexUrls.has(url)) return false;
+  preloadedLatexUrls.add(url);
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return true;
+  void fetch(url, { method: 'GET', cache: 'force-cache', priority: 'low' } as RequestInit).catch(
+    () => {
+      // Best-effort preload only — silently ignore network/abort errors
+    }
+  );
+  return true;
+}
+
 export function ExamView() {
   const examHistory = useWordNestStore((s) => s.examHistory);
   const examMistakes = useWordNestStore((s) => s.examMistakes);
@@ -1722,6 +1742,16 @@ export function ExamView() {
                     key={key}
                     data-testid="exam-card"
                     data-goal-recommended={isGoalRecommended ? 'true' : undefined}
+                    onMouseEnter={() => {
+                      if (examAccess.allowed && paper.latexUrl) {
+                        preloadExamLatex(paper.latexUrl);
+                      }
+                    }}
+                    onFocus={() => {
+                      if (examAccess.allowed && paper.latexUrl) {
+                        preloadExamLatex(paper.latexUrl);
+                      }
+                    }}
                     className="wn-card-virtual rounded-2xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-5 transition-all hover:shadow-md"
                     style={{
                       backgroundColor: 'var(--card)',

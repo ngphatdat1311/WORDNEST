@@ -42,6 +42,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Security audit production dependencies (High/Critical)
+        run: npm audit --omit=dev --audit-level=high
+
       - run: npx tsc --noEmit
 
       - run: npx tsc -p cloudflare/d1-worker/tsconfig.json --noEmit

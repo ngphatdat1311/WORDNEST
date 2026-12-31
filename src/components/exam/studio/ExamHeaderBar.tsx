@@ -38,6 +38,8 @@ interface ExamHeaderBarProps {
   onTogglePause?: () => void;
   expandedWorkspace: boolean;
   isFullscreen: boolean;
+  zenMode?: boolean;
+  onToggleZenMode?: () => void;
   onBack: () => void;
   onSetPaperMode: (next: 'word' | 'pdf') => void;
   onAutoSubmitOnTimeUp: () => boolean | void;
@@ -67,6 +69,8 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
   onTogglePause,
   expandedWorkspace,
   isFullscreen,
+  zenMode = false,
+  onToggleZenMode,
   onBack,
   onSetPaperMode,
   onAutoSubmitOnTimeUp,
@@ -86,7 +90,10 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
   return (
     <div
       data-testid="exam-header-bar"
-      className="rounded-2xl border px-2.5 sm:px-3 py-1.5 sm:py-2 flex flex-col gap-1.5 shrink-0"
+      data-zen-mode={zenMode ? 'true' : 'false'}
+      className={`${
+        zenMode ? 'rounded-xl px-2 sm:px-2.5 py-1 sm:py-1.5' : 'rounded-2xl px-2.5 sm:px-3 py-1.5 sm:py-2'
+      } border flex flex-col gap-1.5 shrink-0`}
       style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 min-w-0">
@@ -102,38 +109,42 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
-          <span
-            className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md shrink-0 hidden md:inline-block max-w-[170px] truncate"
-            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-            title={badge}
-          >
-            {badge}
-          </span>
+          {!zenMode && (
+            <span
+              className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md shrink-0 hidden md:inline-block max-w-[170px] truncate"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+              title={badge}
+            >
+              {badge}
+            </span>
+          )}
           <h1 className="font-semibold text-xs sm:text-sm truncate min-w-0 flex-1" title={title}>
             {title}
           </h1>
           {/* Mobile Secondary Tools Toggle right on title row (< sm) */}
-          <button
-            type="button"
-            data-testid="exam-header-mobile-tools-toggle"
-            onClick={() => setMobileToolsOpen((v) => !v)}
-            aria-expanded={mobileToolsOpen}
-            aria-label="Mở công cụ phụ phòng thi"
-            title="Công cụ phòng thi (Ôn từ, Cài đặt)"
-            className="sm:hidden w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border inline-flex items-center justify-center hover:opacity-85 cursor-pointer shrink-0"
-            style={{
-              borderColor: mobileToolsOpen ? 'var(--accent)' : 'var(--border)',
-              backgroundColor: mobileToolsOpen ? 'var(--accent-soft)' : 'var(--bg)',
-              color: mobileToolsOpen ? 'var(--accent-text)' : 'var(--text2)',
-            }}
-          >
-            <MoreHorizontal className="w-4 h-4" />
-          </button>
+          {!zenMode && (
+            <button
+              type="button"
+              data-testid="exam-header-mobile-tools-toggle"
+              onClick={() => setMobileToolsOpen((v) => !v)}
+              aria-expanded={mobileToolsOpen}
+              aria-label="Mở công cụ phụ phòng thi"
+              title="Công cụ phòng thi (Ôn từ, Cài đặt)"
+              className="sm:hidden w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl border inline-flex items-center justify-center hover:opacity-85 cursor-pointer shrink-0"
+              style={{
+                borderColor: mobileToolsOpen ? 'var(--accent)' : 'var(--border)',
+                backgroundColor: mobileToolsOpen ? 'var(--accent-soft)' : 'var(--bg)',
+                color: mobileToolsOpen ? 'var(--accent-text)' : 'var(--text2)',
+              }}
+            >
+              <MoreHorizontal className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
           {/* Compact segmented LaTeX / PDF switch directly in Top Bar (>= sm) */}
-          {hasPdfSource && (
+          {!zenMode && hasPdfSource && (
             <div
               className="hidden sm:inline-flex items-center rounded-xl border p-0.5 text-[11px] font-bold"
               style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
@@ -165,7 +176,7 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
             </div>
           )}
 
-          {mode !== 'review' && answeredCount > 0 && (
+          {!zenMode && mode !== 'review' && answeredCount > 0 && (
             <span
               data-testid="exam-draft-saved-pill"
               className="hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-semibold"
@@ -190,69 +201,106 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
             onTickSec={onTimerTickSec}
           />
 
-          <button
-            type="button"
-            data-testid="btn-studio-warmup"
-            onClick={onOpenWarmup}
-            className="hidden sm:inline-flex items-center gap-1 px-2.5 min-h-[36px] py-1.5 rounded-xl border text-[11px] font-semibold hover:opacity-85 transition-opacity cursor-pointer"
-            style={{
-              borderColor: 'var(--accent)',
-              backgroundColor: 'var(--accent-soft)',
-              color: 'var(--accent-text)',
-            }}
-            title="Ôn nhanh Từ vựng & Dạng câu trong đề (lưu vào sổ ôn tập)"
-          >
-            <BookOpen className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden xl:inline">Ôn từ vựng</span>
-          </button>
-
-          <div
-            className="hidden sm:inline-flex items-center gap-1 rounded-xl border p-0.5"
-            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
-          >
+          {onToggleZenMode && (
             <button
               type="button"
-              onClick={onToggleExpandedWorkspace}
-              className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg hover:opacity-85 transition-opacity cursor-pointer"
+              data-testid="exam-zen-mode-toggle"
+              aria-pressed={zenMode}
+              onClick={onToggleZenMode}
+              className="inline-flex items-center gap-1 px-2 sm:px-2.5 min-h-[36px] py-1.5 rounded-xl border text-[11px] font-semibold hover:opacity-85 transition-opacity cursor-pointer shrink-0 whitespace-nowrap"
               style={{
-                backgroundColor: expandedWorkspace ? 'var(--accent-soft)' : 'transparent',
-                color: expandedWorkspace ? 'var(--accent-text)' : 'var(--text2)',
+                borderColor: zenMode ? 'var(--accent)' : 'var(--border)',
+                backgroundColor: zenMode ? 'var(--accent-soft)' : 'var(--bg)',
+                color: zenMode ? 'var(--accent-text)' : 'var(--text)',
               }}
-              title={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên trái'}
-              aria-label={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên trái'}
+              title={
+                zenMode
+                  ? 'Thoát chế độ Phòng thi tập trung (Phím Z)'
+                  : 'Bật chế độ Phòng thi tập trung tối đa (Phím Z)'
+              }
+              aria-label={
+                zenMode
+                  ? 'Thoát chế độ tập trung (Phím Z)'
+                  : 'Bật chế độ tập trung (Phím Z)'
+              }
             >
-              {expandedWorkspace ? (
-                <PanelLeft className="w-4 h-4" />
+              {zenMode ? (
+                <Minimize2 className="w-3.5 h-3.5 shrink-0" />
               ) : (
-                <PanelLeftClose className="w-4 h-4" />
+                <Maximize2 className="w-3.5 h-3.5 shrink-0" />
               )}
+              <span className="sm:hidden">{zenMode ? 'Thoát' : 'Tập trung'}</span>
+              <span className="hidden sm:inline">{zenMode ? 'Thoát tập trung' : 'Tập trung'}</span>
             </button>
+          )}
 
+          {!zenMode && (
             <button
               type="button"
-              onClick={onToggleFullscreen}
-              className="inline-flex items-center justify-center w-8 h-8 rounded-lg hover:opacity-85 transition-opacity cursor-pointer"
+              data-testid="btn-studio-warmup"
+              onClick={onOpenWarmup}
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 min-h-[36px] py-1.5 rounded-xl border text-[11px] font-semibold hover:opacity-85 transition-opacity cursor-pointer"
               style={{
-                backgroundColor: isFullscreen ? 'var(--accent-soft)' : 'transparent',
-                color: isFullscreen ? 'var(--accent-text)' : 'var(--text2)',
+                borderColor: 'var(--accent)',
+                backgroundColor: 'var(--accent-soft)',
+                color: 'var(--accent-text)',
               }}
-              title={isFullscreen ? 'Thoát toàn màn hình (Esc)' : 'Mở toàn màn hình'}
-              aria-label="Toàn màn hình"
+              title="Ôn nhanh Từ vựng & Dạng câu trong đề (lưu vào sổ ôn tập)"
             >
-              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden xl:inline">Ôn từ vựng</span>
             </button>
+          )}
 
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="inline-flex items-center justify-center w-8 h-8 rounded-lg hover:opacity-80 transition-opacity cursor-pointer"
-              style={{ color: 'var(--text2)' }}
-              title="Cài đặt Cô My"
-              aria-label="Cài đặt Cô My"
+          {!zenMode && (
+            <div
+              className="hidden sm:inline-flex items-center gap-1 rounded-xl border p-0.5"
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
             >
-              <Settings2 className="w-4 h-4" />
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={onToggleExpandedWorkspace}
+                className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg hover:opacity-85 transition-opacity cursor-pointer"
+                style={{
+                  backgroundColor: expandedWorkspace ? 'var(--accent-soft)' : 'transparent',
+                  color: expandedWorkspace ? 'var(--accent-text)' : 'var(--text2)',
+                }}
+                title={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên trái'}
+                aria-label={expandedWorkspace ? 'Hiện lại thanh bên trái' : 'Ẩn thanh bên trái'}
+              >
+                {expandedWorkspace ? (
+                  <PanelLeft className="w-4 h-4" />
+                ) : (
+                  <PanelLeftClose className="w-4 h-4" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={onToggleFullscreen}
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg hover:opacity-85 transition-opacity cursor-pointer"
+                style={{
+                  backgroundColor: isFullscreen ? 'var(--accent-soft)' : 'transparent',
+                  color: isFullscreen ? 'var(--accent-text)' : 'var(--text2)',
+                }}
+                title={isFullscreen ? 'Thoát toàn màn hình (Esc)' : 'Mở toàn màn hình'}
+                aria-label="Toàn màn hình"
+              >
+                {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg hover:opacity-80 transition-opacity cursor-pointer"
+                style={{ color: 'var(--text2)' }}
+                title="Cài đặt Cô My"
+                aria-label="Cài đặt Cô My"
+              >
+                <Settings2 className="w-4 h-4" />
+              </button>
+            </div>
+          )}
 
           {mode !== 'review' ? (
             <button
@@ -276,7 +324,7 @@ export const ExamHeaderBar = React.memo(function ExamHeaderBar({
       </div>
 
       {/* Collapsible Mobile Secondary Actions Row (< sm) */}
-      {mobileToolsOpen && (
+      {!zenMode && mobileToolsOpen && (
         <div
           className="sm:hidden pt-1.5 border-t flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-2"
           style={{ borderColor: 'var(--border)' }}
