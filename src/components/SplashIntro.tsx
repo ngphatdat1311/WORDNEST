@@ -9,9 +9,9 @@ interface SplashIntroProps {
 
 const SPARKLES = [
   { cx: 18, cy: 24, r: 2.2, delayMs: 450, color: '#D4A853' },
-  { cx: 84, cy: 20, r: 2.6, delayMs: 600, color: '#8FAE7A' },
+  { cx: 84, cy: 20, r: 2.6, delayMs: 600, color: '#C49A6C' },
   { cx: 88, cy: 68, r: 1.9, delayMs: 750, color: '#D4A853' },
-  { cx: 14, cy: 74, r: 2.1, delayMs: 850, color: '#C49A6C' },
+  { cx: 14, cy: 74, r: 2.1, delayMs: 850, color: '#A57E52' },
 ];
 
 function subscribeReducedMotion(onStoreChange: () => void): () => void {
@@ -62,7 +62,8 @@ export function SplashIntro({ open, onFinish }: SplashIntroProps) {
       style={{
         minHeight: '100dvh',
         background:
-          'radial-gradient(circle at 50% 42%, #1B342B 0%, #142821 58%, #0E1B16 100%)',
+          'radial-gradient(circle at 50% 42%, var(--surface-subtle, var(--bg)) 0%, var(--bg) 58%, var(--bg2) 100%)',
+        color: 'var(--text)',
       }}
     >
       {/* Instant Skip Button */}
@@ -70,22 +71,22 @@ export function SplashIntro({ open, onFinish }: SplashIntroProps) {
         type="button"
         data-testid="splash-skip-btn"
         onClick={onFinish}
-        className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 min-h-[40px] px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-opacity hover:opacity-90"
+        className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 min-h-[40px] px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-opacity hover:opacity-90 shadow-xs"
         style={{
-          backgroundColor: 'rgba(255,255,255,0.08)',
-          borderColor: 'rgba(124,224,181,0.28)',
-          color: '#F5F1E8',
+          backgroundColor: 'var(--card)',
+          borderColor: 'var(--border)',
+          color: 'var(--text2)',
         }}
       >
         Bỏ qua
       </button>
-      {/* Ambient cinematic aurora glow (adapts gracefully to portrait & landscape) */}
+      {/* Ambient cinematic warm glow synced with active theme */}
       <div
         aria-hidden="true"
         className="wn-splash-aurora pointer-events-none absolute w-[min(78vw,520px)] h-[min(78vw,520px)] rounded-full blur-3xl"
         style={{
           background:
-            'radial-gradient(circle, rgba(196,154,108,0.28) 0%, rgba(143,174,122,0.14) 45%, transparent 72%)',
+            'radial-gradient(circle, color-mix(in srgb, var(--accent) 18%, transparent) 0%, color-mix(in srgb, var(--gold) 10%, transparent) 45%, transparent 72%)',
         }}
       />
 
@@ -93,7 +94,7 @@ export function SplashIntro({ open, onFinish }: SplashIntroProps) {
       <div
         aria-hidden="true"
         className="wn-splash-ring pointer-events-none absolute w-[min(66vw,340px)] h-[min(66vw,340px)] rounded-full border"
-        style={{ borderColor: 'rgba(212, 168, 83, 0.22)' }}
+        style={{ borderColor: 'color-mix(in srgb, var(--accent) 22%, transparent)' }}
       />
 
       {/* Center Stage */}
@@ -102,7 +103,7 @@ export function SplashIntro({ open, onFinish }: SplashIntroProps) {
         <div className="wn-splash-emblem relative mb-6">
           <svg
             viewBox="0 0 100 100"
-            className="w-24 h-24 sm:w-28 sm:h-28 drop-shadow-[0_18px_38px_rgba(0,0,0,0.55)]"
+            className="w-24 h-24 sm:w-28 sm:h-28 drop-shadow-[0_14px_28px_rgba(31,26,21,0.18)]"
             xmlns="http://www.w3.org/2000/svg"
             aria-hidden="true"
           >
@@ -211,37 +212,37 @@ export function SplashIntro({ open, onFinish }: SplashIntroProps) {
         {/* Wordmark Title */}
         <h1
           className="wn-splash-title font-serif-display font-bold text-3xl sm:text-5xl tracking-tight"
-          style={{ color: '#FDFAF5' }}
+          style={{ color: 'var(--text)' }}
         >
           WordNest
         </h1>
 
-        {/* Golden Sweep Rule */}
+        {/* Warm Accent Sweep Rule */}
         <div
           className="wn-splash-rule h-[2px] w-28 sm:w-36 rounded-full mt-3 mb-3"
           style={{
-            background: 'linear-gradient(90deg, transparent, #D4A853, #8FAE7A, transparent)',
+            background: 'linear-gradient(90deg, transparent, var(--accent), var(--gold), transparent)',
           }}
         />
 
         {/* Subtitle */}
         <p
           className="wn-splash-sub text-xs sm:text-sm font-medium tracking-[0.16em] uppercase"
-          style={{ color: '#C6D4CC' }}
+          style={{ color: 'var(--text2)' }}
         >
           Tự học tiếng Anh thực chiến
         </p>
 
-        {/* Sleek Cinematic Progress Bar */}
+        {/* Sleek Theme-Synced Progress Bar */}
         <div
           className="mt-8 w-44 sm:w-56 h-1 rounded-full overflow-hidden"
-          style={{ backgroundColor: 'rgba(255,255,255,0.12)' }}
+          style={{ backgroundColor: 'var(--bg3)' }}
         >
           <div
             className="wn-splash-bar-fill h-full w-full rounded-full"
             style={
               {
-                background: 'linear-gradient(90deg, #7CE0B5, #D4A853, #7CE0B5)',
+                background: 'linear-gradient(90deg, var(--accent), var(--gold), var(--accent))',
                 '--splash-bar-duration': prefersReduced ? '250ms' : '650ms',
               } as React.CSSProperties
             }
