@@ -43,7 +43,92 @@ export const API_RATE_LIMITS = {
   chatFriendLookup: { bucket: 'chat_friend_lookup', maxRequests: 15, windowMs: 10 * 60_000 },
   chatFriendRequest: { bucket: 'chat_friend_request', maxRequests: 10, windowMs: 10 * 60_000 },
   chatFriendAction: { bucket: 'chat_friend_action', maxRequests: 30, windowMs: 10 * 60_000 },
+  examExplanationsSlicePerMin: {
+    bucket: 'exam_explanations_slice_per_min',
+    maxRequests: 20,
+    windowMs: 60_000,
+  },
+  examExplanationsSlicePerDay: {
+    bucket: 'exam_explanations_slice_per_day',
+    maxRequests: 250,
+    windowMs: 24 * 60 * 60_000,
+  },
+  telemetryLearning: {
+    bucket: 'telemetry_learning',
+    maxRequests: 30,
+    windowMs: 60_000,
+  },
 } as const satisfies Record<string, RateLimitBucketConfig>;
+
+function pruneStoreIfNeeded(
+  store: Map<string, { count: number; resetAt: number }>,
+  nowMs: number
+): void {
+  if (store.size <= MAX_STORE_ENTRIES) return;
+  for (const [k, v] of store) {
+    if (v.resetAt <= nowMs) store.delete(k);
+  }
+  while (store.size > MAX_STORE_ENTRIES) {
+    const oldest = store.keys().next().value;
+    if (oldest === undefined) break;
+    store.delete(oldest);
+  }
+}
+
+export interface WeightedRateLimitDecision extends RateLimitDecision {
+  exceededBucket?: string;
+}
+
+/**
+ * Atomically checks and consumes `units` across one or more rate-limit buckets.
+ * If any bucket would exceed `maxRequests`, NO bucket is mutated.
+ */
+export function checkApiRateLimitUnits(
+  configs: readonly RateLimitBucketConfig[],
+  subjectKey: string,
+  units: number,
+  nowMs: number = Date.now()
+): WeightedRateLimitDecision {
+  const cost = Math.max(1, Math.floor(units));
+  const store = getStore();
+
+  // Pass 1: validate all buckets before mutating any state
+  for (const config of configs) {
+    const key = `${config.bucket}::${subjectKey}`;
+    const existing = store.get(key);
+    const currentCount = existing && existing.resetAt > nowMs ? existing.count : 0;
+    if (currentCount + cost > config.maxRequests) {
+      const resetAt = existing && existing.resetAt > nowMs ? existing.resetAt : nowMs + config.windowMs;
+      return {
+        allowed: false,
+        remaining: Math.max(0, config.maxRequests - currentCount),
+        retryAfterSec: Math.max(1, Math.ceil((resetAt - nowMs) / 1000)),
+        exceededBucket: config.bucket,
+      };
+    }
+  }
+
+  // Pass 2: commit consumption across all buckets
+  let minRemaining = Number.POSITIVE_INFINITY;
+  for (const config of configs) {
+    const key = `${config.bucket}::${subjectKey}`;
+    const existing = store.get(key);
+    if (!existing || existing.resetAt <= nowMs) {
+      store.set(key, { count: cost, resetAt: nowMs + config.windowMs });
+      minRemaining = Math.min(minRemaining, Math.max(0, config.maxRequests - cost));
+    } else {
+      existing.count += cost;
+      minRemaining = Math.min(minRemaining, Math.max(0, config.maxRequests - existing.count));
+    }
+  }
+  pruneStoreIfNeeded(store, nowMs);
+
+  return {
+    allowed: true,
+    remaining: Number.isFinite(minRemaining) ? minRemaining : 0,
+    retryAfterSec: 0,
+  };
+}
 
 export function checkApiRateLimit(
   config: RateLimitBucketConfig,

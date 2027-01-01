@@ -6,6 +6,22 @@
 
 ---
 
+## Bàn giao 01/01/2027 (HOÀN TẤT Nhịp 1 Hào Thành Dữ Liệu — WKG 3.173 Câu × 45 Mã Bẫy `<1ms`, 5 Lớp Khiên Chống Cào + Dấu Nước Vô Hình 32-bit, Migration D1 `0017` 0 PII & Telemetry Ẩn Danh · 903/903 Tests PASS 100%)
+- **Trạng thái Git & An toàn:** Đã commit và push sạch lên `origin/audit_ai_chat_response_speed` (chưa gộp vào `origin/main`, chưa chạm Production, 0 file `.env*`).
+- **Luồng A — Bảo mật Lõi IP, Chống Cào & Data Lakehouse (Phòng 03):**
+  - `src/lib/forensic-watermark.server.ts`: Thuật toán Dấu nước vô hình Zero-Width Unicode 44-bit (22 ký tự vô hình, `32-bit HMAC-SHA256 + CRC-8`) nhúng tại 2 vị trí tự nhiên trên `explanationVi`/`distractorAnalysisVi`/`trapNoteVi` (giữ nguyên `evidenceQuote`/`answer`), truy ngược tài khoản tuồn đề trong 5 giây.
+  - `src/app/api/exam-explanations/slice/route.ts` & gia cố `src/app/api/exam-explanations/route.ts`: Cắt lát tối đa 10 câu/request, Velocity Limit 20 câu/phút & 250 câu/ngày/user (`429`), `Cache-Control: private, no-store`, nhúng Forensic Watermark.
+  - `cloudflare/d1-worker/migrations/0017_data_moat_psychometrics.sql`: Thuần bổ sung (additive, idempotent) 6 bảng (`item_psychometrics`, `audio_hotspot_stats`, `vocab_vn_difficulty`, `skill_mastery_snapshot` CASCADE, `tutor_efficacy_stats`, `telemetry_event_spool`), 0 PII trong 5 bảng phân tích cộng đồng, đăng ký trong `d1-safe-migrate.mjs` & `preflight-prod-check.mjs`.
+  - `src/app/api/telemetry/learning/route.ts`: Gom batch sự kiện học tập ẩn danh (`<= 16KB`, strip PII đệ quy, rotating HMAC `anonLearnerHash`).
+  - `scripts/verify-packaging-security.cjs`: Khóa Zero-IP-In-Bundle chặn lọt `wkg-core.json`, `knowledge-graph/`, `FORENSIC_WATERMARK_SECRET`, `ANALYTICS_SALT_KEY` vào client/Desktop `.asar`.
+- **Luồng B — WordNest Knowledge Graph (WKG) 45 Mã Bẫy & Động cơ truy vết 0ms (Phòng 02 + Phòng 04):**
+  - `src/lib/wkg/wkg-taxonomy.ts`: Đủ 45 mã bẫy chi tiết `E1.1–E9.5` × mẫu Giao thoa L1 Việt–Anh.
+  - `scripts/compile-wkg.mjs` → `src/server-data/knowledge-graph/wkg-core.json` (Server-only, **531,8 KB Gzip**): Biên dịch toàn bộ **3.173 câu** (2.800 đề full + 373 ngân hàng tự lắp), phủ **45/45 mã bẫy**, **3.420 lexemes** US IPA, **0 node mồ côi**.
+  - `src/lib/wkg/wkg-engine.server.ts` & `src/app/api/wkg/remediate/route.ts`: Truy vết `remediateWrongAnswer()` đo thực tế **P50 = 0.098ms | P99 = 0.754ms · 0 token AI**, trả chẩn đoán L1, Top 3 câu cùng bẫy chưa làm, gợi ý độ khó FSRS v5 và gói `wkgBriefing <= 380` ký tự cho Cô My.
+- **Kiểm chứng thực tế (8/8 cổng PASS 100%):** `tsc` (app + worker), `eslint`, `npm test` (**903/903 PASS**, gồm 10 test mới Data Moat), `verify:commercial`, `verify:toeic`, `verify-toeic-validity --strict --gold` (28/28 PASS), và `npm run preflight:prod` (0 lỗi).
+
+---
+
 ## Bàn giao 01/01/2027 (HOÀN TẤT Gia Sư AI Cô My v2 — Cả 4 Đợt: Tốc Độ, Bộ Não V2, Giao Diện Flagship & 2.800/2.800 Câu Đạt 10 Tiêu Chuẩn Vàng · Nhánh `audit_ai_chat_response_speed` · 7/7 Cổng Kiểm Định PASS 100%)
 - **Trạng thái Git & An toàn:** Hoàn tất và đẩy lên nhánh `origin/audit_ai_chat_response_speed` (không ghi đè `origin/main` đang ở `v3.6.5+` và không chạm Production). 0 file `.env*`, 0 file rác.
 - **Đợt 1 — Tốc độ & Bộ Não Cô My v2 (Phòng 04 + Phòng 03):**

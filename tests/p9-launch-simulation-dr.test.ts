@@ -37,6 +37,12 @@ test('REL-001: d1-safe-migrate classifies 100% of migrations (0002..0016) and en
   assert.equal(mig16.kind, 'table-rebuild');
   assert.equal(mig16.hazard, 'table-rebuild-chat_messages');
 
+  const mig17 = ordered.find((m) => m.filename === '0017_data_moat_psychometrics.sql');
+  assert.ok(mig17, '0017_data_moat_psychometrics.sql must be registered');
+  assert.equal(mig17.kind, 'additive');
+  assert.equal(mig17.idempotent, true);
+  assert.equal(mig17.hazard, 'none');
+
   // Production guard refuses without --confirm-production-migration
   assert.throws(
     () =>

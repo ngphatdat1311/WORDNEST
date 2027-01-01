@@ -12,10 +12,12 @@ const RUNTIME_DATA_FILE_STEMS = [
   'teacher-portal-db.json',
   'wordnest-chat-db.json',
   'wordnest-transcript-cache.json',
+  'telemetry-spool.jsonl',
   'wordnest.env',
 ];
 
 const FORBIDDEN_RUNTIME_DATA_FILES = new Set(RUNTIME_DATA_FILE_STEMS);
+const FORBIDDEN_SERVER_IP_FILES = new Set(['wkg-core.json']);
 
 const FORBIDDEN_STANDALONE_RUNTIME_DIRS = new Set(['data', '.wordnest-data', 'drafts']);
 
@@ -85,6 +87,11 @@ function stripPaidAssetsFromStandalone(standaloneDir) {
     fs.rmSync(paidAssetsDir, { recursive: true, force: true });
     removedPaths.push('src/server-data/exam-assets');
   }
+  const wkgDir = path.join(resolved, 'src', 'server-data', 'knowledge-graph');
+  if (fs.existsSync(wkgDir)) {
+    fs.rmSync(wkgDir, { recursive: true, force: true });
+    removedPaths.push('src/server-data/knowledge-graph');
+  }
   const explDir = path.join(resolved, 'src', 'server-data', 'exam-explanations');
   if (fs.existsSync(explDir)) {
     for (const entry of fs.readdirSync(explDir, { withFileTypes: true })) {
@@ -126,12 +133,19 @@ const SENSITIVE_ENV_KEYS = [
   'CLOUDFLARE_API_TOKEN',
   'SENTRY_AUTH_TOKEN',
   'WORDNEST_ADMIN_PASSWORD',
+  'FORENSIC_WATERMARK_SECRET',
+  'ANALYTICS_SALT_KEY',
 ];
 
 const PAYOS_SECRET_IDENTIFIERS = [
   'PAYOS_CLIENT_ID',
   'PAYOS_API_KEY',
   'PAYOS_CHECKSUM_KEY',
+];
+
+const DATA_MOAT_SECRET_IDENTIFIERS = [
+  'FORENSIC_WATERMARK_SECRET',
+  'ANALYTICS_SALT_KEY',
 ];
 
 const BINARY_CANDIDATE_EXTENSIONS = new Set([
@@ -662,7 +676,7 @@ function scanBufferForSecrets({ relPath, buf, scope, liveSecrets }) {
     }
   }
 
-  // 7. PayOS secret env var identifiers must NEVER appear in client bundles, app.asar, or app.asar.unpacked (AUD-LOW-1)
+  // 7. PayOS & Data Moat secret env var identifiers must NEVER appear in client bundles, app.asar, or app.asar.unpacked (AUD-LOW-1)
   if (scope === 'client_chunk' || scope === 'app_asar' || scope === 'app_asar_unpacked') {
     for (const ident of PAYOS_SECRET_IDENTIFIERS) {
       if (text.includes(ident)) {
@@ -670,6 +684,15 @@ function scanBufferForSecrets({ relPath, buf, scope, liveSecrets }) {
           rule: 'PAYOS_SECRET_IDENTIFIER_EXPOSURE',
           path: relPath,
           detail: `Forbidden PayOS secret identifier "${ident}" found in ${scope}`,
+        });
+      }
+    }
+    for (const ident of DATA_MOAT_SECRET_IDENTIFIERS) {
+      if (text.includes(ident)) {
+        violations.push({
+          rule: 'DATA_MOAT_SECRET_IDENTIFIER_EXPOSURE',
+          path: relPath,
+          detail: `Forbidden server secret identifier "${ident}" found in ${scope}`,
         });
       }
     }
@@ -768,6 +791,13 @@ function auditPackagedResources({
         rule: 'FORBIDDEN_RUNTIME_DATA_FILE',
         path: displayRel,
         detail: `Forbidden runtime data file "${name}" packaged in output`,
+      });
+    }
+    if (FORBIDDEN_SERVER_IP_FILES.has(lowerName) || lowerName.startsWith('wkg-core.json.')) {
+      violations.push({
+        rule: 'FORBIDDEN_WKG_IP_FILE',
+        path: displayRel,
+        detail: `Forbidden server-only knowledge graph file "${name}" must not be packaged`,
       });
     }
   }
@@ -1160,6 +1190,15 @@ function auditPackagedResources({
       });
     }
 
+    const wkgIpDir = path.join(treeRoot, 'src', 'server-data', 'knowledge-graph');
+    if (fs.existsSync(wkgIpDir)) {
+      violations.push({
+        rule: 'FORBIDDEN_WKG_IP_DIR',
+        path: `${displayPrefix}/src/server-data/knowledge-graph`,
+        detail: 'Server-only WKG knowledge-graph directory must not ship in Desktop standalone output',
+      });
+    }
+
     const explDir = path.join(treeRoot, 'src', 'server-data', 'exam-explanations');
     const explDirExists = fs.existsSync(explDir);
     if (explDirExists || requireFreeSampleExplanations) {
@@ -1233,6 +1272,14 @@ function auditPackagedResources({
                 });
                 break;
               }
+              if (s.includes('src/server-data/knowledge-graph/') || s.endsWith('/wkg-core.json')) {
+                violations.push({
+                  rule: 'FORBIDDEN_NFT_WKG_IP_REFERENCE',
+                  path: `${displayPrefix}/${rel}`,
+                  detail: `NFT manifest traces server-only WKG IP asset: ${s}`,
+                });
+                break;
+              }
             }
           } catch {
             // ignore unreadable nft json
@@ -1280,6 +1327,8 @@ module.exports = {
   PAID_WORDNEST_EXAM_IDS,
   SENSITIVE_ENV_KEYS,
   PAYOS_SECRET_IDENTIFIERS,
+  DATA_MOAT_SECRET_IDENTIFIERS,
+  FORBIDDEN_SERVER_IP_FILES,
   MIN_SECRET_VALUE_LENGTH,
   isForbiddenEnvFileName,
   isForbiddenRuntimeDataFileName,
