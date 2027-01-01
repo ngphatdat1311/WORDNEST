@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminResolveQuestionFeedback } from '@/lib/admin-commercial.server';
 import { formatAdminAuditDetail } from '@/lib/admin-rbac';
-import { dbRecordAuditEvent } from '@/lib/auth-db.server';
+import { dbFindUserById, dbRecordAuditEvent } from '@/lib/auth-db.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
-import type { FeedbackStatus } from '@/lib/commercial-db.server';
+import {
+  commercialListQuestionFeedback,
+  type FeedbackStatus,
+} from '@/lib/commercial-db.server';
+import { sendFeedbackResolvedEmail } from '@/lib/email-resend.server';
 import { readRequestTextWithByteLimit } from '@/lib/server-cache';
 
 export const runtime = 'nodejs';
@@ -36,6 +40,27 @@ export async function PATCH(req: NextRequest) {
       status,
       resolvedBy: auth.user.username,
     });
+    if (updated && status === 'resolved') {
+      void (async () => {
+        const list = await commercialListQuestionFeedback().catch(() => []);
+        const targetFb = list.find((item) => item.id === id);
+        if (!targetFb) return;
+        const reporterUser = targetFb.userId
+          ? await dbFindUserById(targetFb.userId).catch(() => null)
+          : null;
+        const candidateEmail =
+          (reporterUser?.email || '').trim() ||
+          (targetFb.username && targetFb.username.includes('@') ? targetFb.username.trim() : '');
+        if (!candidateEmail || !candidateEmail.includes('@')) return;
+        await sendFeedbackResolvedEmail({
+          to: candidateEmail,
+          examId: targetFb.examId,
+          questionNumber: targetFb.questionNumber,
+          examTitle: targetFb.examTitle,
+          displayName: reporterUser?.displayName || null,
+        });
+      })().catch(() => {});
+    }
     await dbRecordAuditEvent({
       actor: auth.user.username,
       action: 'admin_feedback_update',

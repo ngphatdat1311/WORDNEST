@@ -26,6 +26,8 @@ export function WordNestEmblem({ size = 34 }: { size?: number }) {
 const NAV_LINKS = [
   { href: '/gioi-thieu', label: 'Giới thiệu' },
   { href: '/bang-gia', label: 'Bảng giá' },
+  { href: '/tinh-diem-toeic', label: 'Tính điểm TOEIC' },
+  { href: '/tai-ung-dung', label: 'Tải ứng dụng' },
   { href: '/huong-dan', label: 'Hướng dẫn' },
 ];
 
@@ -181,8 +183,10 @@ export function MarketingHeader() {
 
 export function MarketingFooter() {
   const hasSafeMoitUrl = /^https?:\/\//i.test(MOIT_NOTIFICATION_URL);
+  const [stickyCtaDismissed, setStickyCtaDismissed] = useState(false);
 
   return (
+    <>
     <footer
       className="mt-20 border-t"
       style={{
@@ -195,7 +199,7 @@ export function MarketingFooter() {
         <div className="sm:col-span-2 md:col-span-4 space-y-3">
           <BrandLogo size="sm" inverse />
           <p className="text-xs sm:text-sm leading-relaxed max-w-sm" style={{ color: 'var(--inverse-muted)' }}>
-            Hệ sinh thái tự học tiếng Anh gọn gàng cho sinh viên &amp; người đi làm Việt Nam: Hành trình 6 Chặng, 12 Bộ Đề Thực Chiến TOEIC (2.400 câu), 2.000+ từ vựng, Nghe chép, Lớp học và gia sư 1-1 Cô My.
+            Hệ sinh thái tự học tiếng Anh gọn gàng cho sinh viên &amp; người đi làm Việt Nam: Hành trình 6 Chặng, 14 Bộ Đề Thực Chiến TOEIC (2.800 câu), 2.000+ từ vựng, Nghe chép, Lớp học và gia sư 1-1 Cô My.
           </p>
         </div>
 
@@ -215,8 +219,23 @@ export function MarketingFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/tinh-diem-toeic" className="opacity-90 hover:opacity-100 hover:underline">
+                Tính điểm TOEIC
+              </Link>
+            </li>
+            <li>
+              <Link href="/kien-thuc" className="opacity-90 hover:opacity-100 hover:underline">
+                Kiến thức TOEIC
+              </Link>
+            </li>
+            <li>
               <Link href="/huong-dan" className="opacity-90 hover:opacity-100 hover:underline">
                 Hướng dẫn 3 phút
+              </Link>
+            </li>
+            <li>
+              <Link href="/tai-ung-dung" className="opacity-90 hover:opacity-100 hover:underline">
+                Tải ứng dụng
               </Link>
             </li>
             <li>
@@ -299,7 +318,9 @@ export function MarketingFooter() {
       </div>
 
       <div
-        className="border-t py-5 px-4 text-center text-xs space-y-1.5"
+        className={`border-t pt-5 px-4 text-center text-xs space-y-1.5 ${
+          stickyCtaDismissed ? 'pb-5' : 'pb-24 md:pb-5'
+        }`}
         style={{ borderColor: 'var(--inverse-border)', color: 'var(--inverse-muted)' }}
       >
         <div>© {COPYRIGHT_YEAR} WordNest · Tự học tiếng Anh vững chắc mỗi ngày.</div>
@@ -311,5 +332,51 @@ export function MarketingFooter() {
         </div>
       </div>
     </footer>
+
+    {!stickyCtaDismissed && (
+      <div
+        data-testid="public-sticky-mobile-cta"
+        role="region"
+        aria-label="Hành động nhanh"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-md shadow-[0_-4px_18px_rgba(0,0,0,0.08)]"
+        style={{
+          backgroundColor: 'color-mix(in srgb, var(--card) 96%, transparent)',
+          borderColor: 'var(--border)',
+        }}
+      >
+        <div className="max-w-lg mx-auto flex items-center gap-2">
+          <Link
+            href="/?app=1"
+            className="flex-1 min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 transition-opacity active:opacity-90"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <span>Học thử miễn phí</span>
+            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+          </Link>
+          <Link
+            href="/bang-gia"
+            className="min-h-[42px] px-3 py-2 rounded-xl text-xs font-semibold border inline-flex items-center justify-center shrink-0 transition-colors active:opacity-85"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border2)',
+              color: 'var(--text)',
+            }}
+          >
+            Xem bảng giá
+          </Link>
+          <button
+            type="button"
+            data-testid="public-sticky-mobile-cta-close"
+            onClick={() => setStickyCtaDismissed(true)}
+            aria-label="Đóng thanh kêu gọi hành động"
+            className="min-w-[36px] min-h-[36px] rounded-xl inline-flex items-center justify-center shrink-0 cursor-pointer hover:opacity-80"
+            style={{ color: 'var(--text3)' }}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

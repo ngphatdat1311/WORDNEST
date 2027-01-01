@@ -1,5 +1,6 @@
 import type { ExamAttemptSummary, ExamMistakeRecord } from '../types/exam.ts';
-import type { PlacementProfile, StudyGoalTrack } from '../types/wordnest.ts';
+import type { PlacementProfile, StudyGoalTrack, WordItem } from '../types/wordnest.ts';
+import { addDaysToDateKey, localDateKey } from './srs.ts';
 
 export type ToeicPartId =
   | 'part1'
@@ -485,3 +486,136 @@ export function buildToeicAnalyticsReport(params: {
     forecastBasis,
   };
 }
+
+export interface FsrsForecastDay {
+  dayOffset: number;
+  dateKey: string;
+  label: string;
+  shortDate: string;
+  count: number;
+}
+
+export interface Fsrs7DayForecast {
+  days: FsrsForecastDay[];
+  todayCount: number;
+  overdueCount: number;
+  total7Days: number;
+  peakDayCount: number;
+  activeWordCount: number;
+  loadLevel: 'empty' | 'light' | 'moderate' | 'heavy';
+  pacingAdviceVi: string;
+}
+
+function parseYmdUtcMs(rawKey?: string): number | null {
+  if (typeof rawKey !== 'string') return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(rawKey.trim());
+  if (!match) return null;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const ms = Date.UTC(y, m - 1, d);
+  const dt = new Date(ms);
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {
+    return null;
+  }
+  return ms;
+}
+
+function formatDateKeyShort(dateKey: string): string {
+  const parts = dateKey.split('-');
+  if (parts.length !== 3) return dateKey;
+  return `${parts[2]}/${parts[1]}`;
+}
+
+/**
+ * Pure FSRS v5 7-day review load forecast (`Hôm nay`, `Ngày mai`, `T+2`..`T+6`).
+ * Suspended cards are excluded; overdue cards (`srsDue < today`) are tallied in both
+ * `overdueCount` and `days[0].count` (due today), and unscheduled cards (`!srsDue`) count toward today.
+ */
+export function buildFsrs7DayForecast(
+  vocabList: readonly Pick<WordItem, 'srsDue' | 'suspended'>[],
+  nowMs?: number
+): Fsrs7DayForecast {
+  const refDate =
+    typeof nowMs === 'number' && Number.isFinite(nowMs) ? new Date(nowMs) : new Date();
+  const todayKey = localDateKey(refDate);
+  const todayUtcMs = parseYmdUtcMs(todayKey) ?? Date.UTC(refDate.getUTCFullYear(), refDate.getUTCMonth(), refDate.getUTCDate());
+
+  const labels = ['Hôm nay', 'Ngày mai', 'T+2', 'T+3', 'T+4', 'T+5', 'T+6'] as const;
+  const days: FsrsForecastDay[] = labels.map((label, dayOffset) => {
+    const dateKey = addDaysToDateKey(todayKey, dayOffset);
+    return {
+      dayOffset,
+      dateKey,
+      label,
+      shortDate: formatDateKeyShort(dateKey),
+      count: 0,
+    };
+  });
+
+  let overdueCount = 0;
+  let activeWordCount = 0;
+
+  for (const item of vocabList) {
+    if (!item || item.suspended) continue;
+    activeWordCount += 1;
+
+    if (!item.srsDue) {
+      days[0].count += 1;
+      continue;
+    }
+
+    const dueUtcMs = parseYmdUtcMs(item.srsDue);
+    if (dueUtcMs === null) {
+      days[0].count += 1;
+      continue;
+    }
+
+    const diffDays = Math.round((dueUtcMs - todayUtcMs) / 86400000);
+    if (diffDays < 0) {
+      overdueCount += 1;
+      days[0].count += 1;
+    } else if (diffDays <= 6) {
+      days[diffDays].count += 1;
+    }
+  }
+
+  const todayCount = days[0].count;
+  const total7Days = days.reduce((sum, d) => sum + d.count, 0);
+  const peakDayCount = days.reduce((max, d) => (d.count > max ? d.count : max), 0);
+
+  let loadLevel: Fsrs7DayForecast['loadLevel'] = 'light';
+  let pacingAdviceVi =
+    'Nhịp ôn 7 ngày tới rất nhẹ nhàng (chỉ khoảng 3–5 phút/ngày). Duy trì đều đặn mỗi ngày để khóa chặt trí nhớ dài hạn nhé!';
+
+  if (activeWordCount === 0) {
+    loadLevel = 'empty';
+    pacingAdviceVi =
+      'Chưa có từ nào trong Sổ từ FSRS v5. Lưu vài từ mới khi luyện đề hoặc nghe chép để hệ thống tự lên lịch ôn giúp bạn nhé.';
+  } else if (total7Days === 0) {
+    loadLevel = 'light';
+    pacingAdviceVi =
+      '7 ngày tới bạn chưa có thẻ nào đến hạn ôn — trí nhớ đang rất vững! Bạn có thể nạp thêm 5–10 từ mới mỗi ngày.';
+  } else if (overdueCount >= 25 || todayCount >= 40) {
+    loadLevel = 'heavy';
+    pacingAdviceVi =
+      'Hôm nay có nhiều thẻ dồn lại — đừng áp lực ôn hết một lúc nhé! Chia nhỏ 15–20 thẻ mỗi phiên (5–7 phút) để giữ nhịp nhẹ nhàng mà không bị ngợp.';
+  } else if (total7Days >= 70 || peakDayCount >= 20) {
+    loadLevel = 'moderate';
+    pacingAdviceVi =
+      'Khối lượng ôn 7 ngày tới ở mức vừa phải. Giữ nhịp 10–15 phút mỗi ngày sẽ giúp bạn quét gọn thẻ đến hạn mà vẫn nhẹ đầu.';
+  }
+
+  return {
+    days,
+    todayCount,
+    overdueCount,
+    total7Days,
+    peakDayCount,
+    activeWordCount,
+    loadLevel,
+    pacingAdviceVi,
+  };
+}
+

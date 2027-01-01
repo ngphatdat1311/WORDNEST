@@ -172,7 +172,7 @@ export function canAccessExam(
     allowed: false,
     requiredTier: 'self_study',
     reasonVi:
-      'Gói Trải Nghiệm mở miễn phí bộ đề mẫu TOEIC 450–550 · Bộ 1. Nâng cấp gói Tự Học (149k/năm) hoặc Gia Sư Pro để mở toàn bộ 12 Bộ Đề Thực Chiến (2.400 câu)!',
+      'Gói Trải Nghiệm mở miễn phí bộ đề mẫu TOEIC 450–550 · Bộ 1. Nâng cấp gói Tự Học (149k/năm) hoặc Gia Sư Pro để mở toàn bộ 14 Bộ Đề Thực Chiến (2.800 câu)!',
   };
 }
 

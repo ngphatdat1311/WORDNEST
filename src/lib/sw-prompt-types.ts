@@ -19,6 +19,8 @@ export interface SpeakingPromptItem {
   topic: string;
   question: string;
   cuePoints?: string[];
+  imageUrl?: string;
+  imageAltVi?: string;
   targetSec: number;
   outlineVi: string[];
   bandVocab: SwBandVocabItem[];
@@ -32,6 +34,8 @@ export interface WritingPromptItem {
   taskLabel: string;
   topic: string;
   prompt: string;
+  imageUrl?: string;
+  imageAltVi?: string;
   targetWords: number;
   outlineVi: string[];
   bandVocab: SwBandVocabItem[];

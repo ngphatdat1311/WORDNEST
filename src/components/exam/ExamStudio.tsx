@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import confetti from 'canvas-confetti';
 import { installMobileAudioUnlock, stopAllAudioChannels } from '@/lib/audio-coordinator';
 import {
   gradeExamAttempt,
@@ -101,6 +100,8 @@ export function ExamStudio({
 }: ExamStudioProps) {
   const [mode, setMode] = useState<ExamMode>(initialMode);
   const [isPaused, setIsPaused] = useState(false);
+  const [zenMode, setZenMode] = useState(false);
+  const handleToggleZenMode = useCallback(() => setZenMode((prev) => !prev), []);
   const [activePartScope, setActivePartScope] = useState<{
     partNum: number;
     label: string;
@@ -576,7 +577,12 @@ export function ExamStudio({
         setAttemptResult({ summary, perQuestionCorrect });
         setMode('review');
         const ratio = summary.totalCount > 0 ? summary.correctCount / summary.totalCount : 0;
-        if (hasKeyed && ratio >= 0.7) confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 }, disableForReducedMotion: true });
+        if (hasKeyed && ratio >= 0.7) {
+          void (async () => {
+            const { default: confetti } = await import('canvas-confetti');
+            confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 }, disableForReducedMotion: true });
+          })().catch(() => {});
+        }
         const wrapMsg = hasKeyed
           ? autoSubmitted
             ? `⏱️ **Hết giờ làm bài!** Bạn đạt **${summary.correctCount}/${summary.totalCount} (${summary.scoreLabel})**.\n\nBấm vào bất kỳ câu nào bị sai bên Phiếu trả lời hoặc bấm **"Hỏi Cô My"** để mình gạch thẳng chỗ bẫy trên đề và chữa chi tiết nhé!`
@@ -665,6 +671,7 @@ export function ExamStudio({
   }, [handleSubmitExam]);
 
   const exitExamStudioNow = useCallback(() => {
+    setZenMode(false);
     setLeaveMockConfirmOpen(false);
     if (typeof document !== 'undefined' && document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
@@ -817,6 +824,22 @@ export function ExamStudio({
     [exam.questions, paperMode, mode, abortTutorTurn, stopTutorVoice, setAnnotations]
   );
   useExamShortcuts({ questions: exam.questions, qIndex, mode, isPaused, onChangeIndex: (fn) => selectQuestionRow(fn(qIndexRef.current)), onSelectAnswer: handleSelectAnswer, onToggleFlag: handleToggleFlag });
+
+  // Keyboard shortcut Z to toggle Zen Exam Mode (focus mode)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable)) return;
+      if (e.key === 'z' || e.key === 'Z') {
+        e.preventDefault();
+        setZenMode((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Decoupled from composer input state (T9-04): receives text directly from TutorChatInputBar
   const handleSendStudentChat = useCallback(
@@ -1067,10 +1090,13 @@ export function ExamStudio({
     <div
       data-testid="exam-studio-root"
       data-zone="exam"
+      data-zen-mode={zenMode ? 'true' : 'false'}
       className={
-        expandedWorkspace
-          ? 'fixed inset-0 z-40 flex flex-col gap-1.5 sm:gap-2.5 p-2 sm:p-3 overflow-hidden'
-          : 'fixed top-14 bottom-0 top-[var(--shell-header-h)] lg:top-0 lg:bottom-0 left-0 lg:left-[var(--shell-sidebar-w)] right-0 z-30 flex flex-col gap-1.5 sm:gap-2.5 p-2 sm:p-3 overflow-hidden'
+        zenMode
+          ? 'fixed inset-0 z-40 flex flex-col gap-1 sm:gap-1.5 p-1 sm:p-1.5 max-w-none overflow-hidden'
+          : expandedWorkspace
+            ? 'fixed inset-0 z-40 flex flex-col gap-1.5 sm:gap-2.5 p-2 sm:p-3 overflow-hidden'
+            : 'fixed top-14 bottom-0 top-[var(--shell-header-h)] lg:top-0 lg:bottom-0 left-0 lg:left-[var(--shell-sidebar-w)] right-0 z-30 flex flex-col gap-1.5 sm:gap-2.5 p-2 sm:p-3 overflow-hidden'
       }
       style={{ backgroundColor: 'var(--bg)' }}
     >
@@ -1097,6 +1123,8 @@ export function ExamStudio({
         }}
         expandedWorkspace={expandedWorkspace}
         isFullscreen={isFullscreen}
+        zenMode={zenMode}
+        onToggleZenMode={handleToggleZenMode}
         onBack={handleRequestBack}
         onSetPaperMode={setPaperMode}
         onAutoSubmitOnTimeUp={handleAutoSubmitOnTimeUp}
@@ -1148,17 +1176,17 @@ export function ExamStudio({
       <div
         ref={splitContainerRef}
         className={`flex flex-col lg:flex-row items-stretch flex-1 min-h-0 ${
-          isResizingSplit ? 'select-none' : ''
-        }`}
+          zenMode ? 'max-w-none w-full' : ''
+        } ${isResizingSplit ? 'select-none' : ''}`}
       >
         {/* LEFT PANE: WORD-STYLE LATEX EXAM PAPER / ORIGINAL PDF */}
         <section
-          className={`min-h-0 h-full min-w-0 flex flex-col ${
+          className={`min-h-0 h-full min-w-0 flex flex-col ${zenMode ? 'max-w-none' : ''} ${
             mobilePane === 'paper'
               ? 'flex flex-1 lg:flex-none lg:shrink-0 lg:basis-[var(--wn-paper-width)]'
               : 'hidden lg:flex lg:flex-none lg:shrink-0 lg:basis-[var(--wn-paper-width)]'
           }`}
-          style={{ '--wn-paper-width': `${paperWidthPct}%` } as React.CSSProperties}
+          style={{ '--wn-paper-width': `${zenMode ? Math.max(paperWidthPct, 70) : paperWidthPct}%` } as React.CSSProperties}
         >
           {paperMode === 'word' && !latexSource && typesettingLatex ? (
             <ExamPaperStatusCard

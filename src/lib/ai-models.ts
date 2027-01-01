@@ -2,8 +2,8 @@
  * Centralized Gemini model configuration for WordNest AI services.
  * Live-verified against Google AI Studio (v1beta, supports both AIza... and AQ.... keys):
  * - Fast tier: gemini-flash-lite-latest (~1-2s TTFT, works cleanly on Free & Paid tiers)
- * - Deep/Pro tier: gemini-3.5-flash (thinkingLevel: low, deep structured analysis) with
- *   seamless fallback to gemini-flash-lite-latest / gemini-3.5-flash-lite on quota/latency spikes.
+ * - Deep/Pro tier: gemini-3.8-flash (thinkingLevel: low, deep structured analysis) with
+ *   seamless fallback to gemini-3.5-flash / gemini-3.6-flash / gemini-3.5-flash-lite / gemini-flash-lite-latest.
  */
 
 export const GEMINI_TTS_MODEL = 'gemini-3.8-flash-lite-tts' as const;
@@ -35,6 +35,7 @@ export const GEMINI_FAST_MODELS = [
 ] as const;
 
 export const GEMINI_DEEP_MODELS = [
+  'gemini-3.8-flash',
   'gemini-3.5-flash',
   'gemini-3.6-flash',
   'gemini-3.5-flash-lite',
@@ -48,10 +49,75 @@ export const GEMINI_MULTIMODAL_MODELS = [
   'gemini-3.5-flash',
 ] as const;
 
+export type GeminiModelTier = 'fast' | 'deep' | 'multimodal' | 'lite';
+
+export interface ResolveEffectiveModelChainOptions {
+  /** Explicitly toggle Auto-Eco Switch. When omitted, checks budgetUtilizationRatio >= 0.8 and WORDNEST_AI_ECO_MODE=1. */
+  ecoMode?: boolean;
+  /** Optional daily AI budget utilization ratio (0..1+). Activates Eco Switch automatically at >= 0.8 (80%). */
+  budgetUtilizationRatio?: number;
+}
+
+export function isAiEcoModeActive(options?: ResolveEffectiveModelChainOptions): boolean {
+  if (typeof options?.ecoMode === 'boolean') return options.ecoMode;
+  if (
+    typeof options?.budgetUtilizationRatio === 'number' &&
+    Number.isFinite(options.budgetUtilizationRatio) &&
+    options.budgetUtilizationRatio >= 0.8
+  ) {
+    return true;
+  }
+  const envFlag =
+    typeof process !== 'undefined' && process.env
+      ? String(process.env.WORDNEST_AI_ECO_MODE || '').trim().toLowerCase()
+      : '';
+  return envFlag === '1' || envFlag === 'true' || envFlag === 'on';
+}
+
+/**
+ * Resolves the effective Gemini model fallback chain for a requested tier.
+ * Auto-Eco Switch: when ecoMode is active (daily budget >= 80% or WORDNEST_AI_ECO_MODE=1),
+ * promotes `GEMINI_LITE_MODELS` to the front of the chain to protect >70% gross margin
+ * on Pro 69k without hard-blocking learners.
+ */
+export function resolveEffectiveModelChain(
+  requestedTier: GeminiModelTier,
+  options?: ResolveEffectiveModelChainOptions
+): readonly string[] {
+  const baseChain: readonly string[] =
+    requestedTier === 'deep'
+      ? GEMINI_DEEP_MODELS
+      : requestedTier === 'multimodal'
+        ? GEMINI_MULTIMODAL_MODELS
+        : requestedTier === 'lite'
+          ? GEMINI_LITE_MODELS
+          : GEMINI_FAST_MODELS;
+
+  if (!isAiEcoModeActive(options)) {
+    return baseChain;
+  }
+
+  const seen = new Set<string>();
+  const ecoChain: string[] = [];
+  for (const model of GEMINI_LITE_MODELS) {
+    if (!seen.has(model)) {
+      seen.add(model);
+      ecoChain.push(model);
+    }
+  }
+  for (const model of baseChain) {
+    if (!seen.has(model)) {
+      seen.add(model);
+      ecoChain.push(model);
+    }
+  }
+  return ecoChain;
+}
+
 /**
  * Automatic Flash <-> Deep/Pro router (like Gemini web's "Auto" mode):
  * - Simple/quick turns (vocab lookup, short Part 1-2 check, greetings) -> Fast Flash Lite (~1-2s)
- * - Complex reasoning (Part 6-7, IELTS Reading, detailed explanations, comparisons, exam strategy, long prompts) -> Deep Gemini 3.5 Flash
+ * - Complex reasoning (Part 6-7, IELTS Reading, detailed explanations, comparisons, exam strategy, long prompts) -> Deep Gemini 3.8 Flash
  */
 export function shouldRouteToProModel(params: {
   speedProfile?: string;

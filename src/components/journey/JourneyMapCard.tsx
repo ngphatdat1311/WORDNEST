@@ -49,11 +49,9 @@ interface JourneyMapCardProps {
 
 const VISITED_NODES_STORAGE_KEY = 'wn_journey_visited_nodes_v1';
 
-function readVisitedJourneyNodes(): Record<string, true> {
-  if (typeof window === 'undefined') return {};
+function parseVisitedNodesRaw(raw: string | null): Record<string, true> {
+  if (!raw) return {};
   try {
-    const raw = window.sessionStorage.getItem(VISITED_NODES_STORAGE_KEY);
-    if (!raw) return {};
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (!parsed || typeof parsed !== 'object') return {};
     const out: Record<string, true> = {};
@@ -66,13 +64,43 @@ function readVisitedJourneyNodes(): Record<string, true> {
   }
 }
 
+function readVisitedJourneyNodes(): Record<string, true> {
+  if (typeof window === 'undefined') return {};
+  let fromLocal: Record<string, true> = {};
+  let fromSession: Record<string, true> = {};
+  try {
+    fromLocal = parseVisitedNodesRaw(window.localStorage.getItem(VISITED_NODES_STORAGE_KEY));
+  } catch {
+    // ignore storage restrictions
+  }
+  try {
+    fromSession = parseVisitedNodesRaw(window.sessionStorage.getItem(VISITED_NODES_STORAGE_KEY));
+  } catch {
+    // ignore storage restrictions
+  }
+  const merged: Record<string, true> = { ...fromSession, ...fromLocal };
+  if (Object.keys(fromSession).length > 0 && Object.keys(merged).length > Object.keys(fromLocal).length) {
+    try {
+      window.localStorage.setItem(VISITED_NODES_STORAGE_KEY, JSON.stringify(merged));
+    } catch {
+      // ignore storage restrictions
+    }
+  }
+  return merged;
+}
+
 function markVisitedJourneyNode(stageId: string, node: 'listening' | 'practice'): Record<string, true> {
   const next = { ...readVisitedJourneyNodes(), [`${stageId}:${node}`]: true as const };
   if (typeof window !== 'undefined') {
+    const serialized = JSON.stringify(next);
     try {
-      window.sessionStorage.setItem(VISITED_NODES_STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem(VISITED_NODES_STORAGE_KEY, serialized);
     } catch {
-      // ignore storage restrictions
+      try {
+        window.sessionStorage.setItem(VISITED_NODES_STORAGE_KEY, serialized);
+      } catch {
+        // ignore storage restrictions
+      }
     }
   }
   return next;

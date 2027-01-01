@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
-import { BookmarkPlus, ChevronDown, ChevronUp, RotateCcw, Save, Share2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { BookmarkPlus, Check, ChevronDown, ChevronUp, Crown, RotateCcw, Save, Share2 } from 'lucide-react';
 import { ShareableResultCardModal } from '@/components/ShareableResultCardModal';
 import { SKILL_TAG_LABELS_VI } from '@/lib/exam-catalog';
 import type { ExamDraftRecord } from '@/lib/exam-draft-storage';
+import { trackFunnelEvent } from '@/lib/observability-funnel';
 import { useDialogA11y, useModalEscape } from '@/lib/use-focus-trap';
+import { useWordNestStore } from '@/store/useWordNestStore';
 import type { ExamAttemptSummary, ExamQuestion } from '@/types/exam';
 import { formatClock } from './studio-helpers';
 
@@ -19,7 +21,11 @@ interface ExamResultSummaryBannerProps {
   onOpenShareModal: () => void;
   onCloseShareModal: () => void;
   onImportVocab: () => void;
+  mistakeVocabCount?: number;
+  mistakeVocabSaved?: boolean;
+  onSaveMistakeVocab?: () => void;
   onPracticeMistakes?: () => void;
+  onOpenUpgrade?: () => void;
   onToast: (msg: string, variant?: 'default' | 'success' | 'error') => void;
 }
 
@@ -33,11 +39,58 @@ export const ExamResultSummaryBanner = React.memo(function ExamResultSummaryBann
   onOpenShareModal,
   onCloseShareModal,
   onImportVocab,
+  mistakeVocabCount,
+  mistakeVocabSaved,
+  onSaveMistakeVocab,
   onPracticeMistakes,
+  onOpenUpgrade,
   onToast,
 }: ExamResultSummaryBannerProps) {
   const wrongCount = Math.max(0, summary.totalCount - summary.correctCount);
   const [collapsed, setCollapsed] = useState(false);
+  const [localVocabSaved, setLocalVocabSaved] = useState(false);
+  const [localMistakeVocabSaved, setLocalMistakeVocabSaved] = useState(false);
+  const plan = useWordNestStore((s) => s.activePlanTier);
+  const isFreePlan = plan === 'free';
+  const trackedFreeSubmitRef = useRef(false);
+
+  const isVocabSaved = vocabImported || localVocabSaved;
+  const isMistakeSaved = Boolean(mistakeVocabSaved) || localMistakeVocabSaved;
+  const resolvedMistakeVocabCount =
+    typeof mistakeVocabCount === 'number' ? Math.max(0, mistakeVocabCount) : 0;
+  const showDedicatedMistakeVocabBtn =
+    Boolean(onSaveMistakeVocab) &&
+    !summary.unkeyed &&
+    (resolvedMistakeVocabCount > 0 || wrongCount > 0);
+
+  const handleImportVocabClick = () => {
+    if (isVocabSaved) return;
+    setLocalVocabSaved(true);
+    onImportVocab();
+  };
+
+  const handleSaveMistakeVocabClick = () => {
+    if (isMistakeSaved || !onSaveMistakeVocab) return;
+    setLocalMistakeVocabSaved(true);
+    onSaveMistakeVocab();
+    onToast(
+      resolvedMistakeVocabCount > 0
+        ? `Đã lưu ${resolvedMistakeVocabCount} từ vựng từ câu sai vào Sổ từ FSRS!`
+        : 'Đã lưu từ vựng từ các câu sai vào Sổ từ FSRS!',
+      'success'
+    );
+  };
+
+  useEffect(() => {
+    if (!isFreePlan || trackedFreeSubmitRef.current) return;
+    trackedFreeSubmitRef.current = true;
+    trackFunnelEvent('funnel_free_exam_submit', {
+      mode: summary.mode,
+      total_questions: summary.totalCount,
+      correct_count: summary.correctCount,
+      unkeyed: Boolean(summary.unkeyed),
+    });
+  }, [isFreePlan, summary.mode, summary.totalCount, summary.correctCount, summary.unkeyed]);
   return (
     <>
       <div
@@ -113,22 +166,64 @@ export const ExamResultSummaryBanner = React.memo(function ExamResultSummaryBann
                   Luyện lại lỗi sai
                 </button>
               )}
+              {showDedicatedMistakeVocabBtn && (
+                <button
+                  type="button"
+                  data-testid="btn-save-mistake-vocab-fsrs"
+                  disabled={isMistakeSaved}
+                  onClick={handleSaveMistakeVocabClick}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors disabled:opacity-75 cursor-pointer hover:opacity-90"
+                  style={{
+                    borderColor: isMistakeSaved ? 'var(--green-border)' : 'var(--accent)',
+                    backgroundColor: isMistakeSaved ? 'var(--green-soft)' : 'var(--accent-soft)',
+                    color: isMistakeSaved ? 'var(--green-text)' : 'var(--accent-text)',
+                  }}
+                >
+                  {isMistakeSaved ? (
+                    <Check className="w-3.5 h-3.5" />
+                  ) : (
+                    <BookmarkPlus className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {isMistakeSaved
+                      ? resolvedMistakeVocabCount > 0
+                        ? `Đã lưu ${resolvedMistakeVocabCount} từ câu sai vào FSRS`
+                        : 'Đã lưu từ câu sai vào FSRS'
+                      : resolvedMistakeVocabCount > 0
+                        ? `Lưu ${resolvedMistakeVocabCount} từ câu sai vào FSRS`
+                        : 'Lưu từ câu sai vào FSRS'}
+                  </span>
+                </button>
+              )}
               {vocabHighlightsCount > 0 && (
                 <button
                   type="button"
-                  disabled={vocabImported}
-                  onClick={onImportVocab}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors disabled:opacity-60 cursor-pointer"
+                  data-testid={
+                    showDedicatedMistakeVocabBtn
+                      ? 'btn-save-exam-vocab-fsrs'
+                      : 'btn-save-mistake-vocab-fsrs'
+                  }
+                  disabled={isVocabSaved}
+                  onClick={handleImportVocabClick}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors disabled:opacity-75 cursor-pointer hover:opacity-90"
                   style={{
-                    borderColor: vocabImported ? 'var(--green-border)' : 'var(--accent)',
-                    backgroundColor: vocabImported ? 'var(--green-soft)' : 'var(--accent-soft)',
-                    color: vocabImported ? 'var(--green-text)' : 'var(--accent-text)',
+                    borderColor: isVocabSaved ? 'var(--green-border)' : 'var(--accent)',
+                    backgroundColor: isVocabSaved ? 'var(--green-soft)' : 'var(--accent-soft)',
+                    color: isVocabSaved ? 'var(--green-text)' : 'var(--accent-text)',
                   }}
                 >
-                  <BookmarkPlus className="w-3.5 h-3.5" />
-                  {vocabImported
-                    ? `Đã lưu ${vocabHighlightsCount} từ vào Sổ từ`
-                    : `Lưu ${vocabHighlightsCount} từ vào Sổ từ`}
+                  {isVocabSaved ? (
+                    <Check className="w-3.5 h-3.5" />
+                  ) : (
+                    <BookmarkPlus className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {isVocabSaved
+                      ? `Đã lưu ${vocabHighlightsCount} từ vào Sổ từ FSRS`
+                      : !summary.unkeyed && wrongCount > 0 && !showDedicatedMistakeVocabBtn
+                        ? `Lưu ${vocabHighlightsCount} từ vào FSRS (${wrongCount} câu sai)`
+                        : `Lưu ${vocabHighlightsCount} từ vào Sổ từ FSRS`}
+                  </span>
                 </button>
               )}
             </>
@@ -146,6 +241,51 @@ export const ExamResultSummaryBanner = React.memo(function ExamResultSummaryBann
           </button>
         </div>
       </div>
+
+      {isFreePlan && !collapsed && (
+        <div
+          data-testid="exam-result-soft-paywall"
+          className="rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0"
+          style={{
+            backgroundColor: 'var(--accent-soft)',
+            borderColor: 'var(--border2)',
+          }}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <Crown className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+            <p className="text-xs font-medium leading-snug" style={{ color: 'var(--text)' }}>
+              Mở trọn 14 Bộ Đề Thực Chiến (2.800 câu) &amp; lời giải chi tiết chỉ từ{' '}
+              <strong style={{ color: 'var(--accent-text)' }}>149k/năm</strong>
+            </p>
+          </div>
+          {onOpenUpgrade ? (
+            <button
+              type="button"
+              data-testid="btn-exam-result-soft-paywall-cta"
+              onClick={() => {
+                trackFunnelEvent('funnel_paywall_hit', { trigger: 'exam_result_soft_paywall' });
+                onOpenUpgrade();
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white shrink-0 cursor-pointer hover:opacity-90"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              Xem gói nâng cấp
+            </button>
+          ) : (
+            <a
+              href="/bang-gia"
+              data-testid="btn-exam-result-soft-paywall-cta"
+              onClick={() => {
+                trackFunnelEvent('funnel_paywall_hit', { trigger: 'exam_result_soft_paywall' });
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white shrink-0 hover:opacity-90"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              Xem gói nâng cấp
+            </a>
+          )}
+        </div>
+      )}
 
       <ShareableResultCardModal
         open={showShareResultModal}

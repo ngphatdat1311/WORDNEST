@@ -5,6 +5,7 @@
 
 import { writeAuditLogSafe } from '../helpers.ts';
 import { ensureCommercialTables } from '../schema.ts';
+import { sendOpsTelegramAlert } from '../telegram-alert.ts';
 import {
   PAYOS_ORPHAN_NOT_FOUND_GRACE_MS,
   type Env,
@@ -123,6 +124,8 @@ export async function reconcilePendingPayosOrdersWorker(
     errors: 0,
     results: [],
   };
+  const payosConnectionErrorOrders: string[] = [];
+  let lastPayosConnectionError = '';
 
   for (const ord of selected) {
     try {
@@ -162,6 +165,11 @@ export async function reconcilePendingPayosOrdersWorker(
           ord.order_code,
           `Cron đối soát đơn #${ord.order_code} bị từ chối (${fulfilled.reason}): ${fulfilled.error || ''}`
         );
+        void sendOpsTelegramAlert(env, {
+          level: 'critical',
+          title: 'PayOS Cron từ chối kích hoạt đơn',
+          details: `Đơn #${ord.order_code} (${fulfilled.reason || 'rejected'}): ${fulfilled.error || 'Không rõ lý do'}`,
+        });
       }
       continue;
     }
@@ -235,6 +243,8 @@ export async function reconcilePendingPayosOrdersWorker(
       .run();
     if (live.kind === 'NETWORK_ERROR' || live.kind === 'API_ERROR') {
       summary.errors += 1;
+      payosConnectionErrorOrders.push(ord.order_code);
+      lastPayosConnectionError = live.kind;
       summary.results.push({
         orderCode: ord.order_code,
         action: 'error',
@@ -249,13 +259,28 @@ export async function reconcilePendingPayosOrdersWorker(
     }
     summary.pendingKept += 1;
     } catch (err) {
+      const errName = err instanceof Error ? err.name : 'UnknownError';
       summary.errors += 1;
+      payosConnectionErrorOrders.push(ord.order_code);
+      lastPayosConnectionError = errName;
       summary.results.push({
         orderCode: ord.order_code,
         action: 'error',
-        detail: err instanceof Error ? err.name : 'UnknownError',
+        detail: errName,
       });
     }
+  }
+
+  if (payosConnectionErrorOrders.length > 0) {
+    const sampleCodes = payosConnectionErrorOrders
+      .slice(0, 5)
+      .map((code) => `#${code}`)
+      .join(', ');
+    void sendOpsTelegramAlert(env, {
+      level: 'warn',
+      title: 'Lỗi kết nối PayOS khi đối soát Cron',
+      details: `${payosConnectionErrorOrders.length} đơn gặp lỗi (${lastPayosConnectionError}): ${sampleCodes}`,
+    });
   }
 
   // BILL-004: Expire stale pending PayOS orders older than 72h so users are never permanently locked

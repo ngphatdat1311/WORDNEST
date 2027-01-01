@@ -53,7 +53,7 @@
 
 ## 4. CLOUDFLARE D1/R2 LAKEHOUSE & TOÁN HỌC 0Đ GPU
 
-### 4.1. Migration `0017_data_moat_psychometrics.sql` (Thuần Bổ Sung · 0 PII · Tuân Thủ NĐ 13/2023)
+### 4.1. Migration `0018_data_moat_psychometrics.sql` (Thuần Bổ Sung · 0 PII · Tuân Thủ NĐ 13/2023)
 Gồm 6 bảng nhẹ (mọi batch upsert chia chunk `<= 80` bound params/statement):
 1. `item_psychometrics(question_id, band_bucket)` — Bản đồ lỗi sai người Việt + tham số `irt_b`, `irt_a`, `point_biserial`, `qa_flag` (`ok | low_discrim | too_easy | too_hard | distractor_dead`).
 2. `audio_hotspot_stats(exam_id, bucket_5s)` — Heatmap giây tua lại / giảm tốc / xem transcript theo ô 5 giây.

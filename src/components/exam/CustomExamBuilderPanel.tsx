@@ -365,7 +365,7 @@ export function CustomExamBuilderPanel({
             type="button"
             data-testid="builder-mode-market"
             onClick={() => setBuilderMode('market')}
-            className="p-2.5 sm:p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5"
+            className="p-2.5 sm:p-3 rounded-xl border text-left transition-colors cursor-pointer flex items-center gap-2.5"
             style={{
               backgroundColor: builderMode === 'market' ? 'var(--accent-soft)' : 'var(--bg)',
               borderColor: builderMode === 'market' ? 'var(--accent)' : 'var(--border)',
@@ -394,7 +394,7 @@ export function CustomExamBuilderPanel({
             type="button"
             data-testid="builder-mode-random"
             onClick={() => setBuilderMode('random')}
-            className="p-2.5 sm:p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5"
+            className="p-2.5 sm:p-3 rounded-xl border text-left transition-colors cursor-pointer flex items-center gap-2.5"
             style={{
               backgroundColor: builderMode === 'random' ? 'var(--accent-soft)' : 'var(--bg)',
               borderColor: builderMode === 'random' ? 'var(--accent)' : 'var(--border)',
@@ -494,7 +494,7 @@ export function CustomExamBuilderPanel({
                     data-testid={`topic-chip-${topic.id}`}
                     onClick={() => toggleTopic(topic.id)}
                     aria-pressed={checked}
-                    className="p-3 rounded-xl border text-left transition-all cursor-pointer space-y-1"
+                    className="p-3 rounded-xl border text-left transition-colors cursor-pointer space-y-1"
                     style={{
                       backgroundColor: checked ? 'var(--accent-soft)' : 'var(--bg)',
                       borderColor: checked ? 'var(--accent)' : 'var(--border)',
@@ -560,7 +560,7 @@ export function CustomExamBuilderPanel({
                     data-testid={`grammar-chip-${gp.id}`}
                     onClick={() => toggleGrammar(gp.id)}
                     aria-pressed={checked}
-                    className="w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-2"
+                    className="w-full p-2.5 rounded-xl border text-left transition-colors cursor-pointer flex items-start justify-between gap-2"
                     style={{
                       backgroundColor: checked ? 'var(--accent-soft)' : 'var(--bg)',
                       borderColor: checked ? 'var(--accent)' : 'var(--border)',

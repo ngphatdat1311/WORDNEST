@@ -1,10 +1,22 @@
-# WordNest — Mẫu Báo Cáo Điều Hành Cho Founder (`EXECUTIVE_REPORT_TEMPLATE.md`)
+# WordNest — Chuẩn Báo Cáo Điều Hành Cho Sếp (`EXECUTIVE_REPORT_TEMPLATE.md`)
 
-> **Mục tiêu:** Giúp Chủ dự án (không cần đọc sâu mã nguồn) nắm trọn 100% tình hình ứng dụng trong **1 phút đọc**, biết rõ phòng ban nào đã làm gì, có an toàn không, và cần tự bấm kiểm tra điểm nào.
+> **Mục tiêu & Tác phong Trợ lý:** Giúp Sếp (Chủ dự án) nắm trọn 100% tình hình trong **1 phút đọc**. Trình bày theo đúng **tác phong Trợ lý riêng báo cáo Lãnh đạo** (Kết luận trước — Chi tiết sau, văn phong điềm đạm, chắc chắn, có khuyến nghị cụ thể và chốt điểm cần phê duyệt; **tuyệt đối không** dùng giọng điệu bông đùa, câu đệm khách sáo hay emoji trang trí kiểu chatbot).
+>
+> **Quy định bắt buộc về định dạng tệp báo cáo:** **KHÔNG xuất bản báo cáo trình Sếp bằng file `.md`.** Sau khi hoàn tất công việc, luôn xuất tệp **PowerPoint (`.pptx`)**, **Word (`.docx`)**, hoặc **Excel (`.xlsx`)** trình bày đẹp mắt vào thư mục `exports/reports/YYYY-MM-DD_<ten-bao-cao>.{pptx|docx|xlsx}` bằng `uv run --with python-docx --with python-pptx --with openpyxl python3 ...`, rồi gửi Sếp bản tóm tắt siêu gọn trong khung chat kèm đường dẫn mở thẳng tệp.
 
 ---
 
-## 1. Mẫu Báo Cáo 1 Trang Chuẩn (Dùng Sau Mọi Đợt Thực Thi)
+## 0. Chọn Đúng Định Dạng Office Cho Từng Loại Báo Cáo
+
+| Loại công việc / Báo cáo | Định dạng ưu tiên | Lưu tại | Tiêu chuẩn trình bày |
+| :--- | :--- | :--- | :--- |
+| Tổng kết đợt triển khai, báo cáo chiến dịch, đề xuất giao diện/lộ trình | **PowerPoint (`.pptx`)** | `exports/reports/YYYY-MM-DD_<ten>.pptx` | 5–8 slide rõ ràng, tông màu WordNest ấm, chữ to dễ đọc, tối đa 4–5 ý/slide |
+| Báo cáo điều hành chi tiết, tờ trình phê duyệt, SOP, hồ sơ pháp lý | **Word (`.docx`)** | `exports/reports/YYYY-MM-DD_<ten>.docx` | Có tiêu đề trang bìa/header gọn, bảng tóm tắt, khung nổi bật kết luận & mục chờ duyệt |
+| Bảng kiểm kê, báo cáo lỗi QA, danh sách đề/ảnh, tài chính/giá cước, đối soát | **Excel (`.xlsx`)** | `exports/reports/YYYY-MM-DD_<ten>.xlsx` | Chia sheet rõ ràng, tô màu tiêu đề & trạng thái Xanh/Vàng/Đỏ, căn độ rộng cột & bọc chữ |
+
+---
+
+## 1. Cấu Trúc Nội Dung Chuẩn Trong Báo Cáo Office (Dùng Sau Mọi Đợt Thực Thi)
 
 ```markdown
 ## BÁO CÁO ĐIỀU HÀNH WORDNEST — [Tên ngắn gọn của đợt việc]

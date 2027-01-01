@@ -8,14 +8,21 @@ import {
   isCloudGatewayMode,
 } from './auth/auth-storage.server.ts';
 
+import {
+  applyMaintenanceEnvOverride,
+  DEFAULT_MAINTENANCE_CONFIG,
+  normalizeMaintenanceConfig,
+  toPublicMaintenanceStatus,
+  type MaintenanceConfig,
+  type MaintenanceModeKind,
+  type PublicMaintenanceStatus,
+} from './maintenance-mode.ts';
+
+export type { MaintenanceConfig, MaintenanceModeKind, PublicMaintenanceStatus };
 export type SystemBannerLevel = 'info' | 'warning' | 'critical';
 
 export interface WordNestSystemConfig {
-  maintenanceMode: {
-    enabled: boolean;
-    message: string;
-    allowAdminBypass: boolean;
-  };
+  maintenanceMode: MaintenanceConfig;
   systemBanner: {
     enabled: boolean;
     level: SystemBannerLevel;
@@ -48,10 +55,7 @@ export interface SystemConfigRevision {
 }
 
 export interface PublicSystemStatus {
-  maintenanceMode: {
-    enabled: boolean;
-    message: string;
-  };
+  maintenanceMode: PublicMaintenanceStatus;
   systemBanner: {
     enabled: boolean;
     level: SystemBannerLevel;
@@ -74,12 +78,7 @@ const SYSTEM_CONFIG_HISTORY_KEY = 'system_config_history_v1';
 const MAX_CONFIG_REVISIONS = 10;
 
 export const DEFAULT_SYSTEM_CONFIG: WordNestSystemConfig = {
-  maintenanceMode: {
-    enabled: false,
-    message:
-      'WordNest đang bảo trì nhanh để nâng cấp hệ thống. Vui lòng quay lại sau ít phút nhé!',
-    allowAdminBypass: true,
-  },
+  maintenanceMode: { ...DEFAULT_MAINTENANCE_CONFIG },
   systemBanner: {
     enabled: false,
     level: 'info',
@@ -151,15 +150,7 @@ export function normalizeSystemConfig(
       : fallback.limits.freeDailyTutorTurns;
 
   return {
-    maintenanceMode: {
-      enabled:
-        typeof maint.enabled === 'boolean' ? maint.enabled : fallback.maintenanceMode.enabled,
-      message:
-        typeof maint.message === 'string' && maint.message.trim()
-          ? maint.message.trim().slice(0, 400)
-          : fallback.maintenanceMode.message,
-      allowAdminBypass: true,
-    },
+    maintenanceMode: normalizeMaintenanceConfig(maint, fallback.maintenanceMode),
     systemBanner: {
       enabled: typeof banner.enabled === 'boolean' ? banner.enabled : fallback.systemBanner.enabled,
       level,
@@ -250,9 +241,21 @@ export function clearSystemConfigCache(): void {
   cachedConfig = null;
 }
 
-export async function getSystemConfig(options: { bypassCache?: boolean } = {}): Promise<WordNestSystemConfig> {
+export async function getSystemConfig(
+  options: { bypassCache?: boolean; ignoreEnvOverride?: boolean } = {}
+): Promise<WordNestSystemConfig> {
+  const applyEnvIfNeeded = (cfg: WordNestSystemConfig): WordNestSystemConfig => {
+    if (options.ignoreEnvOverride) return cfg;
+    const effectiveMaintenance = applyMaintenanceEnvOverride(cfg.maintenanceMode, process.env);
+    if (effectiveMaintenance === cfg.maintenanceMode) return cfg;
+    return {
+      ...cfg,
+      maintenanceMode: effectiveMaintenance,
+    };
+  };
+
   if (!options.bypassCache && cachedConfig && Date.now() < cachedConfig.expiresAt) {
-    return cachedConfig.value;
+    return applyEnvIfNeeded(cachedConfig.value);
   }
 
   let config: WordNestSystemConfig = { ...DEFAULT_SYSTEM_CONFIG };
@@ -289,7 +292,7 @@ export async function getSystemConfig(options: { bypassCache?: boolean } = {}): 
   }
 
   cachedConfig = { value: config, expiresAt: Date.now() + CONFIG_CACHE_TTL_MS };
-  return config;
+  return applyEnvIfNeeded(config);
 }
 
 export async function getSystemConfigHistory(): Promise<SystemConfigRevision[]> {
@@ -314,6 +317,19 @@ export function summarizeConfigDiff(prev: WordNestSystemConfig, next: WordNestSy
   const parts: string[] = [];
   if (prev.maintenanceMode.enabled !== next.maintenanceMode.enabled) {
     parts.push(`Bảo trì=${next.maintenanceMode.enabled ? 'BẬT' : 'TẮT'}`);
+  }
+  if (prev.maintenanceMode.mode !== next.maintenanceMode.mode) {
+    parts.push(
+      `Loại bảo trì=${next.maintenanceMode.mode === 'updating' ? 'Cập nhật mới' : 'Bảo trì'}`
+    );
+  }
+  if (
+    prev.maintenanceMode.title !== next.maintenanceMode.title ||
+    prev.maintenanceMode.message !== next.maintenanceMode.message ||
+    prev.maintenanceMode.estimatedEndAt !== next.maintenanceMode.estimatedEndAt ||
+    prev.maintenanceMode.startsAt !== next.maintenanceMode.startsAt
+  ) {
+    parts.push('Cập nhật chi tiết bảo trì');
   }
   if (
     prev.systemBanner.enabled !== next.systemBanner.enabled ||
@@ -347,7 +363,7 @@ export async function saveSystemConfig(params: {
   actor: string;
   reason: string;
 }): Promise<{ config: WordNestSystemConfig; history: SystemConfigRevision[]; summary: string }> {
-  const prev = await getSystemConfig({ bypassCache: true });
+  const prev = await getSystemConfig({ bypassCache: true, ignoreEnvOverride: true });
   const nowIso = new Date().toISOString();
   const normalized: WordNestSystemConfig = {
     ...normalizeSystemConfig(params.nextConfig, prev),
@@ -385,10 +401,7 @@ export async function saveSystemConfig(params: {
 
 export function toPublicSystemStatus(config: WordNestSystemConfig): PublicSystemStatus {
   return {
-    maintenanceMode: {
-      enabled: config.maintenanceMode.enabled,
-      message: config.maintenanceMode.message,
-    },
+    maintenanceMode: toPublicMaintenanceStatus(config.maintenanceMode),
     systemBanner: {
       enabled: config.systemBanner.enabled,
       level: config.systemBanner.level,

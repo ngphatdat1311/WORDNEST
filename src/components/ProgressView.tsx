@@ -7,6 +7,7 @@ import {
   Award,
   BarChart3,
   BookOpen,
+  CalendarDays,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -33,7 +34,11 @@ import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
 import { getPlanEntitlements } from '@/lib/plan-entitlements';
 import { addDaysToDateKey, getEffectiveStreakCount, localDateKey } from '@/lib/srs';
 import { speakEnglish } from '@/lib/speech';
-import { buildToeicAnalyticsReport, type ToeicPartStat } from '@/lib/toeic-analytics';
+import {
+  buildFsrs7DayForecast,
+  buildToeicAnalyticsReport,
+  type ToeicPartStat,
+} from '@/lib/toeic-analytics';
 import { WORD_TYPE_VI as POS_LABELS } from '@/lib/ui-labels-vi';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import { WordType } from '@/types/wordnest';
@@ -147,6 +152,8 @@ export function ProgressView() {
       }),
     [examHistory, examMistakes, studyGoalTrack, placementProfile]
   );
+
+  const fsrsForecast = useMemo(() => buildFsrs7DayForecast(words), [words]);
 
   const shareCertificateData = useMemo<ShareableCertificateData>(() => {
     const scoreBig =
@@ -269,7 +276,7 @@ export function ProgressView() {
       <PageHeader
         bottomBorder
         title="Kết quả học"
-        subtitle="Toàn bộ tiến độ, dự báo điểm TOEIC và cài đặt học tập được đồng bộ tự động."
+        subtitle="Toàn bộ tiến độ, dự báo điểm TOEIC và lịch sử luyện tập của bạn."
         actions={
           <Button
             variant="soft"
@@ -761,6 +768,134 @@ export function ProgressView() {
         </section>
       </div>
 
+      {/* FSRS v5 7-Day Review Load Forecast */}
+      <section
+        data-testid="fsrs-7day-forecast-card"
+        className="bg-warm-card rounded-2xl p-5 space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold inline-flex items-center gap-1.5">
+              <CalendarDays className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+              Dự báo tải ôn từ vựng 7 ngày tới (FSRS v5)
+            </h2>
+            <p className="text-[11.5px]" style={{ color: 'var(--text3)' }}>
+              Số thẻ dự kiến đến hạn từng ngày để bạn chủ động chia nhịp ôn nhẹ nhàng
+            </p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <span
+              className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full tabular-nums"
+              style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
+            >
+              7 ngày tới: {fsrsForecast.total7Days} thẻ
+            </span>
+            {fsrsForecast.overdueCount > 0 && (
+              <span
+                data-testid="fsrs-overdue-badge"
+                className="text-[11px] font-bold px-2.5 py-0.5 rounded-full tabular-nums"
+                style={{ backgroundColor: 'var(--amber-soft)', color: 'var(--amber-text)' }}
+              >
+                Quá hạn: {fsrsForecast.overdueCount} thẻ
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* 7-Day Bar Chart */}
+        <div
+          className="rounded-xl border px-3 pt-4 pb-3"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+        >
+          <div
+            className="grid grid-cols-7 gap-1.5 sm:gap-3 items-end h-32"
+            role="img"
+            aria-label={`Biểu đồ dự báo ${fsrsForecast.total7Days} thẻ từ vựng đến hạn trong 7 ngày tới`}
+          >
+            {fsrsForecast.days.map((day) => {
+              const maxVal = Math.max(1, fsrsForecast.peakDayCount);
+              const heightPct = day.count > 0 ? Math.max(12, Math.round((day.count / maxVal) * 100)) : 5;
+              const isToday = day.dayOffset === 0;
+              const barColor = isToday
+                ? fsrsForecast.loadLevel === 'heavy'
+                  ? 'var(--gold)'
+                  : 'var(--accent)'
+                : day.count > 0
+                  ? 'color-mix(in srgb, var(--accent) 55%, var(--bg3))'
+                  : 'var(--bg3)';
+              return (
+                <div
+                  key={day.dateKey}
+                  className="flex flex-col items-center justify-end h-full gap-1 min-w-0"
+                  title={`${day.label} (${day.shortDate}): ${day.count} thẻ đến hạn`}
+                >
+                  <span
+                    className="text-[11px] font-bold tabular-nums leading-none"
+                    style={{
+                      color: isToday
+                        ? 'var(--accent-text)'
+                        : day.count > 0
+                          ? 'var(--text2)'
+                          : 'var(--text3)',
+                    }}
+                  >
+                    {day.count}
+                  </span>
+                  <div className="w-full max-w-[38px] flex-1 flex items-end">
+                    <div
+                      className="w-full rounded-t-md transition-all duration-300"
+                      style={{
+                        height: `${heightPct}%`,
+                        backgroundColor: barColor,
+                      }}
+                    />
+                  </div>
+                  <div className="text-center leading-tight pt-0.5">
+                    <div
+                      className="text-[10px] sm:text-[11px] font-semibold truncate"
+                      style={{ color: isToday ? 'var(--text)' : 'var(--text2)' }}
+                    >
+                      {day.label}
+                    </div>
+                    <div className="text-[9.5px] tabular-nums" style={{ color: 'var(--text3)' }}>
+                      {day.shortDate}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Gentle Pacing Advice + Quick Action */}
+        <div
+          className="rounded-xl border px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+          style={{
+            backgroundColor:
+              fsrsForecast.loadLevel === 'heavy' ? 'var(--amber-soft)' : 'var(--bg)',
+            borderColor:
+              fsrsForecast.loadLevel === 'heavy' ? 'var(--amber-border, var(--border))' : 'var(--border)',
+          }}
+        >
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+            {fsrsForecast.pacingAdviceVi}
+          </p>
+          <button
+            type="button"
+            onClick={() => setActiveTab(fsrsForecast.todayCount > 0 ? 'flashcard' : 'wordlist')}
+            className="min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <span>
+              {fsrsForecast.todayCount > 0
+                ? `Ôn ngay (${fsrsForecast.todayCount} thẻ)`
+                : 'Mở Sổ từ vựng'}
+            </span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </section>
+
       {/* Mistake Notebook Progress & Weekly Study Schedule (moved from HomeView for a cleaner Home) */}
       {examMistakes.length > 0 && (
         <section
@@ -1202,82 +1337,80 @@ export function ProgressView() {
                 Thiết lập lại
               </button>
             </div>
-          </div>
-        )}
-      </section>
 
-      {/* Collapsible Advanced / Technical & Destructive Settings (BYOK Key + Reset Progress) */}
-      <div className="bg-warm-card rounded-2xl overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setShowAdvancedSettings((v) => !v)}
-          aria-expanded={showAdvancedSettings}
-          className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-black/[0.015] transition-colors"
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <Settings2 className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
-            <span className="font-semibold text-sm truncate" style={{ color: 'var(--text2)' }}>
-              Tùy chọn nâng cao (Khóa Gemini cá nhân · Đặt lại tiến độ)
-            </span>
-          </div>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold shrink-0" style={{ color: 'var(--text3)' }}>
-            <span>{showAdvancedSettings ? 'Thu gọn' : 'Mở'}</span>
-            {showAdvancedSettings ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-          </span>
-        </button>
-
-        {showAdvancedSettings && (
-          <div className="px-5 pb-5 pt-4 border-t space-y-5" style={{ borderColor: 'var(--border)' }}>
-            {/* Clean Gemini API Key Card */}
-            <div data-testid="gemini-key-card">
-              <PersonalGeminiKeyWizard canUsePersonalKey={canUsePersonalGeminiKey} />
-            </div>
-
-            {/* Reset Progress Row */}
-            <div className="pt-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3" style={{ borderColor: 'var(--border)' }}>
-              <div>
-                <h3 className="font-semibold text-sm">Đặt lại tiến độ học</h3>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
-                  Xóa điểm số và chuỗi ngày, vẫn giữ nguyên sổ từ của bạn.
-                </p>
-              </div>
-              {confirmReset ? (
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(false)}
-                    className="px-2.5 py-1.5 rounded-xl border text-xs cursor-pointer"
-                    style={{ borderColor: 'var(--border)' }}
-                  >
-                    Hủy
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      resetLearningProgress();
-                      setConfirmReset(false);
-                    }}
-                    className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer"
-                    style={{ backgroundColor: 'var(--red)' }}
-                  >
-                    Xác nhận
-                  </button>
+            {/* Nested Advanced / Technical & Destructive Settings (Collapsed by default inside Study Settings) */}
+            <div style={{ borderColor: 'var(--border)' }}>
+              <button
+                type="button"
+                onClick={() => setShowAdvancedSettings((v) => !v)}
+                aria-expanded={showAdvancedSettings}
+                className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-black/[0.015] transition-colors"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Settings2 className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+                  <span className="font-semibold text-xs sm:text-sm truncate" style={{ color: 'var(--text2)' }}>
+                    Tùy chọn nâng cao (Khóa Gemini cá nhân · Đặt lại tiến độ)
+                  </span>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(true)}
-                  className="px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                  style={{ borderColor: 'var(--red)', color: 'var(--red-text)' }}
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Đặt lại
-                </button>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold shrink-0" style={{ color: 'var(--text3)' }}>
+                  <span>{showAdvancedSettings ? 'Thu gọn' : 'Mở'}</span>
+                  {showAdvancedSettings ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </span>
+              </button>
+
+              {showAdvancedSettings && (
+                <div className="px-4 sm:px-5 pb-5 pt-3 border-t space-y-5" style={{ borderColor: 'var(--border)' }}>
+                  <div data-testid="gemini-key-card">
+                    <PersonalGeminiKeyWizard canUsePersonalKey={canUsePersonalGeminiKey} />
+                  </div>
+
+                  <div className="pt-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3" style={{ borderColor: 'var(--border)' }}>
+                    <div>
+                      <h3 className="font-semibold text-sm">Đặt lại tiến độ học</h3>
+                      <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+                        Xóa điểm số và chuỗi ngày, vẫn giữ nguyên sổ từ của bạn.
+                      </p>
+                    </div>
+                    {confirmReset ? (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmReset(false)}
+                          className="px-2.5 py-1.5 rounded-xl border text-xs cursor-pointer"
+                          style={{ borderColor: 'var(--border)' }}
+                        >
+                          Hủy
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            resetLearningProgress();
+                            setConfirmReset(false);
+                          }}
+                          className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                          style={{ backgroundColor: 'var(--red)' }}
+                        >
+                          Xác nhận
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmReset(true)}
+                        className="px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                        style={{ borderColor: 'var(--red)', color: 'var(--red-text)' }}
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        Đặt lại
+                      </button>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
           </div>
         )}
-      </div>
+      </section>
 
       <ShareableResultCardModal
         open={showShareModal}

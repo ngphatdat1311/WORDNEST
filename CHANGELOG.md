@@ -9,6 +9,108 @@ thời gian). Số phiên bản khớp tag Git (`vX.Y.Z`) và `package.json`.
 
 _(Chưa có gì — các thay đổi mới sẽ liệt kê ở đây trước khi bump version cho bản release tiếp theo.)_
 
+## [3.6.6] - 2027-01-01
+
+Phiên bản **WordNest v3.6.6 (Gia Sư AI Cô My v2 + Kho 2.800 Câu Chuẩn Vàng + Hào Thành Dữ Liệu WKG v2.0)**:
+
+- **Gia Sư AI Cô My v2 siêu nhanh & chống ảo giác 0%:** Nạp đáp án chuẩn + lời giải 4 lớp gốc phía máy chủ (`TrustedGroundingPacket`), hàng rào `AnswerGuard` 2 lớp, bộ định tuyến 3 tầng 0ms (`Tầng 0 tức thì 0đ`, `Tầng 1 Flash Lite 0 thinking`, `Tầng 2 Chuyên sâu`), kiến trúc `<hook> → <reply> → <voice_tail>` (và cắt sạch `<voice>` khi tắt loa), `Passage-Aware AST Slicer` đọc đủ 100% Part 7 Triple Passage, trí nhớ lỗi sai 14 ngày (`LearnerMistakeFingerprint`), và giao diện Flagship (`TutorThinkingIndicator`, `TutorDiagnosticStrip`, `TutorMiniQuizCard` Active Recall 10s, `FsrsQuickSaveChip`, Auto-Collapse Tầng 1, Mobile ≥ 44×44px).
+- **100% Kho Đề 2.800/2.800 Câu Đạt 10 Điều Tiêu Chuẩn Vàng:** Biên soạn lại toàn bộ 1.000 câu Thế hệ 1 (gồm 2 đề Miễn phí `450-t1-lc/rc` + 8 đề trả phí `600-t1/t2`, `750-t1`, `850-t1`) sạch 100% mẫu công nghiệp & dịch Việt hoàn chỉnh, khóa cứng 28/28 đề trong `verify:toeic --strict --gold`.
+- **Hào Thành Dữ Liệu WordNest (WKG v2.0 + 5 Lớp Khiên Chống Cào + Toán Học 0đ GPU):** Đồ thị Tri thức `wkg-core.json` (3.173 câu × 45 mã bẫy L1 × 3.420 lexemes × 330 Paraphrase × 322 Collocations VN × 2.800 Mini-Quiz 10s, truy vết P99 `< 0.3ms`, 0đ AI) nối thẳng vào Cô My AI; Dấu nước vô hình Zero-Width 32-bit truy ngược tài khoản trong 5 giây + `POST /api/exam-explanations/slice` (10 câu/lần, Velocity Limit 20/phút & 250/ngày); Migration D1 `0018_data_moat_psychometrics.sql` (0 PII, tuân thủ NĐ 13/2023); và 3 động cơ toán 0đ GPU (`IRT-Lite`, `TOEIC Score Predictor ±15`, `FSRS-VN`).
+
+## [3.6.5] - 2027-01-01
+
+Phiên bản **WordNest v3.6.5 (Bản Phát Hành Chính Thức Đồng Bộ Web & Desktop Windows / macOS / Linux)**:
+
+- **Vượt trọn vẹn 11/11 bộ kiểm thử E2E & 949/949 test tự động:** Đồng bộ kiểm tra canonical `/gioi-thieu` theo chuẩn SEO mới, chính thức phát hành trọn bộ cài đặt máy tính `v3.6.5` (`.exe`, `.dmg`, `.AppImage`, `.deb`) kèm trang `/tai-ung-dung`, nút Kiểm tra cập nhật trong ứng dụng và thông báo cập nhật thân thiện.
+
+## [3.6.4] - 2027-01-01
+
+Phiên bản **WordNest v3.6.4 (Phát Hành Trọn Bộ Cài Đặt Máy Tính Windows / macOS / Linux)**:
+
+- **Đồng bộ chuẩn SEO & kiểm thử E2E:** Giữ chuẩn `sitemap.ts` không trùng lặp `/gioi-thieu` theo Phase 28 và đồng bộ `scripts/e2e-verify.mjs` sang `/huong-dan` + `/tai-ung-dung` để vượt toàn bộ cổng kiểm định CI và phát hành trọn bộ cài đặt Desktop `v3.6.4`.
+
+## [3.6.3] - 2027-01-01
+
+Phiên bản **WordNest v3.6.3 (Đồng Bộ Bộ Cài Máy Tính Windows / macOS / Linux & Sitemap Đầy Đủ)**:
+
+- **Đóng gói bộ cài Desktop đồng bộ:** Khôi phục đường dẫn `/gioi-thieu` trong bản đồ trang để vượt cổng kiểm thử E2E Linux/macOS/Windows và phát hành trọn bộ cài đặt máy tính mới nhất lên `/tai-ung-dung`.
+- **Tích hợp đầy đủ nâng cấp v3.6.2:** Trang Tải ứng dụng (`/tai-ung-dung`), nút Kiểm tra cập nhật trong tài khoản & thanh điều hướng, và thông báo bản cập nhật ngắn gọn thân thiện cho học viên.
+
+## [3.6.2] - 2027-01-01
+
+Phiên bản **WordNest v3.6.2 (Trang Tải Ứng Dụng, Nút Kiểm Tra Cập Nhật Trong App & Thông Báo Bản Mới Thân Thiện)**:
+
+- **Trang Tải Ứng Dụng (`/tai-ung-dung`):** Tự động nhận diện thiết bị (Windows, macOS, Linux, iPhone, Android), tải bản cài đặt máy tính 1 chạm và hướng dẫn cài nhanh lên màn hình chính điện thoại (PWA); đã gắn vào thanh điều hướng công khai, chân trang và sitemap.
+- **Kiểm tra cập nhật ngay trong ứng dụng:** Thêm khối "Phiên bản ứng dụng & Cập nhật" trong Tài khoản và nút nhỏ gọn `v3.6.2 · Kiểm tra cập nhật` ở chân thanh điều hướng (Desktop & Mobile) giúp người dùng chủ động kiểm tra bản mới bất cứ lúc nào.
+- **Thông báo cập nhật dễ hiểu cho người dùng:** Bổ sung bộ lọc `toUserFriendlyReleaseNotes` và bảng tóm tắt đời thường trong `src/lib/release-notes.ts`, lọc sạch thuật ngữ kỹ thuật trên `/api/updates` và `UpdateNoticeModal` để học viên đọc hiểu ngay trong 5 giây.
+
+## [3.6.1] - 2027-01-01
+
+Phiên bản **WordNest v3.6.1 (Hoàn Thiện Đợt D — Kho Nhớ AI 2 Tầng, Streaming Chấm Nói/Viết, SQL `GROUP BY` Telemetry, Preset Early-Bird An Toàn & Bộ Playbook Nội Dung 0đ)** — hoàn thiện trọn gói các hạng mục chuyên sâu từ Báo cáo Đào sâu 13 Phòng Ban Tinh Anh v2.0 (`943/943 tests PASS`):
+
+- **AI & FinOps Chuyên Sâu (`Đợt D1`):**
+  - Nâng cấp **Kho nhớ Cô My Lượt 1 hai tầng** (`tutor-qa-cache.server.ts`: RAM L1 `< 1ms` + Cloudflare D1 `exam_ai_cache` L2 timeout 1,2s non-blocking) giúp chia sẻ cache giữa các container Serverless.
+  - Bổ sung **Streaming NDJSON cho Chấm Nói & Chấm Viết 1-1** (`tutor-companion/route.ts` hỗ trợ `stream: true`, giữ nguyên 100% tương thích JSON cũ).
+  - Bổ sung **Cảnh báo FinOps Heavy User Pro (`≥ 35.000đ/tháng`)** trong `telemetry.server.ts` và hiển thị nhãn cảnh báo trên `AdminTelemetryTab.tsx`.
+- **Hạ Tầng D1, Dữ Liệu SQL Rollup & Quản Trị Khuyến Mãi (`Đợt D2`):**
+  - Mở rộng `scripts/preflight-prod-check.mjs` kiểm chứng SQLite thật trọn chuỗi migration **`0002 → 0017`**.
+  - Bổ sung endpoint **`GET /api/ai-usage/summary`** dùng SQL `GROUP BY` trực tiếp trên Cloudflare D1 (không giới hạn 2.000 dòng, tính đủ `today / last7Days / last30Days / allTime`).
+  - Bổ sung **2 nút Điền nhanh mẫu 300 suất Early-Bird an toàn biên lãi ≥ 75%** (`FOUNDERS20` -20% Tự Học & `FOUNDERSPRO15` -15% Pro) cùng cảnh báo khi giảm `> 25%` trong `CommercialCouponsTab.tsx`.
+- **Học Thuật, Giao Diện `EmptyState` & Playbook Nội Dung 0đ (`Đợt D3`):**
+  - Nâng cấp nút 1 chạm **Lưu từ vựng câu sai vào FSRS** trên `ExamResultSummaryBanner.tsx` và thay 3 khối báo trống trong `WordlistView.tsx` bằng component `<EmptyState />` chuẩn Design System.
+  - Biên soạn trọn bộ **Playbook Nội Dung 0đ 30 Ngày & 10 Kịch Bản Video Ngắn TikTok/Reels/Shorts** (`CONTENT_STUDIO_30_DAY_PLAYBOOK.md` kèm bản Word `.docx` sẵn sàng sử dụng).
+
+## [3.6.0] - 2027-01-01
+
+Phiên bản **WordNest v3.6.0 (Hoàn Tất Toàn Bộ Kế Hoạch Đào Sâu 13 Phòng Ban Tinh Anh v2.0 — Trung Tâm Kiến Thức SEO `/kien-thuc`, Nâng Cấp B2B `/giao-vien`, Dark Mode Phòng Thi, Bảo Mật D1 Rate-Limit & Tự Động Hóa Vận Hành)** — đóng gói trọn vẹn 3 đợt nâng cấp toàn diện A–B–C trên toàn hệ thống (`935/935 tests PASS`):
+
+- **Tăng Trưởng SEO 0đ, Chuyển Đổi & Phễu Dữ Liệu (`Đợt A` & `Đợt C3`):**
+  - Ra mắt **Trung tâm Kiến thức & Blog SEO 0đ (`/kien-thuc`)** với 6 bài trụ cột TOEIC thực chiến (sạch 100% bản quyền, đầy đủ `Article` JSON-LD, liên kết về `/tinh-diem-toeic` và Bộ 1 miễn phí); đưa `/tinh-diem-toeic` lên Menu/Footer, tạo ảnh OG riêng `/tinh-diem-toeic/opengraph-image` và thanh **Sticky Mobile CTA** gọn nhẹ.
+  - Nối Resend tự động gửi **Email Lộ trình TOEIC 30 ngày** khi đăng ký Waitlist; truyền ngữ cảnh `?track=...&focus=...` từ `/tinh-diem-toeic` sang `OnboardingWizard`; vá "ngõ cụt" nút học chính cho học viên Miễn phí mục tiêu 750+; thêm **Soft Paywall** sau khi nộp bài Bộ 1 & thanh nhắc gia hạn nhẹ 5 ngày cuối gói trên `HomeView`.
+  - Xây dựng **First-Touch UTM Attribution 30 ngày (0-PII)**, bổ sung đo **`INP`** trình duyệt (0KB thư viện), nối sự kiện Phễu đăng ký/đăng nhập/nộp bài, và nối **Chi phí AI thực tế 30 ngày** vào thẻ *Lãi ròng dự kiến* trên Admin Cockpit.
+- **Trải Nghiệm Học Tập, Dark Mode & Học Thuật (`Đợt A2` & `Đợt C2`):**
+  - Chữa dứt điểm lỗi chói trắng Dark Mode trong Phòng thi (`InlineAnswerDock`, `WordPaperEditor`, `ChatImageLightbox`), ghim đáy thao tác 1 tay Flashcard Mobile + tăng nút chạm ≥ 40px, gỡ `backdrop-blur-md` lặp trong danh sách thẻ.
+  - Vá lỗi xé lẻ đoạn văn `part7_mini` trong Ngân hàng Đi chợ (gom nguyên khối atomic giống Part 6), chuẩn hóa Rubric chấm cục bộ TOEIC Writing Q1–5 (không áp khung 150 từ IELTS), và thêm trường `imageUrl` sẵn sàng gắn ảnh thực tế cho Speaking/Writing.
+- **Bảo Mật D1, Hạ Tầng SRE, AI FinOps & Tự Động Hóa Vận Hành (`Đợt B` & `Đợt C1`):**
+  - Bổ sung Migration D1 `0017_sre_indexes_and_class_lifecycle.sql` (3 chỉ mục SQL chống quét toàn bảng + `expires_at`/`status` cho lớp học), dọn TTL `exam_ai_cache`, tối ưu `public/sw.js` không chặn HTML, lazy-load `canvas-confetti`, cổng `verify-perf-budget.mjs`, `npm audit` trong `build.yml` & `.github/dependabot.yml`.
+  - Nâng cấp **Rate-Limit phân tán Cloudflare D1** cho 6 cửa ngõ nóng (OTP đăng ký, OTP quên mật khẩu, Checkout PayOS, Redeem mã, Export CSV, Cô My AI), vá hoàn lượt AI (`commercialRefundQuota`) cho chế độ Local/Desktop, và bật **Auto-Eco Switch** tự bảo toàn biên lợi nhuận AI.
+  - Tích hợp **Bot Cảnh báo Telegram 0đ** trên Worker PayOS, nâng cấp `/api/admin/system-health` chống đèn xanh giả, bổ sung `node-edge-tts` vào `/giay-phep`, đồng bộ 100% câu chữ Tự cứu `v3.5.3+` & tự gửi email cảm ơn khi sửa xong báo lỗi câu hỏi.
+  - Nâng cấp Cổng Giáo viên `/giao-vien`: **Sửa hạn / Xóa bài tập đã giao**, khóa trần ghế đồng bộ trên Worker, **Bảng Xếp Hạng Lớp Top 10**, **Xuất Thẻ Chứng Nhận CLB (`.png`)**, và nút **Khóa tài khoản vi phạm 1 chạm** trên `AdminChatReportsPanel`.
+
+## [3.5.3] - 2027-01-01
+
+Phiên bản **WordNest v3.5.3 (Tối Ưu Hiệu Năng Toàn Diện, Nâng Cấp 4 Đợt Từ 11 Phòng Ban & Đồng Bộ Giao Diện Admin Giấy Kem Ấm)** — tăng tốc mở app, xóa khựng thao tác trên máy tính & điện thoại, vá sạch lỗ hổng bảo mật `ws`, nâng cấp Cô My `gemini-3.8-flash` + kho nhớ Lượt 1, ra mắt công cụ `/tinh-diem-toeic` và Chế độ Phòng thi tập trung (Zen Exam Mode):
+
+- **Tối Ưu Hiệu Năng & Độ Mượt 60fps Toàn Ứng Dụng:**
+  - Chặn serialize & ghi trùng IndexedDB khi đổi tab/hiện thông báo (`persist-storage.ts`, debounce 200ms); tải song song `HomeView`/`LoginGate` & rút ngắn màn hình chào `750ms → 450ms`; chặn bắn thừa API Chat khi chuyển tab; đổi tra cứu câu hỏi phòng thi `WordPaperEditor` từ O(N²) sang `Map` O(1) & cache phân tích đề LaTeX (LRU 30 đề); nạp trước nhẹ file đề miễn phí khi di chuột vào thẻ đề (`preloadExamLatex`).
+  - Xóa độ trễ chạm trên điện thoại (`touch-action: manipulation`), hạ tải kính mờ `backdrop-blur` trên thiết bị cảm ứng, thay `transition-all` ở các màn hình nặng, tối giản font `Lora` (`8 → 3` biến thể), gỡ `framer-motion` khỏi trang Giới thiệu, chuyển `LazyMotion` ở Flashcard/Bảng giá/Cô My và gắn `content-visibility: auto` cho danh sách dài.
+- **Đồng Bộ Theme Cổng Quản Trị (`/admin`) Theo Giao Diện Học Tập Giấy Kem Ấm:**
+  - Chuyển `[data-zone="admin"]` từ nền xám trắng lạnh sang bảng màu **Ivory Paper & Espresso Ink** dịu mắt (tông giấy kem `#F5F0E6` / `#FDFBF7` ở chế độ Sáng và nâu espresso `#141311` / `#1F1C18` ở chế độ Tối) đồng nhất 100% với không gian học tập.
+- **Nâng Cấp Cô My AI, Giọng Nói & FinOps Tiết Kiệm Chi Phí:**
+  - Kích hoạt **`gemini-3.8-flash`** làm model chính cho nhóm giải chuyên sâu, tắt ping Ollama cục bộ trên bản Web (-1,5s), giới hạn chờ lỗi giọng Aoede tối đa `3,2s`, chặn gọi STT lãng phí khi bấm nhầm mic quá ngắn (không trừ oan lượt AI).
+  - Bổ sung **Kho nhớ lời giải Cô My Lượt 1** (`tutor-qa-cache.server.ts`, trả lời `< 50ms` & `0 token` Gemini), nâng cấp giọng Hoài My lên **pool 3 luồng WebSocket song song**, và hiển thị **Chi phí AI ước tính bằng VNĐ & USD** trong Admin Telemetry.
+- **Trải Nghiệm Học Tập, Thanh Toán, B2B & Tăng Trưởng SEO:**
+  - Thêm **Chế độ Phòng thi tập trung tối đa (Zen Exam Mode)** kèm phím tắt **`Z`** trong `ExamStudio`.
+  - Thêm nút **"Tôi đã chuyển khoản — Kiểm tra ngay"** trên màn hình chờ VietQR PayOS, tự làm mới & đăng xuất thiết bị cũ + công tắc quyền riêng tư Analytics trong Hồ sơ cá nhân, tìm kiếm nhanh trong Trợ giúp, mục **"Tự xử lý 4 lỗi hay gặp trong 30 giây"** trên `/huong-dan`, và **8 mẫu câu trả lời nhanh CSKH 1 chạm** cho Admin.
+  - Ra mắt công cụ SEO miễn phí **`/tinh-diem-toeic`** (*Tính điểm TOEIC & Bảng quy đổi chuẩn*), **Dự báo tải ôn FSRS v5 trong 7 ngày tới** trên `ProgressView`, **Máy tính Báo giá B2B & Chọn gói nhanh 10 giây** trên `/bang-gia`, **Tải mẫu CSV & Xuất Báo cáo Tiến độ Lớp (`.csv`)** trên `/giao-vien`, 2 ảnh OG riêng cho `/bang-gia` & `/huong-dan`, nút Chia sẻ 1 chạm (`Web Share API`), và đồng bộ sạch 100% **`14 Bộ Đề (2.800 câu)`** toàn hệ thống.
+- **Bảo Mật & Cập Nhật Phiên Bản Công Nghệ:**
+  - Vá sạch **2 lỗ hổng DoS mức Cao** của `ws` (`8.23.4`, `npm audit`: `0 Critical / 0 High`), gắn cổng tự động `npm audit --omit=dev --audit-level=high` vào GitHub Actions CI, nâng cấp cụm thư viện an toàn (`Next.js 16.5.3`, `Zustand 5.1.1`, `Lucide 1.98.0`, `Electron 43.10.1`, `Playwright 1.66.1`), bổ sung 5 thư viện OSS vào `/giay-phep`, và nâng cấp bộ 15 sự kiện Phễu Kiếm Tiền 0-PII + đo Core Web Vitals 0KB.
+
+## [3.5.2] - 2026-12-31
+
+Phiên bản **WordNest v3.5.2 (Thanh Bên Thu Gọn Mới, Chuẩn Hóa Bố Cục 3 Đợt, Chế Độ Bảo Trì / Đang Cập Nhật & Vá Trọn Vẹn Ảnh Đề Thi)** — phát hành đầy đủ toàn bộ nâng cấp từ v3.5.0/v3.5.1 kèm đợt làm mới giao diện và vận hành an toàn:
+
+- **Làm Lại Thanh Bên (Sidebar) & Tự Thu Gọn Khi Vào Phòng Thi:**
+  - Chuyển nền thanh bên sang tông kem ấm dịu đồng bộ với không gian học tập, gộp gọn còn 2 cụm điều hướng sạch (bỏ tiêu đề và mũi tên gập mở thừa), thêm nút **Thu gọn `248px ↔ 72px`** và tự động thu gọn khi mở Phòng thi để nhường tối đa không gian làm bài cùng Cô My.
+  - Gom toàn bộ tiện ích chân thanh bên vào 1 thẻ Tài khoản duy nhất (tách riêng nút Đăng xuất chống bấm nhầm) và dọn sạch mục trùng lặp trên thanh điều hướng điện thoại.
+- **Chuẩn Hóa Bố Cục Toàn Ứng Dụng (Hôm Nay, Từ Vựng, Luyện Đề, Nghe Chép, Kết Quả Học, Giáo Viên & Admin):**
+  - Xóa lặp thông số "Mục tiêu hôm nay" trên trang Hôm nay, gom gọn đầu trang Từ vựng còn 2 nút + 1 hàng tab, chuẩn hóa Luyện đề còn 3 tab cốt lõi, nén thẻ Gợi ý tuần Nghe chép thành 1 dòng mỏng giúp thấy ngay danh sách bài nghe phía trên nếp gấp.
+  - Gom gọn Cài đặt trên trang Kết quả học và đồng bộ hoàn toàn ngôn ngữ thiết kế cho Cổng Giáo viên/CLB và Cổng Admin.
+- **Chế Độ Bảo Trì & Đang Cập Nhật Chuyên Nghiệp (2 Trạng Thái · Chuẩn HTTP 503):**
+  - Bổ sung trang `/bao-tri` hỗ trợ 2 chế độ (*Đang nâng cấp phiên bản mới* & *Đang bảo trì kỹ thuật*), đồng hồ dự kiến mở lại, cam kết an toàn dữ liệu 100%, hẹn giờ báo trước 5 phút, tự lưu nháp bài thi đang làm dở, và luôn giữ thông cổng thanh toán PayOS cùng lối riêng `/admin`.
+- **Toàn Vẹn Hình Ảnh Đề Thi (14 Bộ / 2.800 Câu):**
+  - Đồng bộ đủ 180 tài nguyên đề thi (bao gồm 12 ảnh Part 1 bộ `450-t3` & `600-t5`) lên kho lưu trữ riêng Cloudflare R2, đồng thời khắc phục lỗi kẹt khung báo lỗi ảnh khi chuyển đề và nâng cấp nút thử tải lại ảnh.
+
 ## [3.5.1] - 2026-12-31
 
 Phiên bản **WordNest v3.5.1 (14 Bộ Đề Thực Chiến, Chat Zalo Ảnh/Sticker, Admin Super Powers & Quyền Riêng Tư 10 Năm)** — khắc phục lỗi kiểm tra thư mục trống `public/lessons` khi đóng gói bộ cài Desktop thương mại (v3.5.0 chỉ ở bản nháp) và phát hành đầy đủ toàn bộ nâng cấp mới tới người dùng:

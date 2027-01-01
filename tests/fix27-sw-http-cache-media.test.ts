@@ -390,21 +390,22 @@ function createMockSwHarness(origin = 'https://wordnest.vn'): MockSwHarness {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 describe('Fix27 (T9-03): Service Worker v3 precache, per-pathname nav cache, Cache-First chunks & exclusions', () => {
-  it('uses CACHE_NAME wordnest-v3-offline-v3 (PR-MED-5), excludes /pdf.worker.min.mjs from install precache, and purges older caches on activate', async () => {
+  it('uses CACHE_NAME wordnest-v3-offline-v4 (PR-MED-5 / B1), excludes /pdf.worker.min.mjs from install precache, and purges older caches on activate', async () => {
     const swSrc = fs.readFileSync(path.join(REPO_ROOT, 'public/sw.js'), 'utf8');
-    assert.match(swSrc, /const CACHE_NAME = 'wordnest-v3-offline-v3';/);
+    assert.match(swSrc, /const CACHE_NAME = 'wordnest-v3-offline-v4';/);
 
     const sw = createMockSwHarness();
     sw.seedCache('wordnest-v2-offline-v7', '/', sw.makeResponse('legacy-v2'));
     sw.seedCache('wordnest-v3-offline-v1', '/', sw.makeResponse('legacy-v3-v1'));
     sw.seedCache('wordnest-v3-offline-v2', '/', sw.makeResponse('legacy-v3-v2'));
+    sw.seedCache('wordnest-v3-offline-v3', '/', sw.makeResponse('legacy-v3-v3'));
 
     await sw.dispatchLifecycle('install');
     assert.equal(sw.skipWaitingCalled(), true);
 
-    const v3Bucket = sw.cacheStore.get('wordnest-v3-offline-v3');
-    assert.ok(v3Bucket, 'Expected wordnest-v3-offline-v3 cache to be created on install');
-    const precachedPaths = Array.from(v3Bucket.keys()).map((u) => new URL(u).pathname);
+    const v4Bucket = sw.cacheStore.get('wordnest-v3-offline-v4');
+    assert.ok(v4Bucket, 'Expected wordnest-v3-offline-v4 cache to be created on install');
+    const precachedPaths = Array.from(v4Bucket.keys()).map((u) => new URL(u).pathname);
     assert.ok(precachedPaths.includes('/'));
     assert.ok(precachedPaths.includes('/manifest.json'));
     assert.ok(precachedPaths.includes('/icon.svg'));
@@ -420,13 +421,14 @@ describe('Fix27 (T9-03): Service Worker v3 precache, per-pathname nav cache, Cac
     assert.equal(sw.cacheStore.has('wordnest-v2-offline-v7'), false, 'Legacy v2 cache must be purged');
     assert.equal(sw.cacheStore.has('wordnest-v3-offline-v1'), false, 'Legacy v3-v1 cache must be purged');
     assert.equal(sw.cacheStore.has('wordnest-v3-offline-v2'), false, 'Legacy v3-v2 cache must be purged');
-    assert.equal(sw.cacheStore.has('wordnest-v3-offline-v3'), true, 'Active v3-v3 cache must survive activate');
+    assert.equal(sw.cacheStore.has('wordnest-v3-offline-v3'), false, 'Legacy v3-v3 cache must be purged');
+    assert.equal(sw.cacheStore.has('wordnest-v3-offline-v4'), true, 'Active v3-v4 cache must survive activate');
   });
 
   it('caches navigation HTML per exact pathname without overwriting "/" and respects private/no-store + offline fallbacks', async () => {
     const sw = createMockSwHarness();
     sw.seedCache(
-      'wordnest-v3-offline-v3',
+      'wordnest-v3-offline-v4',
       '/',
       sw.makeResponse('<html><body>HOME_SHELL</body></html>', {
         headers: { 'content-type': 'text/html; charset=utf-8' },
@@ -463,8 +465,8 @@ describe('Fix27 (T9-03): Service Worker v3 precache, per-pathname nav cache, Cac
     assert.equal(pricingNav.intercepted, true);
     assert.equal(await pricingNav.response?.text(), '<html><body>BANG_GIA_PAGE</body></html>');
 
-    const rootCached = sw.getCachedResponse('wordnest-v3-offline-v3', '/');
-    const pricingCached = sw.getCachedResponse('wordnest-v3-offline-v3', '/bang-gia');
+    const rootCached = sw.getCachedResponse('wordnest-v3-offline-v4', '/');
+    const pricingCached = sw.getCachedResponse('wordnest-v3-offline-v4', '/bang-gia');
     assert.equal(
       await rootCached?.text(),
       '<html><body>HOME_SHELL</body></html>',
@@ -476,7 +478,7 @@ describe('Fix27 (T9-03): Service Worker v3 precache, per-pathname nav cache, Cac
       '/bang-gia must be cached under its own clean pathname key (no query string)'
     );
     assert.equal(
-      sw.getCachedResponse('wordnest-v3-offline-v3', '/bang-gia?ref=campaign&token=secret'),
+      sw.getCachedResponse('wordnest-v3-offline-v4', '/bang-gia?ref=campaign&token=secret'),
       undefined,
       'Query strings must NOT be stored as part of navigation cache key'
     );
@@ -485,7 +487,7 @@ describe('Fix27 (T9-03): Service Worker v3 precache, per-pathname nav cache, Cac
     const privateNav = await sw.dispatchFetch('/tai-khoan', { mode: 'navigate' });
     assert.equal(privateNav.intercepted, true);
     assert.equal(
-      sw.getCachedResponse('wordnest-v3-offline-v3', '/tai-khoan'),
+      sw.getCachedResponse('wordnest-v3-offline-v4', '/tai-khoan'),
       undefined,
       'Pages with Cache-Control: private / no-store must NOT be cached'
     );
@@ -543,7 +545,7 @@ describe('Fix27 (T9-03): Service Worker v3 precache, per-pathname nav cache, Cac
     const pdfWorker = await sw.dispatchFetch('/pdf.worker.min.mjs');
     assert.equal(pdfWorker.intercepted, true);
     assert.ok(
-      sw.getCachedResponse('wordnest-v3-offline-v3', '/pdf.worker.min.mjs'),
+      sw.getCachedResponse('wordnest-v3-offline-v4', '/pdf.worker.min.mjs'),
       '/pdf.worker.min.mjs should be cached on-demand once requested'
     );
 

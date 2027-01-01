@@ -42,7 +42,8 @@ export const MIGRATION_CLASSIFICATION = {
   '0014_parity_indexes.sql': { kind: 'index', idempotent: true, hazard: 'none' },
   '0015_query_indexes.sql': { kind: 'index', idempotent: true, hazard: 'none' },
   '0016_chat_image_reply_refs.sql': { kind: 'table-rebuild', idempotent: true, hazard: 'table-rebuild-chat_messages' },
-  '0017_data_moat_psychometrics.sql': { kind: 'additive', idempotent: true, hazard: 'none' },
+  '0017_sre_indexes_and_class_lifecycle.sql': { kind: 'alter-add-column', idempotent: false, hazard: 'one-shot' },
+  '0018_data_moat_psychometrics.sql': { kind: 'additive', idempotent: true, hazard: 'none' },
 };
 
 export function parseWranglerDbTarget(envName, tomlText = fs.readFileSync(WRANGLER_TOML, 'utf8')) {
@@ -107,15 +108,12 @@ export function listOrderedMigrations() {
 }
 
 function findWranglerBin() {
-  const cached = '/home/nguyendat/.npm/_npx/32026684e21afda6/node_modules/.bin/wrangler';
-  if (fs.existsSync(cached)) return cached;
-  return 'npx';
+  return process.platform === 'win32' ? 'npx.cmd' : 'npx';
 }
 
 function runWrangler(args) {
   const bin = findWranglerBin();
-  const finalArgs = bin === 'npx' ? ['wrangler', ...args] : args;
-  return execFileSync(bin, finalArgs, {
+  return execFileSync(bin, ['wrangler', ...args], {
     cwd: ROOT,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -170,6 +168,20 @@ async function main() {
     "SELECT name FROM pragma_table_info('waitlist');",
   ]);
   const hasWaitlistNote = /"note"/i.test(waitlistRaw);
+  const teacherClassesRaw = runWrangler([
+    'd1',
+    'execute',
+    cfg.dbName,
+    '--remote',
+    ...envFlags,
+    '-c',
+    'cloudflare/d1-worker/wrangler.toml',
+    '--json',
+    '--command',
+    "SELECT name FROM pragma_table_info('teacher_classes');",
+  ]);
+  const hasClassLifecycleCols =
+    /"expires_at"/i.test(teacherClassesRaw) && /"status"/i.test(teacherClassesRaw);
 
   for (const m of migrations) {
     if (m.filename === '0005_expand_user_roles.sql' && hasAdminScopes) {
@@ -182,6 +194,10 @@ async function main() {
     }
     if (m.filename === '0013_waitlist_note.sql' && hasWaitlistNote) {
       console.log(`SKIP [ALREADY APPLIED]: ${m.filename} (waitlist.note exists).`);
+      continue;
+    }
+    if (m.filename === '0017_sre_indexes_and_class_lifecycle.sql' && hasClassLifecycleCols) {
+      console.log(`SKIP [ALREADY APPLIED]: ${m.filename} (teacher_classes.expires_at & status exist).`);
       continue;
     }
     console.log(`APPLYING: ${m.filename}...`);

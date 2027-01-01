@@ -5,7 +5,7 @@ import {
   WORDNEST_SOURCE_REPO,
 } from '@/lib/app-config';
 import { getClientIp, SlidingWindowRateLimiter, TtlLruCache } from '@/lib/server-cache';
-import { extractChangelogSection } from '@/lib/release-notes';
+import { extractChangelogSection, toUserFriendlyReleaseNotes } from '@/lib/release-notes';
 import packageJson from '../../../../package.json';
 
 const GITHUB_REPO = (process.env.WORDNEST_RELEASES_REPO || WORDNEST_RELEASES_REPO).trim();
@@ -134,7 +134,7 @@ export async function GET(request: NextRequest) {
         );
       }
       return NextResponse.json(
-        { error: `Không thể kiểm tra GitHub Releases (HTTP ${res.status}).` },
+        { error: 'Hiện chưa kiểm tra được cập nhật mới. Bạn vui lòng thử lại sau ít phút.' },
         { status: 502, headers: { 'Cache-Control': 'no-store' } }
       );
     }
@@ -181,6 +181,7 @@ export async function GET(request: NextRequest) {
 
     const fallbackReleaseUrl = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
     const hasUpdate = compareSemver(latestVersion, currentVersion) > 0;
+    const friendlyReleaseNotes = toUserFriendlyReleaseNotes(releaseNotes, latestVersion);
     const payload: UpdateApiPayload = {
       currentVersion,
       latestVersion,
@@ -188,7 +189,7 @@ export async function GET(request: NextRequest) {
       mandatory: hasUpdate,
       releaseName: String(release.name || `WordNest v${latestVersion}`),
       releaseDate: release.published_at,
-      releaseNotes,
+      releaseNotes: friendlyReleaseNotes,
       releaseUrl: isAllowedGithubUrl(release.html_url) ? release.html_url : fallbackReleaseUrl,
       assets,
     };
@@ -220,7 +221,7 @@ export async function GET(request: NextRequest) {
       );
     }
     return NextResponse.json(
-      { error: 'Không thể kết nối GitHub Releases lúc này.' },
+      { error: 'Hiện chưa kiểm tra được cập nhật mới. Bạn vui lòng thử lại sau ít phút.' },
       { status: 502, headers: { 'Cache-Control': 'no-store' } }
     );
   }

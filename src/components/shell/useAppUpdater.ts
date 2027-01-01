@@ -59,7 +59,7 @@ export function useAppUpdater(hydrated: boolean) {
         );
       } else if (next.status === 'error' && next.manual) {
         showToast(
-          next.error || 'Không thể kiểm tra cập nhật lúc này. Vui lòng thử lại sau.',
+          next.error || 'Hiện chưa kiểm tra được cập nhật mới. Bạn vui lòng thử lại sau ít phút.',
           'error'
         );
       }
@@ -97,7 +97,7 @@ export function useAppUpdater(hydrated: boolean) {
             status: 'error',
             currentVersion: stateMetaRef.current.currentVersion,
             supportsInAppInstall: false,
-            error: 'Không thể kết nối GitHub Releases lúc này.',
+            error: 'Hiện chưa kiểm tra được cập nhật mới. Bạn vui lòng thử lại sau ít phút.',
             manual,
           });
           return;
@@ -144,7 +144,7 @@ export function useAppUpdater(hydrated: boolean) {
           status: 'error',
           currentVersion: stateMetaRef.current.currentVersion,
           supportsInAppInstall: false,
-          error: 'Không thể kết nối máy chủ kiểm tra cập nhật.',
+          error: 'Hiện chưa kiểm tra được cập nhật mới. Bạn vui lòng thử lại sau ít phút.',
           manual,
         });
       } finally {
@@ -176,7 +176,7 @@ export function useAppUpdater(hydrated: boolean) {
             status: 'error',
             currentVersion: stateMetaRef.current.currentVersion,
             supportsInAppInstall: stateMetaRef.current.supportsInAppInstall,
-            error: 'Không thể kiểm tra cập nhật lúc này.',
+            error: 'Hiện chưa kiểm tra được cập nhật mới. Bạn vui lòng thử lại sau ít phút.',
             manual,
           });
         }

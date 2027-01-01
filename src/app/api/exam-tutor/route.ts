@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { resolveEffectiveModelChain } from '@/lib/ai-models';
 import { buildAiGeneratedExamsMeta } from '@/lib/ai-generated-exams-meta';
 import { DEFAULT_LOCAL_OLLAMA_BASE_URL } from '@/lib/app-config';
 import { getOtaExamById } from '@/lib/exam-ota-store.server';
@@ -6,64 +7,24 @@ import { isExternalCopyrightedExamsEnabled, isWordNestExclusiveExamId } from '@/
 import { isCustomExamPaper } from '@/lib/exam-catalog';
 import { getExamById } from '@/lib/exam-sample-catalog';
 import { canAccessExam, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
-import {
-  buildLearnerDatabaseBriefing,
-  extractReferencedQuestionNumbers,
-  loadCachedDbTranscript,
-  loadExamAudioClipForGemini,
-  loadExamLatexContext,
-  loadExamTranscriptContext,
-  loadLocalExamImageBase64,
-} from '@/lib/exam-knowledge.server';
+import { buildLearnerDatabaseBriefing, extractReferencedQuestionNumbers, loadCachedDbTranscript, loadExamAudioClipForGemini, loadExamLatexContext, loadExamTranscriptContext, loadLocalExamImageBase64 } from '@/lib/exam-knowledge.server';
 import { getClientIp, readRequestTextWithByteLimit } from '@/lib/server-cache';
 import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
-import {
-  checkAndConsumeTutorQuota,
-  refundQuotaIfConsumed,
-  resolveByokHeaderForUser,
-} from '@/lib/ai-quota-guard.server';
+import { checkAndConsumeTutorQuota, refundQuotaIfConsumed, resolveByokHeaderForUser } from '@/lib/ai-quota-guard.server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
+import { distributedRateLimitCheck, distributedRateLimitRecord } from '@/lib/auth/distributed-rate-limit.server';
 import { requireAuthenticatedUser } from '@/lib/auth-session.server';
 import { captureServerError } from '@/lib/observability.server';
 import { getSystemConfig } from '@/lib/system-config.server';
-import {
-  buildNdjsonSingleShotResponse,
-  buildSmartOfflineReply,
-  buildValidAnchorSet,
-  normalizeSafeLoopbackUrl,
-  parseJsonFromModelText,
-  pingEndpoint,
-  sanitizeReplyChips,
-  sanitizeTeachingActions,
-} from '@/lib/exam-tutor/tutor-offline.server';
-import {
-  buildCustomExamFromClientContext,
-  buildStreamTutorPrompts,
-  buildTutorPrompts,
-  sanitizeClientDbSnapshot,
-  sanitizeLearnerProfile,
-  sanitizeStudentWorkspace,
-} from '@/lib/exam-tutor/tutor-prompt.server';
-import {
-  buildMultimodalParts,
-  createGeminiTutorStreamResponse,
-  resetAgyCircuit,
-  resolveConfiguredAntigravityBridge,
-  runGeminiTutorNonStream,
-  tryAntigravityLocalBridge,
-  TutorTimingTracker,
-} from '@/lib/exam-tutor/tutor-stream.server';
+import { buildNdjsonSingleShotResponse, buildSmartOfflineReply, buildValidAnchorSet, normalizeSafeLoopbackUrl, parseJsonFromModelText, pingEndpoint, sanitizeReplyChips, sanitizeTeachingActions } from '@/lib/exam-tutor/tutor-offline.server';
+import { buildCustomExamFromClientContext, buildStreamTutorPrompts, buildTutorPrompts, sanitizeClientDbSnapshot, sanitizeLearnerProfile, sanitizeStudentWorkspace } from '@/lib/exam-tutor/tutor-prompt.server';
+import { buildMultimodalParts, createGeminiTutorStreamResponse, resetAgyCircuit, resolveConfiguredAntigravityBridge, runGeminiTutorNonStream, tryAntigravityLocalBridge, TutorTimingTracker } from '@/lib/exam-tutor/tutor-stream.server';
 import { hydrateExamWithOfficialGrounding } from '@/lib/exam-tutor/grounding-loader.server';
 import { buildTier0StaticPayload, classifyTutorTurnIntent } from '@/lib/exam-tutor/intent-router.server';
 import { matchFingerprintToQuestion, sanitizeLearnerMistakeFingerprint } from '@/lib/exam-tutor/mistake-fingerprint';
 import { remediateWrongAnswer } from '@/lib/wkg/wkg-engine.server';
-import type {
-  PedagogyStyle,
-  TeacherPersonaId,
-  TeachingAction,
-  TutorBackendMode,
-  TutorSpeedProfile,
-} from '@/types/exam';
+import { buildCachedTutorResponse, buildTutorQaCacheKey, captureNonStreamResponseForQaCache, getTutorQaCacheEntry, wrapGeminiStreamForQaCache } from '@/lib/tutor-qa-cache.server';
+import type { PedagogyStyle, TeacherPersonaId, TeachingAction, TutorBackendMode, TutorSpeedProfile } from '@/types/exam';
 
 export const maxDuration = 45;
 
@@ -82,8 +43,13 @@ export async function GET(request: NextRequest) {
 
   // Security (S4 / T8-07): Never probe arbitrary user-supplied loopback ports or unconfigured 41938.
   // Only check Antigravity bridge when explicitly configured via WORDNEST_AI_BRIDGE_URL + token.
+  // Perf (Wave 1B): Skip probing local Ollama (localhost:11434) on Web deployments to save ~1.5s per room open;
+  // only probe when running Desktop Electron build or when explicitly enabled via WORDNEST_ENABLE_LOCAL_OLLAMA=1.
   const configuredBridge = resolveConfiguredAntigravityBridge();
   const openAiBase = DEFAULT_LOCAL_OLLAMA_BASE_URL;
+  const shouldProbeLocalOllama =
+    process.env.WORDNEST_ELECTRON_BUILD === '1' ||
+    process.env.WORDNEST_ENABLE_LOCAL_OLLAMA === '1';
 
   const [agyPing, localOpenAiPing] = await Promise.all([
     configuredBridge
@@ -91,7 +57,9 @@ export async function GET(request: NextRequest) {
           'X-WordNest-Token': configuredBridge.token,
         })
       : Promise.resolve({ ok: false, latencyMs: null, body: null }),
-    pingEndpoint(`${openAiBase}/models`, 1500),
+    shouldProbeLocalOllama
+      ? pingEndpoint(`${openAiBase}/models`, 1500)
+      : Promise.resolve({ ok: false, latencyMs: null, body: null }),
   ]);
 
   const byok = resolveByokHeaderForUser(auth.user, request.headers);
@@ -100,7 +68,7 @@ export async function GET(request: NextRequest) {
 
   let activeProvider: 'antigravity_local' | 'local_openai' | 'gemini' | 'offline' = 'offline';
   let latencyMs: number | null = null;
-  let detailMessage = 'Chưa gắn Gemini API Key — đang dùng chế độ Offline Smart Coach.';
+  let detailMessage = 'Cô My đang dùng chế độ hỗ trợ nhanh ngoại tuyến kèm lời giải chi tiết 4 lớp.';
 
   if (agyPing.ok) {
     resetAgyCircuit();
@@ -165,14 +133,26 @@ async function handleExamTutorPost(request: NextRequest) {
   }
 
   const ip = getClientIp(request.headers);
+  const ipWinSec = Math.ceil(EXAM_TUTOR_ASK_IP_LIMIT.windowMs / 1000);
+  const userWinSec = Math.ceil(API_RATE_LIMITS.aiTutor.windowMs / 1000);
+  const [distIp, distUser] = await Promise.all([
+    distributedRateLimitCheck({ scope: EXAM_TUTOR_ASK_IP_LIMIT.bucket, key: ip, limit: EXAM_TUTOR_ASK_IP_LIMIT.maxRequests, windowSec: ipWinSec }),
+    distributedRateLimitCheck({ scope: API_RATE_LIMITS.aiTutor.bucket, key: auth.user.id, limit: API_RATE_LIMITS.aiTutor.maxRequests, windowSec: userWinSec }),
+  ]);
   const rl = checkApiRateLimit(EXAM_TUTOR_ASK_IP_LIMIT, ip);
   const userRl = checkApiRateLimit(API_RATE_LIMITS.aiTutor, auth.user.id);
-  if (!rl.allowed || !userRl.allowed) {
-    const retrySec = Math.max(rl.retryAfterSec || 0, userRl.retryAfterSec || 0, 5);
+  if (!distIp.allowed || !distUser.allowed || !rl.allowed || !userRl.allowed) {
+    const retrySec = Math.max(distIp.retryAfterSec || 0, distUser.retryAfterSec || 0, rl.retryAfterSec || 0, userRl.retryAfterSec || 0, 5);
     return NextResponse.json(
       { error: 'Bạn thao tác hơi nhanh, vui lòng chờ vài giây.' },
       { status: 429, headers: { 'Retry-After': String(retrySec) } }
     );
+  }
+  if (distIp.backend === 'cloudflare_d1' || distUser.backend === 'cloudflare_d1') {
+    await Promise.all([
+      distributedRateLimitRecord({ scope: EXAM_TUTOR_ASK_IP_LIMIT.bucket, key: ip, limit: EXAM_TUTOR_ASK_IP_LIMIT.maxRequests, windowSec: ipWinSec }),
+      distributedRateLimitRecord({ scope: API_RATE_LIMITS.aiTutor.bucket, key: auth.user.id, limit: API_RATE_LIMITS.aiTutor.maxRequests, windowSec: userWinSec }),
+    ]);
   }
 
   const ct = (request.headers.get('content-type') || '').toLowerCase();
@@ -483,6 +463,19 @@ async function handleExamTutorPost(request: NextRequest) {
     );
   }
 
+  // ═══ WAVE 2A + CÔ MY V2: TURN-1 EXCLUSIVE EXAM QA CACHE (0 Gemini tokens, < 50ms HIT) ═══
+  const turn1CacheKey = buildTutorQaCacheKey({
+    examId: exam.id, examOrigin: exam.examOrigin, isCustomPdf, isClientCustomExam,
+    questionNumber: question.number, referencedQuestionNumbers: referencedQNums,
+    chatHistoryLength: chatHistory.length, backendMode, personaId, pedagogy, trigger,
+    speedProfile, suppressAnswerReveal, userAnswer, studentMessage,
+    hasPdfAttachment: Boolean(pdfImageRawBase64 || pdfPageText),
+  });
+  if (turn1CacheKey) {
+    const cachedTurn1 = getTutorQaCacheEntry(turn1CacheKey);
+    if (cachedTurn1) return buildCachedTutorResponse(cachedTurn1, Math.max(1, Date.now() - startedAt), wantsStream);
+  }
+
   // ═══ TOKEN-EFFICIENT SERVER KNOWLEDGE LOADER (Parallel Pre-LLM Pipeline) ═══
   const tKnowledgeStart = performance.now();
   const examAssetOpts = {
@@ -712,7 +705,7 @@ async function handleExamTutorPost(request: NextRequest) {
     }
     if (geminiKeyRes.apiKey) {
       const useProRoute = routeDecision.tier === 'tier2_deep_reasoning';
-      const models = routeDecision.models;
+      const models = audioClip ? resolveEffectiveModelChain('multimodal') : routeDecision.models;
 
       const temperature =
         audioClip || (isCustomPdf && question.hasAnswerKey === false)
@@ -747,7 +740,7 @@ async function handleExamTutorPost(request: NextRequest) {
           suppressAnswerReveal,
         });
         const timingSnap = timing.snapshot();
-        return createGeminiTutorStreamResponse({
+        const streamResponse = createGeminiTutorStreamResponse({
           models,
           initialKey: geminiKeyRes,
           effectiveHeaders: byok.effectiveHeaders,
@@ -787,6 +780,9 @@ async function handleExamTutorPost(request: NextRequest) {
             chatHistory,
           },
         });
+        return turn1CacheKey
+          ? wrapGeminiStreamForQaCache(streamResponse, turn1CacheKey)
+          : streamResponse;
       }
 
       const nonStreamRes = await runGeminiTutorNonStream({
@@ -816,6 +812,7 @@ async function handleExamTutorPost(request: NextRequest) {
       });
       if (nonStreamRes.response) {
         nonStreamRes.response.headers.set('Server-Timing', timing.toServerTimingHeader());
+        if (turn1CacheKey) captureNonStreamResponseForQaCache(nonStreamRes.response, turn1CacheKey);
         return nonStreamRes.response;
       }
       fallbackReason = nonStreamRes.fallbackReason;

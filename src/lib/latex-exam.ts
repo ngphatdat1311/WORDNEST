@@ -500,12 +500,54 @@ export function parseLatexInlines(raw: string): LatexInlineNode[] {
   return nodes;
 }
 
+interface LatexParseCacheEntry {
+  source: string;
+  blocks: LatexBlockNode[];
+}
+
+const LATEX_PARSE_CACHE_MAX_ENTRIES = 30;
+const latexParseCache = new Map<string, LatexParseCacheEntry>();
+
+function buildLatexParseCacheKey(raw: string): string {
+  const len = raw.length;
+  const prefix = len <= 64 ? raw : raw.slice(0, 64);
+  const suffix = len <= 64 ? '' : raw.slice(len - 64);
+  // Fast FNV-1a 32-bit hash sampled with bounded stride so even 250KB .tex files hash in < 0.05ms
+  let hash = 0x811c9dc5;
+  const step = Math.max(1, Math.floor(len / 2048));
+  for (let idx = 0; idx < len; idx += step) {
+    hash ^= raw.charCodeAt(idx);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return `${len}:${(hash >>> 0).toString(36)}:${prefix}:${suffix}`;
+}
+
+export function clearLatexExamParseCache(): void {
+  latexParseCache.clear();
+}
+
+export function getLatexExamParseCacheSize(): number {
+  return latexParseCache.size;
+}
+
 /**
  * Parses a LaTeX exam document string into clean semantic blocks for our Word-style paper editor.
  * Automatically strips LaTeX preamble (\documentclass...\begin{document} / \end{document}) if present.
+ * Uses a bounded LRU cache (30 entries) with exact-source verification so toggling Exam <-> Review
+ * or reopening papers avoids re-parsing 100-question documents.
  */
 export function parseLatexExamDocument(source: string): LatexBlockNode[] {
-  let cleaned = String(source || '').replace(/\r\n/g, '\n');
+  const rawSource = String(source || '');
+  const cacheKey = buildLatexParseCacheKey(rawSource);
+  const cached = latexParseCache.get(cacheKey);
+  if (cached && cached.source === rawSource) {
+    // Refresh LRU recency
+    latexParseCache.delete(cacheKey);
+    latexParseCache.set(cacheKey, cached);
+    return cached.blocks.slice();
+  }
+
+  let cleaned = rawSource.replace(/\r\n/g, '\n');
 
   // Strip full-document preamble if AI/user pasted a full .tex file
   const beginDoc = cleaned.indexOf('\\begin{document}');
@@ -822,7 +864,15 @@ export function parseLatexExamDocument(source: string): LatexBlockNode[] {
     });
   }
 
-  return blocks;
+  if (latexParseCache.size >= LATEX_PARSE_CACHE_MAX_ENTRIES) {
+    const oldestKey = latexParseCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      latexParseCache.delete(oldestKey);
+    }
+  }
+  latexParseCache.set(cacheKey, { source: rawSource, blocks });
+
+  return blocks.slice();
 }
 
 export function extractPlainTextFromLatex(source: string): string {

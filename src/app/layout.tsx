@@ -19,8 +19,8 @@ const inter = Inter({
 const lora = Lora({
   subsets: ['latin', 'vietnamese'],
   variable: '--font-lora',
-  weight: ['400', '500', '600', '700'],
-  style: ['normal', 'italic'],
+  weight: ['500', '600', '700'],
+  style: ['normal'],
   display: 'swap',
 });
 
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     template: '%s',
   },
   description:
-    'Nền tảng tự học TOEIC toàn diện: 12 Bộ Đề Thực Chiến độc quyền (2.400 câu đã kiểm định 3 lớp), 2.000+ từ vựng ôn FSRS v5, 373 câu Đi chợ tự lắp đề và Gia sư 1-1 Cô My.',
+    'Nền tảng tự học TOEIC toàn diện: 14 Bộ Đề Thực Chiến độc quyền (2.800 câu đã kiểm định 3 lớp), 2.000+ từ vựng ôn FSRS v5, 373 câu Đi chợ tự lắp đề và Gia sư 1-1 Cô My.',
   openGraph: {
     type: 'website',
     locale: 'vi_VN',
@@ -46,13 +46,13 @@ export const metadata: Metadata = {
     siteName: 'WordNest',
     title: 'WordNest — Luyện Đề TOEIC Thực Chiến & Gia Sư 1-1 Cô My',
     description:
-      '2.000+ từ vựng sẵn · 12 Bộ Đề Thực Chiến TOEIC (2.400 câu kiểm định 3 lớp) · 373 câu Tự lắp đề · Lời giải tiếng Việt 0đ & Cô My kèm 1-1.',
+      '2.000+ từ vựng sẵn · 14 Bộ Đề Thực Chiến TOEIC (2.800 câu kiểm định 3 lớp) · 373 câu Tự lắp đề · Lời giải tiếng Việt 0đ & Cô My kèm 1-1.',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'WordNest — Luyện Đề TOEIC Thực Chiến & Gia Sư 1-1 Cô My',
     description:
-      'Tự học TOEIC 450 → 990 gọn gàng trên Web & Điện thoại: 2.000+ từ vựng FSRS, 12 bộ đề độc quyền 2.400 câu và Cô My 1-1.',
+      'Tự học TOEIC 450 → 990 gọn gàng trên Web & Điện thoại: 2.000+ từ vựng FSRS, 14 bộ đề độc quyền 2.800 câu và Cô My 1-1.',
   },
   manifest: '/manifest.json',
   appleWebApp: {

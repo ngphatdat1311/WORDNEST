@@ -43,7 +43,7 @@ test('PROD-07: GET /api/health returns HTTP 200 liveness JSON with no-store and 
     process.env.RESEND_API_KEY = sentinelSecrets[3];
     process.env.WORDNEST_SESSION_SECRET = sentinelSecrets[4];
 
-    const res = await getHealth();
+    const res = await getHealth(new Request('http://localhost/api/health'));
     assert.equal(res.status, 200);
 
     const cacheControl = res.headers.get('cache-control') || '';
@@ -64,14 +64,14 @@ test('PROD-07: GET /api/health returns HTTP 200 liveness JSON with no-store and 
     assert.equal(body.ok, true);
     assert.equal(body.status, 'ok');
     assert.equal(body.service, 'wordnest-web');
-    assert.equal(body.version, '3.5.1');
+    assert.equal(body.version, '3.6.5');
     assert.equal(body.commercialBuild, true);
     assert.equal(typeof body.timestamp, 'string');
     assert.ok(Number.isFinite(Date.parse(body.timestamp as string)), 'timestamp must be a valid ISO string');
 
     // Also verify commercialBuild reflects false when COMMERCIAL_BUILD !== 'true'
     process.env.COMMERCIAL_BUILD = 'false';
-    const devRes = await getHealth();
+    const devRes = await getHealth(new Request('http://localhost/api/health'));
     assert.equal(devRes.status, 200);
     const devBody = (await devRes.json()) as { commercialBuild: boolean };
     assert.equal(devBody.commercialBuild, false);

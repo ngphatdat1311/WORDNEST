@@ -70,6 +70,9 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   serverExternalPackages: ['node-edge-tts', 'ws'],
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'framer-motion'],
+  },
   outputFileTracingIncludes: {
     '/opengraph-image': ['./src/assets/fonts/**/*'],
     ...(!isElectronBuild

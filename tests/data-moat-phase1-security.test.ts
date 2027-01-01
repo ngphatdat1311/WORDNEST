@@ -413,13 +413,13 @@ test('DM-P1-02: /api/exam-explanations/slice enforces auth, <=10 Q cap, watermar
 // ═════════════════════════════════════════════════════════════════════════════
 // 3. Migration 0017 (Idempotent SQLite + 0 PII in 5 community tables + CASCADE)
 // ═════════════════════════════════════════════════════════════════════════════
-test('DM-P1-03: 0017_data_moat_psychometrics.sql is additive, idempotent, cascades on user delete, and has 0 PII in 5 community tables', () => {
+test('DM-P1-03: 0018_data_moat_psychometrics.sql is additive, idempotent, cascades on user delete, and has 0 PII in 5 community tables', () => {
   const schemaSql = fs.readFileSync(
     path.join(REPO_ROOT, 'cloudflare/d1-worker/schema.sql'),
     'utf8'
   );
   const mig17Sql = fs.readFileSync(
-    path.join(REPO_ROOT, 'cloudflare/d1-worker/migrations/0017_data_moat_psychometrics.sql'),
+    path.join(REPO_ROOT, 'cloudflare/d1-worker/migrations/0018_data_moat_psychometrics.sql'),
     'utf8'
   );
 

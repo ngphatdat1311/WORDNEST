@@ -296,43 +296,43 @@
   --zone-border: #3E3428;
 }
 
-/* 9. Admin Super Control Center — Operational Neutral Slate Surface + Unified Warm Walnut Brand Action */
+/* 9. Admin Super Control Center — Unified Warm Ivory Paper & Espresso Ink (Matches Study Theme) */
 [data-zone="admin"] {
-  --bg: #F4F5F7;
-  --bg2: #E9ECEF;
-  --bg3: #DCE1E6;
-  --card: #FFFFFF;
-  --card-hover: #F9FAFB;
-  --surface-subtle: #F7F8FA;
-  --surface-elevated: #FFFFFF;
-  --border: #DBDDE2;
-  --border2: #C2C7CF;
-  --text: #18181B;
-  --text2: #52525B;
-  --text3: #66666F;
+  --bg: #F5F0E6;
+  --bg2: #ECE5D8;
+  --bg3: #E2D9C8;
+  --card: #FDFBF7;
+  --card-hover: #F8F3EA;
+  --surface-subtle: #F7F1E7;
+  --surface-elevated: #FFFDF9;
+  --border: #DED5C6;
+  --border2: #C7BBA7;
+  --text: #1F1A15;
+  --text2: #52483E;
+  --text3: #685D51;
   --accent: #6F4E2E;
   --accent-text: #5B3E22;
   --accent-hover: #5B3F24;
   --accent-soft: #F4ECE1;
   --focus-ring: #6F4E2E;
-  --zone-tint: #F7F2EB;
+  --zone-tint: #F7F1E7;
   --zone-border: #DFD2BF;
-  --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.045);
-  --shadow: 0 4px 14px rgba(24, 24, 27, 0.065);
+  --shadow-sm: 0 1px 2px rgba(31, 26, 21, 0.045), 0 1px 3px rgba(31, 26, 21, 0.035);
+  --shadow: 0 6px 20px rgba(31, 26, 21, 0.065), 0 1px 3px rgba(31, 26, 21, 0.04);
 }
 [data-theme="dark"] [data-zone="admin"] {
-  --bg: #111214;
-  --bg2: #191B1F;
-  --bg3: #23262C;
-  --card: #17191C;
-  --card-hover: #1E2126;
-  --surface-subtle: #141619;
-  --surface-elevated: #1D2025;
-  --border: #2A2E35;
-  --border2: #3C424C;
-  --text: #F4F4F5;
-  --text2: #A1A1AA;
-  --text3: #8B8E98;
+  --bg: #141311;
+  --bg2: #1C1A17;
+  --bg3: #26231F;
+  --card: #1F1C18;
+  --card-hover: #27231E;
+  --surface-subtle: #191714;
+  --surface-elevated: #25211C;
+  --border: #35302A;
+  --border2: #494239;
+  --text: #F2ECE2;
+  --text2: #BCB0A0;
+  --text3: #9D9182;
   --accent: #946632;
   --accent-text: #DFB880;
   --accent-hover: #83592B;
@@ -357,10 +357,13 @@
     overflow-x: clip;
   }
 
-  /* Consistent warm keyboard accessibility focus ring (only visible on keyboard navigation) */
-  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 2px;
+  /* Eliminate mobile double-tap zoom delay on interactive controls for instant tap feel */
+  button,
+  a,
+  [role="button"],
+  select,
+  summary {
+    touch-action: manipulation;
   }
 
   input[type="checkbox"],
@@ -572,10 +575,9 @@
     animation: wn-caret-blink 1s steps(1) infinite;
   }
 
-  /* Lightweight 60fps GPU-composited micro-animations */
+  /* Lightweight 60fps GPU-composited micro-animations (avoid permanent will-change on persistent modals/forms) */
   .wn-pop-in {
     animation: wn-pop-in 130ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    will-change: transform, opacity;
   }
 
   .wn-splash-card {
@@ -596,7 +598,22 @@
   /* Pure-CSS SplashIntro & LoginGate animations (zero framer-motion on First Load /) */
   .wn-login-enter {
     animation: wn-login-enter 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    will-change: transform, opacity;
+  }
+
+  /* Off-screen rendering deferral helpers for long lists, exam grids & paper sections */
+  .wn-list-virtual {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 76px;
+  }
+
+  .wn-card-virtual {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 220px;
+  }
+
+  .wn-paper-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 320px;
   }
 
   .wn-splash-backdrop {
@@ -990,4 +1007,15 @@
 [data-paper-surface="dark"] .border-neutral-300,
 [data-paper-surface="dark"] .border-neutral-200 {
   border-color: #4A4136 !important;
+}
+
+/* Mobile GPU relief: cap heavy multi-layer backdrop-blur radius on touch phones to prevent scroll jank */
+@media (max-width: 767px) and (pointer: coarse) {
+  .backdrop-blur-md,
+  .backdrop-blur-lg,
+  .backdrop-blur-xl,
+  .backdrop-blur-2xl {
+    -webkit-backdrop-filter: blur(6px) !important;
+    backdrop-filter: blur(6px) !important;
+  }
 }

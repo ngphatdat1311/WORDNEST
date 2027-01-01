@@ -418,10 +418,6 @@ export function planSpeechChunks(
   return planned;
 }
 
-export function warmupTutorVoice(): void {
-  // Teacher TTS disabled per AGENTS.md (text-only fast AI teacher responses)
-}
-
 export interface BilingualPlaybackOptions {
   persona: TeacherPersonaId;
   voiceId?: TeacherVoiceId;
@@ -432,14 +428,11 @@ export interface BilingualPlaybackOptions {
 }
 
 /**
- * Plays alternating Vietnamese + English teacher speech via /api/tutor-tts (Edge Neural TTS
- * with Google TTS fallback) with lookahead segment preloading and live Web Audio RMS lip-sync.
+ * Plays alternating Vietnamese + English speech via browser Web Speech synthesis
+ * with bilingual segment splitting and smooth lip-sync level callbacks.
  */
 export class BilingualVoicePlayer {
   private abortController: AbortController | null = null;
-  private audioCtx: AudioContext | null = null;
-  private activeSource: AudioBufferSourceNode | null = null;
-  private rafId: number | null = null;
   private fallbackTimer: number | null = null;
   private playToken = 0;
   private activeOnMouthLevel?: (level: number) => void;
@@ -447,9 +440,6 @@ export class BilingualVoicePlayer {
   private streamQueue: Array<{
     text: string;
     lang: 'vi' | 'en';
-    tightStart?: boolean;
-    tightEnd?: boolean;
-    fetchPromise: Promise<{ buf: ArrayBuffer; provider: string } | null> | null;
   }> = [];
   private streamOpts: BilingualPlaybackOptions | null = null;
   private streamToken = 0;
@@ -468,20 +458,6 @@ export class BilingualVoicePlayer {
     if (this.abortController) {
       this.abortController.abort();
       this.abortController = null;
-    }
-    if (this.activeSource) {
-      try {
-        this.activeSource.onended = null;
-        this.activeSource.stop();
-        this.activeSource.disconnect();
-      } catch {
-        // Ignore already stopped source
-      }
-      this.activeSource = null;
-    }
-    if (this.rafId !== null && typeof window !== 'undefined') {
-      window.cancelAnimationFrame(this.rafId);
-      this.rafId = null;
     }
     if (this.fallbackTimer !== null && typeof window !== 'undefined') {
       window.clearInterval(this.fallbackTimer);
@@ -505,152 +481,6 @@ export class BilingualVoicePlayer {
 
   public dispose(): void {
     this.stop();
-    if (this.audioCtx) {
-      const ctx = this.audioCtx;
-      this.audioCtx = null;
-      try {
-        if (ctx.state !== 'closed') {
-          void ctx.close().catch(() => {});
-        }
-      } catch {
-        // Ignore close error
-      }
-    }
-  }
-
-  private ensureAudioContext(): AudioContext | null {
-    if (typeof window === 'undefined') return null;
-    const Ctor = window.AudioContext || window.webkitAudioContext;
-    if (!Ctor) return null;
-    if (!this.audioCtx || this.audioCtx.state === 'closed') {
-      this.audioCtx = new Ctor();
-    }
-    if (this.audioCtx.state === 'suspended') {
-      void this.audioCtx.resume().catch(() => {});
-    }
-    return this.audioCtx;
-  }
-
-  private async fetchUnifiedAudio(
-    _text: string,
-    _lang: 'vi' | 'en',
-    _voiceId: TeacherVoiceId,
-    _vieneuVoice: string,
-    _rate: number,
-    _signal: AbortSignal
-  ): Promise<{ buf: ArrayBuffer; provider: string } | null> {
-    // Teacher TTS disabled per AGENTS.md (zero /api/tutor-tts network requests)
-    void _text;
-    void _lang;
-    void _voiceId;
-    void _vieneuVoice;
-    void _rate;
-    void _signal;
-    return null;
-  }
-
-  private computeTrimWindow(
-    audioBuffer: AudioBuffer,
-    tightStart = false,
-    tightEnd = false
-  ): { offset: number; duration: number } {
-    const total = audioBuffer.duration;
-    if (total < 0.25) return { offset: 0, duration: total };
-    const ch = audioBuffer.getChannelData(0);
-    const sr = audioBuffer.sampleRate;
-    const threshold = 0.006;
-    const startPadSamples = Math.floor(sr * (tightStart ? 0.018 : 0.042));
-    const endPadSamples = Math.floor(sr * (tightEnd ? 0.025 : 0.11));
-
-    let startSample = 0;
-    for (let i = 0; i < ch.length; i += 8) {
-      if (Math.abs(ch[i]) > threshold) {
-        startSample = Math.max(0, i - startPadSamples);
-        break;
-      }
-    }
-    let endSample = ch.length;
-    for (let i = ch.length - 1; i > startSample; i -= 8) {
-      if (Math.abs(ch[i]) > threshold) {
-        endSample = Math.min(ch.length, i + endPadSamples);
-        break;
-      }
-    }
-    const offset = startSample / sr;
-    const duration = Math.max(0.08, (endSample - startSample) / sr);
-    return { offset, duration };
-  }
-
-  private playBufferWithLipSync(
-    ctx: AudioContext,
-    audioBuffer: AudioBuffer,
-    clientRate: number,
-    token: number,
-    onMouthLevel?: (level: number) => void,
-    tightStart = false,
-    tightEnd = false
-  ): Promise<void> {
-    return new Promise((resolve) => {
-      if (token !== this.playToken) {
-        resolve();
-        return;
-      }
-      const source = ctx.createBufferSource();
-      source.buffer = audioBuffer;
-      source.playbackRate.value = Math.max(0.85, Math.min(1.25, clientRate));
-
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.65;
-      const dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-      source.connect(analyser);
-      analyser.connect(ctx.destination);
-      this.activeSource = source;
-
-      let lastEmit = 0;
-      const sampleLoop = (ts: number) => {
-        if (token !== this.playToken || this.activeSource !== source) {
-          onMouthLevel?.(0);
-          return;
-        }
-        if (ts - lastEmit >= 38) {
-          lastEmit = ts;
-          analyser.getByteTimeDomainData(dataArray);
-          let sumSq = 0;
-          for (let i = 0; i < dataArray.length; i++) {
-            const norm = (dataArray[i] - 128) / 128;
-            sumSq += norm * norm;
-          }
-          const rms = Math.sqrt(sumSq / dataArray.length);
-          const mouth = Math.min(1, Math.max(0, (rms - 0.012) * 5.2));
-          onMouthLevel?.(mouth);
-        }
-        this.rafId = window.requestAnimationFrame(sampleLoop);
-      };
-
-      this.rafId = window.requestAnimationFrame(sampleLoop);
-
-      source.onended = () => {
-        if (this.activeSource === source) {
-          this.activeSource = null;
-        }
-        if (this.rafId !== null) {
-          window.cancelAnimationFrame(this.rafId);
-          this.rafId = null;
-        }
-        onMouthLevel?.(0);
-        resolve();
-      };
-
-      try {
-        const { offset, duration } = this.computeTrimWindow(audioBuffer, tightStart, tightEnd);
-        source.start(0, offset, duration);
-      } catch {
-        onMouthLevel?.(0);
-        resolve();
-      }
-    });
   }
 
   private playWebSpeechFallback(
@@ -709,8 +539,6 @@ export class BilingualVoicePlayer {
     const chunks = planSpeechChunks(rawText, 95, 190);
     if (chunks.length === 0) return;
 
-    const voiceId: TeacherVoiceId = opts.voiceId || 'namminh_vi';
-    const vieneuVoice = opts.vieneuVoice || 'Adam';
     const token = ++this.playToken;
     const controller = new AbortController();
     this.abortController = controller;
@@ -719,64 +547,8 @@ export class BilingualVoicePlayer {
     opts.onSpeakingChange?.(true);
 
     try {
-      const ctx = this.ensureAudioContext();
-      // Priority lookahead-1 prefetch over the server's single persistent WebSocket:
-      // chunk 0 synthesizes first (~240ms) with zero Edge 429 burst risk, and chunk i+1 prefetches
-      // seamlessly while chunk i is playing!
-      const fetchPromises: Array<Promise<{ buf: ArrayBuffer; provider: string } | null> | null> =
-        new Array(chunks.length).fill(null);
-
-      fetchPromises[0] = this.fetchUnifiedAudio(
-        chunks[0].text,
-        chunks[0].lang,
-        voiceId,
-        vieneuVoice,
-        opts.rate,
-        controller.signal
-      );
-
       for (let i = 0; i < chunks.length; i++) {
         if (token !== this.playToken || controller.signal.aborted) break;
-        const fetched = fetchPromises[i] ? await fetchPromises[i] : null;
-        if (token !== this.playToken || controller.signal.aborted) break;
-
-        // Immediately start prefetching chunk i+1 while chunk i plays
-        const ahead = i + 1;
-        if (ahead < chunks.length && !fetchPromises[ahead]) {
-          fetchPromises[ahead] = this.fetchUnifiedAudio(
-            chunks[ahead].text,
-            chunks[ahead].lang,
-            voiceId,
-            vieneuVoice,
-            opts.rate,
-            controller.signal
-          );
-        }
-
-        if (fetched && ctx) {
-          try {
-            const decoded = await ctx.decodeAudioData(fetched.buf.slice(0));
-            if (token !== this.playToken || controller.signal.aborted) break;
-            // Both Edge Neural and VieNeu-TTS handle speed server-side cleanly; keep WebAudio
-            // playbackRate=1.0 to avoid pitch-shifting (chipmunk distortion)
-            const clientRate =
-              fetched.provider.includes('edge-neural') || fetched.provider.includes('vieneu')
-                ? 1.0
-                : opts.rate;
-            await this.playBufferWithLipSync(
-              ctx,
-              decoded,
-              clientRate,
-              token,
-              opts.onMouthLevel,
-              chunks[i].tightStart,
-              chunks[i].tightEnd
-            );
-            continue;
-          } catch {
-            // Fall through to Web Speech if decoding fails
-          }
-        }
         // Use bilingual segment splitter for Web Speech fallback so English terms use en-US!
         const fallbackSegs = parseBilingualSegments(chunks[i].text);
         for (const seg of fallbackSegs) {
@@ -796,8 +568,7 @@ export class BilingualVoicePlayer {
 
   /**
    * Starts an incremental real-time TTS session fed clause-by-clause while the LLM is still
-   * streaming text. Clause #1 begins audio synthesis & playback immediately without waiting
-   * for the full response to complete.
+   * streaming text.
    */
   public beginStream(opts: BilingualPlaybackOptions): number {
     this.stop();
@@ -812,10 +583,6 @@ export class BilingualVoicePlayer {
     this.activeOnSpeakingChange = opts.onSpeakingChange;
     opts.onSpeakingChange?.(true);
 
-    const voiceId: TeacherVoiceId = opts.voiceId || 'namminh_vi';
-    const vieneuVoice = opts.vieneuVoice || 'Adam';
-    const ctx = this.ensureAudioContext();
-
     void (async () => {
       try {
         while (token === this.playToken && !controller.signal.aborted) {
@@ -828,56 +595,6 @@ export class BilingualVoicePlayer {
           }
 
           const item = this.streamQueue.shift()!;
-          if (!item.fetchPromise) {
-            item.fetchPromise = this.fetchUnifiedAudio(
-              item.text,
-              item.lang,
-              voiceId,
-              vieneuVoice,
-              opts.rate,
-              controller.signal
-            );
-          }
-
-          const fetched = await item.fetchPromise;
-          if (token !== this.playToken || controller.signal.aborted) break;
-
-          // Lookahead-1 prefetch for the next queued clause while playing current clause
-          const peekNext = this.streamQueue[0];
-          if (peekNext && !peekNext.fetchPromise) {
-            peekNext.fetchPromise = this.fetchUnifiedAudio(
-              peekNext.text,
-              peekNext.lang,
-              voiceId,
-              vieneuVoice,
-              opts.rate,
-              controller.signal
-            );
-          }
-
-          if (fetched && ctx) {
-            try {
-              const decoded = await ctx.decodeAudioData(fetched.buf.slice(0));
-              if (token !== this.playToken || controller.signal.aborted) break;
-              const clientRate =
-                fetched.provider.includes('edge-neural') || fetched.provider.includes('vieneu')
-                  ? 1.0
-                  : opts.rate;
-              await this.playBufferWithLipSync(
-                ctx,
-                decoded,
-                clientRate,
-                token,
-                opts.onMouthLevel,
-                item.tightStart,
-                item.tightEnd
-              );
-              continue;
-            } catch {
-              // Fall through to Web Speech
-            }
-          }
-
           const fallbackSegs = parseBilingualSegments(item.text);
           for (const seg of fallbackSegs) {
             if (token !== this.playToken || controller.signal.aborted) break;
@@ -907,21 +624,10 @@ export class BilingualVoicePlayer {
     const parts = planSpeechChunks(rawClause, 110, 190);
     if (parts.length === 0) return;
 
-    const voiceId: TeacherVoiceId = this.streamOpts.voiceId || 'namminh_vi';
-    const vieneuVoice = this.streamOpts.vieneuVoice || 'Adam';
-    const signal = this.abortController.signal;
-
     for (const part of parts) {
-      // Eagerly start fetching ONLY when queue is idle so we never burst Edge Neural with concurrent turns
-      const startImmediately = this.streamQueue.length === 0 && !this.activeSource;
       this.streamQueue.push({
         text: part.text,
         lang: part.lang,
-        tightStart: part.tightStart,
-        tightEnd: part.tightEnd,
-        fetchPromise: startImmediately
-          ? this.fetchUnifiedAudio(part.text, part.lang, voiceId, vieneuVoice, this.streamOpts.rate, signal)
-          : null,
       });
     }
 

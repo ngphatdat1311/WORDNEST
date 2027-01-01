@@ -12,6 +12,11 @@ let unloadHookRegistered = false;
 export function clearPendingDesktopWrites(): void {
   pendingDesktopWrites.clear();
   pendingIdbWrites.clear();
+  lastPersistedRawByKey.clear();
+  for (const timer of pendingIdbTimers.values()) {
+    clearTimeout(timer);
+  }
+  pendingIdbTimers.clear();
 }
 
 function registerDesktopUnloadFlush(): void {
@@ -379,6 +384,76 @@ export async function deleteLocalAudioBlob(lessonId: string): Promise<boolean> {
 
 const idbWriteChain = new Map<string, Promise<void>>();
 const pendingIdbWrites = new Map<string, string>();
+const pendingIdbTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const lastPersistedRawByKey = new Map<string, string>();
+const IDB_WRITE_DEBOUNCE_MS = 200;
+let idbUnloadHookRegistered = false;
+
+function flushIdbKeyNow(name: string): Promise<void> {
+  const timer = pendingIdbTimers.get(name);
+  if (timer) {
+    clearTimeout(timer);
+    pendingIdbTimers.delete(name);
+  }
+  const value = pendingIdbWrites.get(name);
+  if (value === undefined) return Promise.resolve();
+
+  const prevIdb = idbWriteChain.get(name) || Promise.resolve();
+  const nextIdb = prevIdb
+    .catch(() => {})
+    .then(async () => {
+      if (pendingIdbWrites.get(name) !== value) return;
+      // Data-loss guard (3.3): Never write default/unhydrated state into IndexedDB if IDB was
+      // blocked during initial hydration, otherwise closing the old tab would wipe real data!
+      const savedIdb = idbBlockedDuringHydration ? false : await idbSet(name, value);
+      if (savedIdb) {
+        if (pendingIdbWrites.get(name) === value) {
+          pendingIdbWrites.delete(name);
+        }
+        lastPersistedRawByKey.set(name, value);
+        try {
+          window.localStorage.removeItem(name);
+          window.localStorage.removeItem(`${name}${LS_FALLBACK_TS_SUFFIX}`);
+        } catch {
+          // Ignore
+        }
+        broadcastStateUpdated(name);
+        return;
+      }
+
+      // 3. Fallback to localStorage if IndexedDB is unavailable.
+      // IMPORTANT: Never stamp LS_FALLBACK_TS_SUFFIX if IDB was blocked during v1->v2 hydration,
+      // otherwise default empty state would overwrite the real IDB data once the old tab closes!
+      try {
+        window.localStorage.setItem(name, value);
+        lastPersistedRawByKey.set(name, value);
+        if (!idbBlockedDuringHydration) {
+          window.localStorage.setItem(`${name}${LS_FALLBACK_TS_SUFFIX}`, String(Date.now()));
+          broadcastStateUpdated(name);
+        }
+      } catch (err) {
+        console.error('[WordNest Storage] Failed to persist state (quota exceeded?):', err);
+        if (typeof window.dispatchEvent === 'function') {
+          window.dispatchEvent(new CustomEvent('wordnest:storage-quota-error'));
+        }
+      }
+    });
+  idbWriteChain.set(name, nextIdb);
+  return nextIdb;
+}
+
+function registerIdbUnloadFlush(): void {
+  if (idbUnloadHookRegistered || typeof window === 'undefined') return;
+  idbUnloadHookRegistered = true;
+
+  const flushAllPending = () => {
+    for (const key of Array.from(pendingIdbWrites.keys())) {
+      void flushIdbKeyNow(key);
+    }
+  };
+  window.addEventListener('beforeunload', flushAllPending);
+  window.addEventListener('pagehide', flushAllPending);
+}
 
 function mirrorThemeToLocalStorage(rawJson: string): void {
   try {
@@ -505,6 +580,15 @@ export const wordNestStateStorage: StateStorage = {
   setItem: async (name: string, value: string): Promise<void> => {
     if (typeof window === 'undefined') return;
 
+    // Fast path: skip redundant writes when the serialized snapshot is byte-identical
+    if (
+      lastPersistedRawByKey.get(name) === value &&
+      !pendingDesktopWrites.has(name) &&
+      !pendingIdbWrites.has(name)
+    ) {
+      return;
+    }
+
     mirrorThemeToLocalStorage(value);
 
     // 1. Electron durable disk storage (strictly serialized per key so older writes never overwrite newer)
@@ -520,6 +604,7 @@ export const wordNestStateStorage: StateStorage = {
           if (pendingDesktopWrites.get(name) !== value) return;
           const ok = await desktopStorage.setItem(name, value);
           if (ok) {
+            lastPersistedRawByKey.set(name, value);
             if (pendingDesktopWrites.get(name) === value) {
               pendingDesktopWrites.delete(name);
             }
@@ -535,54 +620,32 @@ export const wordNestStateStorage: StateStorage = {
       return;
     }
 
-    // 2. Web / PWA IndexedDB (strictly serialized per key so rapid updates never complete out-of-order)
+    // 2. Web / PWA IndexedDB (coalesced with 200ms debounce + unload flush so rapid UI mutations
+    //    never saturate IndexedDB transactions or stall the main thread)
+    registerIdbUnloadFlush();
     pendingIdbWrites.set(name, value);
-    const prevIdb = idbWriteChain.get(name) || Promise.resolve();
-    const nextIdb = prevIdb
-      .catch(() => {})
-      .then(async () => {
-        if (pendingIdbWrites.get(name) !== value) return;
-        // Data-loss guard (3.3): Never write default/unhydrated state into IndexedDB if IDB was
-        // blocked during initial hydration, otherwise closing the old tab would wipe real data!
-        const savedIdb = idbBlockedDuringHydration ? false : await idbSet(name, value);
-        if (savedIdb) {
-          if (pendingIdbWrites.get(name) === value) {
-            pendingIdbWrites.delete(name);
-          }
-          try {
-            window.localStorage.removeItem(name);
-            window.localStorage.removeItem(`${name}${LS_FALLBACK_TS_SUFFIX}`);
-          } catch {
-            // Ignore
-          }
-          broadcastStateUpdated(name);
-          return;
-        }
-
-        // 3. Fallback to localStorage if IndexedDB is unavailable.
-        // IMPORTANT: Never stamp LS_FALLBACK_TS_SUFFIX if IDB was blocked during v1->v2 hydration,
-        // otherwise default empty state would overwrite the real IDB data once the old tab closes!
-        try {
-          window.localStorage.setItem(name, value);
-          if (!idbBlockedDuringHydration) {
-            window.localStorage.setItem(`${name}${LS_FALLBACK_TS_SUFFIX}`, String(Date.now()));
-            broadcastStateUpdated(name);
-          }
-        } catch (err) {
-          console.error('[WordNest Storage] Failed to persist state (quota exceeded?):', err);
-          if (typeof window.dispatchEvent === 'function') {
-            window.dispatchEvent(new CustomEvent('wordnest:storage-quota-error'));
-          }
-        }
-      });
-    idbWriteChain.set(name, nextIdb);
-    await nextIdb;
+    const existingTimer = pendingIdbTimers.get(name);
+    if (existingTimer) {
+      clearTimeout(existingTimer);
+    }
+    const timer = setTimeout(() => {
+      pendingIdbTimers.delete(name);
+      void flushIdbKeyNow(name);
+    }, IDB_WRITE_DEBOUNCE_MS);
+    pendingIdbTimers.set(name, timer);
   },
 
   removeItem: async (name: string): Promise<void> => {
     if (typeof window === 'undefined') return;
 
     pendingDesktopWrites.delete(name);
+    pendingIdbWrites.delete(name);
+    lastPersistedRawByKey.delete(name);
+    const existingTimer = pendingIdbTimers.get(name);
+    if (existingTimer) {
+      clearTimeout(existingTimer);
+      pendingIdbTimers.delete(name);
+    }
     const desktopStorage = getDesktopStorage();
     if (desktopStorage) {
       await desktopStorage.removeItem(name);
@@ -617,8 +680,7 @@ export async function clearAllWordNestIndexedDbStores(
   primaryStorageKey = 'wordnest-v2-storage',
   opts?: ClearWordNestStoresOptions
 ): Promise<void> {
-  pendingDesktopWrites.clear();
-  pendingIdbWrites.clear();
+  clearPendingDesktopWrites();
 
   if (typeof window === 'undefined') return;
 

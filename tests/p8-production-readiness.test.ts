@@ -61,7 +61,7 @@ test('P8: d1-safe-migrate enforces explicit env, matching UUID, and production c
 
   const ordered = listOrderedMigrations();
   assert.equal(ordered[0].filename, '0002_commercial_v3.sql');
-  assert.equal(ordered[ordered.length - 1].filename, '0017_data_moat_psychometrics.sql');
+  assert.equal(ordered[ordered.length - 1].filename, '0018_data_moat_psychometrics.sql');
   assert.ok(ordered.length >= 16);
 });
 

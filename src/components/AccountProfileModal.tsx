@@ -55,6 +55,7 @@ import { BillingCheckoutModal } from './BillingCheckoutModal';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DesktopLegacyQuarantineSection } from './DesktopLegacyQuarantineSection';
 import { PersonalGeminiKeyWizard } from './PersonalGeminiKeyWizard';
+import { version as APP_VERSION } from '../../package.json';
 
 type AccountModalTab = 'plan' | 'security' | 'study' | 'advanced';
 
@@ -157,6 +158,7 @@ export function AccountProfileModal({
 
   // Active modal tab & Device revoke confirmation
   const [activeTab, setActiveTab] = useState<AccountModalTab>('plan');
+  const [refreshingDevices, setRefreshingDevices] = useState(false);
   const [revokingDeviceId, setRevokingDeviceId] = useState<string | null>(null);
   const [pendingRevokeDevice, setPendingRevokeDevice] = useState<DeviceItem | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -171,6 +173,23 @@ export function AccountProfileModal({
   const [deleteConfirmEmail, setDeleteConfirmEmail] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // App version & inline update check state
+  const [updateCheckStatus, setUpdateCheckStatus] = useState<
+    'idle' | 'checking' | 'up-to-date' | 'available' | 'error'
+  >('idle');
+  const [updateCheckInfo, setUpdateCheckInfo] = useState<{
+    currentVersion: string;
+    latestVersion?: string;
+    message?: string;
+  } | null>(null);
+  const updateCheckMountedRef = useRef(true);
+  useEffect(() => {
+    updateCheckMountedRef.current = true;
+    return () => {
+      updateCheckMountedRef.current = false;
+    };
+  }, []);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const [prevOpen, setPrevOpen] = useState(open);
@@ -189,6 +208,8 @@ export function AccountProfileModal({
       setDeletePassword('');
       setDeleteConfirmEmail('');
       setDeleteError(null);
+      setUpdateCheckStatus('idle');
+      setUpdateCheckInfo(null);
     }
   }
 
@@ -333,6 +354,30 @@ export function AccountProfileModal({
       });
     } finally {
       setSavingPassword(false);
+    }
+  };
+
+  const handleRefreshDevices = async () => {
+    if (refreshingDevices) return;
+    setRefreshingDevices(true);
+    try {
+      const res = await fetch('/api/auth/devices', { cache: 'no-store' });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        devices?: DeviceItem[];
+        maxDevices?: number;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        showToast(data.error || 'Chưa tải được danh sách thiết bị lúc này.', 'error');
+        return;
+      }
+      if (Array.isArray(data.devices)) setDevices(data.devices);
+      if (typeof data.maxDevices === 'number') setMaxDevices(data.maxDevices);
+    } catch {
+      showToast('Không có kết nối mạng để làm mới danh sách thiết bị.', 'error');
+    } finally {
+      setRefreshingDevices(false);
     }
   };
 
@@ -484,6 +529,86 @@ export function AccountProfileModal({
     setLoadingProfile(true);
     setProfileError(false);
     setProfileReloadTick((v) => v + 1);
+  };
+
+  const isDesktopApp = typeof window !== 'undefined' && Boolean(window.wordnestDesktop);
+  const currentAppVersion = String(APP_VERSION || '3.6.5');
+
+  const handleCheckAppUpdates = async () => {
+    if (updateCheckStatus === 'checking') return;
+    setUpdateCheckStatus('checking');
+    setUpdateCheckInfo(null);
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('wordnest:check-updates'));
+    }
+
+    try {
+      const desktopUpdater =
+        typeof window !== 'undefined' ? window.wordnestDesktop?.updater : undefined;
+      if (desktopUpdater?.checkForUpdates) {
+        const res = await desktopUpdater.checkForUpdates();
+        if (!updateCheckMountedRef.current) return;
+        const ver = res?.currentVersion || currentAppVersion;
+        if (
+          res?.status === 'available' ||
+          res?.status === 'downloaded' ||
+          res?.status === 'downloading' ||
+          res?.status === 'installing'
+        ) {
+          setUpdateCheckStatus('available');
+          setUpdateCheckInfo({
+            currentVersion: ver,
+            latestVersion: res.latestVersion || ver,
+          });
+        } else if (res?.status === 'error') {
+          setUpdateCheckStatus('error');
+          setUpdateCheckInfo({
+            currentVersion: ver,
+            message: 'Hiện chưa kiểm tra được cập nhật mới. Bạn vui lòng thử lại sau ít phút.',
+          });
+        } else {
+          setUpdateCheckStatus('up-to-date');
+          setUpdateCheckInfo({ currentVersion: ver });
+        }
+        return;
+      }
+
+      const res = await fetch('/api/updates?force=1', { cache: 'no-store' });
+      if (!updateCheckMountedRef.current) return;
+      if (!res.ok) {
+        setUpdateCheckStatus('error');
+        setUpdateCheckInfo({
+          currentVersion: currentAppVersion,
+          message: 'Hiện chưa kiểm tra được cập nhật mới. Bạn vui lòng thử lại sau ít phút.',
+        });
+        return;
+      }
+      const data = (await res.json()) as {
+        currentVersion?: string;
+        latestVersion?: string;
+        hasUpdate?: boolean;
+      };
+      if (!updateCheckMountedRef.current) return;
+      const ver = data.currentVersion || currentAppVersion;
+      if (data.hasUpdate && data.latestVersion) {
+        setUpdateCheckStatus('available');
+        setUpdateCheckInfo({
+          currentVersion: ver,
+          latestVersion: data.latestVersion,
+        });
+      } else {
+        setUpdateCheckStatus('up-to-date');
+        setUpdateCheckInfo({ currentVersion: ver });
+      }
+    } catch {
+      if (!updateCheckMountedRef.current) return;
+      setUpdateCheckStatus('error');
+      setUpdateCheckInfo({
+        currentVersion: currentAppVersion,
+        message: 'Hiện chưa kiểm tra được cập nhật mới. Bạn vui lòng thử lại sau ít phút.',
+      });
+    }
   };
 
   return createPortal(
@@ -694,14 +819,14 @@ export function AccountProfileModal({
                           const expMs = resolvedExpiresAt ? Date.parse(resolvedExpiresAt) : NaN;
                           const isExpiredPaid = resolvedTier === 'free' && Number.isFinite(expMs);
                           if (isExpiredPaid) {
-                            return `Gói trả phí đã hết hạn ngày ${new Date(expMs).toLocaleDateString('vi-VN')} · Toàn bộ từ vựng & lịch sử làm bài của bạn vẫn được giữ nguyên. Gia hạn để mở khóa lại 12 bộ đề & Cô My Pro.`;
+                            return `Gói trả phí đã hết hạn ngày ${new Date(expMs).toLocaleDateString('vi-VN')} · Toàn bộ từ vựng & lịch sử làm bài của bạn vẫn được giữ nguyên. Gia hạn để mở khóa lại 14 bộ đề & Cô My Pro.`;
                           }
                           if (resolvedExpiresAt) {
                             return `Hạn sử dụng: ${new Date(resolvedExpiresAt).toLocaleDateString('vi-VN')}`;
                           }
                           return resolvedTier === 'free'
                             ? 'Gói Trải Nghiệm miễn phí · Mở bộ đề mẫu TOEIC 450–550 & tối đa 100 từ trong sổ ôn tập'
-                            : 'Đang mở khóa đầy đủ 12 Bộ Đề TOEIC Thực Chiến (2.400 câu) & 2.000+ từ vựng';
+                            : 'Đang mở khóa đầy đủ 14 Bộ Đề TOEIC Thực Chiến (2.800 câu) & 2.000+ từ vựng';
                         })()}
                       </p>
                     </div>
@@ -864,6 +989,158 @@ export function AccountProfileModal({
                   : 'Nhập mã lớp →'}
               </span>
             </ButtonLink>
+          </section>
+
+          {/* 4. App Version & Updates */}
+          <section
+            data-testid="profile-app-version-card"
+            className="rounded-2xl border p-4 space-y-3"
+            style={{ backgroundColor: 'var(--bg2)', borderColor: 'var(--border)' }}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: 'var(--card)', color: 'var(--accent)' }}
+                >
+                  <Sparkles className="w-4.5 h-4.5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text)' }}>
+                      Phiên bản ứng dụng &amp; Cập nhật
+                    </span>
+                    <span
+                      data-testid="profile-app-version-badge"
+                      className="text-[11px] font-semibold px-2 py-0.5 rounded-full border tabular-nums"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
+                        color: 'var(--text2)',
+                      }}
+                    >
+                      v{updateCheckInfo?.currentVersion || currentAppVersion}
+                    </span>
+                  </div>
+                  <p className="text-[11px] mt-0.5 leading-relaxed" style={{ color: 'var(--text3)' }}>
+                    {isDesktopApp
+                      ? 'WordNest bản máy tính · Dữ liệu học tập luôn được giữ nguyên khi cập nhật.'
+                      : 'WordNest trên trình duyệt · Kiểm tra phiên bản mới nhất bất cứ lúc nào.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  data-testid="btn-check-updates-profile"
+                  disabled={updateCheckStatus === 'checking'}
+                  loading={updateCheckStatus === 'checking'}
+                  onClick={() => void handleCheckAppUpdates()}
+                  leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  {updateCheckStatus === 'checking' ? 'Đang kiểm tra...' : 'Kiểm tra cập nhật'}
+                </Button>
+              </div>
+            </div>
+
+            {updateCheckStatus === 'up-to-date' && (
+              <div
+                role="status"
+                data-testid="profile-update-status-uptodate"
+                className="rounded-xl px-3 py-2 border flex items-center gap-2 text-xs font-medium"
+                style={{
+                  backgroundColor: 'var(--green-soft)',
+                  borderColor: 'var(--green-border)',
+                  color: 'var(--green-text)',
+                }}
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>
+                  Bạn đang dùng phiên bản mới nhất (v{updateCheckInfo?.currentVersion || currentAppVersion}).
+                </span>
+              </div>
+            )}
+
+            {updateCheckStatus === 'available' && updateCheckInfo?.latestVersion && (
+              <div
+                role="status"
+                data-testid="profile-update-status-available"
+                className="rounded-xl px-3 py-2.5 border flex flex-wrap items-center justify-between gap-2 text-xs"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--border2)',
+                  color: 'var(--text)',
+                }}
+              >
+                <span className="font-semibold" style={{ color: 'var(--accent-text)' }}>
+                  Đã có WordNest v{updateCheckInfo.latestVersion} mới!
+                </span>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    onClose();
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(new Event('wordnest:check-updates'));
+                    }
+                  }}
+                  leftIcon={<Download className="w-3.5 h-3.5" />}
+                >
+                  Xem &amp; cập nhật lên v{updateCheckInfo.latestVersion}
+                </Button>
+              </div>
+            )}
+
+            {updateCheckStatus === 'error' && (
+              <div
+                role="alert"
+                data-testid="profile-update-status-error"
+                className="rounded-xl px-3 py-2 border flex items-center gap-2 text-xs"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text2)',
+                }}
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" style={{ color: 'var(--gold)' }} />
+                <span>
+                  {updateCheckInfo?.message ||
+                    'Hiện chưa kiểm tra được cập nhật mới. Bạn vui lòng thử lại sau ít phút.'}
+                </span>
+              </div>
+            )}
+
+            {!isDesktopApp && (
+              <div
+                className="pt-2 border-t flex items-center justify-between gap-2"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <span className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                  Muốn học ổn định, mở nhanh ngay trên màn hình máy tính?
+                </span>
+                <ButtonLink
+                  href="/tai-ung-dung"
+                  onClick={onClose}
+                  variant="ghost"
+                  size="sm"
+                  data-testid="profile-download-desktop-link"
+                  leftIcon={<Download className="w-3.5 h-3.5" />}
+                  className="shrink-0 text-xs font-semibold"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  Tải bản cài đặt cho máy tính
+                </ButtonLink>
+              </div>
+            )}
           </section>
           </>
           )}
@@ -1045,21 +1322,55 @@ export function AccountProfileModal({
               borderColor: 'var(--border)',
             }}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-bold">
                 <ShieldCheck className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
                 Thiết bị đang đăng nhập
               </div>
-              <span
-                className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
-                style={{ backgroundColor: 'var(--bg2)', color: 'var(--text2)' }}
-              >
-                {devices.length || 1} / {maxDevices} thiết bị
-              </span>
+              <div className="flex items-center gap-2">
+                <span
+                  className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+                  style={{
+                    backgroundColor:
+                      devices.length >= maxDevices ? 'var(--amber-soft)' : 'var(--bg2)',
+                    color:
+                      devices.length >= maxDevices ? 'var(--amber-text)' : 'var(--text2)',
+                  }}
+                >
+                  {devices.length || 1} / {maxDevices} thiết bị
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  data-testid="profile-refresh-devices-btn"
+                  disabled={!isOnline || refreshingDevices}
+                  loading={refreshingDevices}
+                  onClick={() => void handleRefreshDevices()}
+                  leftIcon={<RefreshCw className="w-3 h-3" />}
+                  className="px-2 h-7 text-[11px]"
+                  style={{ color: 'var(--accent-text)' }}
+                >
+                  Làm mới
+                </Button>
+              </div>
             </div>
             <p className="text-xs leading-relaxed" style={{ color: 'var(--text3)' }}>
               Mỗi tài khoản hỗ trợ đăng nhập đồng thời tối đa {maxDevices} thiết bị (ví dụ: 1 máy tính + 1 điện thoại) để bảo vệ tiến độ học.
             </p>
+            {devices.length >= maxDevices && (
+              <div
+                data-testid="profile-devices-limit-hint"
+                className="rounded-xl border px-3 py-2 text-[11.5px] leading-snug"
+                style={{
+                  backgroundColor: 'var(--amber-soft)',
+                  borderColor: 'var(--amber-border)',
+                  color: 'var(--amber-text)',
+                }}
+              >
+                Tài khoản đã dùng đủ {maxDevices}/{maxDevices} thiết bị. Nếu muốn đăng nhập thêm máy mới, hãy bấm <strong>&ldquo;Đăng xuất máy này&rdquo;</strong> ở một thiết bị cũ bên dưới để nhường chỗ ngay lập tức.
+              </div>
+            )}
 
             {loadingProfile ? (
               <div className="space-y-2 animate-pulse" aria-label="Đang tải danh sách thiết bị">
@@ -1125,6 +1436,9 @@ export function AccountProfileModal({
                             )}
                           </div>
                           <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
+                            {dev.browser && dev.os && dev.deviceLabel !== `${dev.browser} · ${dev.os}`
+                              ? `${dev.browser} · ${dev.os} · `
+                              : ''}
                             Hoạt động: {formatDeviceTime(dev.lastActiveAt)}
                           </div>
                         </div>
@@ -1145,7 +1459,7 @@ export function AccountProfileModal({
                             color: 'var(--red-text)',
                           }}
                         >
-                          {revokingDeviceId === dev.id ? 'Đang thoát...' : 'Đăng xuất thiết bị kia'}
+                          {revokingDeviceId === dev.id ? 'Đang thoát...' : 'Đăng xuất máy này'}
                         </Button>
                       )}
                     </div>
@@ -1183,40 +1497,70 @@ export function AccountProfileModal({
             </p>
             <label
               htmlFor="profile-analytics-opt-out"
-              className="flex items-start gap-2.5 rounded-xl border p-3 text-xs leading-relaxed cursor-pointer"
+              data-testid="profile-analytics-privacy-toggle"
+              className="flex items-start justify-between gap-3 rounded-xl border p-3.5 text-xs leading-relaxed cursor-pointer"
               style={{
                 backgroundColor: 'var(--bg)',
                 borderColor: 'var(--border)',
                 color: 'var(--text2)',
               }}
             >
-              <input
-                id="profile-analytics-opt-out"
-                data-testid="profile-analytics-opt-out-checkbox"
-                type="checkbox"
-                checked={analyticsOptedOut}
-                onChange={(e) => {
-                  const next = e.target.checked;
-                  setAnalyticsOptOut(next);
-                  const effectiveOptOut = isAnalyticsOptedOut();
-                  setAnalyticsOptedOutState(effectiveOptOut);
-                  showToast(
-                    next
-                      ? 'Đã tắt gửi dữ liệu cải thiện sản phẩm ẩn danh.'
-                      : effectiveOptOut
-                        ? 'Đã lưu lựa chọn; trình duyệt của bạn vẫn đang bật Do Not Track / Global Privacy Control.'
-                        : 'Đã bật gửi dữ liệu cải thiện sản phẩm ẩn danh.',
-                    'default'
-                  );
-                }}
-                className="mt-0.5 shrink-0 cursor-pointer"
-              />
-              <span>
-                <strong style={{ color: 'var(--text)' }}>
-                  Tắt gửi dữ liệu cải thiện sản phẩm ẩn danh (Analytics Opt-out)
-                </strong>
-                <span className="block text-[11px] mt-0.5" style={{ color: 'var(--text3)' }}>
-                  Tự động tôn trọng Do Not Track / Global Privacy Control của trình duyệt. Không ảnh hưởng đến học tập hay đồng bộ tài khoản.
+              <span className="min-w-0 space-y-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <strong style={{ color: 'var(--text)' }}>
+                    Chia sẻ dữ liệu cải thiện ứng dụng (ẩn danh)
+                  </strong>
+                  <span
+                    className="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
+                    style={{
+                      backgroundColor: analyticsOptedOut ? 'var(--bg2)' : 'var(--green-soft)',
+                      color: analyticsOptedOut ? 'var(--text3)' : 'var(--green-text)',
+                    }}
+                  >
+                    {analyticsOptedOut ? 'Đang tắt · Riêng tư' : 'Đang bật · Ẩn danh'}
+                  </span>
+                </span>
+                <span className="block text-[11px]" style={{ color: 'var(--text3)' }}>
+                  Chỉ ghi nhận tốc độ tải trang và nút bấm ẩn danh — không bao giờ ghi email, mật khẩu hay dữ liệu cá nhân. Tự động tôn trọng Do Not Track / Global Privacy Control của trình duyệt.
+                </span>
+              </span>
+              <span className="relative inline-flex items-center shrink-0 mt-0.5">
+                <input
+                  id="profile-analytics-opt-out"
+                  data-testid="profile-analytics-opt-out-checkbox"
+                  type="checkbox"
+                  role="switch"
+                  aria-checked={!analyticsOptedOut}
+                  checked={!analyticsOptedOut}
+                  onChange={(e) => {
+                    const shareEnabled = e.target.checked;
+                    setAnalyticsOptOut(!shareEnabled);
+                    const effectiveOptOut = isAnalyticsOptedOut();
+                    setAnalyticsOptedOutState(effectiveOptOut);
+                    showToast(
+                      !shareEnabled
+                        ? 'Đã tắt chia sẻ dữ liệu cải thiện ứng dụng ẩn danh.'
+                        : effectiveOptOut
+                          ? 'Đã lưu lựa chọn; trình duyệt của bạn vẫn đang bật Do Not Track / Global Privacy Control.'
+                          : 'Đã bật chia sẻ dữ liệu cải thiện ứng dụng ẩn danh.',
+                      'default'
+                    );
+                  }}
+                  className="sr-only peer"
+                />
+                <span
+                  aria-hidden="true"
+                  className="w-10 h-6 rounded-full transition-colors flex items-center px-0.5"
+                  style={{
+                    backgroundColor: !analyticsOptedOut ? 'var(--accent)' : 'var(--border2)',
+                  }}
+                >
+                  <span
+                    className="w-5 h-5 rounded-full bg-white shadow-xs transition-transform"
+                    style={{
+                      transform: !analyticsOptedOut ? 'translateX(16px)' : 'translateX(0px)',
+                    }}
+                  />
                 </span>
               </span>
             </label>

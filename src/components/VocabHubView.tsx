@@ -18,7 +18,11 @@ import { useWordNestStore } from '@/store/useWordNestStore';
 import type { NavTab } from '@/types/wordnest';
 import { ErrorBoundary } from './ErrorBoundary';
 import { VocabHubSkeleton } from './LoadingSkeleton';
-import { VocabDeckLibrary } from './VocabDeckLibrary';
+
+const VocabDeckLibrary = dynamic(
+  () => import('./VocabDeckLibrary').then((m) => ({ default: m.VocabDeckLibrary })),
+  { ssr: false, loading: () => <VocabHubSkeleton compact label="Đang tải kho chủ đề từ vựng..." /> }
+);
 
 const FlashcardView = dynamic(
   () => import('./FlashcardView').then((m) => ({ default: m.FlashcardView })),
@@ -214,7 +218,7 @@ export function VocabHubView() {
 
   return (
     <div className="space-y-4 sm:space-y-5" data-testid="vocab-hub-view">
-      {/* ═══ UNIFIED VOCABULARY HUB HEADER (PageHeader + PageTabs) ═══ */}
+      {/* ═══ UNIFIED VOCABULARY HUB HEADER (1 Clean PageHeader + 1 PageTabs Row) ═══ */}
       <PageHeader
         title="Từ vựng"
         subtitle={
@@ -223,10 +227,10 @@ export function VocabHubView() {
             : `${words.length} từ trong sổ · ${dueCount} thẻ đến lịch ôn thông minh hôm nay`
         }
         actions={
-          <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            {words.length > 0 && (
+          <div className="flex items-center gap-2">
+            {words.length > 0 ? (
               <Button
-                variant="soft"
+                variant="primary"
                 size="md"
                 data-testid="btn-vocab-quick-8"
                 onClick={() => {
@@ -239,32 +243,30 @@ export function VocabHubView() {
                   window.dispatchEvent(new CustomEvent('wordnest:flashcard-quick-8'));
                 }}
                 leftIcon={<Layers className="w-3.5 h-3.5 shrink-0" />}
-                className="px-2 sm:px-3 text-[11.5px] sm:text-xs"
+                className="px-3 text-xs"
               >
                 <span className="sm:hidden">Ôn 8 thẻ</span>
-                <span className="hidden sm:inline">Ôn nhanh 2p (8 thẻ)</span>
+                <span className="hidden sm:inline">Ôn ngay (8 thẻ)</span>
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="md"
+                data-testid="btn-vocab-quick-8"
+                onClick={() => selectSection('decks')}
+                leftIcon={<BookMarked className="w-3.5 h-3.5 shrink-0" />}
+                className="px-3 text-xs"
+              >
+                <span>Chọn bộ từ</span>
               </Button>
             )}
-            <Button
-              variant={activeTab === 'game' ? 'primary' : 'secondary'}
-              size="md"
-              data-testid="btn-vocab-arcade-shortcut"
-              onClick={() => selectPracticeMode('game')}
-              leftIcon={<Gamepad2 className="w-3.5 h-3.5 shrink-0" />}
-              className="px-2 sm:px-3 text-[11.5px] sm:text-xs"
-            >
-              <span className="sm:hidden">6 Game</span>
-              <span className="hidden sm:inline">6 Trò chơi</span>
-            </Button>
             <Button
               variant={currentSection === 'add' ? 'primary' : 'secondary'}
               size="md"
               data-testid="vocab-hub-add-btn"
               onClick={() => selectSection('add')}
               leftIcon={<Plus className="w-3.5 h-3.5 shrink-0" />}
-              className={`px-2 sm:px-3.5 text-[11.5px] sm:text-xs ${
-                words.length === 0 ? 'col-span-2 sm:col-span-1' : ''
-              }`}
+              className="px-3 text-xs"
               style={
                 currentSection === 'add'
                   ? undefined
@@ -307,6 +309,7 @@ export function VocabHubView() {
             return (
               <button
                 key={item.id}
+                id={item.id === 'game' ? 'btn-vocab-arcade-shortcut' : undefined}
                 type="button"
                 data-testid={`vocab-practice-${item.id}`}
                 onClick={() => selectPracticeMode(item.id)}

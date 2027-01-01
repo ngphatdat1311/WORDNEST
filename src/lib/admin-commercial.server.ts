@@ -21,6 +21,7 @@ import {
 } from './commercial-db.server.ts';
 import { computeNextExpirationIso } from './payos.server.ts';
 import { resolveEffectivePlanTier } from './plan-entitlements.ts';
+import { getAdminTelemetrySummary } from './telemetry.server.ts';
 
 export interface EnrichedAdminOrder extends OrderRecord {
   username: string;
@@ -38,6 +39,8 @@ export interface AdminCommercialDashboard {
     paidOrdersCount: number;
     pendingOrdersCount: number;
     estimatedMonthlyAiCostVnd: number;
+    actualAiCost30dVnd: number;
+    aiCostSource: 'telemetry_30d' | 'reserve_model';
     estimatedNetMargin30dVnd: number;
   };
   subscribers: {
@@ -67,7 +70,7 @@ export async function buildAdminCommercialDashboard(
 ): Promise<AdminCommercialDashboard> {
   const includeBilling = options.includeBilling !== false;
   const includeContent = options.includeContent !== false;
-  const [users, orders, orderStats, coupons, feedback, waitlist] = await Promise.all([
+  const [users, orders, orderStats, coupons, feedback, waitlist, telemetrySummary] = await Promise.all([
     includeBilling ? dbListUsers(true) : Promise.resolve([]),
     includeBilling ? commercialListAllOrders({ limit: 300, offset: 0 }) : Promise.resolve([]),
     includeBilling
@@ -83,6 +86,7 @@ export async function buildAdminCommercialDashboard(
     includeBilling ? commercialListCoupons() : Promise.resolve([]),
     includeContent ? commercialListQuestionFeedback() : Promise.resolve([]),
     includeBilling ? commercialListWaitlist() : Promise.resolve([]),
+    includeBilling ? getAdminTelemetrySummary().catch(() => null) : Promise.resolve(null),
   ]);
 
   const userMap = new Map(users.map((u) => [u.id, u]));
@@ -129,7 +133,18 @@ export async function buildAdminCommercialDashboard(
 
   // Conservative blended AI cost model: ~8,500đ/month per active Pro/Club learner (200 Aoede + 400 Hoài My + Flash Lite)
   const estimatedMonthlyAiCostVnd = (proCount + clubCount) * 8_500;
-  const estimatedNetMargin30dVnd = last30dVnd - estimatedMonthlyAiCostVnd;
+  const telemetry30d = telemetrySummary?.tokens?.last30Days;
+  const hasActualTelemetry = Boolean(telemetry30d && telemetry30d.requests > 0);
+  const actualAiCost30dVnd = hasActualTelemetry
+    ? Math.max(0, Math.round(telemetry30d?.estimatedCostVnd || 0))
+    : 0;
+  const aiCostSource: 'telemetry_30d' | 'reserve_model' = hasActualTelemetry
+    ? 'telemetry_30d'
+    : 'reserve_model';
+  const effectiveAiCost30dVnd = hasActualTelemetry
+    ? actualAiCost30dVnd
+    : estimatedMonthlyAiCostVnd;
+  const estimatedNetMargin30dVnd = last30dVnd - effectiveAiCost30dVnd;
 
   // Group question feedback hotspots ranked by open count
   const hotspotMap = new Map<
@@ -171,6 +186,8 @@ export async function buildAdminCommercialDashboard(
       paidOrdersCount,
       pendingOrdersCount,
       estimatedMonthlyAiCostVnd,
+      actualAiCost30dVnd,
+      aiCostSource,
       estimatedNetMargin30dVnd,
     },
     subscribers: {

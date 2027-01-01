@@ -129,22 +129,50 @@ function deterministicShuffle<T>(items: readonly T[], seed: number): T[] {
 }
 
 /**
- * Groups `part6_cloze` items sharing a `passageId` into atomic multi-blank units
- * (preserving exact blank order [1]..[4]) so Part 6 passages are NEVER split.
- * Non-Part 6 questions remain single-question units.
+ * Resolves a stable atomic grouping key for passage-based questions (`part6_cloze` & `part7_mini`)
+ * so multi-question passages are NEVER split during custom exam assembly.
+ * Priority: explicit `passageId` → fallback normalized `passageParagraphs` text.
  */
-function buildAtomicSelectionUnits(
+function getAtomicPassageGroupKey(q: TaggedBankQuestion): string | null {
+  if (q.format !== 'part6_cloze' && q.format !== 'part7_mini') {
+    return null;
+  }
+  const passageId = typeof q.passageId === 'string' ? q.passageId.trim() : '';
+  if (passageId) {
+    return `${q.format}:id:${passageId}`;
+  }
+  if (Array.isArray(q.passageParagraphs) && q.passageParagraphs.length > 0) {
+    const normalizedText = q.passageParagraphs
+      .map((p) => String(p || '').trim())
+      .filter(Boolean)
+      .join('\n')
+      .toLowerCase();
+    if (normalizedText) {
+      return `${q.format}:text:${normalizedText}`;
+    }
+  }
+  return null;
+}
+
+/**
+ * Groups `part6_cloze` and `part7_mini` items sharing the same passage (`passageId` or
+ * identical `passageParagraphs` text) into atomic multi-question units (preserving exact
+ * question order) so neither Part 6 nor Mini-Part 7 passages are EVER split.
+ * Non-passage questions (`part5`, `mini_listening`) remain single-question units.
+ */
+export function buildAtomicSelectionUnits(
   pool: readonly TaggedBankQuestion[]
 ): TaggedBankQuestion[][] {
   const units: TaggedBankQuestion[][] = [];
-  const p6Map = new Map<string, TaggedBankQuestion[]>();
+  const passageMap = new Map<string, TaggedBankQuestion[]>();
 
   for (const q of pool) {
-    if (q.format === 'part6_cloze' && q.passageId) {
-      let group = p6Map.get(q.passageId);
+    const groupKey = getAtomicPassageGroupKey(q);
+    if (groupKey) {
+      let group = passageMap.get(groupKey);
       if (!group) {
         group = [];
-        p6Map.set(q.passageId, group);
+        passageMap.set(groupKey, group);
         units.push(group);
       }
       group.push(q);
@@ -215,8 +243,10 @@ export function previewCustomExam(config: CustomExamBuilderConfig): CustomExamPr
       : allowedBank.filter((q) => (q.format || 'part5') === fmtFilter);
 
   const isPart6Only = fmtFilter === 'part6_cloze';
+  const isPart7MiniOnly = fmtFilter === 'part7_mini';
+  const isAtomicPassageOnly = isPart6Only || isPart7MiniOnly;
   const baseFormatPool =
-    isPart6Only && formatPool.length > 0
+    isAtomicPassageOnly && formatPool.length > 0
       ? formatPool
       : formatPool.length >= count
         ? formatPool
@@ -227,21 +257,23 @@ export function previewCustomExam(config: CustomExamBuilderConfig): CustomExamPr
       ? baseFormatPool
       : baseFormatPool.filter((q) => q.level === config.levelFilter);
 
-  // Never exceed the caller's requested questionCount (respects entitlement caps & atomic 4-blank Part 6 units)
+  // Never exceed the caller's requested questionCount (respects entitlement caps & atomic passage units)
   const effectiveCount = isPart6Only
     ? Math.min(baseFormatPool.length, Math.floor(count / 4) * 4)
-    : count;
+    : isPart7MiniOnly
+      ? Math.min(baseFormatPool.length, count)
+      : count;
 
   // For level-filtered pools: keep strictly within levelPool whenever it can satisfy the request;
-  // for Part 6 requests exceeding one level's 12-question supply, prioritize levelPool first before backfill.
+  // for atomic passage requests (Part 6 / Part 7 mini) exceeding one level's supply, prioritize levelPool first before backfill.
   const primaryPool =
     levelPool.length >= effectiveCount
       ? levelPool
-      : isPart6Only && levelPool.length > 0
+      : isAtomicPassageOnly && levelPool.length > 0
         ? levelPool
         : baseFormatPool;
   const backfillPool =
-    isPart6Only && levelPool.length > 0 && levelPool.length < effectiveCount
+    isAtomicPassageOnly && levelPool.length > 0 && levelPool.length < effectiveCount
       ? baseFormatPool.filter((q) => q.level !== config.levelFilter)
       : [];
 
@@ -653,7 +685,7 @@ export function assembleMistakeDrillPaper(
     if (blockedIds.has(id)) continue;
     const item = BANK_BY_ID.get(id);
     if (!item || chosenIds.has(item.id)) continue;
-    if (item.format === 'part6_cloze' && item.passageId) {
+    if ((item.format === 'part6_cloze' || item.format === 'part7_mini') && item.passageId) {
       const siblings = CUSTOM_QUESTION_BANK.filter(
         (q) => q.passageId === item.passageId && !blockedIds.has(q.id)
       );

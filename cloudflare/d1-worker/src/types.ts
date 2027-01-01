@@ -83,6 +83,14 @@ export interface Env {
   STRICT_PROGRESS_CAS?: string;
   /** Optional runtime override for provisional progress payload byte cap (MR-15 / D9). */
   MAX_PROGRESS_BYTES?: string;
+  /** Emergency maintenance/updating mode kill-switch (`maintenance` | `updating` | `1` | `true`). */
+  WORDNEST_MAINTENANCE_MODE?: string;
+  WORDNEST_MAINTENANCE_TITLE?: string;
+  WORDNEST_MAINTENANCE_MESSAGE?: string;
+  WORDNEST_MAINTENANCE_ETA?: string;
+  /** Optional Telegram Bot credentials for zero-cost Founder Ops alerts (B3). */
+  TELEGRAM_BOT_TOKEN?: string;
+  TELEGRAM_CHAT_ID?: string;
 }
 
 export type PlanTier = SharedPlanTier;

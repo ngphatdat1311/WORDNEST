@@ -201,7 +201,8 @@ async function run() {
     assert.equal(sitemapRes.status, 200, 'Expected /sitemap.xml to return HTTP 200');
     const sitemapBody = await sitemapRes.text();
     assert.ok(sitemapBody.includes('<urlset'), 'Expected /sitemap.xml to include <urlset>');
-    assert.ok(sitemapBody.includes('/gioi-thieu'), 'Expected /sitemap.xml to include /gioi-thieu');
+    assert.ok(sitemapBody.includes('/huong-dan'), 'Expected /sitemap.xml to include /huong-dan');
+    assert.ok(sitemapBody.includes('/tai-ung-dung'), 'Expected /sitemap.xml to include /tai-ung-dung');
     assert.ok(sitemapBody.includes('/bang-gia'), 'Expected /sitemap.xml to include /bang-gia');
 
     const robotsRes = await fetch(`${baseUrl}/robots.txt`);
@@ -329,14 +330,22 @@ async function run() {
       await assertNoHorizontalOverflow(page, `${route.path} (Mobile 390px)`);
 
       // T10-12: Every public page must declare canonical link
+      // Note (Phase 28): /gioi-thieu is an alias whose canonical points to the root landing URL
       const canonicalHref = await page
         .locator('link[rel="canonical"]')
         .first()
         .getAttribute('href');
-      assert.ok(
-        canonicalHref && canonicalHref.endsWith(route.path),
-        `Expected canonical href ending with ${route.path}, got ${canonicalHref}`
-      );
+      if (route.path === '/gioi-thieu') {
+        assert.ok(
+          canonicalHref && /^https?:\/\/[^/]+\/?$/i.test(canonicalHref),
+          `Expected /gioi-thieu canonical href to point to root origin, got ${canonicalHref}`
+        );
+      } else {
+        assert.ok(
+          canonicalHref && canonicalHref.endsWith(route.path),
+          `Expected canonical href ending with ${route.path}, got ${canonicalHref}`
+        );
+      }
     }
 
     // T2-02 & T10-12: Verify /bang-gia JSON-LD + Portal BillingCheckoutModal has 0px bottom gap & Escape close

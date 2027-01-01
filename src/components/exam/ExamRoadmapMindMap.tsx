@@ -367,7 +367,7 @@ export function ExamRoadmapMindMap({
               </div>
               {!examAccess.allowed && (
                 <p className="text-[10.5px] leading-snug" style={{ color: 'var(--text3)' }}>
-                  Chỉ {PLAN_ENTITLEMENTS.self_study.priceText} mở đủ 12 Bộ Đề Thực Chiến &amp; 200/200 lời giải chi tiết.
+                  Chỉ {PLAN_ENTITLEMENTS.self_study.priceText} mở đủ 14 Bộ Đề Thực Chiến &amp; 200/200 lời giải chi tiết.
                 </p>
               )}
             </div>

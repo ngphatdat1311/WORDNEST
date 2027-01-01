@@ -9,7 +9,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   ChevronUp,
   Clock,
   Flag,
@@ -39,6 +38,7 @@ import {
 } from '@/lib/knowledge-links';
 import { STUDY_GOAL_TRACK_MAP } from '@/lib/placement-test';
 import { addDaysToDateKey, getEffectiveStreakCount, isSrsDue, localDateKey } from '@/lib/srs';
+import { subscribeCrossTabAuthSync } from '@/lib/storage-adapter';
 import { buildDailyMissions, type DailyMissionItem } from '@/lib/study-roadmaps';
 import { speakEnglish } from '@/lib/speech';
 import { getPreferredStudyModeShortLabel as getPreferredModeLabel } from '@/lib/ui-labels-vi';
@@ -50,6 +50,28 @@ const JourneyMapCard = dynamic(
   () => import('./journey/JourneyMapCard').then((m) => ({ default: m.JourneyMapCard })),
   { ssr: false }
 );
+
+const BillingCheckoutModal = dynamic(
+  () => import('./BillingCheckoutModal').then((m) => ({ default: m.BillingCheckoutModal })),
+  { ssr: false }
+);
+
+let planExpiryCache: {
+  scopeKey: string;
+  fetchedAt: number;
+  planExpiresAt: string | null;
+} | null = null;
+
+function readFreshPlanExpiryCache(scopeKey: string): string | null | undefined {
+  if (
+    planExpiryCache &&
+    planExpiryCache.scopeKey === scopeKey &&
+    Date.now() - planExpiryCache.fetchedAt < ASSIGNMENTS_CACHE_TTL_MS
+  ) {
+    return planExpiryCache.planExpiresAt;
+  }
+  return undefined;
+}
 
 function formatVietnameseDate(d: Date): string {
   const days = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
@@ -76,7 +98,51 @@ function getLast7Days(
   return out;
 }
 
+interface ClassAssignmentItem {
+  classId: string;
+  className: string;
+  clubName: string;
+  ownerName: string;
+  joinCode: string;
+  membershipConfirmed: boolean;
+  assignmentId: string;
+  title: string;
+  examId: string;
+  targetLabel: string;
+  dueAt: string;
+  antiTabSwitch: boolean;
+  createdAt: string;
+}
+
+const ASSIGNMENTS_CACHE_TTL_MS = 60_000;
+let classAssignmentsCache: {
+  scopeKey: string;
+  fetchedAt: number;
+  items: ClassAssignmentItem[];
+} | null = null;
+
+function getAssignmentsScopeKey(): string {
+  if (typeof window === 'undefined') return 'default';
+  try {
+    return window.localStorage.getItem('wn_last_auth_uid') || 'default';
+  } catch {
+    return 'default';
+  }
+}
+
+function readFreshAssignmentsCache(scopeKey: string): ClassAssignmentItem[] | null {
+  if (
+    classAssignmentsCache &&
+    classAssignmentsCache.scopeKey === scopeKey &&
+    Date.now() - classAssignmentsCache.fetchedAt < ASSIGNMENTS_CACHE_TTL_MS
+  ) {
+    return classAssignmentsCache.items;
+  }
+  return null;
+}
+
 export function HomeView() {
+  const assignmentsScopeKey = getAssignmentsScopeKey();
   const words = useWordNestStore((s) => s.words);
   const streak = useWordNestStore((s) => s.streak);
   const dailyGoal = useWordNestStore((s) => s.dailyGoal);
@@ -94,6 +160,8 @@ export function HomeView() {
   const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const openDictationLesson = useWordNestStore((s) => s.openDictationLesson);
   const showToast = useWordNestStore((s) => s.showToast);
+  const activePlanTier = useWordNestStore((s) => s.activePlanTier);
+  const setActivePlanTier = useWordNestStore((s) => s.setActivePlanTier);
 
   const [showStreakPopover, setShowStreakPopover] = useState(false);
   const streakPopoverWrapRef = useRef<HTMLDivElement | null>(null);
@@ -102,23 +170,70 @@ export function HomeView() {
   const [showMobileSummary, setShowMobileSummary] = useState(false);
   const [showRecentWords, setShowRecentWords] = useState(false);
   const [confirmingClassId, setConfirmingClassId] = useState<string | null>(null);
-  const [classAssignments, setClassAssignments] = useState<
-    Array<{
-      classId: string;
-      className: string;
-      clubName: string;
-      ownerName: string;
-      joinCode: string;
-      membershipConfirmed: boolean;
-      assignmentId: string;
-      title: string;
-      examId: string;
-      targetLabel: string;
-      dueAt: string;
-      antiTabSwitch: boolean;
-      createdAt: string;
-    }>
-  >([]);
+  const [classAssignments, setClassAssignments] = useState<ClassAssignmentItem[]>(
+    () => readFreshAssignmentsCache(assignmentsScopeKey) ?? []
+  );
+  const [planExpiresAt, setPlanExpiresAt] = useState<string | null>(
+    () => readFreshPlanExpiryCache(assignmentsScopeKey) ?? null
+  );
+  const [mountNowMs] = useState<number>(() => Date.now());
+  const [renewalDismissed, setRenewalDismissed] = useState(false);
+  const [showRenewalModal, setShowRenewalModal] = useState(false);
+
+  const isPaidPlan =
+    activePlanTier === 'self_study' || activePlanTier === 'pro' || activePlanTier === 'club';
+
+  useEffect(() => {
+    return subscribeCrossTabAuthSync(() => {
+      classAssignmentsCache = null;
+      planExpiryCache = null;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isPaidPlan) return;
+    const cached = readFreshPlanExpiryCache(assignmentsScopeKey);
+    if (cached !== undefined) return;
+    let cancelled = false;
+    void fetch('/api/auth/me', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user?: { planExpiresAt?: string | null } } | null) => {
+        if (cancelled) return;
+        const exp = typeof data?.user?.planExpiresAt === 'string' ? data.user.planExpiresAt : null;
+        planExpiryCache = {
+          scopeKey: assignmentsScopeKey,
+          fetchedAt: Date.now(),
+          planExpiresAt: exp,
+        };
+        setPlanExpiresAt(exp);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isPaidPlan, assignmentsScopeKey]);
+
+  const renewalReminder = useMemo(() => {
+    if (!isPaidPlan || !planExpiresAt || renewalDismissed) return null;
+    const expMs = Date.parse(planExpiresAt);
+    if (!Number.isFinite(expMs)) return null;
+    const msLeft = expMs - mountNowMs;
+    if (msLeft <= 0) return null;
+    const daysLeft = Math.ceil(msLeft / (24 * 60 * 60 * 1000));
+    if (daysLeft < 1 || daysLeft > 5) return null;
+    const planLabel =
+      activePlanTier === 'pro'
+        ? 'Pro'
+        : activePlanTier === 'club'
+          ? 'CLB / Lớp học'
+          : 'Tự Học';
+    const expiryDateLabel = new Date(expMs).toLocaleDateString('vi-VN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+    return { daysLeft, planLabel, expiryDateLabel };
+  }, [isPaidPlan, planExpiresAt, renewalDismissed, activePlanTier, mountNowMs]);
 
   useEffect(() => {
     if (!showStreakPopover) return;
@@ -142,51 +257,50 @@ export function HomeView() {
     };
   }, [showStreakPopover]);
 
-  const fetchClassAssignmentsList = React.useCallback(async () => {
-    try {
-      const res = await fetch('/api/learner/assignments', { cache: 'no-store' });
-      if (!res.ok) return null;
-      const data = await res.json().catch(() => null);
-      if (!data || !Array.isArray(data.memberships)) return null;
-      const flat: Array<{
-        classId: string;
-        className: string;
-        clubName: string;
-        ownerName: string;
-        joinCode: string;
-        membershipConfirmed: boolean;
-        assignmentId: string;
-        title: string;
-        examId: string;
-        targetLabel: string;
-        dueAt: string;
-        antiTabSwitch: boolean;
-        createdAt: string;
-      }> = [];
-      for (const m of data.memberships) {
-        for (const a of Array.isArray(m.assignments) ? m.assignments : []) {
-          flat.push({
-            classId: String(m.classId || ''),
-            className: String(m.className || ''),
-            clubName: String(m.clubName || ''),
-            ownerName: String(m.ownerName || ''),
-            joinCode: String(m.joinCode || ''),
-            membershipConfirmed: m.membershipConfirmed !== false,
-            assignmentId: String(a.id || ''),
-            title: String(a.title || ''),
-            examId: String(a.examId || ''),
-            targetLabel: String(a.targetLabel || ''),
-            dueAt: String(a.dueAt || ''),
-            antiTabSwitch: Boolean(a.antiTabSwitch),
-            createdAt: String(a.createdAt || ''),
-          });
-        }
+  const fetchClassAssignmentsList = React.useCallback(
+    async (opts?: { force?: boolean }) => {
+      if (!opts?.force) {
+        const cached = readFreshAssignmentsCache(assignmentsScopeKey);
+        if (cached) return cached;
       }
-      return flat.slice(0, 6);
-    } catch {
-      return null;
-    }
-  }, []);
+      try {
+        const res = await fetch('/api/learner/assignments', { cache: 'no-store' });
+        if (!res.ok) return null;
+        const data = await res.json().catch(() => null);
+        if (!data || !Array.isArray(data.memberships)) return null;
+        const flat: ClassAssignmentItem[] = [];
+        for (const m of data.memberships) {
+          for (const a of Array.isArray(m.assignments) ? m.assignments : []) {
+            flat.push({
+              classId: String(m.classId || ''),
+              className: String(m.className || ''),
+              clubName: String(m.clubName || ''),
+              ownerName: String(m.ownerName || ''),
+              joinCode: String(m.joinCode || ''),
+              membershipConfirmed: m.membershipConfirmed !== false,
+              assignmentId: String(a.id || ''),
+              title: String(a.title || ''),
+              examId: String(a.examId || ''),
+              targetLabel: String(a.targetLabel || ''),
+              dueAt: String(a.dueAt || ''),
+              antiTabSwitch: Boolean(a.antiTabSwitch),
+              createdAt: String(a.createdAt || ''),
+            });
+          }
+        }
+        const trimmed = flat.slice(0, 6);
+        classAssignmentsCache = {
+          scopeKey: assignmentsScopeKey,
+          fetchedAt: Date.now(),
+          items: trimmed,
+        };
+        return trimmed;
+      } catch {
+        return null;
+      }
+    },
+    [assignmentsScopeKey]
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -212,7 +326,7 @@ export function HomeView() {
         showToast(data?.error || 'Không thể xác nhận vào lớp lúc này.', 'error');
         return;
       }
-      const nextItems = await fetchClassAssignmentsList();
+      const nextItems = await fetchClassAssignmentsList({ force: true });
       if (nextItems) setClassAssignments(nextItems);
       showToast('Đã xác nhận vào lớp! Phòng Chat lớp học đã mở khóa.', 'success');
     } catch {
@@ -553,7 +667,7 @@ export function HomeView() {
     <div className="space-y-5" data-testid="home-editorial-desk">
       {/* ═══ 1. CALM EDITORIAL HEADER ═══ */}
       <header
-        className="pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3.5"
+        className="pb-3.5 border-b flex items-end justify-between gap-3"
         style={{ borderColor: 'var(--border)' }}
       >
         <div className="space-y-1 min-w-0">
@@ -594,43 +708,14 @@ export function HomeView() {
           </div>
         </div>
 
-        <div className="flex items-stretch gap-2 flex-wrap shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTab('progress')}
-            className="h-11 rounded-xl border px-3 flex items-center gap-2.5 cursor-pointer transition-colors hover:opacity-90 text-left"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-            title={`Hôm nay bạn đã hoàn thành ${todayDone}/${dailyGoal} lượt học (mỗi thẻ từ, câu nghe chép hoặc lượt luyện tính 1 lượt)`}
-          >
-            <div className="space-y-1 min-w-[144px]">
-              <div className="flex items-center justify-between gap-2.5 text-[11px]">
-                <span style={{ color: 'var(--text3)' }}>Mục tiêu hôm nay</span>
-                <span className="font-semibold tabular-nums" style={{ color: 'var(--text)' }}>
-                  {todayDone}/{dailyGoal} lượt
-                </span>
-              </div>
-              <div
-                className="h-1.5 w-full rounded-full overflow-hidden"
-                style={{ backgroundColor: 'var(--bg3)' }}
-              >
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{
-                    width: `${goalPct}%`,
-                    backgroundColor: goalPct >= 100 ? 'var(--green)' : 'var(--accent)',
-                  }}
-                />
-              </div>
-            </div>
-          </button>
-
+        <div className="flex items-center gap-2 shrink-0">
           <div className="relative" ref={streakPopoverWrapRef}>
             <button
               type="button"
               data-testid="streak-freeze-btn"
               onClick={() => setShowStreakPopover((v) => !v)}
               aria-expanded={showStreakPopover}
-              className="h-11 rounded-xl border px-3 inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums cursor-pointer hover:opacity-90"
+              className="h-10 rounded-xl border px-3 inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums cursor-pointer hover:opacity-90"
               style={{
                 backgroundColor: 'var(--card)',
                 borderColor: showStreakPopover ? 'var(--accent)' : 'var(--border)',
@@ -656,7 +741,7 @@ export function HomeView() {
                 data-testid="streak-freeze-popover"
                 role="dialog"
                 aria-label="Thông tin chuỗi ngày học & Khiên bảo vệ"
-                className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border p-3.5 shadow-lg space-y-2 text-xs"
+                className="absolute right-0 top-full mt-2 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border p-3.5 shadow-lg space-y-2 text-xs"
                 style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border2)' }}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -690,6 +775,51 @@ export function HomeView() {
           </div>
         </div>
       </header>
+
+      {/* ═══ GENTLE RENEWAL REMINDER (<= 5 DAYS LEFT FOR PAID PLANS) ═══ */}
+      {renewalReminder && (
+        <section
+          data-testid="home-renewal-reminder"
+          className="rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          style={{
+            backgroundColor: 'var(--amber-soft)',
+            borderColor: 'var(--amber-border, var(--border2))',
+          }}
+        >
+          <div className="min-w-0 flex items-start gap-2.5">
+            <Clock className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--amber-text)' }} />
+            <div className="min-w-0 space-y-0.5">
+              <div className="text-xs sm:text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                Gói {renewalReminder.planLabel} của bạn còn{' '}
+                <strong>{renewalReminder.daysLeft} ngày</strong> (đến {renewalReminder.expiryDateLabel})
+              </div>
+              <p className="text-[11px] sm:text-xs" style={{ color: 'var(--text2)' }}>
+                WordNest không tự động trừ tiền — bạn có thể chủ động gia hạn bất cứ lúc nào để giữ liền mạch 14 bộ đề và Sổ từ.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="home-renewal-cta-btn"
+              onClick={() => setShowRenewalModal(true)}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold text-white cursor-pointer transition-opacity hover:opacity-90"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              Gia hạn gói
+            </button>
+            <button
+              type="button"
+              onClick={() => setRenewalDismissed(true)}
+              aria-label="Ẩn nhắc gia hạn"
+              className="p-1.5 rounded-xl hover:bg-black/5 cursor-pointer"
+              style={{ color: 'var(--text3)' }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* ═══ MAIN 2-COLUMN CALM DESK ═══ */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -1116,93 +1246,82 @@ export function HomeView() {
             </section>
           )}
 
-          {/* ═══ TIER 2: COMPACT SECONDARY SHORTCUTS (3 Quiet Mini-Cards + Optional Listening Link) ═══ */}
-          <section className="space-y-2" data-testid="home-quick-start-strip">
-            <div className="flex items-center justify-between gap-2 px-0.5">
-              <h2
-                className="text-[11px] font-semibold uppercase tracking-wider"
-                style={{ color: 'var(--text3)' }}
-              >
-                Lối tắt học tập
-              </h2>
-              {!heroLeadsWithListening && featuredLesson && (
-                <button
-                  type="button"
-                  onClick={() => openDictationLesson(featuredLesson.id)}
-                  className="min-h-[36px] sm:min-h-0 px-2 py-1 sm:py-0 rounded-lg text-xs font-medium inline-flex items-center gap-1 hover:underline cursor-pointer"
-                  style={{ color: 'var(--teal-text)' }}
-                >
-                  <Headphones className="w-3.5 h-3.5" />
-                  <span>Nghe chép</span>
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {/* ═══ TIER 2: MOBILE-ONLY COMPACT SHORTCUTS (Desktop already has persistent Sidebar) ═══ */}
+          <section className="lg:hidden space-y-2" data-testid="home-quick-start-strip">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
-                onClick={() => setActiveTab('journey')}
-                className="min-h-[52px] rounded-2xl border px-3.5 py-2.5 text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors hover:bg-black/[0.015]"
+                data-testid="home-mobile-quick-vocab"
+                onClick={openVocabWorkspace}
+                className="min-h-[48px] rounded-2xl border px-2.5 py-2 text-left flex items-center gap-2 cursor-pointer transition-colors hover:bg-black/[0.015]"
                 style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Flag className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
-                      Hành trình 6 Chặng
-                    </div>
-                    <div className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
-                      Chặng {journeySummary.activeStage.order} · Đã qua{' '}
-                      {journeySummary.clearedCount}/{journeySummary.totalStages}
-                    </div>
+                <Layers className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
+                    Từ vựng
+                  </div>
+                  <div className="text-[10.5px] truncate" style={{ color: 'var(--text3)' }}>
+                    {dueCount > 0 ? `${dueCount} thẻ` : 'Kho từ'}
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
               </button>
 
               <button
                 type="button"
                 onClick={() => openStandardExamById()}
-                className="min-h-[52px] rounded-2xl border px-3.5 py-2.5 text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors hover:bg-black/[0.015]"
+                className="min-h-[48px] rounded-2xl border px-2.5 py-2 text-left flex items-center gap-2 cursor-pointer transition-colors hover:bg-black/[0.015]"
                 style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <GraduationCap
-                    className="w-4 h-4 shrink-0"
-                    style={{ color: 'var(--accent-text)' }}
-                  />
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
-                      Luyện đề TOEIC
-                    </div>
-                    <div className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
-                      {lastExam ? `Gần nhất: ${lastExam.scoreLabel}` : 'Kho đề chuẩn'}
-                    </div>
+                <GraduationCap
+                  className="w-4 h-4 shrink-0"
+                  style={{ color: 'var(--accent-text)' }}
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
+                    Luyện đề
+                  </div>
+                  <div className="text-[10.5px] truncate" style={{ color: 'var(--text3)' }}>
+                    {lastExam ? lastExam.scoreLabel : 'Đề chuẩn'}
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
               </button>
 
-              <button
-                type="button"
-                data-testid="home-mobile-quick-vocab"
-                onClick={openVocabWorkspace}
-                className="min-h-[52px] rounded-2xl border px-3.5 py-2.5 text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors hover:bg-black/[0.015]"
-                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Layers className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+              {!heroLeadsWithListening && featuredLesson ? (
+                <button
+                  type="button"
+                  onClick={() => openDictationLesson(featuredLesson.id)}
+                  className="min-h-[48px] rounded-2xl border px-2.5 py-2 text-left flex items-center gap-2 cursor-pointer transition-colors hover:bg-black/[0.015]"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <Headphones className="w-4 h-4 shrink-0" style={{ color: 'var(--teal-text)' }} />
                   <div className="min-w-0">
                     <div className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
-                      Từ vựng
+                      Nghe chép
                     </div>
-                    <div className="text-[11px] truncate" style={{ color: 'var(--text3)' }}>
-                      {dueCount > 0 ? `${dueCount} thẻ đến hạn` : 'Mở kho từ'}
+                    <div className="text-[10.5px] truncate" style={{ color: 'var(--text3)' }}>
+                      Mở bài
                     </div>
                   </div>
-                </div>
-                <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
-              </button>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('journey')}
+                  className="min-h-[48px] rounded-2xl border px-2.5 py-2 text-left flex items-center gap-2 cursor-pointer transition-colors hover:bg-black/[0.015]"
+                  style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                >
+                  <Flag className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
+                      Hành trình
+                    </div>
+                    <div className="text-[10.5px] truncate" style={{ color: 'var(--text3)' }}>
+                      {journeySummary.clearedCount}/{journeySummary.totalStages} chặng
+                    </div>
+                  </div>
+                </button>
+              )}
             </div>
           </section>
 
@@ -1587,6 +1706,28 @@ export function HomeView() {
           </div>
         </aside>
       </div>
+
+      {showRenewalModal && (
+        <BillingCheckoutModal
+          open={showRenewalModal}
+          onClose={() => setShowRenewalModal(false)}
+          initialSku={activePlanTier === 'pro' ? 'pro_month' : 'self_study_year'}
+          initialTab="vietqr"
+          onActivated={() => {
+            setShowRenewalModal(false);
+            setRenewalDismissed(true);
+            planExpiryCache = null;
+            showToast('Đã gia hạn gói học thành công! Chúc bạn tiếp tục giữ vững nhịp học.', 'success');
+            void fetch('/api/auth/me', { cache: 'no-store' })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d: { user?: { planTier?: 'free' | 'self_study' | 'pro' | 'club'; planExpiresAt?: string | null } } | null) => {
+                if (d?.user?.planTier) setActivePlanTier(d.user.planTier);
+                if (typeof d?.user?.planExpiresAt === 'string') setPlanExpiresAt(d.user.planExpiresAt);
+              })
+              .catch(() => {});
+          }}
+        />
+      )}
     </div>
   );
 }

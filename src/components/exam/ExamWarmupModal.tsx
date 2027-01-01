@@ -288,7 +288,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
               aria-selected={tab === 'vocab'}
               data-testid="warmup-tab-vocab"
               onClick={() => setTab('vocab')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
               style={{
                 backgroundColor: tab === 'vocab' ? 'var(--card)' : 'transparent',
                 color: tab === 'vocab' ? 'var(--accent-text)' : 'var(--text3)',
@@ -303,7 +303,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
               aria-selected={tab === 'structures'}
               data-testid="warmup-tab-structures"
               onClick={() => setTab('structures')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
               style={{
                 backgroundColor: tab === 'structures' ? 'var(--card)' : 'transparent',
                 color: tab === 'structures' ? 'var(--accent-text)' : 'var(--text3)',
@@ -322,7 +322,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                   setTab('quiz');
                   if (quizFinished) startFreshQuiz(quizRound + 1);
                 }}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
                 style={{
                   backgroundColor: tab === 'quiz' ? 'var(--card)' : 'transparent',
                   color: tab === 'quiz' ? 'var(--accent-text)' : 'var(--text3)',
@@ -395,7 +395,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                     style={{ backgroundColor: 'var(--bg2)' }}
                   >
                     <div
-                      className="h-full rounded-full transition-all"
+                      className="h-full rounded-full transition-[width]"
                       style={{
                         width: `${Math.round((readiness.inBookCount / readiness.total) * 100)}%`,
                         backgroundColor: 'var(--accent)',
@@ -415,7 +415,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                   <div
                     key={key}
                     data-testid={`warmup-word-card-${key.replace(/\s+/g, '-')}`}
-                    className="rounded-2xl border p-3 flex flex-col justify-between gap-2 transition-colors"
+                    className="wn-card-virtual rounded-2xl border p-3 flex flex-col justify-between gap-2 transition-colors"
                     style={{
                       backgroundColor: 'var(--bg)',
                       borderColor: isMastered ? 'rgba(22,163,74,0.35)' : 'var(--border)',
@@ -677,7 +677,7 @@ export function ExamWarmupModal({ exam, onClose, onStartExam }: ExamWarmupModalP
                               data-testid={`warmup-quiz-opt-${idx}`}
                               disabled={isAnswered}
                               onClick={() => handleAnswerQuiz(idx)}
-                              className="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer disabled:cursor-default"
+                              className="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer disabled:cursor-default"
                               style={{ backgroundColor: bg, borderColor: border, color: textColor }}
                             >
                               <span className="font-bold mr-2">

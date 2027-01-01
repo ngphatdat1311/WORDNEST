@@ -456,7 +456,7 @@ export function VocabArcadeView() {
             </span>
             <div className="w-14 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
               <div
-                className="h-full rounded-full transition-all duration-500"
+                className="h-full rounded-full transition-[width] duration-500"
                 style={{ width: `${Math.max(8, rank.progressPct)}%`, backgroundColor: 'var(--amber)' }}
               />
             </div>
@@ -610,7 +610,7 @@ export function VocabArcadeView() {
                       <div className="flex items-center gap-2">
                         <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg2)' }}>
                           <div
-                            className="h-full rounded-full transition-all"
+                            className="h-full rounded-full transition-[width]"
                             style={{
                               width: `${Math.round((q.current / q.target) * 100)}%`,
                               backgroundColor: q.done ? 'var(--green)' : 'var(--amber)',
@@ -691,7 +691,7 @@ export function VocabArcadeView() {
                   setActiveGame(game.id);
                 }
               }}
-              className="group relative aspect-[16/10] rounded-[22px] overflow-hidden cursor-pointer select-none transition-all duration-300 hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              className="group relative aspect-[16/10] rounded-[22px] overflow-hidden cursor-pointer select-none transition-transform duration-300 hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               style={{
                 backgroundColor: '#161310',
                 boxShadow: '0 10px 28px -10px rgba(0, 0, 0, 0.45)',
@@ -723,12 +723,11 @@ export function VocabArcadeView() {
                 }}
               />
 
-              {/* Top Overlay: Minimal Frosted Genre Pill & 3-Star Mastery / High Score */}
+              {/* Top Overlay: Minimal Dark Genre Pill & 3-Star Mastery / High Score (GPU-light, no backdrop-blur) */}
               <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
                 <span
-                  className="text-[11px] font-bold tracking-wide px-2.5 py-1 rounded-full text-white/95 backdrop-blur-md"
+                  className="text-[11px] font-bold tracking-wide px-2.5 py-1 rounded-full text-white/95 bg-black/75"
                   style={{
-                    backgroundColor: 'rgba(15, 12, 10, 0.52)',
                     border: '1px solid rgba(255, 255, 255, 0.16)',
                   }}
                 >
@@ -738,9 +737,8 @@ export function VocabArcadeView() {
                 <div className="inline-flex items-center gap-1.5">
                   {bestScore > 0 && (
                     <span
-                      className="inline-flex items-center gap-1 text-[11px] font-extrabold tabular-nums px-2 py-1 rounded-full text-amber-300 backdrop-blur-md"
+                      className="inline-flex items-center gap-1 text-[11px] font-extrabold tabular-nums px-2 py-1 rounded-full text-amber-300 bg-black/75"
                       style={{
-                        backgroundColor: 'rgba(15, 12, 10, 0.62)',
                         border: '1px solid rgba(251, 191, 36, 0.35)',
                       }}
                     >
@@ -749,9 +747,8 @@ export function VocabArcadeView() {
                     </span>
                   )}
                   <span
-                    className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full backdrop-blur-md"
+                    className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full bg-black/75"
                     style={{
-                      backgroundColor: 'rgba(15, 12, 10, 0.52)',
                       border: '1px solid rgba(255, 255, 255, 0.15)',
                     }}
                     title={`Đạt ${stars}/3 sao`}

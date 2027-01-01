@@ -56,7 +56,7 @@ const PRICING_FAQS: FaqJsonLdItem[] = [
   },
   {
     question: 'Gói Tự Học và gói Gia Sư Pro khác nhau ở điểm nào?',
-    answer: `Gói Tự Học (${formatVnd(BILLING_SKUS.self_study_year.amountVnd)}/năm) mở 100% 12 Bộ Đề Thực Chiến TOEIC (2.400 câu), 200/200 lời giải tiếng Việt mỗi bộ, không giới hạn Sổ từ FSRS và cho phép tự gắn khóa Gemini cá nhân. Gói Gia Sư Pro (${formatVnd(BILLING_SKUS.pro_month.amountVnd)}/tháng hoặc ${formatVnd(BILLING_SKUS.pro_quarter.amountVnd)}/3 tháng) có sẵn toàn bộ quyền lợi Tự Học cộng thêm ${PLAN_ENTITLEMENTS.pro.tutorQuotaLimit} lượt hỏi Cô My 1-1/${PLAN_ENTITLEMENTS.pro.tutorQuotaPeriod} (${PLAN_ENTITLEMENTS.pro.aoedeQuotaLimit} giọng Aoede tự nhiên) không cần tự cài khóa.`,
+    answer: `Gói Tự Học (${formatVnd(BILLING_SKUS.self_study_year.amountVnd)}/năm) mở 100% 14 Bộ Đề Thực Chiến TOEIC (2.800 câu), 200/200 lời giải tiếng Việt mỗi bộ, không giới hạn Sổ từ FSRS và cho phép tự gắn khóa Gemini cá nhân. Gói Gia Sư Pro (${formatVnd(BILLING_SKUS.pro_month.amountVnd)}/tháng hoặc ${formatVnd(BILLING_SKUS.pro_quarter.amountVnd)}/3 tháng) có sẵn toàn bộ quyền lợi Tự Học cộng thêm ${PLAN_ENTITLEMENTS.pro.tutorQuotaLimit} lượt hỏi Cô My 1-1/${PLAN_ENTITLEMENTS.pro.tutorQuotaPeriod} (${PLAN_ENTITLEMENTS.pro.aoedeQuotaLimit} giọng Aoede tự nhiên) không cần tự cài khóa.`,
   },
   {
     question: 'Chính sách hoàn tiền 7 ngày và giới hạn thiết bị hoạt động ra sao?',

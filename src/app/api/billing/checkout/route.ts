@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
 import {
+  distributedRateLimitCheck,
+  distributedRateLimitRecord,
+} from '@/lib/auth/distributed-rate-limit.server';
+import {
   PRIVATE_NO_STORE_HEADERS,
   requireAuthenticatedUser,
   resolvePublicAppOrigin,
@@ -30,12 +34,28 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const checkoutWindowSec = Math.ceil(API_RATE_LIMITS.authWrite.windowMs / 1000);
+  const distRl = await distributedRateLimitCheck({
+    scope: 'billing_checkout',
+    key: auth.user.id,
+    limit: API_RATE_LIMITS.authWrite.maxRequests,
+    windowSec: checkoutWindowSec,
+  });
   const rl = checkApiRateLimit(API_RATE_LIMITS.authWrite, `checkout:${auth.user.id}`);
-  if (!rl.allowed) {
+  if (!distRl.allowed || !rl.allowed) {
+    const retryAfterSec = Math.max(distRl.retryAfterSec || 0, rl.retryAfterSec || 0, 1);
     return NextResponse.json(
-      { ok: false, error: `Bạn tạo đơn quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.` },
-      { status: 429, headers: PRIVATE_NO_STORE_HEADERS }
+      { ok: false, error: `Bạn tạo đơn quá nhanh. Vui lòng thử lại sau ${retryAfterSec} giây.` },
+      { status: 429, headers: { ...PRIVATE_NO_STORE_HEADERS, 'Retry-After': String(retryAfterSec) } }
     );
+  }
+  if (distRl.backend === 'cloudflare_d1') {
+    await distributedRateLimitRecord({
+      scope: 'billing_checkout',
+      key: auth.user.id,
+      limit: API_RATE_LIMITS.authWrite.maxRequests,
+      windowSec: checkoutWindowSec,
+    });
   }
 
   try {

@@ -37,6 +37,7 @@ import {
 import { ConfirmDialog } from './ConfirmDialog';
 import { EmptyVocabState } from './EmptyVocabState';
 import { VocabHubSkeleton } from './LoadingSkeleton';
+import { EmptyState } from './ui/StateDisplay';
 
 const VocabMindMap = dynamic(
   () => import('./wordlist/VocabMindMap').then((m) => ({ default: m.VocabMindMap })),
@@ -618,9 +619,31 @@ export function WordlistView({ embeddedInHub = true }: { embeddedInHub?: boolean
                 description="Chọn ngay một bộ từ có sẵn theo mục tiêu Giao tiếp hoặc TOEIC để bắt đầu ôn nhớ lâu bằng thẻ thông minh, hoặc tự thêm từ bạn muốn học."
               />
             ) : (
-              <div className="bg-warm-card rounded-2xl p-10 text-center">
-                <p className="text-sm font-medium">Không tìm thấy từ nào phù hợp với bộ lọc hiện tại</p>
-              </div>
+              <EmptyState
+                icon={<Search className="w-5 h-5" />}
+                title="Không tìm thấy từ nào phù hợp với bộ lọc hiện tại"
+                description="Thử đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc để xem toàn bộ Sổ từ của bạn."
+                actions={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch('');
+                      setMasteryFilter('all');
+                      setTypeFilter('all');
+                      setCategoryFilter('all');
+                      setPage(1);
+                    }}
+                    className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-90"
+                    style={{
+                      backgroundColor: 'var(--bg)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--accent-text)',
+                    }}
+                  >
+                    Xóa bộ lọc
+                  </button>
+                }
+              />
             )
           ) : (
             <>
@@ -631,7 +654,7 @@ export function WordlistView({ embeddedInHub = true }: { embeddedInHub?: boolean
                   return (
                   <div
                     key={w.id}
-                    className={`bg-warm-card rounded-2xl p-4 space-y-2 ${w.suspended ? 'opacity-55' : ''}`}
+                    className={`wn-card-virtual bg-warm-card rounded-2xl p-4 space-y-2 ${w.suspended ? 'opacity-55' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -1066,13 +1089,11 @@ export function WordlistView({ embeddedInHub = true }: { embeddedInHub?: boolean
           </form>
 
           {folders.length === 0 ? (
-            <div className="bg-warm-card rounded-2xl p-10 text-center">
-              <Folder className="w-9 h-9 mx-auto mb-2 opacity-35" />
-              <p className="text-sm font-medium">Chưa có thư mục nào</p>
-              <p className="text-xs mt-1" style={{ color: 'var(--text3)' }}>
-                Tạo thư mục để gom từ vựng theo bài học hoặc video YouTube yêu thích.
-              </p>
-            </div>
+            <EmptyState
+              icon={<Folder className="w-5 h-5" />}
+              title="Chưa có thư mục nào"
+              description="Tạo thư mục để gom từ vựng theo bài học hoặc video YouTube yêu thích."
+            />
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
               {folders.map((f) => {
@@ -1189,10 +1210,12 @@ export function WordlistView({ embeddedInHub = true }: { embeddedInHub?: boolean
           )}
 
           {trash.length === 0 ? (
-            <div className="bg-warm-card rounded-2xl p-10 text-center">
-              <Trash2 className="w-9 h-9 mx-auto mb-2 opacity-35" />
-              <p className="text-sm font-medium">Thùng rác đang trống</p>
-            </div>
+            <EmptyState
+              compact
+              icon={<Trash2 className="w-5 h-5" />}
+              title="Thùng rác đang trống"
+              description="Các từ vựng hoặc thư mục bạn xóa sẽ tạm nằm ở đây để có thể khôi phục khi cần."
+            />
           ) : (
             trash.map((entry, idx) => (
               <div

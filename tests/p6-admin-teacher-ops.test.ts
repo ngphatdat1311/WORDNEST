@@ -197,7 +197,7 @@ describe('Prompt 6/10 — Admin RBAC, System Config, CSV Security & Teacher Port
   });
 
   it('ADM-003 & ADM-004 (P2): serializeSafeCsvCell neutralizes leading-space formulas & normalizeSystemConfig ignores null/empty limits', async () => {
-    const { serializeSafeCsvCell } = await import('../src/app/api/admin/export-csv/route.ts');
+    const { serializeSafeCsvCell } = await import('../src/lib/csv-safe.ts');
     const { normalizeSystemConfig, DEFAULT_SYSTEM_CONFIG } = await import(
       '../src/lib/system-config.server.ts'
     );

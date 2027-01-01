@@ -11,7 +11,6 @@ import {
   BookOpen,
   BookOpenCheck,
   Clock,
-  GitBranch,
   GraduationCap,
   History,
   Library,
@@ -28,8 +27,9 @@ import {
   Star,
   Timer,
   Trash2,
+  X,
 } from 'lucide-react';
-import { Badge, PageTabs } from '@/components/ui';
+import { Badge, PageHeader, PageTabs } from '@/components/ui';
 import { AI_EXAM_LEVELS, AI_EXAM_LEVEL_MAP } from '@/lib/ai-exam-levels';
 import {
   AI_GENERATED_EXAM_SPECS,
@@ -87,18 +87,6 @@ const TeacherControlPanel = dynamic(
   () => import('./exam/TeacherControlPanel').then((m) => ({ default: m.TeacherControlPanel })),
   { ssr: false }
 );
-const ExamRoadmapMindMap = dynamic(
-  () => import('./exam/ExamRoadmapMindMap').then((m) => ({ default: m.ExamRoadmapMindMap })),
-  { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="compact" label="Đang tải bản đồ lộ trình..." /> }
-);
-const RoadmapStepperCard = dynamic(
-  () => import('./RoadmapStepperCard').then((m) => ({ default: m.RoadmapStepperCard })),
-  { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="compact" label="Đang tải tiến độ lộ trình..." /> }
-);
-const JourneyMapCard = dynamic(
-  () => import('./journey/JourneyMapCard').then((m) => ({ default: m.JourneyMapCard })),
-  { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="compact" label="Đang tải hành trình 6 chặng..." /> }
-);
 const CustomExamBuilderPanel = dynamic(
   () => import('./exam/CustomExamBuilderPanel').then((m) => ({ default: m.CustomExamBuilderPanel })),
   { ssr: false, loading: () => <ExamWorkspaceSkeleton variant="compact" label="Đang tải kho bài luyện theo chủ đề..." /> }
@@ -120,6 +108,26 @@ const SHOW_EXTERNAL_COPYRIGHTED_EXAMS = isExternalCopyrightedExamsEnabled();
 const EXCLUSIVE_WORDNEST_EXAMS: ExamPaper[] =
   AI_GENERATED_EXAM_SPECS.length > 0 ? buildAiGeneratedExams() : [];
 
+const preloadedLatexUrls = new Set<string>();
+
+/**
+ * Lightweight browser-cache preload for public/free `.tex` exam files on card hover/focus.
+ * Deduped per session via `preloadedLatexUrls` and strictly restricted to `/exams-latex/` URLs
+ * so locked paid exams (`/api/exam-pack-asset`) are never preloaded (avoiding unnecessary 403s).
+ */
+export function preloadExamLatex(url?: string | null): boolean {
+  if (!url || !url.startsWith('/exams-latex/')) return false;
+  if (preloadedLatexUrls.has(url)) return false;
+  preloadedLatexUrls.add(url);
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return true;
+  void fetch(url, { method: 'GET', cache: 'force-cache', priority: 'low' } as RequestInit).catch(
+    () => {
+      // Best-effort preload only — silently ignore network/abort errors
+    }
+  );
+  return true;
+}
+
 export function ExamView() {
   const examHistory = useWordNestStore((s) => s.examHistory);
   const examMistakes = useWordNestStore((s) => s.examMistakes);
@@ -132,7 +140,12 @@ export function ExamView() {
   const studyGoalTrack = useWordNestStore((s) => s.studyGoalTrack);
   const activePlanTier = useWordNestStore((s) => s.activePlanTier);
   const setActivePlanTier = useWordNestStore((s) => s.setActivePlanTier);
+  const setActiveTab = useWordNestStore((s) => s.setActiveTab);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [lockedExamPrompt, setLockedExamPrompt] = useState<{
+    examTitle: string;
+    reason: string;
+  } | null>(null);
 
   const recommendedTargetLevel: AiExamTargetLevel =
     studyGoalTrack === 'toeic_900'
@@ -312,17 +325,16 @@ export function ExamView() {
         isCustomExam: isCustomExamPaper(paper),
       });
       if (!access.allowed) {
+        const reason =
+          access.reasonVi ||
+          'Bộ đề này yêu cầu gói Tự Học trở lên. Nâng cấp để mở khóa toàn bộ 14 Bộ Đề Thực Chiến (2.800 câu) nhé!';
         trackProductEvent('paywall_prompt_viewed', {
           exam_id: paper.id,
           tier: activePlanTier,
           surface: 'exam_library',
         });
-        showToast(
-          access.reasonVi ||
-            'Bộ đề này yêu cầu gói Tự Học trở lên. Nâng cấp để mở khóa toàn bộ 12 Bộ Đề (2.400 câu) nhé!',
-          'error'
-        );
-        setShowUpgradeModal(true);
+        showToast(reason, 'error');
+        setLockedExamPrompt({ examTitle: paper.title, reason });
         return;
       }
       pendingUrlPaperRef.current = null;
@@ -746,12 +758,16 @@ export function ExamView() {
         isCustomExam: isCustomExamPaper(target),
       });
       if (!access.allowed) {
+        const reason =
+          access.reasonVi ||
+          'Đề này thuộc gói Tự Học trở lên. Nâng cấp để mở trọn 14 Bộ Đề Thực Chiến (2.800 câu) hoặc làm thử Bộ 1 miễn phí trước nhé!';
         trackProductEvent('paywall_prompt_viewed', {
           exam_id: target.id,
           tier: activePlanTierRef.current,
           surface: 'exam_deep_link',
         });
-        showToast(access.reasonVi || 'Nâng cấp gói Tự Học để mở trọn bộ đề này nhé!', 'error');
+        showToast(reason, 'error');
+        setLockedExamPrompt({ examTitle: target.title, reason });
         return;
       }
       setActiveSession({ exam: target, mode: 'tutor', initialPartNumber: partNum });
@@ -860,21 +876,16 @@ export function ExamView() {
 
   return (
     <div className="space-y-5">
-      {/* ═══ UNIFIED EDITORIAL HEADER (Matches HomeView & VocabHubView — zero orphan mobile icons) ═══ */}
-      <header
-        data-exam-update-bar="true"
-        className="space-y-3.5"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="font-serif-display text-2xl sm:text-[28px] font-semibold tracking-tight leading-tight">
-                Luyện đề
-              </h1>
+      {/* ═══ UNIFIED CATALOG WORKSPACE HEADER (Standard PageHeader + 3-Tab PageTabs) ═══ */}
+      <div data-exam-update-bar="true">
+        <PageHeader
+          title={
+            <span className="inline-flex items-center gap-2 flex-wrap">
+              <span>Luyện đề</span>
               {!SHOW_IELTS_TRACK && (
                 <span
                   data-testid="toeic-only-track-badge"
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-sans font-semibold border align-middle"
                   style={{
                     backgroundColor: 'var(--accent-soft)',
                     borderColor: 'var(--border2)',
@@ -890,7 +901,7 @@ export function ExamView() {
                   type="button"
                   disabled={syncingExamOta}
                   onClick={() => void handleSyncExamOta()}
-                  className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-white cursor-pointer hover:opacity-90 disabled:opacity-60"
+                  className="px-2.5 py-0.5 rounded-full text-[11px] font-sans font-semibold text-white cursor-pointer hover:opacity-90 disabled:opacity-60"
                   style={{ backgroundColor: 'var(--green)' }}
                 >
                   {syncingExamOta
@@ -910,116 +921,122 @@ export function ExamView() {
                   <RefreshCw className={`w-3.5 h-3.5 ${checkingExamUpdates ? 'animate-spin' : ''}`} />
                 </button>
               )}
-            </div>
-            <p className="text-xs sm:text-[13px]" style={{ color: 'var(--text2)' }}>
-              {allBookCards.length} bộ đề chuẩn ({allExams.length} bài) · Luyện trọn bộ hoặc bài ngắn theo chủ đề
-            </p>
-          </div>
-
-          {/* Right Header Utility Actions (cleanly separated from tab navigation) */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              data-testid="btn-live-mock-event"
-              onClick={() => setLiveEventOpen(true)}
-              className="hidden sm:inline-flex h-9 px-3 rounded-xl border text-xs font-medium items-center gap-1.5 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
-              style={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border)',
-                color: 'var(--text2)',
-              }}
-              title="Chế độ Thi Thử Đồng Loạt cho CLB & Lớp học"
-            >
-              <Timer className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-              <span>Thi thử CLB</span>
-            </button>
-            <button
-              type="button"
-              data-testid="btn-open-toeic-sw-studio"
-              onClick={() => setActiveSwSkill('speaking')}
-              className="inline-flex min-h-[40px] sm:min-h-[36px] h-10 sm:h-9 px-2.5 sm:px-3 rounded-xl border text-xs font-semibold items-center gap-1.5 cursor-pointer transition-colors hover:opacity-90 whitespace-nowrap"
-              style={{
-                backgroundColor: 'var(--accent-soft)',
-                borderColor: 'var(--zone-border)',
-                color: 'var(--accent-text)',
-              }}
-              title="Phòng luyện TOEIC Speaking & Writing chuẩn thực chiến (thang 0–200)"
-            >
-              <Mic className="w-3.5 h-3.5" />
-              <span>Nói &amp; Viết</span>
-            </button>
-            {SHOW_IELTS_TRACK && (
+            </span>
+          }
+          subtitle={
+            <span className="inline-flex items-center flex-wrap gap-x-2 gap-y-0.5">
+              <span>
+                {allBookCards.length} bộ đề chuẩn ({allExams.length} bài) · Luyện trọn bộ hoặc bài ngắn theo chủ đề
+              </span>
               <button
                 type="button"
-                onClick={() => setActiveSwSkill('writing')}
-                className="hidden sm:inline-flex h-9 px-3 rounded-xl text-xs font-semibold border items-center gap-1.5 cursor-pointer transition-colors hover:bg-black/[0.02]"
+                onClick={() => setActiveTab('journey')}
+                className="font-semibold hover:underline cursor-pointer inline-flex items-center gap-0.5"
+                style={{ color: 'var(--accent-text)' }}
+              >
+                <span>Xem Hành trình</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+            </span>
+          }
+          actions={
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="btn-live-mock-event"
+                onClick={() => setLiveEventOpen(true)}
+                className="hidden sm:inline-flex h-9 px-3 rounded-xl border text-xs font-medium items-center gap-1.5 cursor-pointer transition-colors hover:bg-black/[0.02] whitespace-nowrap"
                 style={{
                   backgroundColor: 'var(--card)',
-                  borderColor: 'var(--border2)',
-                  color: 'var(--text)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text2)',
+                }}
+                title="Chế độ Thi Thử Đồng Loạt cho CLB & Lớp học"
+              >
+                <Timer className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                <span>Thi thử CLB</span>
+              </button>
+              <button
+                type="button"
+                data-testid="btn-open-toeic-sw-studio"
+                onClick={() => setActiveSwSkill('speaking')}
+                className="inline-flex min-h-[40px] sm:min-h-[36px] h-10 sm:h-9 px-3 rounded-xl border text-xs font-semibold items-center gap-1.5 cursor-pointer transition-colors hover:opacity-90 whitespace-nowrap"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--zone-border)',
+                  color: 'var(--accent-text)',
+                }}
+                title="Phòng luyện TOEIC Speaking & Writing chuẩn thực chiến (thang 0–200)"
+              >
+                <Mic className="w-3.5 h-3.5" />
+                <span>Nói &amp; Viết</span>
+              </button>
+              {SHOW_IELTS_TRACK && (
+                <button
+                  type="button"
+                  onClick={() => setActiveSwSkill('writing')}
+                  className="hidden sm:inline-flex h-9 px-3 rounded-xl text-xs font-semibold border items-center gap-1.5 cursor-pointer transition-colors hover:bg-black/[0.02]"
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: 'var(--border2)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  <PenTool className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+                  Luyện Viết
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowSettingsModal(true)}
+                title="Cài đặt Cô My"
+                aria-label="Cài đặt Cô My"
+                className="w-10 h-10 sm:w-9 sm:h-9 min-w-[40px] min-h-[40px] sm:min-w-[36px] sm:min-h-[36px] rounded-xl border inline-flex items-center justify-center cursor-pointer transition-colors hover:bg-black/[0.02] shrink-0"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text2)',
                 }}
               >
-                <PenTool className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-                Luyện Viết
+                <Settings2 className="w-4 h-4" />
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowSettingsModal(true)}
-              title="Cài đặt Cô My"
-              aria-label="Cài đặt Cô My"
-              className="w-10 h-10 sm:w-9 sm:h-9 min-w-[40px] min-h-[40px] sm:min-w-[36px] sm:min-h-[36px] rounded-xl border inline-flex items-center justify-center cursor-pointer transition-colors hover:bg-black/[0.02] shrink-0"
-              style={{
-                backgroundColor: 'var(--card)',
-                borderColor: 'var(--border)',
-                color: 'var(--text2)',
-              }}
-            >
-              <Settings2 className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* ═══ CLEAN 4-TAB UNDERLINE NAVIGATION (Shared PageTabs primitive) ═══ */}
-        <PageTabs
-          ariaLabel="Chế độ luyện đề"
-          mobileLayout="grid-mobile"
-          activeId={shelfMode}
-          onSelect={(id) => handleSelectShelfMode(id)}
-          tabs={[
-            {
-              id: 'library',
-              label: 'Đề TOEIC chuẩn',
-              shortLabel: 'Đề chuẩn',
-              badge: allBookCards.length > 0 ? String(allBookCards.length) : undefined,
-              icon: Library,
-              testId: 'shelf-tab-library',
-            },
-            {
-              id: 'builder',
-              label: 'Luyện theo chủ đề',
-              shortLabel: 'Chủ đề',
-              icon: ShoppingBasket,
-              testId: 'shelf-tab-builder',
-            },
-            {
-              id: 'history',
-              label: 'Sổ lỗi & Lịch sử',
-              shortLabel: 'Sổ lỗi',
-              badge: historyBadgeCount > 0 ? String(historyBadgeCount) : undefined,
-              icon: History,
-              testId: 'shelf-tab-history',
-            },
-            {
-              id: 'roadmap',
-              label: 'Hành trình',
-              shortLabel: 'Hành trình',
-              icon: GitBranch,
-              testId: 'shelf-tab-roadmap',
-            },
-          ]}
-        />
-      </header>
+            </div>
+          }
+        >
+          {/* ═══ CLEAN 3-TAB UNDERLINE NAVIGATION (Roadmap lives in its dedicated Sidebar page) ═══ */}
+          <PageTabs
+            ariaLabel="Chế độ luyện đề"
+            mobileLayout="grid-mobile"
+            activeId={shelfMode === 'roadmap' ? 'library' : shelfMode}
+            onSelect={(id) => handleSelectShelfMode(id)}
+            tabs={[
+              {
+                id: 'library',
+                label: 'Đề TOEIC chuẩn',
+                shortLabel: 'Đề chuẩn',
+                badge: allBookCards.length > 0 ? String(allBookCards.length) : undefined,
+                icon: Library,
+                testId: 'shelf-tab-library',
+              },
+              {
+                id: 'builder',
+                label: 'Luyện theo chủ đề',
+                shortLabel: 'Chủ đề',
+                icon: ShoppingBasket,
+                testId: 'shelf-tab-builder',
+              },
+              {
+                id: 'history',
+                label: 'Sổ lỗi & Lịch sử',
+                shortLabel: 'Sổ lỗi',
+                badge: historyBadgeCount > 0 ? String(historyBadgeCount) : undefined,
+                icon: History,
+                testId: 'shelf-tab-history',
+              },
+            ]}
+          />
+        </PageHeader>
+      </div>
 
       {/* Unfinished Exam Draft Quick-Resume Banner (Đợt 11) */}
       {(() => {
@@ -1082,18 +1099,35 @@ export function ExamView() {
           onResumeDraftExam={handleResumeDraftExam}
         />
       ) : shelfMode === 'roadmap' ? (
-        <div className="space-y-6">
-          <JourneyMapCard />
-          <RoadmapStepperCard />
-          <ExamRoadmapMindMap
-            bookCards={allBookCards}
-            savedExamIds={savedExamIds}
-            examHistory={examHistory}
-            activePlanTier={activePlanTier}
-            onToggleSave={handleToggleSaveBook}
-            onStartExam={(paper, mode) => handleStartExam(paper, mode)}
-            onToast={showToast}
-          />
+        <div
+          className="rounded-2xl border p-6 text-center space-y-3"
+          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+        >
+          <p className="font-serif-display text-lg font-semibold" style={{ color: 'var(--text)' }}>
+            Hành trình 6 Chặng đã có không gian riêng
+          </p>
+          <p className="text-xs max-w-md mx-auto leading-relaxed" style={{ color: 'var(--text2)' }}>
+            Theo dõi chặng học, điểm XP và mở khóa từng mốc TOEIC tập trung tại mục Hành trình trên thanh bên.
+          </p>
+          <div className="flex items-center justify-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab('journey')}
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              <span>Mở trang Hành trình</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectShelfMode('library')}
+              className="px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-85"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text2)' }}
+            >
+              Về Kho đề TOEIC
+            </button>
+          </div>
         </div>
       ) : shelfMode === 'history' ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
@@ -1722,7 +1756,17 @@ export function ExamView() {
                     key={key}
                     data-testid="exam-card"
                     data-goal-recommended={isGoalRecommended ? 'true' : undefined}
-                    className="rounded-2xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-5 transition-all hover:shadow-md"
+                    onMouseEnter={() => {
+                      if (examAccess.allowed && paper.latexUrl) {
+                        preloadExamLatex(paper.latexUrl);
+                      }
+                    }}
+                    onFocus={() => {
+                      if (examAccess.allowed && paper.latexUrl) {
+                        preloadExamLatex(paper.latexUrl);
+                      }
+                    }}
+                    className="wn-card-virtual rounded-2xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-5 transition-all hover:shadow-md"
                     style={{
                       backgroundColor: 'var(--card)',
                       borderColor: isGoalRecommended ? 'var(--accent)' : 'var(--border)',
@@ -1965,7 +2009,7 @@ export function ExamView() {
                             <span>Mở khóa từ gói Tự Học</span>
                           </Link>
                           <p className="text-[11px] leading-snug text-center" style={{ color: 'var(--text3)' }}>
-                            Chỉ 149k/năm mở đủ 12 Bộ Đề &amp; 200/200 lời giải
+                            Chỉ 149k/năm mở đủ 14 Bộ Đề &amp; 200/200 lời giải
                           </p>
                         </div>
                       )}
@@ -2120,6 +2164,109 @@ export function ExamView() {
         onClose={() => setShowConnectModal(false)}
       />
 
+      {lockedExamPrompt && (
+        <div
+          data-testid="locked-exam-prompt"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="locked-exam-prompt-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]"
+          onClick={() => setLockedExamPrompt(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-4"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border2)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    color: 'var(--accent-text)',
+                  }}
+                >
+                  Đề dành cho gói Tự Học &amp; Pro
+                </div>
+                <h3
+                  id="locked-exam-prompt-title"
+                  className="text-base sm:text-lg font-bold leading-snug"
+                  style={{ color: 'var(--text)' }}
+                >
+                  {lockedExamPrompt.examTitle}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLockedExamPrompt(null)}
+                aria-label="Đóng thông báo mở khóa đề"
+                className="p-1.5 rounded-xl hover:bg-black/5 cursor-pointer shrink-0"
+                style={{ color: 'var(--text3)' }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+              {lockedExamPrompt.reason}
+            </p>
+
+            <div className="flex flex-col gap-2.5 pt-1">
+              <button
+                type="button"
+                data-testid="locked-exam-upgrade-btn"
+                onClick={() => {
+                  setLockedExamPrompt(null);
+                  setShowUpgradeModal(true);
+                }}
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-bold text-white cursor-pointer transition-opacity hover:opacity-90"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                Nâng cấp mở 14 bộ đề
+              </button>
+              <button
+                type="button"
+                data-testid="locked-exam-try-free-btn"
+                onClick={() => {
+                  setLockedExamPrompt(null);
+                  const freeSample =
+                    allExamsRef.current.find((e) => e.id === 'toeic-ai-450-t1-lc') ||
+                    allExamsRef.current.find(
+                      (e) =>
+                        canAccessExam(activePlanTierRef.current, e.id, {
+                          isCustomExam: isCustomExamPaper(e),
+                        }).allowed
+                    );
+                  if (freeSample) {
+                    setActiveSession({ exam: freeSample, mode: 'tutor' });
+                    syncBrowserUrl({
+                      tab: 'exam',
+                      examShelf: shelfModeRef.current,
+                      examPaperId: freeSample.id,
+                      examMode: 'tutor',
+                    });
+                  } else {
+                    showToast('Chưa tìm thấy Bộ 1 miễn phí trong kho đề.', 'error');
+                  }
+                }}
+                className="w-full min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer transition-colors hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border2)',
+                  color: 'var(--text)',
+                }}
+              >
+                Hoặc làm thử Bộ 1 miễn phí trước
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showUpgradeModal && (
         <BillingCheckoutModal
           open={showUpgradeModal}
@@ -2128,7 +2275,7 @@ export function ExamView() {
           initialTab="vietqr"
           onActivated={() => {
             setShowUpgradeModal(false);
-            showToast('Đã mở khóa toàn bộ 12 Bộ Đề Thực Chiến WordNest!', 'success');
+            showToast('Đã mở khóa toàn bộ 14 Bộ Đề Thực Chiến WordNest!', 'success');
             void fetch('/api/auth/me', { cache: 'no-store' })
               .then((r) => (r.ok ? r.json() : null))
               .then((d: { user?: { planTier?: 'free' | 'self_study' | 'pro' | 'club' } } | null) => {

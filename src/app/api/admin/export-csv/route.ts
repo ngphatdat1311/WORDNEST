@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { API_RATE_LIMITS, checkApiRateLimit } from '@/lib/api-rate-limit.server';
+import {
+  distributedRateLimitCheck,
+  distributedRateLimitRecord,
+} from '@/lib/auth/distributed-rate-limit.server';
 import { buildAdminCommercialDashboard } from '@/lib/admin-commercial.server';
 import { formatAdminAuditDetail, type AdminScope } from '@/lib/admin-rbac';
 import { dbGetAdminOverview, dbListUsers, dbRecordAuditEvent } from '@/lib/auth-db.server';
 import { callD1WorkerJson, getStorageMode } from '@/lib/auth/auth-storage.server';
 import { PRIVATE_NO_STORE_HEADERS, requireAdminScope } from '@/lib/auth-session.server';
+import { buildSafeCsv } from '@/lib/csv-safe';
 
 export const runtime = 'nodejs';
 
@@ -18,27 +23,6 @@ const RESOURCE_SCOPES: Record<ExportResource, readonly AdminScope[]> = {
   feedback: ['content_ops'],
   audit_logs: ['sys_ops', 'owner'],
 };
-
-/**
- * Neutralizes spreadsheet formula injection (CWE-1236) and applies RFC-4180 CSV quoting.
- */
-export function serializeSafeCsvCell(value: unknown): string {
-  const raw = value === null || value === undefined ? '' : String(value);
-  const trimmedLead = raw.replace(/^[\x00-\x20]+/, '');
-  const safe = /^[\t\r\n]/.test(raw) || /^[=+\-@]/.test(trimmedLead) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
-
-export function buildSafeCsv(headers: string[], rows: unknown[][]): string {
-  const lines = [
-    headers.map(serializeSafeCsvCell).join(','),
-    ...rows.map((row) => row.map(serializeSafeCsvCell).join(',')),
-  ];
-  return `\uFEFF${lines.join('\r\n')}`;
-}
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   // Security (ADM-003): Authenticate Admin BEFORE validating ?resource= to prevent unauthenticated enumeration
@@ -57,18 +41,34 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     auditDeniedAction: `admin_csv_export_${resource}`,
   });
   if (auth.errorResponse) return auth.errorResponse;
+  const exportWindowSec = Math.ceil(API_RATE_LIMITS.adminExport.windowMs / 1000);
+  const distRl = await distributedRateLimitCheck({
+    scope: API_RATE_LIMITS.adminExport.bucket,
+    key: auth.user.id,
+    limit: API_RATE_LIMITS.adminExport.maxRequests,
+    windowSec: exportWindowSec,
+  });
   const rl = checkApiRateLimit(API_RATE_LIMITS.adminExport, auth.user.id);
-  if (!rl.allowed) {
+  if (!distRl.allowed || !rl.allowed) {
+    const retryAfterSec = Math.max(distRl.retryAfterSec || 0, rl.retryAfterSec || 0, 1);
     return NextResponse.json(
-      { error: `Bạn xuất CSV quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.` },
+      { error: `Bạn xuất CSV quá nhanh. Vui lòng thử lại sau ${retryAfterSec} giây.` },
       {
         status: 429,
         headers: {
           ...PRIVATE_NO_STORE_HEADERS,
-          'Retry-After': String(rl.retryAfterSec),
+          'Retry-After': String(retryAfterSec),
         },
       }
     );
+  }
+  if (distRl.backend === 'cloudflare_d1') {
+    await distributedRateLimitRecord({
+      scope: API_RATE_LIMITS.adminExport.bucket,
+      key: auth.user.id,
+      limit: API_RATE_LIMITS.adminExport.maxRequests,
+      windowSec: exportWindowSec,
+    });
   }
 
   try {

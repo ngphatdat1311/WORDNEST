@@ -4,13 +4,17 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  CreditCard,
   ExternalLink,
   GraduationCap,
   KeyRound,
+  LifeBuoy,
   Mail,
   MessageSquare,
   SlidersHorizontal,
+  Smartphone,
   Users,
+  Volume2,
 } from 'lucide-react';
 import { ByokVisualSteps } from '@/components/ByokVisualSteps';
 import { MarketingFooter, MarketingHeader } from '@/components/marketing/MarketingChrome';
@@ -108,6 +112,58 @@ const GEMINI_STEPS = [
     title: 'Dán & kiểm tra đèn xanh trong 60 giây',
     detail:
       'Mở ứng dụng WordNest → bấm vào biểu tượng tài khoản để mở "Hồ sơ & Cài đặt" (hoặc tab Tiến độ) → mục "Gắn khóa Gemini cá nhân" → dán khóa và bấm "Kiểm tra khóa ngay" thấy báo đèn xanh là xong!',
+  },
+];
+
+const QUICK_FIX_ISSUES = [
+  {
+    icon: Mail,
+    bg: 'var(--accent-soft)',
+    fg: 'var(--accent-text)',
+    title: 'Không thấy mã OTP gửi về email',
+    steps:
+      'Kiểm tra thư mục Quảng cáo / Thư rác (Spam) với từ khóa "WordNest", đợi khoảng 60 giây rồi bấm gửi lại mã. Nếu gõ nhầm email, bạn có thể quay lại sửa địa chỉ email và yêu cầu mã mới.',
+  },
+  {
+    icon: CreditCard,
+    bg: 'var(--green-soft)',
+    fg: 'var(--green-text)',
+    title: 'Chuyển khoản PayOS xong nhưng chưa lên gói',
+    steps: `Trên màn hình chờ mã VietQR PayOS, hãy bấm nút "Tôi đã chuyển khoản — Kiểm tra ngay" để hệ thống đối soát tức thì (thường mở gói sau 5–30 giây), hoặc bấm tải lại trang (F5) / mở Hồ sơ & Cài đặt. Nếu sau 2 phút vẫn chưa kích hoạt, giữ mã đơn hàng / ảnh biên lai và gửi về ${SUPPORT_EMAIL} để đối soát ngay.`,
+  },
+  {
+    icon: Smartphone,
+    bg: 'var(--wood-soft)',
+    fg: 'var(--wood)',
+    title: 'Báo đầy giới hạn 2–3 thiết bị đăng nhập',
+    steps:
+      'Mở biểu tượng tài khoản ở góc trên → Hồ sơ & Cài đặt → mục Thiết bị đang đăng nhập, bấm đăng xuất bớt máy cũ không còn dùng (hoặc đổi mật khẩu để làm mới toàn bộ phiên).',
+  },
+  {
+    icon: Volume2,
+    bg: 'var(--blue-soft)',
+    fg: 'var(--blue-text)',
+    title: 'Không nghe được audio bài Nghe hoặc giọng đọc',
+    steps:
+      'Kiểm tra nút tắt tiếng trên điện thoại/tab trình duyệt, bấm trực tiếp vào nút Phát một lần để trình duyệt cho phép phát âm thanh. Trên iPhone/Safari, hãy tắt chế độ im lặng (gạt nút bên hông) rồi tải lại đề.',
+  },
+];
+
+const TEACHER_PORTAL_STEPS = [
+  {
+    num: '1',
+    title: 'Mở Cổng Giáo viên & tạo lớp',
+    desc: 'Truy cập /giao-vien, tạo tên lớp hoặc CLB (VD: TOEIC K68 — Tối T3/T5) để nhận mã tham gia 6 ký tự.',
+  },
+  {
+    num: '2',
+    title: 'Gửi mã 6 ký tự cho học viên',
+    desc: 'Học viên chỉ cần nhập mã lớp ngay trong ứng dụng WordNest để vào đúng danh sách lớp của bạn.',
+  },
+  {
+    num: '3',
+    title: 'Giao đề & theo dõi điểm tự động',
+    desc: 'Chọn bộ đề TOEIC hoặc bài luyện tuần, giao một lần cho cả lớp và xem tỷ lệ nộp bài, điểm từng bạn ngay trên bảng.',
   },
 ];
 
@@ -369,8 +425,62 @@ export default function HuongDanPage() {
             </Reveal>
           </section>
 
+          {/* ═══ 4. SELF-HELP 4 COMMON ISSUES IN 30 SECONDS ═══ */}
+          <section
+            id="tu-xu-ly-loi"
+            data-testid="guide-quick-fixes"
+            className="border-y py-14"
+            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+              <Reveal className="space-y-1.5 max-w-2xl">
+                <div
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+                  style={{ color: 'var(--accent-text)' }}
+                >
+                  <LifeBuoy className="w-3.5 h-3.5" />
+                  Hỗ trợ nhanh không cần chờ đợi
+                </div>
+                <h2 className="font-serif-display text-2xl sm:text-3xl font-bold tracking-tight">
+                  4. Tự xử lý 4 lỗi hay gặp trong 30 giây
+                </h2>
+                <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                  Phần lớn sự cố nhỏ khi đăng nhập, thanh toán hay nghe audio đều xử lý xong ngay với vài thao tác đơn giản dưới đây.
+                </p>
+              </Reveal>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {QUICK_FIX_ISSUES.map((issue) => {
+                  const Icon = issue.icon;
+                  return (
+                    <div
+                      key={issue.title}
+                      className="rounded-2xl border p-5 space-y-2.5"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: issue.bg, color: issue.fg }}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </span>
+                        <h3 className="text-sm sm:text-base font-semibold leading-snug" style={{ color: 'var(--text)' }}>
+                          {issue.title}
+                        </h3>
+                      </div>
+                      <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                        {issue.steps}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
           {/* ═══ QUICK GUIDE FAQ ═══ */}
-          <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 space-y-4" aria-labelledby="guide-faq-heading">
+          <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-4" aria-labelledby="guide-faq-heading">
             <Reveal>
               <div className="space-y-1">
                 <p
@@ -398,53 +508,95 @@ export default function HuongDanPage() {
             />
           </section>
 
-          {/* ═══ 4. CLUB & CLASS SUPPORT (Balanced Eucalyptus Banner) ═══ */}
-          <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
+          {/* ═══ 5. TEACHER / CLUB PORTAL 3-STEP GUIDE + SUPPORT BANNER ═══ */}
+          <section
+            id="cong-giao-vien"
+            data-testid="guide-teacher-portal"
+            className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 space-y-5"
+          >
             <Reveal>
               <div
-                className="rounded-3xl border p-6 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6"
+                className="rounded-3xl border p-6 sm:p-8 space-y-6"
                 style={{
                   backgroundColor: 'var(--accent-soft)',
                   borderColor: 'var(--border2)',
                 }}
               >
-                <div className="space-y-2 max-w-2xl">
-                  <div
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold"
-                    style={{ color: 'var(--accent-text)' }}
-                  >
-                    <Users className="w-4 h-4" />
-                    Dành cho Câu lạc bộ Tiếng Anh &amp; Lớp học
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                  <div className="space-y-1.5 max-w-2xl">
+                    <div
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold"
+                      style={{ color: 'var(--accent-text)' }}
+                    >
+                      <Users className="w-4 h-4" />
+                      Dành cho Giáo viên, Câu lạc bộ Tiếng Anh &amp; Lớp học
+                    </div>
+                    <h2 className="font-serif-display text-xl sm:text-2xl font-bold" style={{ color: 'var(--text)' }}>
+                      5. Hướng dẫn 3 bước dùng Cổng Giáo viên / CLB (/giao-vien)
+                    </h2>
+                    <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
+                      WordNest hỗ trợ gói nhóm linh hoạt từ 3 thành viên (nhóm bạn, lớp kèm nhỏ, gói học kỳ) và gói CLB từ 20 thành viên trở lên, đi kèm Cổng Giáo viên /giao-vien để giao đề trực tuyến và theo dõi tiến độ từng bạn.
+                    </p>
                   </div>
-                  <h3 className="font-serif-display text-xl sm:text-2xl font-bold" style={{ color: 'var(--text)' }}>
-                    Muốn tổ chức thi thử hoặc cấp tài khoản cho cả nhóm?
-                  </h3>
-                  <p className="text-sm leading-relaxed" style={{ color: 'var(--text2)' }}>
-                    WordNest hỗ trợ gói nhóm linh hoạt từ 3 thành viên (nhóm bạn, lớp kèm nhỏ, gói học kỳ) và gói CLB từ 20 thành viên trở lên, đi kèm Cổng Giáo viên /giao-vien để giao đề trực tuyến và theo dõi tiến độ từng bạn.
-                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <Link
+                      href="/giao-vien"
+                      className="px-4 min-h-[42px] py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5 transition-opacity hover:opacity-95 shadow-xs"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      <span>Mở Cổng Giáo viên</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                    <Link
+                      href="/bang-gia"
+                      className="px-4 min-h-[42px] py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-transform hover:-translate-y-0.5"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border2)',
+                        color: 'var(--text)',
+                      }}
+                    >
+                      Xem bảng giá CLB
+                    </Link>
+                    <a
+                      href={`mailto:${SUPPORT_EMAIL}`}
+                      className="px-4 min-h-[42px] py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors hover:opacity-90"
+                      style={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border2)',
+                        color: 'var(--accent-text)',
+                      }}
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>Liên hệ hỗ trợ</span>
+                    </a>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
-                  <Link
-                    href="/bang-gia"
-                    className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-transform hover:-translate-y-0.5"
-                    style={{
-                      backgroundColor: 'var(--card)',
-                      borderColor: 'var(--border2)',
-                      color: 'var(--text)',
-                    }}
-                  >
-                    Xem bảng giá CLB
-                  </Link>
-                  <a
-                    href={`mailto:${SUPPORT_EMAIL}`}
-                    className="group px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5 transition-all hover:opacity-95 shadow-xs"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    <Mail className="w-3.5 h-3.5" />
-                    <span>Liên hệ hỗ trợ</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </a>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {TEACHER_PORTAL_STEPS.map((item) => (
+                    <div
+                      key={item.num}
+                      className="rounded-2xl border p-4 space-y-2"
+                      style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
+                          style={{ backgroundColor: 'var(--accent)' }}
+                        >
+                          {item.num}
+                        </span>
+                        <h3 className="text-sm font-semibold leading-snug" style={{ color: 'var(--text)' }}>
+                          {item.title}
+                        </h3>
+                      </div>
+                      <p className="text-xs leading-relaxed" style={{ color: 'var(--text2)' }}>
+                        {item.desc}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               </div>
             </Reveal>

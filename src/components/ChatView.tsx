@@ -31,6 +31,7 @@ import {
   Users,
   WifiOff,
   X,
+  Zap,
 } from 'lucide-react';
 import { FilterChip, StatusBanner } from '@/components/ui';
 import type { PublicAuthUser } from '@/lib/auth-db.server';
@@ -78,6 +79,7 @@ import {
   parseWordNestSticker,
 } from './chat/chat-stickers';
 import { BlockedUsersModal, ChatReportModal } from './chat/ChatSafetyModals';
+import { CSKH_MACROS, type CskhMacroItem } from './chat/cskh-macros';
 import { FriendsModal } from './chat/FriendsModal';
 import { NewConversationModal } from './chat/NewConversationModal';
 
@@ -105,7 +107,10 @@ type ConversationFilter = 'all' | 'unread' | 'class_group';
 
 const CHAT_BROADCAST_CHANNEL = 'wordnest_chat_sync_v1';
 const ACTIVE_THREAD_POLL_MS = 4000;
+const ACTIVE_THREAD_IDLE_POLL_MS = 20000;
 const CONVERSATIONS_POLL_MS = 15000;
+const CONVERSATIONS_IDLE_POLL_MS = 30000;
+const CHAT_IDLE_THRESHOLD_MS = 120_000;
 
 export function ChatView({
   currentUser,
@@ -229,15 +234,48 @@ export function ChatView({
   const [loadingAdminReports, setLoadingAdminReports] = useState(false);
   const [updatingReportId, setUpdatingReportId] = useState<string | null>(null);
 
+  // Admin 1-tap CSKH quick reply macros popover (scoped to active conversation so switching threads closes it cleanly)
+  const [cskhMacrosOpenForConvId, setCskhMacrosOpenForConvId] = useState<string | null>(null);
+  const cskhMacrosOpen = Boolean(selectedId && cskhMacrosOpenForConvId === selectedId);
+
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const lastLoadedCursorRef = useRef<{ createdAt: string; id: string } | null>(null);
   const selectedIdRef = useRef<string | null>(null);
   const listMenuRef = useRef<HTMLDivElement | null>(null);
   const threadMenuRef = useRef<HTMLDivElement | null>(null);
+  const cskhMacrosRef = useRef<HTMLDivElement | null>(null);
+  const composerWrapperRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     selectedIdRef.current = selectedId;
   }, [selectedId]);
+
+  const handleSelectCskhMacro = useCallback(
+    (macro: CskhMacroItem) => {
+      const textarea = composerWrapperRef.current?.querySelector<HTMLTextAreaElement>(
+        'textarea[data-testid="chat-message-input"]'
+      );
+      if (textarea && !textarea.disabled) {
+        const currentVal = textarea.value.trim();
+        const nextVal = currentVal ? `${currentVal}\n\n${macro.body}` : macro.body;
+        const nativeSetter = Object.getOwnPropertyDescriptor(
+          window.HTMLTextAreaElement.prototype,
+          'value'
+        )?.set;
+        if (nativeSetter) {
+          nativeSetter.call(textarea, nextVal);
+        } else {
+          textarea.value = nextVal;
+        }
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        textarea.focus();
+        textarea.setSelectionRange(nextVal.length, nextVal.length);
+      }
+      setCskhMacrosOpenForConvId(null);
+      showToast(`Đã điền mẫu "${macro.shortLabel}" vào ô nhập`, 'default');
+    },
+    [showToast]
+  );
 
   // Inform AppShell whether a thread is currently active (hides MobileBottomNav on mobile)
   useEffect(() => {
@@ -252,7 +290,7 @@ export function ChatView({
 
   // Close contextual menus on outside click or Escape
   useEffect(() => {
-    if (!listMenuOpen && !threadMenuOpen) return;
+    if (!listMenuOpen && !threadMenuOpen && !cskhMacrosOpen) return;
     const handlePointerDown = (event: MouseEvent) => {
       const target = event.target as Node | null;
       if (listMenuOpen && listMenuRef.current && target && !listMenuRef.current.contains(target)) {
@@ -266,11 +304,20 @@ export function ChatView({
       ) {
         setThreadMenuOpen(false);
       }
+      if (
+        cskhMacrosOpen &&
+        cskhMacrosRef.current &&
+        target &&
+        !cskhMacrosRef.current.contains(target)
+      ) {
+        setCskhMacrosOpenForConvId(null);
+      }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setListMenuOpen(false);
         setThreadMenuOpen(false);
+        setCskhMacrosOpenForConvId(null);
       }
     };
     document.addEventListener('mousedown', handlePointerDown);
@@ -279,7 +326,7 @@ export function ChatView({
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [listMenuOpen, threadMenuOpen]);
+  }, [listMenuOpen, threadMenuOpen, cskhMacrosOpen]);
 
   const broadcastSync = useCallback((kind: string, conversationId?: string) => {
     if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return;
@@ -789,35 +836,99 @@ export function ChatView({
     }
   }, [selectedId, latestMessageId, latestPendingId]);
 
-  // Adaptive polling (active thread 4s, list 15s; paused when hidden or offline)
+  // Adaptive polling: active thread 4s (20s when idle >= 2m), list 15s (30s when idle); paused when hidden or offline
   useEffect(() => {
     if (!isOnline) return;
-    const listTimer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void fetchConversations({ silent: true });
-        void fetchFriendsOverview({ silent: true });
-      }
-    }, CONVERSATIONS_POLL_MS);
+    let cancelled = false;
+    let lastInteractionAt = Date.now();
+    let listTimer: number | null = null;
+    let threadTimer: number | null = null;
 
-    const threadTimer = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && selectedIdRef.current) {
-        void pollActiveThread();
+    const isIdleNow = () =>
+      document.visibilityState !== 'visible' ||
+      Date.now() - lastInteractionAt >= CHAT_IDLE_THRESHOLD_MS;
+
+    const clearTimers = () => {
+      if (listTimer !== null) {
+        window.clearTimeout(listTimer);
+        listTimer = null;
       }
-    }, ACTIVE_THREAD_POLL_MS);
+      if (threadTimer !== null) {
+        window.clearTimeout(threadTimer);
+        threadTimer = null;
+      }
+    };
+
+    const scheduleListPoll = () => {
+      if (cancelled) return;
+      if (listTimer !== null) window.clearTimeout(listTimer);
+      const delay = isIdleNow() ? CONVERSATIONS_IDLE_POLL_MS : CONVERSATIONS_POLL_MS;
+      listTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        if (document.visibilityState === 'visible') {
+          void fetchConversations({ silent: true });
+          void fetchFriendsOverview({ silent: true });
+        }
+        scheduleListPoll();
+      }, delay);
+    };
+
+    const scheduleThreadPoll = () => {
+      if (cancelled) return;
+      if (threadTimer !== null) window.clearTimeout(threadTimer);
+      const delay = isIdleNow() ? ACTIVE_THREAD_IDLE_POLL_MS : ACTIVE_THREAD_POLL_MS;
+      threadTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        if (document.visibilityState === 'visible' && selectedIdRef.current) {
+          void pollActiveThread();
+        }
+        scheduleThreadPoll();
+      }, delay);
+    };
+
+    const markActive = () => {
+      const wasIdle = Date.now() - lastInteractionAt >= CHAT_IDLE_THRESHOLD_MS;
+      lastInteractionAt = Date.now();
+      if (wasIdle && document.visibilityState === 'visible') {
+        if (selectedIdRef.current) void pollActiveThread();
+        scheduleThreadPoll();
+        scheduleListPoll();
+      }
+    };
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
+        lastInteractionAt = Date.now();
         void fetchConversations({ silent: true });
         void fetchFriendsOverview({ silent: true });
         if (selectedIdRef.current) void pollActiveThread();
+        scheduleListPoll();
+        scheduleThreadPoll();
+      } else {
+        scheduleListPoll();
+        scheduleThreadPoll();
       }
     };
+
+    scheduleListPoll();
+    scheduleThreadPoll();
+
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pointerdown', markActive, { passive: true });
+    window.addEventListener('keydown', markActive, { passive: true });
+    window.addEventListener('input', markActive, { passive: true });
+    window.addEventListener('touchstart', markActive, { passive: true });
+    window.addEventListener('focus', markActive);
 
     return () => {
-      window.clearInterval(listTimer);
-      window.clearInterval(threadTimer);
+      cancelled = true;
+      clearTimers();
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pointerdown', markActive);
+      window.removeEventListener('keydown', markActive);
+      window.removeEventListener('input', markActive);
+      window.removeEventListener('touchstart', markActive);
+      window.removeEventListener('focus', markActive);
     };
   }, [fetchConversations, fetchFriendsOverview, isOnline, pollActiveThread]);
 
@@ -2627,19 +2738,119 @@ export function ChatView({
                   <div ref={messagesEndRef} />
                 </div>
 
-                {/* Draft-Persistent Mobile-Safe Composer */}
-                <ChatComposer
-                  key={activeConversation.id}
-                  conversationId={activeConversation.id}
-                  disabled={Boolean(composerDisabledReason)}
-                  disabledReason={composerDisabledReason}
-                  isOffline={!isOnline}
-                  sending={visiblePendingForThread.some((p) => p.status === 'sending')}
-                  replyTarget={replyTarget}
-                  onCancelReply={() => setReplyTarget(null)}
-                  onNotifyError={(msg) => showToast(msg, 'error')}
-                  onSend={handleSendNew}
-                />
+                {/* Draft-Persistent Mobile-Safe Composer (+ Admin-only CSKH quick reply macros) */}
+                <div ref={composerWrapperRef} className="relative">
+                  {currentUser.role === 'admin' && !composerDisabledReason && (
+                    <div
+                      ref={cskhMacrosRef}
+                      className="relative flex items-center justify-between gap-2 px-3 py-1.5 border-t"
+                      style={{
+                        borderColor: 'var(--border)',
+                        backgroundColor: 'var(--bg2)',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        data-testid="admin-cskh-macros-toggle"
+                        aria-expanded={cskhMacrosOpen}
+                        onClick={() =>
+                          setCskhMacrosOpenForConvId((prev) =>
+                            prev === activeConversation.id ? null : activeConversation.id
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer transition-colors hover:bg-[var(--bg)]"
+                        style={{
+                          borderColor: cskhMacrosOpen ? 'var(--accent)' : 'var(--border)',
+                          backgroundColor: cskhMacrosOpen ? 'var(--accent-soft)' : 'var(--surface)',
+                          color: cskhMacrosOpen ? 'var(--accent-text)' : 'var(--text)',
+                        }}
+                      >
+                        <Zap className="w-3.5 h-3.5 shrink-0" />
+                        <span>Mẫu CSKH</span>
+                      </button>
+                      <span
+                        className="text-[11px] truncate"
+                        style={{ color: 'var(--text3)' }}
+                      >
+                        Điền nhanh 1 chạm cho Admin (học viên không thấy)
+                      </span>
+
+                      {cskhMacrosOpen && (
+                        <div
+                          data-testid="admin-cskh-macros-popover"
+                          role="dialog"
+                          aria-label="Chọn mẫu trả lời nhanh CSKH"
+                          className="absolute left-3 bottom-full mb-2 z-30 w-[min(92vw,390px)] max-h-80 overflow-y-auto rounded-2xl border shadow-xl p-2 space-y-1"
+                          style={{
+                            backgroundColor: 'var(--surface)',
+                            borderColor: 'var(--border)',
+                          }}
+                        >
+                          <div className="flex items-center justify-between px-2 py-1 border-b mb-1" style={{ borderColor: 'var(--border)' }}>
+                            <span className="text-xs font-bold" style={{ color: 'var(--text)' }}>
+                              Mẫu trả lời nhanh CSKH ({CSKH_MACROS.length})
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setCskhMacrosOpenForConvId(null)}
+                              aria-label="Đóng mẫu CSKH"
+                              className="p-1 rounded-lg cursor-pointer hover:bg-[var(--bg2)]"
+                              style={{ color: 'var(--text3)' }}
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          {CSKH_MACROS.map((macro) => (
+                            <button
+                              key={macro.id}
+                              type="button"
+                              data-testid={`admin-cskh-macro-${macro.id}`}
+                              onClick={() => handleSelectCskhMacro(macro)}
+                              className="w-full text-left px-2.5 py-2 rounded-xl cursor-pointer transition-colors hover:bg-[var(--bg2)] border border-transparent hover:border-[var(--border)]"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className="text-xs font-semibold truncate"
+                                  style={{ color: 'var(--text)' }}
+                                >
+                                  {macro.title}
+                                </span>
+                                <span
+                                  className="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
+                                  style={{
+                                    backgroundColor: 'var(--bg2)',
+                                    color: 'var(--text3)',
+                                  }}
+                                >
+                                  {macro.categoryLabel}
+                                </span>
+                              </div>
+                              <p
+                                className="text-[11px] mt-0.5 line-clamp-2 leading-relaxed"
+                                style={{ color: 'var(--text2)' }}
+                              >
+                                {macro.body}
+                              </p>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <ChatComposer
+                    key={activeConversation.id}
+                    conversationId={activeConversation.id}
+                    disabled={Boolean(composerDisabledReason)}
+                    disabledReason={composerDisabledReason}
+                    isOffline={!isOnline}
+                    sending={visiblePendingForThread.some((p) => p.status === 'sending')}
+                    replyTarget={replyTarget}
+                    onCancelReply={() => setReplyTarget(null)}
+                    onNotifyError={(msg) => showToast(msg, 'error')}
+                    onSend={handleSendNew}
+                  />
+                </div>
               </>
             )}
           </div>

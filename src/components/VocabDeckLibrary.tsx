@@ -336,7 +336,7 @@ export function VocabDeckLibrary({ onStartReview }: VocabDeckLibraryProps) {
               <article
                 key={deck.id}
                 data-testid={`vocab-deck-card-${deck.id}`}
-                className={`rounded-2xl border p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-xs ${
+                className={`wn-card-virtual rounded-2xl border p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-xs ${
                   expanded ? 'self-start' : 'h-full'
                 }`}
                 style={{

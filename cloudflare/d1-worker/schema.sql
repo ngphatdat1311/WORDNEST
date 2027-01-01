@@ -16,6 +16,9 @@
 --   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0012_hardening_parity.sql
 --   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0013_waitlist_note.sql
 --   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0014_parity_indexes.sql
+--   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0015_query_indexes.sql
+--   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0016_chat_image_reply_refs.sql
+--   npx wrangler d1 execute wordnest-db --remote --file=./migrations/0017_sre_indexes_and_class_lifecycle.sql
 
 PRAGMA foreign_keys = ON;
 
@@ -113,6 +116,7 @@ CREATE TABLE IF NOT EXISTS exam_ai_cache (
   payload_json TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_exam_ai_cache_updated ON exam_ai_cache(updated_at);
 
 -- ═════════════════════════════════════════════════════════════════════════════
 -- WORDNEST v3.0 COMMERCIAL TABLES (8 TABLES)
@@ -146,6 +150,7 @@ CREATE TABLE IF NOT EXISTS user_devices (
   PRIMARY KEY (user_id, id)
 );
 CREATE INDEX IF NOT EXISTS idx_user_devices_user_active ON user_devices(user_id, last_active_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_devices_last_active ON user_devices(last_active_at);
 CREATE INDEX IF NOT EXISTS idx_user_devices_revoked_at ON user_devices(revoked_at) WHERE revoked_at IS NOT NULL;
 
 -- 3. Commercial subscriptions ledger per user
@@ -303,6 +308,8 @@ CREATE TABLE IF NOT EXISTS teacher_classes (
   club_name TEXT NOT NULL,
   join_code TEXT NOT NULL UNIQUE,
   seat_limit INTEGER NOT NULL DEFAULT 30,
+  expires_at TEXT,
+  status TEXT NOT NULL DEFAULT 'active',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -443,6 +450,8 @@ CREATE INDEX IF NOT EXISTS idx_chat_friend_requests_addressee_status
   ON chat_friend_requests(addressee_id, status, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_chat_friend_requests_requester_status
   ON chat_friend_requests(requester_id, status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_chat_friend_req_status_updated
+  ON chat_friend_requests(status, updated_at);
 
 CREATE TABLE IF NOT EXISTS chat_friendships (
   pair_key TEXT PRIMARY KEY,

@@ -19,6 +19,21 @@ interface AdminTelemetryTabProps {
   showToast: AdminShowToast;
 }
 
+function safeFiniteNumber(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function formatVnd(value: unknown): string {
+  return `${Math.round(safeFiniteNumber(value)).toLocaleString('vi-VN')} đ`;
+}
+
+function formatUsd(value: unknown): string {
+  const num = safeFiniteNumber(value);
+  if (num === 0) return '$0.00';
+  if (num < 0.01) return `$${num.toFixed(4)}`;
+  return `$${num.toFixed(2)}`;
+}
+
 export function AdminTelemetryTab({
   telemetry,
   setTelemetry,
@@ -558,6 +573,100 @@ export function AdminTelemetryTab({
         </div>
       )}
 
+      {/* FinOps: Estimated AI Cost in VND & USD */}
+      <div
+        data-testid="admin-telemetry-cost-vnd"
+        className="rounded-2xl border p-4 sm:p-5 space-y-3"
+        style={{
+          backgroundColor: 'var(--card)',
+          borderColor: 'var(--border)',
+          boxShadow: 'var(--shadow-sm)',
+        }}
+      >
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h3 className="font-sans tracking-tight font-bold text-base">
+              Chi phí AI ước tính (VNĐ &amp; USD)
+            </h3>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--text3)' }}>
+              Quy đổi theo đơn giá tham khảo từng nhóm model (Flash-Lite / Flash / TTS).
+            </p>
+          </div>
+          <span
+            className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              color: 'var(--text2)',
+            }}
+          >
+            Ước tính tham khảo
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div
+            className="rounded-xl border border-l-[3px] p-3.5 space-y-1"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              borderLeftColor: 'var(--accent)',
+            }}
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
+              Chi phí AI ước tính hôm nay
+            </div>
+            <div className="font-sans text-xl sm:text-2xl font-bold tabular-nums wn-metric">
+              {formatVnd(telemetry?.tokens?.today?.estimatedCostVnd)}
+            </div>
+            <div className="text-[11px] tabular-nums" style={{ color: 'var(--text3)' }}>
+              ~{formatUsd(telemetry?.tokens?.today?.estimatedCostUsd)} ·{' '}
+              {(telemetry?.tokens?.today?.requests || 0).toLocaleString('vi-VN')} lượt
+            </div>
+          </div>
+
+          <div
+            className="rounded-xl border border-l-[3px] p-3.5 space-y-1"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              borderLeftColor: 'var(--green)',
+            }}
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
+              7 ngày qua
+            </div>
+            <div className="font-sans text-xl sm:text-2xl font-bold tabular-nums wn-metric">
+              {formatVnd(telemetry?.tokens?.last7Days?.estimatedCostVnd)}
+            </div>
+            <div className="text-[11px] tabular-nums" style={{ color: 'var(--text3)' }}>
+              ~{formatUsd(telemetry?.tokens?.last7Days?.estimatedCostUsd)} ·{' '}
+              {(telemetry?.tokens?.last7Days?.requests || 0).toLocaleString('vi-VN')} lượt
+            </div>
+          </div>
+
+          <div
+            className="rounded-xl border border-l-[3px] p-3.5 space-y-1"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              borderLeftColor: 'var(--amber)',
+            }}
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text3)' }}>
+              Tổng tích lũy
+            </div>
+            <div className="font-sans text-xl sm:text-2xl font-bold tabular-nums wn-metric">
+              {formatVnd(telemetry?.tokens?.allTime?.estimatedCostVnd)}
+            </div>
+            <div className="text-[11px] tabular-nums" style={{ color: 'var(--text3)' }}>
+              ~{formatUsd(telemetry?.tokens?.allTime?.estimatedCostUsd)} ·{' '}
+              {(telemetry?.tokens?.allTime?.requests || 0).toLocaleString('vi-VN')} lượt
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* 4 Summary Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div
@@ -746,6 +855,18 @@ export function AdminTelemetryTab({
                             {statusPill.label}
                           </span>
                         )}
+                        {row.heavyCostAlert && (
+                          <span
+                            data-testid={`heavy-cost-alert-${row.userId}`}
+                            className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
+                            style={{
+                              backgroundColor: 'var(--amber-soft)',
+                              color: 'var(--amber-text)',
+                            }}
+                          >
+                            Cảnh báo chi phí cao (≥35k)
+                          </span>
+                        )}
                       </div>
                       <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
                         @{row.username}
@@ -801,7 +922,7 @@ export function AdminTelemetryTab({
                     <td className="py-2.5 px-2 text-right font-bold tabular-nums">
                       <div>{row.totalTokens.toLocaleString('vi-VN')}</div>
                       <div className="text-[10px] font-normal" style={{ color: 'var(--text3)' }}>
-                        {row.sharePct}% hệ thống
+                        {row.sharePct}% hệ thống · ~{formatVnd(row.estimatedCostVnd)}
                       </div>
                     </td>
                     <td className="py-2.5 pl-2 min-w-[140px]">
@@ -942,6 +1063,12 @@ export function AdminTelemetryTab({
                 </div>
                 <div className="text-[11px]" style={{ color: 'var(--text3)' }}>
                   {ep.requests} lượt · chiếm {ep.sharePct}%
+                </div>
+                <div
+                  className="text-[11px] font-medium tabular-nums"
+                  style={{ color: 'var(--accent-text)' }}
+                >
+                  Chi phí ước tính: {formatVnd(ep.estimatedCostVnd)} (~{formatUsd(ep.estimatedCostUsd)})
                 </div>
               </div>
             ))}

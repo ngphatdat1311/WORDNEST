@@ -166,8 +166,8 @@ export function ChatImageLightbox({
       aria-modal="true"
       aria-label={headerTitle}
       data-testid="chat-image-lightbox"
-      className="fixed inset-0 z-[70] backdrop-blur-xs flex flex-col items-center justify-between p-4 gap-3"
-      style={{ backgroundColor: 'rgba(0, 0, 0, 0.88)' }}
+      className="fixed inset-0 z-[70] flex flex-col items-center justify-between p-4 gap-3"
+      style={{ backgroundColor: 'rgba(12, 10, 8, 0.90)' }}
       onClick={onClose}
       onWheel={(e) => {
         e.preventDefault();
@@ -181,15 +181,21 @@ export function ChatImageLightbox({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-white truncate">{headerTitle}</p>
+          <p className="text-sm font-semibold truncate" style={{ color: 'var(--inverse-text)' }}>{headerTitle}</p>
           {headerCaption && (
-            <p className="text-xs text-white/75 truncate mt-0.5">{headerCaption}</p>
+            <p className="text-xs truncate mt-0.5" style={{ color: 'var(--inverse-muted)' }}>{headerCaption}</p>
           )}
         </div>
 
         {/* Zoom & Action Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <div className="inline-flex items-center rounded-xl border border-white/20 bg-white/10 p-0.5">
+          <div
+            className="inline-flex items-center rounded-xl border p-0.5"
+            style={{
+              backgroundColor: 'var(--inverse-surface)',
+              borderColor: 'var(--inverse-border)',
+            }}
+          >
             <button
               type="button"
               data-testid="chat-lightbox-zoom-out"
@@ -197,7 +203,8 @@ export function ChatImageLightbox({
               disabled={zoom <= MIN_ZOOM}
               title="Thu nhỏ (-)"
               aria-label="Thu nhỏ"
-              className="w-8 h-8 rounded-lg hover:bg-white/15 text-white inline-flex items-center justify-center cursor-pointer disabled:opacity-35"
+              className="w-8 h-8 rounded-lg hover:opacity-80 inline-flex items-center justify-center cursor-pointer disabled:opacity-35 transition-opacity"
+              style={{ color: 'var(--inverse-text)' }}
             >
               <ZoomOut className="w-4 h-4" />
             </button>
@@ -206,7 +213,8 @@ export function ChatImageLightbox({
               data-testid="chat-lightbox-zoom-reset"
               onClick={resetView}
               title="Đặt lại 100% (phím 0)"
-              className="px-2 h-8 rounded-lg hover:bg-white/15 text-white text-xs font-semibold tabular-nums cursor-pointer min-w-[50px]"
+              className="px-2 h-8 rounded-lg hover:opacity-80 text-xs font-semibold tabular-nums cursor-pointer min-w-[50px] transition-opacity"
+              style={{ color: 'var(--inverse-text)' }}
             >
               {zoomPct}%
             </button>
@@ -217,7 +225,8 @@ export function ChatImageLightbox({
               disabled={zoom >= MAX_ZOOM}
               title="Phóng to (+)"
               aria-label="Phóng to"
-              className="w-8 h-8 rounded-lg hover:bg-white/15 text-white inline-flex items-center justify-center cursor-pointer disabled:opacity-35"
+              className="w-8 h-8 rounded-lg hover:opacity-80 inline-flex items-center justify-center cursor-pointer disabled:opacity-35 transition-opacity"
+              style={{ color: 'var(--inverse-text)' }}
             >
               <ZoomIn className="w-4 h-4" />
             </button>
@@ -226,7 +235,8 @@ export function ChatImageLightbox({
               onClick={() => setRotation((r) => (r + 90) % 360)}
               title="Xoay ảnh 90°"
               aria-label="Xoay ảnh 90 độ"
-              className="w-8 h-8 rounded-lg hover:bg-white/15 text-white inline-flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-lg hover:opacity-80 inline-flex items-center justify-center cursor-pointer transition-opacity"
+              style={{ color: 'var(--inverse-text)' }}
             >
               <RotateCw className="w-3.5 h-3.5" />
             </button>
@@ -238,7 +248,12 @@ export function ChatImageLightbox({
             aria-label="Tải ảnh về"
             title="Tải ảnh về"
             data-testid="chat-image-lightbox-download"
-            className="h-9 px-3 rounded-xl border border-white/20 bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-9 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-85 transition-opacity cursor-pointer"
+            style={{
+              backgroundColor: 'var(--inverse-surface)',
+              borderColor: 'var(--inverse-border)',
+              color: 'var(--inverse-text)',
+            }}
           >
             <Download className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">Tải ảnh về</span>
@@ -251,7 +266,12 @@ export function ChatImageLightbox({
             aria-label="Đóng xem ảnh"
             title="Đóng (Esc)"
             data-testid="chat-image-lightbox-close"
-            className="w-9 h-9 rounded-xl border border-white/20 bg-white/15 hover:bg-white/25 text-white inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-white/80"
+            className="w-9 h-9 rounded-xl border inline-flex items-center justify-center hover:opacity-85 transition-opacity cursor-pointer focus-visible:outline-2 focus-visible:outline-white/80"
+            style={{
+              backgroundColor: 'var(--inverse-surface)',
+              borderColor: 'var(--inverse-border)',
+              color: 'var(--inverse-text)',
+            }}
           >
             <X className="w-5 h-5" />
           </button>

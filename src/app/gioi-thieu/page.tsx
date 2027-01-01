@@ -27,15 +27,15 @@ import { buildFaqPageJsonLd, serializeJsonLd } from '@/lib/seo-jsonld';
 export const metadata: Metadata = {
   title: 'WordNest — Hệ sinh thái tự học tiếng Anh & luyện TOEIC thực chiến',
   description:
-    'Tự học tiếng Anh gọn gàng theo Hành trình 6 Chặng hoặc Luyện đề trực tiếp: 12 Bộ Đề Thực Chiến TOEIC (2.400 câu kiểm định 3 lớp), 373 câu Luyện theo chủ đề, 2.000+ từ vựng, Nghe chép và Gia sư 1-1 Cô My.',
+    'Tự học tiếng Anh gọn gàng theo Hành trình 6 Chặng hoặc Luyện đề trực tiếp: 14 Bộ Đề Thực Chiến TOEIC (2.800 câu kiểm định 3 lớp), 373 câu Luyện theo chủ đề, 2.000+ từ vựng, Nghe chép và Gia sư 1-1 Cô My.',
   alternates: {
-    canonical: '/gioi-thieu',
+    canonical: '/',
   },
   openGraph: {
     title: 'WordNest — Hệ sinh thái tự học tiếng Anh & luyện TOEIC thực chiến',
     description:
-      'Hành trình 6 Chặng, 12 Bộ Đề Thực Chiến TOEIC (2.400 câu kiểm định 3 lớp), 373 câu Luyện theo chủ đề, 2.000+ từ vựng FSRS v5 và Gia sư 1-1 Cô My.',
-    url: '/gioi-thieu',
+      'Hành trình 6 Chặng, 14 Bộ Đề Thực Chiến TOEIC (2.800 câu kiểm định 3 lớp), 373 câu Luyện theo chủ đề, 2.000+ từ vựng FSRS v5 và Gia sư 1-1 Cô My.',
+    url: '/',
     type: 'website',
     locale: 'vi_VN',
     siteName: 'WordNest',
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'WordNest — Tự học tiếng Anh & luyện TOEIC thực chiến',
     description:
-      'Hành trình 6 Chặng, 12 Bộ Đề Thực Chiến TOEIC (2.400 câu), 2.000+ từ vựng FSRS v5 và Gia sư 1-1 Cô My.',
+      'Hành trình 6 Chặng, 14 Bộ Đề Thực Chiến TOEIC (2.800 câu), 2.000+ từ vựng FSRS v5 và Gia sư 1-1 Cô My.',
   },
 };
 
@@ -71,7 +71,7 @@ const TWO_PATHS = [
     title: 'Luyện đề trực tiếp',
     desc: 'Vào thẳng Kho Đề Thực Chiến chuẩn cấu trúc TOEIC hoặc lắp bài luyện ngắn theo đúng Part và cấu trúc ngữ pháp còn yếu.',
     bullets: [
-      '12 Bộ Đề Thực Chiến TOEIC xếp rõ từ dễ đến khó (450–550 → 850–990), 4 giọng đọc Mỹ · Anh · Úc · Canada',
+      '14 Bộ Đề Thực Chiến TOEIC xếp rõ từ dễ đến khó (450–550 → 850–990), 4 giọng đọc Mỹ · Anh · Úc · Canada',
       '2 chế độ rõ ràng: Học kèm Cô My (xem giải ngay từng câu) và Thi thử (bấm giờ chuẩn phòng thi)',
       'Luyện theo chủ đề (373 câu) & tự gom câu hay sai vào Sổ lỗi để ôn lại đến khi chắc',
     ],
@@ -188,7 +188,7 @@ export default function LandingPage() {
       >
         <MarketingHeader />
 
-        <main className="flex-1" data-release="WordNest v3.4">
+        <main className="flex-1" data-release="WordNest v3.5.3">
           {/* ═══ BAND 1: WARM IVORY HERO + LIVE INTERACTIVE DEMO ═══ */}
           <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-16 pb-12 sm:pb-16">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -266,7 +266,7 @@ export default function LandingPage() {
             >
               {[
                 { value: '6 Chặng', label: 'Hành trình có hướng dẫn', sub: 'Test đầu vào 3p · Boss 10 câu/chặng' },
-                { value: '2.400 câu', label: '12 Bộ Đề Thực Chiến TOEIC', sub: 'Kiểm định 3 lớp · 4 giọng đọc chuẩn' },
+                { value: '2.800 câu', label: '14 Bộ Đề Thực Chiến TOEIC', sub: 'Kiểm định 3 lớp · 4 giọng đọc chuẩn' },
                 { value: '2.000+', label: 'Từ vựng & 373 câu theo chủ đề', sub: '42 bộ sẵn · Tự nhắc ôn lúc sắp quên' },
                 { value: '1-1 Cô My', label: 'Lời giải 200/200 + Gia sư', sub: 'Giải thích tiếng Việt dễ hiểu tức thì' },
               ].map((stat) => (
