@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { buildAiGeneratedExamsMeta } from '@/lib/ai-generated-exams-meta';
 import { DEFAULT_LOCAL_OLLAMA_BASE_URL } from '@/lib/app-config';
 import { getOtaExamById } from '@/lib/exam-ota-store.server';
-import {
-  isExternalCopyrightedExamsEnabled,
-  isWordNestExclusiveExamId,
-} from '@/lib/feature-flags';
+import { isExternalCopyrightedExamsEnabled, isWordNestExclusiveExamId } from '@/lib/feature-flags';
 import { isCustomExamPaper } from '@/lib/exam-catalog';
 import { getExamById } from '@/lib/exam-sample-catalog';
 import { canAccessExam, resolveEffectivePlanTier } from '@/lib/plan-entitlements';
@@ -18,10 +15,7 @@ import {
   loadExamTranscriptContext,
   loadLocalExamImageBase64,
 } from '@/lib/exam-knowledge.server';
-import {
-  getClientIp,
-  readRequestTextWithByteLimit,
-} from '@/lib/server-cache';
+import { getClientIp, readRequestTextWithByteLimit } from '@/lib/server-cache';
 import { resolveSharedGeminiApiKey } from '@/lib/gemini-key-pool.server';
 import {
   checkAndConsumeTutorQuota,
@@ -60,14 +54,9 @@ import {
   TutorTimingTracker,
 } from '@/lib/exam-tutor/tutor-stream.server';
 import { hydrateExamWithOfficialGrounding } from '@/lib/exam-tutor/grounding-loader.server';
-import {
-  buildTier0StaticPayload,
-  classifyTutorTurnIntent,
-} from '@/lib/exam-tutor/intent-router.server';
-import {
-  matchFingerprintToQuestion,
-  sanitizeLearnerMistakeFingerprint,
-} from '@/lib/exam-tutor/mistake-fingerprint';
+import { buildTier0StaticPayload, classifyTutorTurnIntent } from '@/lib/exam-tutor/intent-router.server';
+import { matchFingerprintToQuestion, sanitizeLearnerMistakeFingerprint } from '@/lib/exam-tutor/mistake-fingerprint';
+import { remediateWrongAnswer } from '@/lib/wkg/wkg-engine.server';
 import type {
   PedagogyStyle,
   TeacherPersonaId,
@@ -574,6 +563,15 @@ async function handleExamTutorPost(request: NextRequest) {
     });
   }
 
+  let wkgBriefing: string | undefined;
+  const cleanUserAns = (userAnswer || '').trim().toUpperCase();
+  const cleanOfficialAns = (grounding?.officialAnswer || '').trim().toUpperCase();
+  if (!suppressAnswerReveal && cleanUserAns && cleanOfficialAns && cleanUserAns !== cleanOfficialAns) {
+    try {
+      wkgBriefing = remediateWrongAnswer({ examId, qNum: question.number, chosenOption: cleanUserAns })?.wkgBriefing;
+    } catch { /* Non-fatal: fallback gracefully without WKG briefing */ }
+  }
+
   const basePromptInput = {
     exam,
     question,
@@ -597,6 +595,8 @@ async function handleExamTutorPost(request: NextRequest) {
       routeDecision.includePersonalDb || (!wantsStream && Boolean(clientDbSnapshot)),
     grounding,
     isClientCustomExam,
+    wkgBriefing,
+    suppressAnswerReveal,
   };
   const textOnlyPrompts = buildTutorPrompts({
     ...basePromptInput,
@@ -743,6 +743,8 @@ async function handleExamTutorPost(request: NextRequest) {
           intent: routeDecision.intent,
           userAnswer,
           mistakeFingerprint,
+          wkgBriefing,
+          suppressAnswerReveal,
         });
         const timingSnap = timing.snapshot();
         return createGeminiTutorStreamResponse({

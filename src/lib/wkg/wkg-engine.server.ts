@@ -51,6 +51,8 @@ export interface WkgQuestionNode {
   theoryTitle: string;
   distractors: Partial<Record<OptionLetter, WkgDistractorNode>>;
   lexemeIds: string[];
+  paraphraseIds: string[];
+  collocationIds: string[];
 }
 
 export interface WkgLexemeNode {
@@ -62,11 +64,46 @@ export interface WkgLexemeNode {
   qCount: number;
 }
 
+export interface WkgParaphraseNode {
+  id: string;
+  fromPhrase: string;
+  toPhrase: string;
+  meaningVi: string;
+  context: string;
+  partBias: number[];
+  freqWeight: number;
+  trapCode: DetailedTrapCode;
+}
+
+export interface WkgCollocationNode {
+  id: string;
+  pattern: string;
+  meaningVi: string;
+  wrongViTransfer: string;
+  context: string;
+  trapCode: DetailedTrapCode;
+  freqWeight: number;
+}
+
+export interface WkgMiniQuizNode {
+  id: string;
+  qKey: string;
+  trapCode: DetailedTrapCode;
+  bandMidpoint: number;
+  prompt: string;
+  options: [string, string];
+  correctIdx: 0 | 1;
+  microExplainVi: string;
+}
+
 export interface WkgTrapIndexNode {
   code: DetailedTrapCode;
   parentCode: TrapErrorCode;
   count: number;
   drillQKeys: string[];
+  miniQuizIds: string[];
+  paraphraseIds: string[];
+  collocationIds: string[];
 }
 
 export interface WkgCoreGraphPayload {
@@ -79,10 +116,17 @@ export interface WkgCoreGraphPayload {
     totalTrapCodes: number;
     coveredTrapCodes: number;
     totalLexemes: number;
+    totalParaphrases: number;
+    totalCollocations: number;
+    totalMiniQuizzes: number;
     orphanNodes: number;
   };
   traps: Record<DetailedTrapCode, WkgTrapIndexNode>;
   lexemes: Record<string, WkgLexemeNode>;
+  paraphrases: Record<string, WkgParaphraseNode>;
+  collocations: Record<string, WkgCollocationNode>;
+  miniQuizzes: Record<string, WkgMiniQuizNode>;
+  miniQuizByQKey: Record<string, string>;
   questions: Record<string, WkgQuestionNode>;
 }
 
@@ -91,6 +135,9 @@ export interface WkgRuntimeIndex {
   questionByKey: ReadonlyMap<string, WkgQuestionNode>;
   questionByExamAndNum: ReadonlyMap<string, WkgQuestionNode>;
   siblingTrapsByParent: Readonly<Record<TrapErrorCode, readonly DetailedTrapCode[]>>;
+  topParaphrasesByPart: Readonly<Record<number, readonly WkgParaphraseNode[]>>;
+  topCollocations: readonly WkgCollocationNode[];
+  allMiniQuizIds: readonly string[];
 }
 
 export interface RemediateWrongAnswerParams {
@@ -99,6 +146,7 @@ export interface RemediateWrongAnswerParams {
   chosenOption: string;
   estToeicScore?: number;
   seenQKeys?: ReadonlyArray<string>;
+  seenMiniQuizIds?: ReadonlyArray<string>;
   trapCounts14d?: Readonly<Record<string, number>>;
 }
 
@@ -132,6 +180,38 @@ export interface WkgRelatedLexeme {
   pos?: string;
 }
 
+export interface WkgParaphraseItem {
+  id: string;
+  fromPhrase: string;
+  toPhrase: string;
+  meaningVi: string;
+  context: string;
+  partBias: number[];
+  freqWeight: number;
+  trapCode: DetailedTrapCode;
+}
+
+export interface WkgCollocationItem {
+  id: string;
+  pattern: string;
+  meaningVi: string;
+  wrongViTransfer: string;
+  context: string;
+  trapCode: DetailedTrapCode;
+  freqWeight: number;
+}
+
+export interface WkgMiniQuiz10s {
+  id: string;
+  qKey: string;
+  trapCode: DetailedTrapCode;
+  bandMidpoint: number;
+  prompt: string;
+  options: [string, string];
+  correctIdx: 0 | 1;
+  microExplainVi: string;
+}
+
 export interface WkgFsrsRecommendation {
   /** Compatible with FSRS v5 difficulty scale in src/lib/srs.ts, bounded to [2.5, 9.5] */
   initialDifficulty: number;
@@ -151,18 +231,23 @@ export interface WkgRemediationResult {
   diagnosis: WkgDiagnosis;
   isomorphicDrills: WkgIsomorphicDrill[];
   relatedLexemes: WkgRelatedLexeme[];
+  paraphrases: WkgParaphraseItem[];
+  collocations: WkgCollocationItem[];
+  miniQuiz10s: WkgMiniQuiz10s;
   fsrsRecommendation: WkgFsrsRecommendation;
   /** Ultra-compressed briefing (<= 380 chars / <= 120 tokens) ready for Cô My AI prompt */
   wkgBriefing: string;
   computeTimeMs: number;
 }
 
-const WKG_SINGLETON_SYMBOL = Symbol.for('wordnest.wkgRuntimeIndex.v1');
+const WKG_SINGLETON_SYMBOL = Symbol.for('wordnest.wkgRuntimeIndex.v2');
 const globalForWkg = globalThis as unknown as Record<symbol, WkgRuntimeIndex | undefined>;
 
 const MAX_BRIEFING_CHARS = 380;
 const MAX_DRILLS = 3;
 const MAX_LEXEMES = 5;
+const MAX_PARAPHRASES = 3;
+const MAX_COLLOCATIONS = 3;
 
 function resolveWkgCorePath(): string {
   return path.resolve(process.cwd(), 'src', 'server-data', 'knowledge-graph', 'wkg-core.json');
@@ -205,11 +290,29 @@ export function getWkgIndex(): WkgRuntimeIndex {
     siblingTrapsByParent[getParentTrapCode(code)].push(code);
   }
 
+  const allParaphrases = Object.values(graph.paraphrases || {}).sort((a, b) =>
+    b.freqWeight !== a.freqWeight ? b.freqWeight - a.freqWeight : a.id.localeCompare(b.id)
+  );
+  const topParaphrasesByPart: Record<number, WkgParaphraseNode[]> = {};
+  for (let p = 1; p <= 7; p++) {
+    const biased = allParaphrases.filter((item) => Array.isArray(item.partBias) && item.partBias.includes(p));
+    topParaphrasesByPart[p] = (biased.length >= MAX_PARAPHRASES ? biased : allParaphrases).slice(0, 12);
+  }
+
+  const topCollocations = Object.values(graph.collocations || {})
+    .sort((a, b) => (b.freqWeight !== a.freqWeight ? b.freqWeight - a.freqWeight : a.id.localeCompare(b.id)))
+    .slice(0, 16);
+
+  const allMiniQuizIds = Object.keys(graph.miniQuizzes || {});
+
   const index: WkgRuntimeIndex = {
     graph,
     questionByKey,
     questionByExamAndNum,
     siblingTrapsByParent,
+    topParaphrasesByPart,
+    topCollocations,
+    allMiniQuizIds,
   };
 
   globalForWkg[WKG_SINGLETON_SYMBOL] = index;
@@ -374,6 +477,162 @@ function buildCompactWkgBriefing(params: {
   return truncateText(combined, MAX_BRIEFING_CHARS);
 }
 
+function selectRelatedParaphrases(
+  index: WkgRuntimeIndex,
+  node: WkgQuestionNode,
+  trapCode: DetailedTrapCode,
+  parentCode: TrapErrorCode
+): WkgParaphraseItem[] {
+  const { graph, siblingTrapsByParent, topParaphrasesByPart } = index;
+  const result: WkgParaphraseItem[] = [];
+  const picked = new Set<string>();
+
+  const pushById = (id: string): void => {
+    if (result.length >= MAX_PARAPHRASES || picked.has(id)) return;
+    const item = graph.paraphrases?.[id];
+    if (!item) return;
+    picked.add(id);
+    result.push(item);
+  };
+
+  // 1. Direct question-matched paraphrases
+  if (Array.isArray(node.paraphraseIds)) {
+    for (const id of node.paraphraseIds) pushById(id);
+  }
+  // 2. Exact trapCode paraphrases
+  if (result.length < MAX_PARAPHRASES) {
+    for (const id of graph.traps[trapCode]?.paraphraseIds || []) {
+      pushById(id);
+      if (result.length >= MAX_PARAPHRASES) break;
+    }
+  }
+  // 3. Sibling traps under same parent
+  if (result.length < MAX_PARAPHRASES) {
+    for (const sib of siblingTrapsByParent[parentCode]) {
+      if (sib === trapCode) continue;
+      for (const id of graph.traps[sib]?.paraphraseIds || []) {
+        pushById(id);
+        if (result.length >= MAX_PARAPHRASES) break;
+      }
+      if (result.length >= MAX_PARAPHRASES) break;
+    }
+  }
+  // 4. Part-biased high-frequency fallback (O(1) pre-sorted slice)
+  if (result.length < MAX_PARAPHRASES) {
+    const partPool = topParaphrasesByPart[node.part] || topParaphrasesByPart[7] || [];
+    for (const item of partPool) {
+      pushById(item.id);
+      if (result.length >= MAX_PARAPHRASES) break;
+    }
+  }
+
+  return result;
+}
+
+function selectRelatedCollocations(
+  index: WkgRuntimeIndex,
+  node: WkgQuestionNode,
+  trapCode: DetailedTrapCode,
+  parentCode: TrapErrorCode
+): WkgCollocationItem[] {
+  const { graph, siblingTrapsByParent, topCollocations } = index;
+  const result: WkgCollocationItem[] = [];
+  const picked = new Set<string>();
+
+  const pushById = (id: string): void => {
+    if (result.length >= MAX_COLLOCATIONS || picked.has(id)) return;
+    const item = graph.collocations?.[id];
+    if (!item) return;
+    picked.add(id);
+    result.push(item);
+  };
+
+  // 1. Direct question-matched collocations
+  if (Array.isArray(node.collocationIds)) {
+    for (const id of node.collocationIds) pushById(id);
+  }
+  // 2. Exact trapCode collocations
+  if (result.length < MAX_COLLOCATIONS) {
+    for (const id of graph.traps[trapCode]?.collocationIds || []) {
+      pushById(id);
+      if (result.length >= MAX_COLLOCATIONS) break;
+    }
+  }
+  // 3. Sibling traps under same parent
+  if (result.length < MAX_COLLOCATIONS) {
+    for (const sib of siblingTrapsByParent[parentCode]) {
+      if (sib === trapCode) continue;
+      for (const id of graph.traps[sib]?.collocationIds || []) {
+        pushById(id);
+        if (result.length >= MAX_COLLOCATIONS) break;
+      }
+      if (result.length >= MAX_COLLOCATIONS) break;
+    }
+  }
+  // 4. High-frequency workplace L1 collocation fallback (O(1))
+  if (result.length < MAX_COLLOCATIONS) {
+    for (const item of topCollocations) {
+      pushById(item.id);
+      if (result.length >= MAX_COLLOCATIONS) break;
+    }
+  }
+
+  return result;
+}
+
+function selectMiniQuiz10s(
+  index: WkgRuntimeIndex,
+  node: WkgQuestionNode,
+  trapCode: DetailedTrapCode,
+  parentCode: TrapErrorCode,
+  targetScore: number,
+  seenQuizSet: ReadonlySet<string>
+): WkgMiniQuiz10s {
+  const { graph, siblingTrapsByParent, allMiniQuizIds } = index;
+
+  // 1. Exact 1-1 mini-quiz for this question's qKey (O(1))
+  const exactId = graph.miniQuizByQKey?.[node.qKey];
+  if (exactId && !seenQuizSet.has(exactId)) {
+    const exactQuiz = graph.miniQuizzes?.[exactId];
+    if (exactQuiz) return exactQuiz;
+  }
+
+  // 2. Same trapCode (or sibling traps), closest bandMidpoint, unseen
+  const candidateCodes: DetailedTrapCode[] = [
+    trapCode,
+    ...siblingTrapsByParent[parentCode].filter((c) => c !== trapCode),
+  ];
+
+  for (const code of candidateCodes) {
+    const ids = graph.traps[code]?.miniQuizIds;
+    if (!ids || ids.length === 0) continue;
+    let bestQuiz: WkgMiniQuizNode | null = null;
+    let bestDiff = Infinity;
+    // Scan at most 40 entries to keep O(1) bounded latency (< 0.05ms)
+    const step = ids.length > 40 ? Math.floor(ids.length / 40) : 1;
+    for (let i = 0; i < ids.length; i += step) {
+      const id = ids[i];
+      if (seenQuizSet.has(id)) continue;
+      const cand = graph.miniQuizzes?.[id];
+      if (!cand) continue;
+      const diff = Math.abs(cand.bandMidpoint - targetScore);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestQuiz = cand;
+        if (diff === 0) return cand;
+      }
+    }
+    if (bestQuiz) return bestQuiz;
+  }
+
+  // 3. Fallback: exact quiz even if seen, or first available quiz in bank
+  if (exactId && graph.miniQuizzes?.[exactId]) {
+    return graph.miniQuizzes[exactId];
+  }
+  const fallbackId = allMiniQuizIds[0];
+  return graph.miniQuizzes[fallbackId];
+}
+
 /**
  * Deterministic 0-token wrong-answer remediation engine (< 5ms).
  */
@@ -408,6 +667,7 @@ export function remediateWrongAnswer(
       : node.bandMidpoint;
 
   const seenSet = new Set<string>(Array.isArray(params.seenQKeys) ? params.seenQKeys : []);
+  const seenQuizSet = new Set<string>(Array.isArray(params.seenMiniQuizIds) ? params.seenMiniQuizIds : []);
   const isomorphicDrills = selectIsomorphicDrills(index, node, trapCode, targetScore, seenSet);
 
   const relatedLexemes: WkgRelatedLexeme[] = [];
@@ -423,6 +683,10 @@ export function remediateWrongAnswer(
       ...(lex.pos ? { pos: lex.pos } : {}),
     });
   }
+
+  const paraphrases = selectRelatedParaphrases(index, node, trapCode, parentCode);
+  const collocations = selectRelatedCollocations(index, node, trapCode, parentCode);
+  const miniQuiz10s = selectMiniQuiz10s(index, node, trapCode, parentCode, targetScore, seenQuizSet);
 
   const fsrsRecommendation = buildFsrsRecommendation(
     node,
@@ -463,6 +727,9 @@ export function remediateWrongAnswer(
     },
     isomorphicDrills,
     relatedLexemes,
+    paraphrases,
+    collocations,
+    miniQuiz10s,
     fsrsRecommendation,
     wkgBriefing,
     computeTimeMs,

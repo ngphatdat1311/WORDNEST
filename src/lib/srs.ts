@@ -1,4 +1,10 @@
 import type { SrsRating, StreakData, WordItem } from '../types/wordnest';
+import {
+  computeFsrsVnInitialDifficulty,
+  type FsrsVnPriorInput,
+} from './psychometrics/irt-score-engine.ts';
+
+export type { FsrsVnPriorInput };
 
 const DEFAULT_SRS_TIMEZONE = 'Asia/Ho_Chi_Minh';
 const MAX_SRS_INTERVAL_DAYS = 36500;
@@ -283,12 +289,13 @@ function nextDifficulty(d: number, grade: 1 | 2 | 3 | 4): number {
 }
 
 /**
- * FSRS v5 next-review scheduler (with legacy SM-2 field compatibility).
+ * FSRS v5 next-review scheduler (with legacy SM-2 field compatibility & optional FSRS-VN prior).
  */
 export function computeSrsNext(
   word: WordItem,
   rating: SrsRating,
-  todayKey = localDateKey()
+  todayKey = localDateKey(),
+  vnPrior?: FsrsVnPriorInput
 ): {
   srsInterval: number;
   srsEase: number;
@@ -322,7 +329,18 @@ export function computeSrsNext(
 
   if (state.isNew) {
     stability = FSRS_W[grade - 1];
-    difficulty = initDifficulty(grade);
+    const baseD0 = initDifficulty(grade);
+    difficulty =
+      vnPrior && Number.isFinite(vnPrior.sampleN) && vnPrior.sampleN >= 30
+        ? computeFsrsVnInitialDifficulty({
+            baseD0,
+            rating,
+            sampleN: vnPrior.sampleN,
+            lapseRate: vnPrior.lapseRate,
+            firstAgainRate: vnPrior.firstAgainRate,
+            lookupNorm: vnPrior.lookupNorm,
+          })
+        : baseD0;
     if (rating === 'again') {
       reps = 0;
       interval = 1;

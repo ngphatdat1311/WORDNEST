@@ -6,6 +6,19 @@
 
 ---
 
+## Bàn giao 01/01/2027 (HOÀN TẤT Nhịp 2 Hào Thành Dữ Liệu — WKG v2.0 [2.800 Mini-Quiz 10s + 330 Paraphrase + 322 Collocations VN], 3 Động Cơ Toán 0đ GPU [IRT-Lite + Score Predictor ±15 + FSRS-VN] & Nối WKG Vào Cô My AI · 912/912 Tests PASS 100%)
+- **Trạng thái Git & An toàn:** Đã commit và push sạch lên `origin/audit_ai_chat_response_speed` (chưa gộp vào `origin/main`, chưa chạm Production, `exam-tutor/route.ts` = 846 dòng `< 850`).
+- **Luồng A — 3 Động Cơ Toán Học 0đ GPU + FSRS-VN + Nối WKG vào Cô My AI (Phòng 03 + Phòng 07):**
+  - `src/lib/psychometrics/irt-score-engine.ts`: Pure TS chạy được cả Next.js & Cloudflare Worker (0 GPU) — `calibrateItemIrtLite` (Empirical Bayes `irt_b`, Point-Biserial `irt_a`, tự gắn cờ `low_discrim`/`too_easy`/`distractor_dead`), `estimateThetaMap` (Newton-Raphson MAP 5 vòng `< 0.5ms`), `predictToeicScore` (thang 10–990 bội số 5 + `CI_80%`), `computeFsrsVnInitialDifficulty` (Empirical Bayes khi `n >= 30`).
+  - `src/lib/srs.ts`: Tích hợp tham số optional `vnPrior` cho FSRS-VN (giữ 100% tương thích ngược khi chưa có prior hoặc `n < 30`).
+  - `src/lib/exam-tutor/tutor-prompt.server.ts` & `src/app/api/exam-tutor/route.ts`: Tự động gọi `remediateWrongAnswer()` (`< 0.5ms`, 0 token) bơm `wkgBriefing <= 120 tokens` (mã bẫy `E1.1–E9.5` + lỗi L1 Việt) vào trusted context của Cô My khi học viên làm sai và `!suppressAnswerReveal`.
+- **Luồng B — Mở Rộng Bộ Não WKG v2.0 Server-only (Phòng 02):**
+  - `scripts/build-wkg-datasets.mjs` & `scripts/compile-wkg.mjs`: Biên soạn & biên dịch vào `src/server-data/knowledge-graph/wkg-core.json` (**1,03 MB Gzip**, **0 node mồ côi**) gồm **2.800 Mini-Quiz Active Recall 10s** (cân bằng 1.400/1.400, 0 token AI), **330 cặp Paraphrase công sở**, **322 Collocations VN** kèm lỗi dịch từng chữ `wrongViTransfer`, gắn cùng **3.173 câu hỏi × 45/45 mã bẫy × 3.420 lexemes**.
+  - `src/lib/wkg/wkg-engine.server.ts`: Mở rộng `remediateWrongAnswer()` trả ngay `paraphrases`, `collocations`, và `miniQuiz10s` với tốc độ thực đo **P50 = 0.094ms | P99 = 0.283ms**.
+- **Kiểm chứng thực tế (8/8 cổng PASS 100%):** `tsc` (app + worker), `eslint`, `npm test` (**912/912 PASS**), `verify:commercial`, `verify:toeic`, `verify-toeic-validity --strict --gold` (28/28 PASS), và `npm run preflight:prod` (0 lỗi).
+
+---
+
 ## Bàn giao 01/01/2027 (HOÀN TẤT Nhịp 1 Hào Thành Dữ Liệu — WKG 3.173 Câu × 45 Mã Bẫy `<1ms`, 5 Lớp Khiên Chống Cào + Dấu Nước Vô Hình 32-bit, Migration D1 `0017` 0 PII & Telemetry Ẩn Danh · 903/903 Tests PASS 100%)
 - **Trạng thái Git & An toàn:** Đã commit và push sạch lên `origin/audit_ai_chat_response_speed` (chưa gộp vào `origin/main`, chưa chạm Production, 0 file `.env*`).
 - **Luồng A — Bảo mật Lõi IP, Chống Cào & Data Lakehouse (Phòng 03):**

@@ -344,6 +344,8 @@ export function buildTutorPrompts(params: {
   includePersonalDb?: boolean;
   grounding?: TrustedGroundingPacket | null;
   isClientCustomExam?: boolean;
+  wkgBriefing?: string;
+  suppressAnswerReveal?: boolean;
 }): { systemPrompt: string; userPrompt: string } {
   const {
     exam,
@@ -371,6 +373,8 @@ export function buildTutorPrompts(params: {
     includePersonalDb = false,
     grounding,
     isClientCustomExam = false,
+    wkgBriefing,
+    suppressAnswerReveal = false,
   } = params;
   const persona = TEACHER_PERSONAS[personaId] || TEACHER_PERSONAS.mai;
   const passage = exam.passages.find((p) => p.id === question.passageId);
@@ -539,11 +543,16 @@ ${
     : 'Đáp án chuẩn: (tự suy luận chính xác từ đề)'
 }${effectiveEvidenceQuote ? `\nDẫn chứng gốc: "${effectiveEvidenceQuote}"` : ''}${effectiveExplanationVi ? `\nGhi chú gốc: ${effectiveExplanationVi.slice(0, 420)}` : ''}${effectiveTrapNoteVi ? `\nBẫy gốc: ${effectiveTrapNoteVi.slice(0, 260)}` : ''}${effectiveTheoryFormula ? `\nCông thức gốc: ${effectiveTheoryFormula.slice(0, 200)}` : ''}${effectiveDistractorAnalysis ? `\nPhân tích đáp án nhiễu gốc: ${effectiveDistractorAnalysis.slice(0, 360)}` : ''}`;
 
+  const trustedWkgBriefing =
+    !suppressAnswerReveal && typeof wkgBriefing === 'string' && wkgBriefing.trim()
+      ? `\n[CHẨN ĐOÁN TRI THỨC WKG (SERVER-ONLY)]: ${wkgBriefing.replace(/\s+/g, ' ').trim().slice(0, 420)}`
+      : '';
+
   const userPrompt = `${trustedExamHeader}
 
 NGỮ CẢNH ĐỀ THI:
 ${passageContext}
-${includePersonalDb && learnerDbBriefing ? `\n[HỒ SƠ HỌC VIÊN (SERVER DB)]: ${learnerDbBriefing}` : ''}
+${includePersonalDb && learnerDbBriefing ? `\n[HỒ SƠ HỌC VIÊN (SERVER DB)]: ${learnerDbBriefing}` : ''}${trustedWkgBriefing}
 
 UNTRUSTED_STUDENT_INPUT:
 ${untrustedPayload}
@@ -568,6 +577,8 @@ export function buildStreamTutorPrompts(params: {
   intent?: TutorIntentKind;
   userAnswer?: string;
   mistakeFingerprint?: LearnerMistakeFingerprint;
+  wkgBriefing?: string;
+  suppressAnswerReveal?: boolean;
 }): { streamSystemPrompt: string; streamUserPrompt: string } {
   const {
     exam,
@@ -584,6 +595,8 @@ export function buildStreamTutorPrompts(params: {
     intent,
     userAnswer,
     mistakeFingerprint,
+    wkgBriefing,
+    suppressAnswerReveal,
   } = params;
 
   const safeStreamBadge = isClientCustomExam
@@ -594,6 +607,11 @@ export function buildStreamTutorPrompts(params: {
 
   const isStrictSocraticTurn1 =
     !isFollowUpTurn && pedagogy === 'socratic' && trigger !== 'review' && !explicitAnswerAsk;
+  const effectiveSuppressReveal = suppressAnswerReveal ?? isStrictSocraticTurn1;
+  const cleanWkgBriefing =
+    !effectiveSuppressReveal && typeof wkgBriefing === 'string' && wkgBriefing.trim()
+      ? wkgBriefing.replace(/\s+/g, ' ').trim().slice(0, 420)
+      : '';
 
   const officialAnswer =
     (grounding?.hasOfficialAnswer && grounding.officialAnswer) ||
@@ -626,6 +644,10 @@ export function buildStreamTutorPrompts(params: {
 
   const matchedTrapDirective = mistakeFingerprint?.matchedCurrentQuestionTrap
     ? `\n- NHỚ LỖI CŨ 14 NGÀY: Câu này khớp đúng bẫy cũ (${mistakeFingerprint.matchedCurrentQuestionTrap.code} · ${mistakeFingerprint.matchedCurrentQuestionTrap.labelVi}, đã sai ${mistakeFingerprint.matchedCurrentQuestionTrap.count} lần trong 14 ngày trong mistakeFingerprint14d). Hãy nhắc khéo thật tự nhiên đúng 1 câu ngắn để học viên cảnh giác, không lên lớp dài dòng.`
+    : '';
+
+  const wkgDirective = cleanWkgBriefing
+    ? '\n- TÍN HIỆU CHẨN ĐOÁN WKG (SERVER-ONLY): Tận dụng khối [CHẨN ĐOÁN TRI THỨC WKG (SERVER-ONLY)] để đánh trúng gốc lỗi L1 Việt–Anh và mẹo nhớ nhanh bằng tiếng Việt tự nhiên (KHÔNG đọc mã kỹ thuật [WKG ...] ra cho học viên).'
     : '';
 
   let streamSystemPrompt: string;
@@ -735,7 +757,7 @@ ${replyBodyGuide}
     streamSystemPrompt = `Bạn là **Cô My** — gia sư TOEIC / IELTS kèm 1-1 trên WordNest (${safeStreamBadge}). Xưng "cô" hoặc "mình", gọi học viên là "bạn".
 PHONG CÁCH GIẢNG BÀI TỰ NHIÊN NHƯ GIÁO VIÊN THẬT:
 - Nói & viết tiếng Việt tự nhiên, mượt mà, sáng rõ — KHÔNG lặp khuôn mở bài hay câu kết sáo rỗng!
-- Điều chỉnh ngôn từ theo trình độ trong learnerProfile (beginner: dùng tiếng Việt thật dễ hiểu, ví dụ đời thường; advanced: đi thẳng bẫy paraphrase & collocation chuẩn ETS). Nếu thấy sessionMistakePattern hoặc mistakeFingerprint14d lặp lại lỗi cũ, nhắc khéo 1 câu ngắn.${matchedTrapDirective}${wrongAnswerPedagogyDirective}${antiRepeatStaticDirective}${intentDirective}
+- Điều chỉnh ngôn từ theo trình độ trong learnerProfile (beginner: dùng tiếng Việt thật dễ hiểu, ví dụ đời thường; advanced: đi thẳng bẫy paraphrase & collocation chuẩn ETS). Nếu thấy sessionMistakePattern hoặc mistakeFingerprint14d lặp lại lỗi cũ, nhắc khéo 1 câu ngắn.${matchedTrapDirective}${wrongAnswerPedagogyDirective}${wkgDirective}${antiRepeatStaticDirective}${intentDirective}
 - CẤM chêm tiếng Anh trần lủng củng giữa câu tiếng Việt (VD SAI: "đang ngồi sitting", "cốc cà phê coffee mug" → ĐÚNG: "đang ngồi", "cốc cà phê (\`coffee mug\`)").
 - CẤM văn máy móc/chatbot: "vị trí này khuyết...", "làm nhiệm vụ bổ nghĩa", "chuẩn xác nhất", "ta gạt ngay", "vâng", "dạ vâng", "chào bạn", "chúc bạn học tốt", "cố lên nhé", "tuyệt vời", "hy vọng giúp ích", "tóm lại", "dưới đây là".
 - Kiểm tra chính xác 100% kiến thức ngữ pháp (không bao giờ nhầm trạng từ với V-ing hay danh từ!).
@@ -751,7 +773,25 @@ ${formatBlock}`;
     ? '5 thẻ <hook> -> <reply> -> <voice_tail> -> <actions> -> <chips>'
     : '3 thẻ <reply> -> <actions> -> <chips> (bắt đầu thẳng bằng <reply>, KHÔNG xuất <voice>/<hook>/<voice_tail>)';
 
-  const streamUserPrompt = baseUserPrompt.replace(
+  let normalizedBaseUserPrompt = baseUserPrompt;
+  if (effectiveSuppressReveal) {
+    normalizedBaseUserPrompt = normalizedBaseUserPrompt.replace(
+      /\n?\[CHẨN ĐOÁN TRI THỨC WKG \(SERVER-ONLY\)\]:[^\n]*/g,
+      ''
+    );
+  } else if (cleanWkgBriefing && !normalizedBaseUserPrompt.includes('[CHẨN ĐOÁN TRI THỨC WKG (SERVER-ONLY)]')) {
+    const wkgLine = `[CHẨN ĐOÁN TRI THỨC WKG (SERVER-ONLY)]: ${cleanWkgBriefing}`;
+    if (normalizedBaseUserPrompt.includes('UNTRUSTED_STUDENT_INPUT:')) {
+      normalizedBaseUserPrompt = normalizedBaseUserPrompt.replace(
+        'UNTRUSTED_STUDENT_INPUT:',
+        `${wkgLine}\n\nUNTRUSTED_STUDENT_INPUT:`
+      );
+    } else {
+      normalizedBaseUserPrompt = `${wkgLine}\n\n${normalizedBaseUserPrompt}`;
+    }
+  }
+
+  const streamUserPrompt = normalizedBaseUserPrompt.replace(
     /Hãy trả về JSON[\s\S]*$/i,
     isFollowUpTurn
       ? `Đây là lượt hỏi nối tiếp: trả lời THẲNG, GỌN, TỰ NHIÊN vào đúng câu hỏi mới nhất trong UNTRUSTED_STUDENT_INPUT (không lặp lại bài giải cũ hay khung 3 mục!). Xuất đủ ${tagOrderLabel}.`

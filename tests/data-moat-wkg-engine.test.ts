@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import zlib from 'node:zlib';
 import {
   classifyDetailedTrapCode,
   DETAILED_TRAP_CODES,
@@ -15,20 +16,34 @@ import {
 } from '../src/lib/wkg/wkg-engine.server.ts';
 
 const ROOT_DIR = process.cwd();
-const WKG_CORE_PATH = path.resolve(ROOT_DIR, 'src', 'server-data', 'knowledge-graph', 'wkg-core.json');
+const WKG_DIR = path.resolve(ROOT_DIR, 'src', 'server-data', 'knowledge-graph');
+const WKG_CORE_PATH = path.join(WKG_DIR, 'wkg-core.json');
+const PARAPHRASE_PATH = path.join(WKG_DIR, 'paraphrase-pairs.json');
+const COLLOCATION_PATH = path.join(WKG_DIR, 'collocations-vn.json');
+const MINI_QUIZ_PATH = path.join(WKG_DIR, 'mini-quizzes-2800.json');
 const PUBLIC_DIR = path.resolve(ROOT_DIR, 'public');
 
-test('WKG core artifact exists server-only and is never leaked to public/', () => {
-  assert.equal(fs.existsSync(WKG_CORE_PATH), true, 'wkg-core.json must exist in src/server-data/knowledge-graph/');
-  assert.equal(
-    fs.existsSync(path.join(PUBLIC_DIR, 'wkg-core.json')),
-    false,
-    'wkg-core.json must NEVER be written into public/'
-  );
-  assert.equal(
-    fs.existsSync(path.join(PUBLIC_DIR, 'knowledge-graph', 'wkg-core.json')),
-    false,
-    'knowledge-graph/wkg-core.json must NEVER be written into public/'
+test('WKG core and Phase 2 datasets exist server-only, stay under 1.5 MB gzip, and are never leaked to public/', () => {
+  for (const [label, filePath] of [
+    ['wkg-core.json', WKG_CORE_PATH],
+    ['paraphrase-pairs.json', PARAPHRASE_PATH],
+    ['collocations-vn.json', COLLOCATION_PATH],
+    ['mini-quizzes-2800.json', MINI_QUIZ_PATH],
+  ] as const) {
+    assert.equal(fs.existsSync(filePath), true, `${label} must exist in src/server-data/knowledge-graph/`);
+    assert.equal(fs.existsSync(path.join(PUBLIC_DIR, label)), false, `${label} must NEVER be written into public/`);
+    assert.equal(
+      fs.existsSync(path.join(PUBLIC_DIR, 'knowledge-graph', label)),
+      false,
+      `knowledge-graph/${label} must NEVER be written into public/`
+    );
+  }
+
+  const rawBuf = fs.readFileSync(WKG_CORE_PATH);
+  const gzipBytes = zlib.gzipSync(rawBuf, { level: 9 }).byteLength;
+  assert.ok(
+    gzipBytes < 1536 * 1024,
+    `wkg-core.json gzip size must be < 1.5 MB (1536 KB), got ${(gzipBytes / 1024).toFixed(1)} KB`
   );
 });
 
@@ -74,7 +89,7 @@ test('WKG taxonomy defines all 45 DetailedTrapCode entries (E1.1..E9.5) with com
   );
 });
 
-test('WKG core graph indexes exactly 3,173 questions (2,800 full + 373 custom bank) with 0 orphan nodes', () => {
+test('WKG core graph indexes 3,173 questions, 2,800 mini-quizzes, >=300 paraphrases, >=300 collocations with 0 orphan nodes', () => {
   const index = getWkgIndex();
   const { graph } = index;
 
@@ -84,9 +99,19 @@ test('WKG core graph indexes exactly 3,173 questions (2,800 full + 373 custom ba
   assert.equal(Object.keys(graph.questions).length, 3173);
   assert.equal(graph.stats.totalTrapCodes, 45);
   assert.equal(graph.stats.coveredTrapCodes, 45);
+  assert.equal(graph.stats.totalMiniQuizzes, 2800);
+  assert.equal(Object.keys(graph.miniQuizzes).length, 2800);
+  assert.equal(Object.keys(graph.miniQuizByQKey).length, 2800);
+  assert.ok(graph.stats.totalParaphrases >= 300, `Expected >= 300 paraphrases, got ${graph.stats.totalParaphrases}`);
+  assert.equal(Object.keys(graph.paraphrases).length, graph.stats.totalParaphrases);
+  assert.ok(graph.stats.totalCollocations >= 300, `Expected >= 300 collocations, got ${graph.stats.totalCollocations}`);
+  assert.equal(Object.keys(graph.collocations).length, graph.stats.totalCollocations);
   assert.equal(graph.stats.orphanNodes, 0);
 
   const referencedLexemes = new Set<string>();
+  const referencedParaphrases = new Set<string>();
+  const referencedCollocations = new Set<string>();
+  const referencedMiniQuizzes = new Set<string>();
   const drillSet = new Set<string>();
 
   for (const [trapCode, trapNode] of Object.entries(graph.traps)) {
@@ -95,6 +120,18 @@ test('WKG core graph indexes exactly 3,173 questions (2,800 full + 373 custom ba
     for (const qKey of trapNode.drillQKeys) {
       assert.ok(graph.questions[qKey], `Dangling drillQKey ${qKey} in trap ${trapCode}`);
       drillSet.add(qKey);
+    }
+    for (const pId of trapNode.paraphraseIds) {
+      assert.ok(graph.paraphrases[pId], `Dangling paraphraseId ${pId} in trap ${trapCode}`);
+      referencedParaphrases.add(pId);
+    }
+    for (const cId of trapNode.collocationIds) {
+      assert.ok(graph.collocations[cId], `Dangling collocationId ${cId} in trap ${trapCode}`);
+      referencedCollocations.add(cId);
+    }
+    for (const mqId of trapNode.miniQuizIds) {
+      assert.ok(graph.miniQuizzes[mqId], `Dangling miniQuizId ${mqId} in trap ${trapCode}`);
+      referencedMiniQuizzes.add(mqId);
     }
   }
 
@@ -105,10 +142,39 @@ test('WKG core graph indexes exactly 3,173 questions (2,800 full + 373 custom ba
       assert.ok(graph.lexemes[lexId], `Dangling lexemeId ${lexId} on ${qKey}`);
       referencedLexemes.add(lexId);
     }
+    for (const pId of qNode.paraphraseIds) {
+      assert.ok(graph.paraphrases[pId], `Dangling paraphraseId ${pId} on ${qKey}`);
+      referencedParaphrases.add(pId);
+    }
+    for (const cId of qNode.collocationIds) {
+      assert.ok(graph.collocations[cId], `Dangling collocationId ${cId} on ${qKey}`);
+      referencedCollocations.add(cId);
+    }
+  }
+
+  for (const [qKey, mqId] of Object.entries(graph.miniQuizByQKey)) {
+    assert.ok(graph.questions[qKey], `Dangling miniQuizByQKey question ${qKey}`);
+    const mq = graph.miniQuizzes[mqId];
+    assert.ok(mq, `Dangling miniQuizId ${mqId} for ${qKey}`);
+    assert.equal(mq.options.length, 2, `MiniQuiz ${mqId} must have exactly 2 options`);
+    assert.notEqual(mq.options[0].toLowerCase(), mq.options[1].toLowerCase(), `Duplicate options in ${mqId}`);
+    assert.ok(mq.correctIdx === 0 || mq.correctIdx === 1, `Invalid correctIdx in ${mqId}`);
+    referencedMiniQuizzes.add(mqId);
   }
 
   for (const lexId of Object.keys(graph.lexemes)) {
     assert.ok(referencedLexemes.has(lexId), `Orphan lexeme with 0 referencing questions: ${lexId}`);
+  }
+  for (const pId of Object.keys(graph.paraphrases)) {
+    assert.ok(referencedParaphrases.has(pId), `Orphan paraphrase node: ${pId}`);
+  }
+  for (const cId of Object.keys(graph.collocations)) {
+    const col = graph.collocations[cId];
+    assert.ok(col.wrongViTransfer.length >= 4, `Empty wrongViTransfer on collocation ${cId}`);
+    assert.ok(referencedCollocations.has(cId), `Orphan collocation node: ${cId}`);
+  }
+  for (const mqId of Object.keys(graph.miniQuizzes)) {
+    assert.ok(referencedMiniQuizzes.has(mqId), `Orphan mini-quiz node: ${mqId}`);
   }
 });
 
@@ -155,7 +221,39 @@ test('remediateWrongAnswer() produces accurate L1 diagnosis, <=3 unseen drills, 
       assert.ok(lex.word.length > 0 && lex.meaningVi.length > 0);
     }
 
-    // Verify seenQKeys exclusion and repeat trap difficulty bump
+    // Phase 2 Data Moat: Paraphrases, Collocations VN, and 10s Mini-Quiz Active Recall
+    assert.ok(
+      first.paraphrases.length >= 1 && first.paraphrases.length <= 3,
+      `Expected 1..3 paraphrases, got ${first.paraphrases.length}`
+    );
+    for (const p of first.paraphrases) {
+      assert.ok(p.fromPhrase.length > 0 && p.toPhrase.length > 0 && p.meaningVi.length > 0);
+    }
+    assert.ok(
+      first.collocations.length >= 1 && first.collocations.length <= 3,
+      `Expected 1..3 collocations, got ${first.collocations.length}`
+    );
+    for (const col of first.collocations) {
+      assert.ok(col.pattern.length > 0 && col.meaningVi.length > 0 && col.wrongViTransfer.length >= 4);
+    }
+    assert.ok(first.miniQuiz10s, 'Expected miniQuiz10s to be returned');
+    assert.equal(first.miniQuiz10s.options.length, 2, 'miniQuiz10s must be binary-choice (2 options)');
+    assert.notEqual(
+      first.miniQuiz10s.options[0].toLowerCase(),
+      first.miniQuiz10s.options[1].toLowerCase(),
+      'miniQuiz10s options must be distinct'
+    );
+    assert.ok(
+      first.miniQuiz10s.correctIdx === 0 || first.miniQuiz10s.correctIdx === 1,
+      `miniQuiz10s.correctIdx must be 0 or 1, got ${first.miniQuiz10s.correctIdx}`
+    );
+    assert.ok(first.miniQuiz10s.prompt.length >= 15);
+    assert.ok(first.miniQuiz10s.microExplainVi.length >= 10);
+    if (c.examId !== 'custom-bank') {
+      assert.equal(first.miniQuiz10s.qKey, first.qKey, 'Full-exam question should match its exact 1-1 miniQuiz10s');
+    }
+
+    // Verify seenQKeys / seenMiniQuizIds exclusion and repeat trap difficulty bump
     const seen = first.isomorphicDrills.map((d) => d.qKey);
     const second = remediateWrongAnswer({
       examId: c.examId,
@@ -163,10 +261,16 @@ test('remediateWrongAnswer() produces accurate L1 diagnosis, <=3 unseen drills, 
       chosenOption: c.chosenOption,
       estToeicScore: 550,
       seenQKeys: seen,
+      seenMiniQuizIds: [first.miniQuiz10s.id],
       trapCounts14d: { [first.diagnosis.trapCode]: 4 },
     });
 
     assert.ok(second);
+    assert.notEqual(
+      second.miniQuiz10s.id,
+      first.miniQuiz10s.id,
+      'Seen miniQuiz10s should rotate to another unseen mini-quiz in the same trap family'
+    );
     for (const drill of second.isomorphicDrills) {
       assert.equal(seen.includes(drill.qKey), false, `Seen drill ${drill.qKey} must be excluded`);
     }
@@ -199,6 +303,10 @@ test('remediateWrongAnswer() achieves P99 latency < 5ms across 200 consecutive r
     const elapsed = performance.now() - t0;
     assert.ok(res);
     assert.ok(res.wkgBriefing.length <= 380);
+    assert.ok(res.paraphrases.length >= 1 && res.paraphrases.length <= 3);
+    assert.ok(res.collocations.length >= 1 && res.collocations.length <= 3);
+    assert.equal(res.miniQuiz10s.options.length, 2);
+    assert.ok(res.miniQuiz10s.correctIdx === 0 || res.miniQuiz10s.correctIdx === 1);
     latenciesMs.push(elapsed);
   }
 
