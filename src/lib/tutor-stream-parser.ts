@@ -18,13 +18,39 @@ export interface StreamParserEvents {
   clauses: string[];
 }
 
+export interface SpeechFirstStreamParserOptions {
+  /**
+   * When false (voice muted / text-only mode), the parser skips all speech clause extraction
+   * and streams `<reply>` deltas immediately from the very first byte.
+   * Defaults to `true` for 100% backwards compatibility with existing callers/tests.
+   */
+  wantsVoice?: boolean;
+}
+
 const FALLBACK_PROSE_MIN_CHARS = 80;
-const STRUCTURAL_OPEN_TAGS = ['<reply>', '<voice>', '<actions>', '<chips>'] as const;
+const STRUCTURAL_OPEN_TAGS = [
+  '<hook>',
+  '<reply>',
+  '<voice>',
+  '<voice_tail>',
+  '<actions>',
+  '<chips>',
+] as const;
 
 export class SpeechFirstStreamParser {
+  private readonly wantsVoice: boolean;
   private fullBuffer = '';
+
+  // V1 <voice>...</voice> cursor
   private voiceEmittedLen = 0;
   private voiceClosed = false;
+
+  // V2 <hook>...</hook> and <voice_tail>...</voice_tail> cursors
+  private hookEmittedLen = 0;
+  private hookClosed = false;
+  private voiceTailEmittedLen = 0;
+  private voiceTailClosed = false;
+
   private voiceClausePending = '';
 
   private replyEmittedLen = 0;
@@ -32,6 +58,10 @@ export class SpeechFirstStreamParser {
   private usedFallbackMode = false;
   private fallbackEmittedText = '';
   private pendingFallbackOverlapTrim = false;
+
+  constructor(options?: SpeechFirstStreamParserOptions) {
+    this.wantsVoice = options?.wantsVoice !== false;
+  }
 
   public push(chunk: string): StreamParserEvents {
     const deltas: string[] = [];
@@ -41,28 +71,62 @@ export class SpeechFirstStreamParser {
     this.fullBuffer += chunk;
     const lowerBuf = this.fullBuffer.toLowerCase();
 
-    // 1. Stream spoken clauses from <voice>...</voice> the instant each sentence finishes!
-    if (!this.voiceClosed) {
-      const vOpen = lowerBuf.indexOf('<voice>');
-      if (vOpen !== -1) {
-        const vStart = vOpen + '<voice>'.length;
-        const vClose = lowerBuf.indexOf('</voice>', vStart);
-        let vSafeEnd: number;
-        if (vClose !== -1) {
-          vSafeEnd = vClose;
-          this.voiceClosed = true;
-        } else {
-          const hold = this.computePartialCloseHold(this.fullBuffer, '</voice>');
-          vSafeEnd = Math.max(vStart, this.fullBuffer.length - hold);
-        }
+    const hasDedicatedVoiceTag =
+      lowerBuf.indexOf('<voice>') !== -1 ||
+      lowerBuf.indexOf('<hook>') !== -1 ||
+      lowerBuf.indexOf('<voice_tail>') !== -1;
 
-        const alreadyAbs = vStart + this.voiceEmittedLen;
-        if (vSafeEnd > alreadyAbs) {
-          const slice = this.fullBuffer.slice(alreadyAbs, vSafeEnd);
-          this.voiceEmittedLen = vSafeEnd - vStart;
-          this.appendVoiceClauses(slice, clauses, this.voiceClosed);
-        } else if (this.voiceClosed) {
-          this.flushPendingVoiceClause(clauses);
+    // 1. Stream spoken clauses ONLY when wantsVoice === true
+    if (this.wantsVoice) {
+      // 1a. V2 <hook>...</hook> — ultra-short opening voice hook (12-18 words)
+      if (!this.hookClosed) {
+        const hOpen = lowerBuf.indexOf('<hook>');
+        if (hOpen !== -1) {
+          const hStart = hOpen + '<hook>'.length;
+          const hClose = lowerBuf.indexOf('</hook>', hStart);
+          let hSafeEnd: number;
+          if (hClose !== -1) {
+            hSafeEnd = hClose;
+            this.hookClosed = true;
+          } else {
+            const hold = this.computePartialCloseHold(lowerBuf, '</hook>');
+            hSafeEnd = Math.max(hStart, this.fullBuffer.length - hold);
+          }
+
+          const alreadyAbs = hStart + this.hookEmittedLen;
+          if (hSafeEnd > alreadyAbs) {
+            const slice = this.fullBuffer.slice(alreadyAbs, hSafeEnd);
+            this.hookEmittedLen = hSafeEnd - hStart;
+            this.appendVoiceClauses(slice, clauses, this.hookClosed);
+          } else if (this.hookClosed) {
+            this.flushPendingVoiceClause(clauses);
+          }
+        }
+      }
+
+      // 1b. V1 <voice>...</voice> (backwards compatible)
+      if (!this.voiceClosed) {
+        const vOpen = lowerBuf.indexOf('<voice>');
+        if (vOpen !== -1) {
+          const vStart = vOpen + '<voice>'.length;
+          const vClose = lowerBuf.indexOf('</voice>', vStart);
+          let vSafeEnd: number;
+          if (vClose !== -1) {
+            vSafeEnd = vClose;
+            this.voiceClosed = true;
+          } else {
+            const hold = this.computePartialCloseHold(lowerBuf, '</voice>');
+            vSafeEnd = Math.max(vStart, this.fullBuffer.length - hold);
+          }
+
+          const alreadyAbs = vStart + this.voiceEmittedLen;
+          if (vSafeEnd > alreadyAbs) {
+            const slice = this.fullBuffer.slice(alreadyAbs, vSafeEnd);
+            this.voiceEmittedLen = vSafeEnd - vStart;
+            this.appendVoiceClauses(slice, clauses, this.voiceClosed);
+          } else if (this.voiceClosed) {
+            this.flushPendingVoiceClause(clauses);
+          }
         }
       }
     }
@@ -72,10 +136,11 @@ export class SpeechFirstStreamParser {
       const rOpen = lowerBuf.indexOf('<reply>');
       if (rOpen === -1) {
         // Fallback ONLY if model ignored tags completely and streamed enough plain prose
-        // without any structural tag prefix (<reply, <voice, <actions, <chips).
+        // without any structural tag prefix (<hook, <reply, <voice, <voice_tail, <actions, <chips).
         const trimmed = this.fullBuffer.trimStart();
         const trimmedLower = trimmed.toLowerCase();
         const hasStructuralTag =
+          trimmedLower.includes('<hook') ||
           trimmedLower.includes('<reply') ||
           trimmedLower.includes('<voice') ||
           trimmedLower.includes('<actions') ||
@@ -149,12 +214,38 @@ export class SpeechFirstStreamParser {
         this.replyEmittedLen = rSafeEnd - rStart;
         const cleanDelta = nextSlice.replace(/<\/?en>/gi, '');
         if (cleanDelta) deltas.push(cleanDelta);
-        // Backwards-compatible fallback: if no <voice> tag exists in this stream, emit clauses from <reply>
-        if (lowerBuf.indexOf('<voice>') === -1) {
+        // Backwards-compatible fallback: if wantsVoice && no dedicated voice/hook tag exists, emit clauses from <reply>
+        if (this.wantsVoice && !hasDedicatedVoiceTag) {
           this.appendVoiceClauses(nextSlice, clauses, this.replyClosed);
         }
-      } else if (this.replyClosed && lowerBuf.indexOf('<voice>') === -1) {
+      } else if (this.wantsVoice && this.replyClosed && !hasDedicatedVoiceTag) {
         this.flushPendingVoiceClause(clauses);
+      }
+    }
+
+    // 3. V2 <voice_tail>...</voice_tail> — continuation spoken clauses emitted after <reply>
+    if (this.wantsVoice && !this.voiceTailClosed) {
+      const vtOpen = lowerBuf.indexOf('<voice_tail>');
+      if (vtOpen !== -1) {
+        const vtStart = vtOpen + '<voice_tail>'.length;
+        const vtClose = lowerBuf.indexOf('</voice_tail>', vtStart);
+        let vtSafeEnd: number;
+        if (vtClose !== -1) {
+          vtSafeEnd = vtClose;
+          this.voiceTailClosed = true;
+        } else {
+          const hold = this.computePartialCloseHold(lowerBuf, '</voice_tail>');
+          vtSafeEnd = Math.max(vtStart, this.fullBuffer.length - hold);
+        }
+
+        const alreadyAbs = vtStart + this.voiceTailEmittedLen;
+        if (vtSafeEnd > alreadyAbs) {
+          const slice = this.fullBuffer.slice(alreadyAbs, vtSafeEnd);
+          this.voiceTailEmittedLen = vtSafeEnd - vtStart;
+          this.appendVoiceClauses(slice, clauses, this.voiceTailClosed);
+        } else if (this.voiceTailClosed) {
+          this.flushPendingVoiceClause(clauses);
+        }
       }
     }
 
@@ -169,25 +260,44 @@ export class SpeechFirstStreamParser {
     remainingClauses: string[];
   } {
     const remainingClauses: string[] = [];
-    this.flushPendingVoiceClause(remainingClauses);
+    if (this.wantsVoice) {
+      this.flushPendingVoiceClause(remainingClauses);
+    } else {
+      this.voiceClausePending = '';
+    }
 
     let replyText = '';
     const replyMatch = this.fullBuffer.match(/<reply>([\s\S]*?)(?:<\/reply>|$)/i);
     if (replyMatch?.[1]) {
       replyText = replyMatch[1].replace(/<\/?en>/gi, '').trim();
     } else if (!this.fullBuffer.trimStart().startsWith('{')) {
-      const strippedVoice = this.fullBuffer.replace(/<voice>[\s\S]*?<\/voice>/gi, '');
+      const strippedVoice = this.fullBuffer
+        .replace(/<hook>[\s\S]*?<\/hook>/gi, '')
+        .replace(/<voice>[\s\S]*?<\/voice>/gi, '')
+        .replace(/<voice_tail>[\s\S]*?<\/voice_tail>/gi, '');
       const beforeTag = strippedVoice.split(/<actions>|<chips>/i)[0] || '';
       replyText = beforeTag.replace(/<\/?reply>|<\/?en>/gi, '').trim();
     }
 
     let voiceScript = '';
-    const voiceMatch = this.fullBuffer.match(/<voice>([\s\S]*?)(?:<\/voice>|$)/i);
-    if (voiceMatch?.[1]) {
-      voiceScript = sanitizeSpokenVoiceScript(voiceMatch[1]);
-    }
-    if (!voiceScript && replyText) {
-      voiceScript = distillSpokenVoiceFallback(replyText);
+    if (this.wantsVoice) {
+      const hookMatch = this.fullBuffer.match(/<hook>([\s\S]*?)(?:<\/hook>|$)/i);
+      const voiceTailMatch = this.fullBuffer.match(/<voice_tail>([\s\S]*?)(?:<\/voice_tail>|$)/i);
+      const voiceMatch = this.fullBuffer.match(/<voice>([\s\S]*?)(?:<\/voice>|$)/i);
+
+      if (hookMatch?.[1] || voiceTailMatch?.[1]) {
+        const parts = [
+          hookMatch?.[1] ? sanitizeSpokenVoiceScript(hookMatch[1]) : '',
+          voiceTailMatch?.[1] ? sanitizeSpokenVoiceScript(voiceTailMatch[1]) : '',
+        ].filter(Boolean);
+        voiceScript = sanitizeSpokenVoiceScript(parts.join(' '));
+      } else if (voiceMatch?.[1]) {
+        voiceScript = sanitizeSpokenVoiceScript(voiceMatch[1]);
+      }
+
+      if (!voiceScript && replyText) {
+        voiceScript = distillSpokenVoiceFallback(replyText);
+      }
     }
 
     let actionsRaw: unknown = [];

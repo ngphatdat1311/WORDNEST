@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, FileText, Flag, GraduationCap, Info, Loader2, Volume2, VolumeX, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, FileText, Flag, GraduationCap, Info, Volume2, VolumeX, X } from 'lucide-react';
 import type { BuilderPracticePreset } from '@/lib/knowledge-links';
-import type { EffectivePlanTier } from '@/lib/plan-entitlements';
+import { getPlanEntitlements, type EffectivePlanTier } from '@/lib/plan-entitlements';
 import type {
   ActiveTheoryCard,
   AiExamTargetLevel,
@@ -18,6 +18,7 @@ import { QuickExplanationCard, TutorTheoryCard } from './QuickExplanationCard';
 import { formatQuestionNavLabel, type TutorFallbackNotice } from './studio-helpers';
 import { TutorChatInputBar } from './TutorChatInputBar';
 import { TutorChatMessagesList } from './TutorChatMessagesList';
+import { TutorThinkingIndicator } from './TutorThinkingIndicator';
 
 interface TutorDrawerPanelProps {
   visibleOnMobile: boolean;
@@ -118,6 +119,26 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
   const isMockMode = mode === 'mock';
   const isSpeaking = Boolean(voicePlayingMsgId || voiceLoadingMsgId);
   const currentUserChoice = currentQuestion ? (answers[currentQuestion.id] || '').trim() : '';
+  const currentCorrectAnswer =
+    currentQuestion && currentQuestion.hasAnswerKey !== false
+      ? (currentQuestion.correctAnswer || '').trim()
+      : '';
+  const hasStartedTutorChat =
+    Boolean(thinking) ||
+    chatMessages.some(
+      (m) =>
+        m.questionId === currentQuestion?.id &&
+        (m.role === 'student' || (m.role === 'teacher' && !m.proactive))
+    );
+  const planSpec = getPlanEntitlements(activePlanTier);
+  const planPillLabel = geminiApiKey?.trim()
+    ? '🔑 Khóa riêng'
+    : planSpec.shortLabel;
+  const planPillTooltip = geminiApiKey?.trim()
+    ? 'Đang dùng khóa Gemini cá nhân — không trừ lượt gói'
+    : Number.isFinite(planSpec.tutorQuotaLimit)
+      ? `Đang dùng gói ${planSpec.label} (${planSpec.tutorQuotaLimit} lượt Cô My/${planSpec.tutorQuotaPeriod})`
+      : `Đang dùng gói ${planSpec.label}`;
   const hasRealRecapText = Boolean(
     currentQuestion &&
       currentQuestion.prompt &&
@@ -178,13 +199,9 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                           color: 'var(--text3)',
                         }
                   }
-                  title={
-                    geminiApiKey?.trim()
-                      ? 'Đang dùng khóa Gemini cá nhân — không trừ lượt gói'
-                      : 'Đang dùng lượt Cô My của gói hiện tại'
-                  }
+                  title={planPillTooltip}
                 >
-                  {geminiApiKey?.trim() ? '🔑 Khóa riêng' : 'Gói sẵn'}
+                  {planPillLabel}
                 </span>
               )}
               {onToggleMobilePane && visibleOnMobile && (
@@ -192,7 +209,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                   type="button"
                   data-testid="mobile-back-to-paper-btn"
                   onClick={onToggleMobilePane}
-                  className="lg:hidden min-h-[36px] inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg border cursor-pointer"
+                  className="lg:hidden min-h-[44px] min-w-[44px] sm:min-h-[36px] inline-flex items-center justify-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg border cursor-pointer"
                   style={{
                     borderColor: 'var(--accent)',
                     backgroundColor: 'var(--accent)',
@@ -207,7 +224,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 <button
                   type="button"
                   onClick={onToggleVoiceEnabled}
-                  className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-lg border cursor-pointer transition-colors"
+                  className="inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 text-[10.5px] sm:text-[10px] font-semibold px-2.5 sm:px-2 py-1 rounded-lg border cursor-pointer transition-colors"
                   style={{
                     borderColor: voiceEnabled ? 'var(--accent)' : 'var(--border)',
                     backgroundColor: voiceEnabled ? 'var(--accent-soft)' : 'var(--card)',
@@ -219,8 +236,8 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                       : 'Đang tắt tự phát giọng giảng (bấm để bật)'
                   }
                 >
-                  {voiceEnabled ? <Volume2 className="w-3 h-3" /> : <VolumeX className="w-3 h-3" />}
-                  {voiceEnabled ? 'Giọng bật' : 'Giọng tắt'}
+                  {voiceEnabled ? <Volume2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" /> : <VolumeX className="w-3.5 h-3.5 sm:w-3 sm:h-3" />}
+                  <span className="hidden xs:inline sm:inline">{voiceEnabled ? 'Giọng bật' : 'Giọng tắt'}</span>
                 </button>
               )}
             </div>
@@ -280,7 +297,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 onClick={onOpenReportModal}
                 title={`Báo lỗi Câu ${currentQuestion?.number || qIndex + 1}`}
                 aria-label={`Báo lỗi Câu ${currentQuestion?.number || qIndex + 1}`}
-                className="inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 px-2 py-1 rounded-lg border text-[10.5px] font-semibold hover:opacity-85 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2 py-1 rounded-lg border text-[10.5px] font-semibold hover:opacity-85 cursor-pointer"
                 style={{
                   borderColor: 'var(--border)',
                   backgroundColor: 'var(--card)',
@@ -386,7 +403,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                     type="button"
                     onClick={() => setShowMobileRecap((v) => !v)}
                     aria-expanded={showMobileRecap}
-                    className="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-left cursor-pointer"
+                    className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 text-left cursor-pointer"
                   >
                     <span className="font-semibold inline-flex items-center gap-1.5 truncate" style={{ color: 'var(--accent-text)' }}>
                       <FileText className="w-3.5 h-3.5 shrink-0" />
@@ -448,7 +465,9 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 isCustomExam={isCustomExam}
                 staticExplRevision={staticExplRevision}
                 thinking={thinking}
+                hasStartedTutorChat={hasStartedTutorChat}
                 onAskCoMy={onAskDeepCoMy}
+                onQuickAskPrompt={onSendMessage}
                 onOpenUpgrade={onOpenUpgrade}
                 onHighlightEvidence={onHighlightEvidence}
                 onPracticeSimilar={onPracticeSimilar}
@@ -459,6 +478,9 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
                 voicePlayingMsgId={voicePlayingMsgId}
                 voiceLoadingMsgId={voiceLoadingMsgId}
                 thinking={thinking}
+                userChoice={currentUserChoice}
+                correctAnswer={currentCorrectAnswer}
+                currentQuestionId={currentQuestion?.id}
                 onPlayVoice={onPlayVoiceMessage}
                 onStopVoice={onStopVoice}
                 onRetryInterrupted={onRetryInterrupted}
@@ -470,22 +492,10 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
               )}
 
               {thinking && (
-                <div className="flex justify-start">
-                  <div
-                    className="rounded-2xl px-3.5 py-2 text-xs border inline-flex items-center gap-2"
-                    style={{
-                      backgroundColor: 'var(--zone-tint)',
-                      borderColor: 'var(--zone-border)',
-                      color: 'var(--accent-text)',
-                    }}
-                  >
-                    <Loader2
-                      className="w-3.5 h-3.5 animate-spin"
-                      style={{ color: 'var(--accent)' }}
-                    />
-                    <span>Đang xem câu hỏi...</span>
-                  </div>
-                </div>
+                <TutorThinkingIndicator
+                  questionNumber={currentQuestion?.number}
+                  userChoice={currentUserChoice}
+                />
               )}
               <div ref={chatEndRef} />
             </div>
@@ -521,7 +531,7 @@ export const TutorDrawerPanel = React.memo(function TutorDrawerPanel({
             data-testid="mobile-thumb-tutor-fab"
             onClick={onToggleMobilePane}
             aria-label={`Mở Cô My & Giải thích Câu ${currentQuestion?.number || qIndex + 1}`}
-            className="w-full min-h-[42px] px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition-transform"
+            className="w-full min-h-[44px] px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition-transform"
             style={{
               backgroundColor: 'var(--zone-tint)',
               borderColor: 'var(--zone-border)',

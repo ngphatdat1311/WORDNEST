@@ -5,9 +5,9 @@ import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowRight,
-  BookmarkCheck,
-  BookmarkPlus,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Highlighter,
   Lightbulb,
   Lock,
@@ -29,6 +29,7 @@ import {
 import { canViewStaticExplanation, type EffectivePlanTier } from '@/lib/plan-entitlements';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { ActiveTheoryCard, AiExamTargetLevel, ExamMode, ExamQuestion } from '@/types/exam';
+import { FsrsQuickSaveChip } from './FsrsQuickSaveChip';
 
 interface QuickExplanationCardProps {
   examId: string;
@@ -41,7 +42,9 @@ interface QuickExplanationCardProps {
   isCustomExam: boolean;
   staticExplRevision: number;
   thinking: boolean;
+  hasStartedTutorChat?: boolean;
   onAskCoMy: (question: ExamQuestion, userChoice: string) => void;
+  onQuickAskPrompt?: (promptText: string) => void;
   onOpenUpgrade?: () => void;
   onHighlightEvidence?: (quote: string, questionNumber: number) => void;
   onPracticeSimilar?: (preset: BuilderPracticePreset) => void;
@@ -85,7 +88,9 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
   isCustomExam,
   staticExplRevision,
   thinking,
+  hasStartedTutorChat = false,
   onAskCoMy,
+  onQuickAskPrompt,
   onOpenUpgrade,
   onHighlightEvidence,
   onPracticeSimilar,
@@ -95,6 +100,7 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
   const createFolder = useWordNestStore((s) => s.createFolder);
   const showToast = useWordNestStore((s) => s.showToast);
   const [savedLocal, setSavedLocal] = useState<Record<string, boolean>>({});
+  const [manualExpandedByQ, setManualExpandedByQ] = useState<Record<string, boolean>>({});
 
   const existingWordSet = useMemo(
     () => new Set(words.map((w) => w.word.trim().toLowerCase())),
@@ -153,10 +159,125 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
     showToast(`Đã lưu "${item.word}" vào Sổ từ ôn tập!`, 'success');
   };
 
+  const isCollapsed = Boolean(hasStartedTutorChat && !manualExpandedByQ[question.id]);
+
+  const handleBridgeAsk = (promptText: string, isPrimary = false) => {
+    if (onQuickAskPrompt) {
+      onQuickAskPrompt(promptText);
+      return;
+    }
+    if (isPrimary) {
+      onAskCoMy(question, trimmedChoice);
+    }
+  };
+
+  // Contextual Deep-Dive Bridge (3 buttons adapted to learner's answer state)
+  const bridgePrompts =
+    hasKey && trimmedChoice && !isCorrectChoice
+      ? {
+          primaryLabel: `Sao (${trimmedChoice}) mình chọn lại sai?`,
+          primaryPrompt: `Sao đáp án (${trimmedChoice}) mình chọn ở Câu ${question.number} lại sai? Giải thích dễ hiểu giúp mình nhé.`,
+          secondary: [
+            {
+              label: 'Cho ví dụ đời thường dễ nhớ',
+              prompt: `Cho mình 1 ví dụ đời thường dễ nhớ cho kiến thức ở Câu ${question.number} nhé!`,
+            },
+            {
+              label: '⚡ Cho 1 câu tương tự thử lại',
+              prompt: `Cho mình 1 câu hỏi thử nhanh tương tự Câu ${question.number} (kèm đáp án ẩn để mình tự chọn) nhé!`,
+            },
+          ],
+        }
+      : hasKey && trimmedChoice && isCorrectChoice
+        ? {
+            primaryLabel: 'Soi bẫy dễ mất điểm câu này',
+            primaryPrompt: `Mình làm đúng Câu ${question.number} rồi, Cô My soi giúp mình bẫy dễ mất điểm ở dạng này nhé!`,
+            secondary: [
+              {
+                label: 'Từ đồng nghĩa hay ra thi',
+                prompt: `Liệt kê nhanh các từ đồng nghĩa / paraphrase hay ra thi TOEIC liên quan Câu ${question.number} giúp mình!`,
+              },
+              {
+                label: '⚡ Thử 1 câu khó hơn',
+                prompt: `Cho mình 1 câu thử nhanh khó hơn cùng dạng Câu ${question.number} (kèm 4 lựa chọn A–D) nhé!`,
+              },
+            ],
+          }
+        : {
+            primaryLabel: 'Gợi ý nhanh cách loại trừ',
+            primaryPrompt: `Gợi ý nhanh cách loại trừ đáp án nhiễu cho Câu ${question.number} giúp mình nhé!`,
+            secondary: [
+              {
+                label: 'Dịch nhanh & soi dẫn chứng',
+                prompt: `Dịch nhanh và chỉ rõ dẫn chứng trọng tâm của Câu ${question.number} giúp mình!`,
+              },
+            ],
+          };
+
+  if (isCollapsed) {
+    return (
+      <div
+        data-testid="tier1-static-explanation-card"
+        data-expl-rev={staticExplRevision}
+        data-collapsed="true"
+        className="rounded-xl border px-3 py-1.5 min-h-[44px] flex items-center justify-between gap-2 text-xs"
+        style={{
+          backgroundColor: 'var(--zone-tint)',
+          borderColor: canRevealAnswerBadge
+            ? isCorrectChoice
+              ? 'var(--green-border)'
+              : 'var(--red-border)'
+            : 'var(--zone-border)',
+        }}
+      >
+        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+          <span
+            className="text-[11px] font-bold shrink-0"
+            style={{ color: 'var(--accent-text)' }}
+          >
+            Câu {question.number}
+          </span>
+          {canRevealAnswerBadge && (
+            <span
+              className="text-[11px] font-bold px-2 py-0.5 rounded-md truncate"
+              style={{
+                backgroundColor: isCorrectChoice ? 'var(--green-soft)' : 'var(--red-soft)',
+                color: isCorrectChoice ? 'var(--green-text)' : 'var(--red-text)',
+              }}
+            >
+              {isCorrectChoice
+                ? `✓ Đúng · (${question.correctAnswer})`
+                : trimmedChoice
+                  ? `✕ (${trimmedChoice}) → Đúng (${question.correctAnswer})`
+                  : `Đáp án (${question.correctAnswer})`}
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          data-testid="btn-tier1-expand-context"
+          onClick={() =>
+            setManualExpandedByQ((prev) => ({ ...prev, [question.id]: true }))
+          }
+          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 min-h-[36px] sm:min-h-[30px] rounded-lg border text-[11px] font-semibold cursor-pointer hover:opacity-85"
+          style={{
+            backgroundColor: 'var(--card)',
+            borderColor: 'var(--zone-border)',
+            color: 'var(--accent-text)',
+          }}
+        >
+          <span>Xem lại 4 lớp</span>
+          <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div
       data-testid="tier1-static-explanation-card"
       data-expl-rev={staticExplRevision}
+      data-collapsed="false"
       className="rounded-2xl border p-3.5 space-y-2.5 text-xs"
       style={{
         backgroundColor: 'var(--zone-tint)',
@@ -190,6 +311,24 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
             </span>
           )}
         </div>
+        {hasStartedTutorChat && (
+          <button
+            type="button"
+            data-testid="btn-tier1-collapse-context"
+            onClick={() =>
+              setManualExpandedByQ((prev) => ({ ...prev, [question.id]: false }))
+            }
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10.5px] font-semibold cursor-pointer hover:opacity-85"
+            style={{
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border)',
+              color: 'var(--text2)',
+            }}
+          >
+            <span>Thu gọn</span>
+            <ChevronUp className="w-3 h-3" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {!explGate.allowed ? (
@@ -382,7 +521,7 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
             </div>
           )}
 
-          {/* Layer 4B: 1-click Save Vocab to FSRS */}
+          {/* Layer 4B: 1-click Save Vocab to FSRS v5 */}
           {staticExpl.vocabItems && staticExpl.vocabItems.length > 0 && (
             <div
               data-testid="tier1-vocab-save-row"
@@ -396,53 +535,59 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
                 const isSaved = existingWordSet.has(key) || Boolean(savedLocal[key]);
                 const shortMeaning = pickContextualShortMeaning(v, contextForVocab);
                 return (
-                  <button
+                  <FsrsQuickSaveChip
                     key={key}
-                    type="button"
-                    data-testid={`tier1-save-vocab-${key.replace(/\s+/g, '-')}`}
-                    disabled={isSaved}
-                    onClick={() => handleSaveVocab(v)}
+                    variant="tier1"
+                    word={v.word}
+                    shortMeaning={shortMeaning}
                     title={`${v.word} ${v.phonetic || ''}: ${v.meaning}`}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10.5px] font-semibold transition-opacity cursor-pointer disabled:cursor-default hover:opacity-85"
-                    style={{
-                      backgroundColor: isSaved ? 'var(--green-soft)' : 'var(--card)',
-                      borderColor: isSaved ? 'var(--green-border)' : 'var(--border)',
-                      color: isSaved ? 'var(--green-text)' : 'var(--text)',
-                    }}
-                  >
-                    {isSaved ? (
-                      <BookmarkCheck className="w-3 h-3 shrink-0" />
-                    ) : (
-                      <BookmarkPlus className="w-3 h-3 shrink-0" />
-                    )}
-                    <span>
-                      {isSaved ? `Đã lưu "${v.word}"` : `+ Lưu "${v.word}"`} ({shortMeaning})
-                    </span>
-                  </button>
+                    isSaved={isSaved}
+                    onSave={() => handleSaveVocab(v)}
+                    testId={`tier1-save-vocab-${key.replace(/\s+/g, '-')}`}
+                  />
                 );
               })}
             </div>
           )}
 
-          {/* Unified Clean Action Footer: 1 Primary CTA + Quiet Secondary Links */}
+          {/* Contextual Deep-Dive Bridge (3 contextual 1-tap actions + quiet secondary utilities) */}
           <div
             data-testid="tier1-practice-similar-row"
-            className="pt-2 mt-1 border-t flex flex-wrap items-center justify-between gap-2"
+            className="pt-2.5 mt-1 border-t space-y-2"
             style={{ borderColor: 'var(--border)' }}
           >
-            <button
-              type="button"
-              data-testid="btn-tier2-ask-co-my"
-              disabled={thinking}
-              onClick={() => onAskCoMy(question, trimmedChoice)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50 hover:opacity-92"
-              style={{ backgroundColor: 'var(--accent)' }}
-            >
-              <Sparkles className="w-3 h-3" />
-              Hỏi sâu thêm Cô My
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="btn-tier2-ask-co-my"
+                disabled={thinking}
+                onClick={() => handleBridgeAsk(bridgePrompts.primaryPrompt, true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] sm:min-h-[34px] rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50 hover:opacity-92"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>{bridgePrompts.primaryLabel}</span>
+              </button>
 
-            <div className="flex items-center gap-2 flex-wrap">
+              {bridgePrompts.secondary.map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  disabled={thinking}
+                  onClick={() => handleBridgeAsk(chip.prompt, false)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] sm:min-h-[32px] rounded-lg border text-[11px] font-semibold cursor-pointer disabled:opacity-50 hover:opacity-85"
+                  style={{
+                    backgroundColor: 'var(--card)',
+                    borderColor: 'var(--tutor-border, var(--zone-border))',
+                    color: 'var(--tutor-accent, var(--accent-text))',
+                  }}
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               {onPracticeSimilar && (
                 <button
                   type="button"
@@ -519,17 +664,35 @@ export const QuickExplanationCard = React.memo(function QuickExplanationCard({
               ? `Đáp án chuẩn của Câu ${question.number} là ${question.correctAnswer}. Nếu vẫn còn băn khoăn, bấm bên dưới để Cô My phân tích cặn kẽ.`
               : `Bấm bên dưới để Cô My soi ngữ cảnh và chốt đáp án chi tiết cho Câu ${question.number}.`}
           </p>
-          <button
-            type="button"
-            data-testid="btn-tier2-ask-co-my"
-            disabled={thinking}
-            onClick={() => onAskCoMy(question, trimmedChoice)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50 hover:opacity-92"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            <Sparkles className="w-3 h-3" />
-            Hỏi sâu thêm Cô My
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="btn-tier2-ask-co-my"
+              disabled={thinking}
+              onClick={() => handleBridgeAsk(bridgePrompts.primaryPrompt, true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] sm:min-h-[34px] rounded-lg text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50 hover:opacity-92"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span>{bridgePrompts.primaryLabel}</span>
+            </button>
+            {bridgePrompts.secondary.map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                disabled={thinking}
+                onClick={() => handleBridgeAsk(chip.prompt, false)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] sm:min-h-[32px] rounded-lg border text-[11px] font-semibold cursor-pointer disabled:opacity-50 hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--card)',
+                  borderColor: 'var(--tutor-border, var(--zone-border))',
+                  color: 'var(--tutor-accent, var(--accent-text))',
+                }}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

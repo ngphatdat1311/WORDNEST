@@ -20,6 +20,11 @@ import {
   resolveServerDataAssetFilePath,
   sanitizeOtaRelPath,
 } from './exam-ota-store.server.ts';
+import {
+  getOrParseExamLatexAst,
+  resetLatexAstCacheForTests,
+  sliceExamContextFromAst,
+} from './exam-latex-slicer.server.ts';
 import { TtlLruCache } from './server-cache.ts';
 import { groupTracksIntoUnifiedTests } from './unified-exam-audio.ts';
 import type { ExamPaper } from '../types/exam.ts';
@@ -66,6 +71,7 @@ export function resetRemoteExamAssetCacheForTests(): void {
   remoteExamAssetCache.clear();
   latexTextCache.clear();
   transcriptJsonCache.clear();
+  resetLatexAstCacheForTests();
 }
 
 // Token-efficient audio slicing: ~800 KB (~50s at 128kbps ≈ 1,500 tokens instead of 2.4MB ≈ 5,000+ tokens!)
@@ -479,6 +485,25 @@ export async function loadExamLatexContext(
     latexTextCache.set(`raw:${resolvedCacheKey}`, rawTex);
   }
 
+  // Primary path (Cô My V2): AST-based structural slicer (exact Part 1/2/5 items, full Part 3/4 clusters + charts,
+  // and 100% of all consecutive exambox documents for Part 6 & Part 7 Single/Double/Triple Passages).
+  const ast = getOrParseExamLatexAst(resolvedCacheKey || exam.id, rawTex, exam.track);
+  const astSlice = sliceExamContextFromAst(ast, targetQuestionNumbers, exam);
+  if (astSlice.usedAst) {
+    const imagePaths = [...astSlice.questionImagePaths];
+    for (const qNum of targetQuestionNumbers.slice(0, 2)) {
+      if (exam.skill === 'listening' && qNum >= 1 && qNum <= 6 && imagePaths.length === 0) {
+        const candidate = `/exam-images/${exam.id}-q${qNum}.jpg`;
+        if (await readExamAssetBuffer(candidate, opts)) imagePaths.push(candidate);
+      }
+    }
+    return {
+      examTextExcerpt: astSlice.examTextExcerpt,
+      questionImagePaths: Array.from(new Set(imagePaths)),
+    };
+  }
+
+  // Safe fallback for legacy/unstructured `.tex` files without `\item[N.]` structure
   let readable = latexTextCache.get(`txt:${resolvedCacheKey}`);
   if (!readable) {
     readable = stripLatexToReadableText(rawTex);
@@ -967,6 +992,25 @@ export async function buildLearnerDatabaseBriefing(params: {
 }): Promise<string> {
   const { userId, displayName, studentMessage = '', clientSnapshot } = params;
 
+  const msgLower = studentMessage.toLowerCase();
+  const wantsPersonalDb =
+    /từ vựng|thư mục|folder|đã lưu|kho từ|ôn tập|mastery|từ mới|chưa thuộc|lịch sử|tiến độ|điểm số|lỗi sai|sổ tay|lộ trình|chuỗi|streak|của tôi|kệ đề|hồ sơ/i.test(
+      msgLower
+    );
+
+  // Fast-path BEFORE touching D1: if the student did NOT ask about personal DB, return a lightweight
+  // 1-line summary in 0ms without pulling ~900KB `user_progress` JSON from Cloudflare D1!
+  if (!wantsPersonalDb) {
+    if (clientSnapshot) {
+      const snapWords = Array.isArray(clientSnapshot.words) ? clientSnapshot.words : [];
+      const snapStreak = typeof clientSnapshot.streakCount === 'number' ? clientSnapshot.streakCount : 0;
+      const snapSaved = Array.isArray(clientSnapshot.savedExamIds) ? clientSnapshot.savedExamIds.length : 0;
+      const snapHistory = Array.isArray(clientSnapshot.examHistory) ? clientSnapshot.examHistory.length : 0;
+      return `Học viên: ${displayName} | Chuỗi học: ${snapStreak} ngày | Kho từ: ${snapWords.length} từ | Đề đã lưu: ${snapSaved} | Lịch sử thi: ${snapHistory} lượt.`;
+    }
+    return `Học viên: ${displayName}.`;
+  }
+
   let dbObj: Record<string, unknown> | null = null;
   const cachedEntry = userDbCache.get(userId);
   if (cachedEntry !== undefined) {
@@ -1034,19 +1078,9 @@ export async function buildLearnerDatabaseBriefing(params: {
   }).length;
   const newCount = Math.max(0, rawWords.length - masteredCount - learningCount);
 
-  const msgLower = studentMessage.toLowerCase();
-  const wantsPersonalDb =
-    /từ vựng|thư mục|folder|đã lưu|kho từ|ôn tập|mastery|từ mới|chưa thuộc|lịch sử|tiến độ|điểm số|lỗi sai|sổ tay|lộ trình|chuỗi|streak|của tôi|kệ đề|hồ sơ/i.test(
-      msgLower
-    );
-
-  // Token-saving fast path: for normal exam-question turns, send ONLY a 1-line summary (~35 tokens instead of ~1,500 tokens!)
   const lines: string[] = [
     `Học viên: ${displayName} | Chuỗi học: ${streakCount} ngày | Kho từ: ${rawWords.length} từ (${masteredCount} thuộc, ${learningCount} đang ôn, ${newCount} mới) | Đề đã lưu: ${rawSavedExams.length} | Lịch sử thi: ${rawHistory.length} lượt.`,
   ];
-  if (!wantsPersonalDb) {
-    return lines[0];
-  }
 
   if (rawSavedExams.length > 0) {
     const libraryTotal = isExternalCopyrightedExamsEnabled()

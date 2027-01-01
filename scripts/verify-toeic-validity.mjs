@@ -20,7 +20,8 @@
  *
  * Usage:
  *   node scripts/verify-toeic-validity.mjs            # Full report (exit 0 in report mode)
- *   node scripts/verify-toeic-validity.mjs --strict   # Exit 1 if WordNest fails any check
+ *   node scripts/verify-toeic-validity.mjs --strict   # Exit 1 if WordNest fails any check (hard-fails Free + Gen-2 Gold Standard)
+ *   node scripts/verify-toeic-validity.mjs --gold     # Exit 1 if ANY exam (including Gen-1 pending Phase 4) fails Gold Standard
  *   node scripts/verify-toeic-validity.mjs --json     # Machine-readable JSON output
  */
 import fs from 'node:fs';
@@ -586,7 +587,14 @@ export function verifyEvidenceQuotes(repoRoot = REPO_ROOT) {
         emptyQs.push(qNum);
         continue;
       }
-      if (VIETNAMESE_CHAR_RE.test(quote)) {
+      // Strip standard English loanwords with French acute accents (e.g. café, résumé, entrée)
+      // before checking for stray Vietnamese diacritic characters in English evidenceQuotes.
+      // Note: Do not use trailing `\b` because JS `\b` is ASCII-only and fails after `é`.
+      const quoteWithoutLoanwords = quote.replace(
+        /(?<![\p{L}\p{N}_])(?:cafés?|résumés?|entrées?|fiancés?|attachés?|clichés?|exposés?)(?![\p{L}\p{N}_])/giu,
+        ''
+      );
+      if (VIETNAMESE_CHAR_RE.test(quoteWithoutLoanwords)) {
         totalVietnamese++;
         viQs.push({ qNum, quote });
       }
@@ -743,11 +751,127 @@ export function verifyListeningAudioDurations(repoRoot = REPO_ROOT) {
   };
 }
 
+// All 28 WordNest exams (10 Gen-1 upgraded in Phases 3–4 + 18 Gen-2) are now ENFORCED 100% in --strict.
+export const GEN1_PENDING_PHASE4_EXAMS = Object.freeze(new Set([]));
+
+export const BANNED_DISTRACTOR_PATTERNS = Object.freeze([
+  'sai từ loại, cấu trúc hoặc không hợp nghĩa ngữ cảnh',
+  'sai hành động/chi tiết trong tranh',
+  'lệch trọng tâm câu hỏi hoặc dính bẫy lặp từ',
+  'không khớp thông tin trong bài nghe',
+  'sai lệch dữ kiện hoặc không được văn bản nêu ra',
+]);
+
+export const MECHANICAL_TAIL_PATTERN = 'là khớp chính xác nhất với dẫn chứng trong bài';
+
+export const ENGLISH_PASTED_TRANSLATION_RE =
+  /^(?:4 phương án nghe được:|Câu hoàn chỉnh \([A-D]\):|Chỗ trống \[\d+\] chọn|Câu hỏi gốc: "|Câu hỏi: "[A-Z])/;
+
+/**
+ * Verifies WordNest 10 Golden Standards on explanation JSONs:
+ * 1. Zero banned industrial distractor templates
+ * 2. Zero mechanical explanation tail ("là khớp chính xác nhất với dẫn chứng trong bài")
+ * 3. Zero English-pasted `translationVi` (must be Vietnamese)
+ * 4. 100% answer key alignment against `AI_EXAM_ANSWER_KEYS`
+ *
+ * Enforced (hard-fail in `--strict`): Free exams (`450-t1-lc/rc`), all 18 Gen-2 exams, and any new exams.
+ * Pending Phase 4 (`GEN1_PENDING_PHASE4_EXAMS`): reported as warnings in `--strict`, hard-fail with `--gold`.
+ */
+export function verifyExplanationGoldStandard(repoRoot = REPO_ROOT) {
+  const explDir = path.join(repoRoot, 'src/server-data/exam-explanations');
+  const files = fs
+    .readdirSync(explDir)
+    .filter((f) => f.startsWith('toeic-ai-') && f.endsWith('.json'))
+    .sort();
+
+  const perExam = [];
+  let enforcedExamCount = 0;
+  let enforcedFailCount = 0;
+  let pendingExamCount = 0;
+  let pendingFailCount = 0;
+
+  for (const file of files) {
+    const examId = file.replace(/\.json$/, '');
+    const isPending = GEN1_PENDING_PHASE4_EXAMS.has(examId);
+    const data = JSON.parse(fs.readFileSync(path.join(explDir, file), 'utf8'));
+    const questions = data.questions || {};
+    const keys = AI_EXAM_ANSWER_KEYS[examId] || {};
+
+    const bannedQs = [];
+    const tailQs = [];
+    const engTransQs = [];
+    const keyMismatchQs = [];
+
+    const qNums = Object.keys(questions)
+      .map(Number)
+      .sort((a, b) => a - b);
+
+    for (const qNum of qNums) {
+      const entry = questions[String(qNum)] || {};
+      const distractor = String(entry.distractorAnalysisVi || '');
+      const expl = String(entry.explanationVi || '');
+      const trans = String(entry.translationVi || '').trim();
+
+      if (BANNED_DISTRACTOR_PATTERNS.some((pat) => distractor.includes(pat))) {
+        bannedQs.push(qNum);
+      }
+      if (expl.includes(MECHANICAL_TAIL_PATTERN)) {
+        tailQs.push(qNum);
+      }
+      if (!trans || ENGLISH_PASTED_TRANSLATION_RE.test(trans) || !VIETNAMESE_CHAR_RE.test(trans)) {
+        engTransQs.push(qNum);
+      }
+      const expectedKey = keys[qNum];
+      if (expectedKey && entry.answer !== expectedKey) {
+        keyMismatchQs.push({ qNum, expected: expectedKey, got: entry.answer });
+      }
+    }
+
+    const totalIssues =
+      bannedQs.length + tailQs.length + engTransQs.length + keyMismatchQs.length;
+    const examOk = totalIssues === 0;
+
+    if (isPending) {
+      pendingExamCount++;
+      if (!examOk) pendingFailCount++;
+    } else {
+      enforcedExamCount++;
+      if (!examOk) enforcedFailCount++;
+    }
+
+    perExam.push({
+      examId,
+      tier: isPending ? 'PENDING_PHASE4' : 'ENFORCED',
+      questionCount: qNums.length,
+      bannedCount: bannedQs.length,
+      tailCount: tailQs.length,
+      engTransCount: engTransQs.length,
+      keyMismatchCount: keyMismatchQs.length,
+      ok: examOk,
+      bannedQs: bannedQs.slice(0, 5),
+      tailQs: tailQs.slice(0, 5),
+      engTransQs: engTransQs.slice(0, 5),
+      keyMismatchQs: keyMismatchQs.slice(0, 5),
+    });
+  }
+
+  return {
+    examCount: files.length,
+    enforcedExamCount,
+    enforcedFailCount,
+    pendingExamCount,
+    pendingFailCount,
+    ok: enforcedFailCount === 0,
+    strictGoldOk: enforcedFailCount === 0 && pendingFailCount === 0,
+    perExam,
+  };
+}
+
 function fmtPct(v) {
   return `${v.toFixed(2)}%`;
 }
 
-function printReport(calibration, quotes, audio, strictMode) {
+function printReport(calibration, quotes, audio, gold, strictMode, goldMode) {
   console.log('================================================================================');
   console.log('WordNest TOEIC Statistical QA Calibration & Content Validity Report (MR-17)');
   console.log(`Mode: ${strictMode ? 'STRICT GATE' : 'REPORT / CALIBRATION (pass --strict to exit non-zero)'}`);
@@ -858,6 +982,29 @@ function printReport(calibration, quotes, audio, strictMode) {
       ).padStart(4)}s | ${ex.ok ? 'PASS' : 'OVER_CAP'}`
     );
   }
+
+  console.log('\n--- 6. EXPLANATION GOLD STANDARD GATE (Free 450-t1 + 18 Gen-2 Enforced; 8 Gen-1 Pending Phase 4) ---');
+  console.log(
+    `  Enforced Pass: ${gold.enforcedExamCount - gold.enforcedFailCount}/${gold.enforcedExamCount} | Pending Phase 4: ${gold.pendingFailCount}/${gold.pendingExamCount} | Gate: ${
+      goldMode
+        ? gold.strictGoldOk
+          ? 'PASS (--gold)'
+          : 'FAIL (--gold)'
+        : gold.ok
+          ? 'PASS (Enforced 100%)'
+          : 'FAIL (Enforced)'
+    }`
+  );
+  for (const ex of gold.perExam) {
+    if (!ex.ok) {
+      const tag = ex.tier === 'ENFORCED' ? '[FAIL-ENFORCED]' : '[WARN-PHASE4]  ';
+      console.log(
+        `  ${tag} ${ex.examId.padEnd(21)} | banned=${String(ex.bannedCount).padStart(3)} | tail=${String(
+          ex.tailCount
+        ).padStart(3)} | engTrans=${String(ex.engTransCount).padStart(3)} | keyMis=${ex.keyMismatchCount}`
+      );
+    }
+  }
 }
 
 const isDirectRun =
@@ -866,22 +1013,25 @@ const isDirectRun =
 if (isDirectRun) {
   const args = new Set(process.argv.slice(2));
   const strictMode = args.has('--strict');
+  const goldMode = args.has('--gold');
   const jsonMode = args.has('--json');
 
   const calibration = runCalibrationReport();
   const quotes = verifyEvidenceQuotes();
   const audio = verifyListeningAudioDurations();
+  const gold = verifyExplanationGoldStandard();
 
   if (jsonMode) {
-    console.log(JSON.stringify({ calibration, quotes, audio }, null, 2));
+    console.log(JSON.stringify({ calibration, quotes, audio, gold }, null, 2));
   } else {
-    printReport(calibration, quotes, audio, strictMode);
+    printReport(calibration, quotes, audio, gold, strictMode, goldMode);
   }
 
-  if (strictMode) {
+  if (strictMode || goldMode) {
     const wnSummary = calibration.datasets.find((d) => d.name === 'WordNest Current');
+    const goldPass = goldMode ? gold.strictGoldOk : gold.ok;
     const allPass =
-      (wnSummary?.hardFailCount ?? 1) === 0 && quotes.ok && audio.ok;
+      (wnSummary?.hardFailCount ?? 1) === 0 && quotes.ok && audio.ok && goldPass;
     if (!allPass) {
       process.exit(1);
     }

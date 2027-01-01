@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { combineAbortSignals, createTimeoutAbortSignal } from '@/lib/abort-signal';
 import { stripSpeechMarkup } from '@/lib/bilingual-speech';
 import { buildOfflineTeachingActions } from '@/lib/exam-catalog';
+import { buildLearnerMistakeFingerprint } from '@/lib/exam-tutor/mistake-fingerprint';
 import { extractQuestionWindowFromLatex } from '@/lib/latex-exam';
 import { DEFAULT_TUTOR_VOICE_ID, findTutorVoicePreset } from '@/lib/tutor-voices';
 import { useWordNestStore } from '@/store/useWordNestStore';
@@ -32,7 +33,23 @@ export interface RequestTeacherTurnParams {
   studentMessage?: string;
   replaceAnnotations?: boolean;
   recordInChat?: boolean;
+  hasReadStaticExplanation?: boolean;
+  forceRefresh?: boolean;
 }
+
+interface CachedTutorTurnEntry {
+  actions: TeachingAction[];
+  display: string;
+  voiceScript: string;
+  replyChips: string[];
+  provider?: string;
+  fallbackReason?: string;
+}
+
+const CLIENT_TURN_CACHE_MAX_ENTRIES = 40;
+
+const PERSONAL_DB_INTENT_RE =
+  /kho từ|từ đã lưu|từ vựng của|thư mục|folder|tiến độ|streak|chuỗi ngày|mục tiêu ngày|lịch sử thi|lỗi hay sai|điểm yếu của|hồ sơ của|tôi đã học|mình đã học|em đã học/i;
 
 interface UseExamTutorTurnParams {
   exam: ExamPaper;
@@ -95,16 +112,24 @@ export function useExamTutorTurn({
 }: UseExamTutorTurnParams) {
   const tutorAbortRef = useRef<AbortController | null>(null);
   const lastTurnParamsRef = useRef<RequestTeacherTurnParams | null>(null);
+  const sessionTurnCacheRef = useRef<Map<string, CachedTutorTurnEntry>>(new Map());
+  const lastTimingMetaRef = useRef<Record<string, unknown> | null>(null);
   const mountedRef = useRef(true);
   const [fallbackNotice, setFallbackNotice] = useState<TutorFallbackNotice | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
+    const cache = sessionTurnCacheRef.current;
     return () => {
       mountedRef.current = false;
       tutorAbortRef.current?.abort();
+      cache.clear();
     };
   }, []);
+
+  useEffect(() => {
+    sessionTurnCacheRef.current.clear();
+  }, [exam.id]);
 
   const dismissFallbackNotice = useCallback(() => {
     setFallbackNotice(null);
@@ -255,31 +280,119 @@ export function useExamTutorTurn({
         const studentWorkspace = buildStudentWorkspaceSnapshot(params.question, currentPageNum);
 
         const storeSnap = useWordNestStore.getState();
-        const learnerDbSnapshot = {
-          words: storeSnap.words.slice(0, 400).map((w) => ({
-            word: w.word,
-            meaning: w.meaning,
-            type: w.type,
-            mastery: w.mastery,
-            category: w.category,
-            folderIds: w.folderIds,
-          })),
-          folders: storeSnap.folders.slice(0, 40).map((f) => ({ id: f.id, name: f.name })),
-          savedExamIds: storeSnap.savedExamIds.slice(0, 60),
-          examHistory: storeSnap.examHistory.slice(0, 15).map((h) => ({
-            examTitle: h.examTitle,
-            scoreLabel: h.scoreLabel,
-            completedAt: h.completedAt,
-          })),
-          examMistakes: storeSnap.examMistakes.slice(0, 15).map((m) => ({
-            examTitle: m.examTitle,
-            questionNumber: m.questionNumber,
-            explanationVi: m.explanationVi,
-            skillTags: m.skillTags,
-          })),
-          streakCount: storeSnap.streak.count,
-          dailyGoal: storeSnap.dailyGoal,
-        };
+        const mistakeFingerprint = buildLearnerMistakeFingerprint({
+          examMistakes: storeSnap.examMistakes,
+          examHistory: storeSnap.examHistory,
+          level: learnerProfile?.level,
+          currentQuestion: {
+            partLabel: params.question.partLabel,
+            trapNoteVi: params.question.trapNoteVi,
+            theoryTitle: params.question.theoryTitle,
+            skillTags: params.question.skillTags,
+          },
+        });
+        const needsPersonalDbSnapshot = Boolean(
+          params.studentMessage && PERSONAL_DB_INTENT_RE.test(params.studentMessage)
+        );
+        const learnerDbSnapshot = needsPersonalDbSnapshot
+          ? {
+              words: storeSnap.words.slice(0, 400).map((w) => ({
+                word: w.word,
+                meaning: w.meaning,
+                type: w.type,
+                mastery: w.mastery,
+                category: w.category,
+                folderIds: w.folderIds,
+              })),
+              folders: storeSnap.folders.slice(0, 40).map((f) => ({ id: f.id, name: f.name })),
+              savedExamIds: storeSnap.savedExamIds.slice(0, 60),
+              examHistory: storeSnap.examHistory.slice(0, 15).map((h) => ({
+                examTitle: h.examTitle,
+                scoreLabel: h.scoreLabel,
+                completedAt: h.completedAt,
+              })),
+              examMistakes: storeSnap.examMistakes.slice(0, 15).map((m) => ({
+                examTitle: m.examTitle,
+                questionNumber: m.questionNumber,
+                explanationVi: m.explanationVi,
+                skillTags: m.skillTags,
+              })),
+              streakCount: storeSnap.streak.count,
+              dailyGoal: storeSnap.dailyGoal,
+            }
+          : undefined;
+
+        const shouldAutoSpeak = Boolean(
+          teacherSettings.voiceEnabled &&
+            (!teacherSettings.aoedeSaveMode || exam.skill === 'listening')
+        );
+        const priorTeacherTurnsForQuestion = (chatMessagesRef.current || []).filter(
+          (m) =>
+            m.role === 'teacher' &&
+            m.questionId === params.question.id &&
+            String(m.text || '').trim().length > 25 &&
+            !/^Chọn câu cần hỏi hoặc bôi đen đoạn trên đề/i.test(String(m.text || '').trim())
+        ).length;
+        const normalizeMsg = (params.studentMessage || '')
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, ' ')
+          .slice(0, 200);
+        const turnCacheKey = `${exam.id}::${params.question.id}::${params.trigger}::${params.userAnswer || 'none'}::${teacherSettings.pedagogy}::${teacherSettings.speedProfile}::${shouldAutoSpeak ? 'v1' : 'v0'}::${normalizeMsg}`;
+        const eligibleForSessionCache =
+          priorTeacherTurnsForQuestion === 0 && !exam.isCustomPdf && !pageImageBase64;
+
+        if (params.forceRefresh) {
+          sessionTurnCacheRef.current.delete(turnCacheKey);
+        } else if (eligibleForSessionCache) {
+          const cached = sessionTurnCacheRef.current.get(turnCacheKey);
+          if (cached) {
+            // Refresh LRU recency order and render immediately (0ms, 0 network, 0 quota)
+            sessionTurnCacheRef.current.delete(turnCacheKey);
+            sessionTurnCacheRef.current.set(turnCacheKey, cached);
+            setThinking(false);
+            setAvatarEmotion('explaining');
+            if (cached.actions.length > 0) {
+              applyTeachingActions(cached.actions, {
+                replaceAnnotations: params.replaceAnnotations,
+                question: params.question,
+              });
+            }
+            if (params.recordInChat && cached.display) {
+              const cachedMsgId = `t_cache_${Date.now()}`;
+              appendTeacherMessage({
+                id: cachedMsgId,
+                role: 'teacher',
+                text: cached.display,
+                spokenText: cached.voiceScript || undefined,
+                replyChips: cached.replyChips,
+                provider: cached.provider || 'session-cache',
+                fallbackReason: cached.fallbackReason,
+                latencyMs: 0,
+                questionId: params.question.id,
+                proactive: params.trigger.startsWith('proactive'),
+                createdAt: new Date().toISOString(),
+              });
+              if (
+                shouldAutoSpeak &&
+                cached.voiceScript &&
+                !params.trigger.startsWith('proactive')
+              ) {
+                void playTutorVoice(cachedMsgId, cached.voiceScript);
+              }
+            }
+            return;
+          }
+        }
+        const hasReadStaticExplanation = Boolean(
+          params.hasReadStaticExplanation ||
+            (chatMessagesRef.current || []).some(
+              (m) =>
+                m.questionId === params.question.id &&
+                m.role === 'teacher' &&
+                m.provider === 'tier0-static-explain'
+            )
+        );
 
         const tutorTimeout = createTimeoutAbortSignal(90_000);
         const tutorCombined = combineAbortSignals([controller.signal, tutorTimeout.signal]);
@@ -304,6 +417,8 @@ export function useExamTutorTurn({
               trigger: params.trigger,
               userAnswer: params.userAnswer,
               studentMessage: params.studentMessage,
+              wantsVoice: shouldAutoSpeak,
+              hasReadStaticExplanation,
               chatHistory: (chatMessagesRef.current || [])
                 .filter(
                   (m) =>
@@ -320,17 +435,10 @@ export function useExamTutorTurn({
             pdfPageText: pageText || undefined,
             pdfPageImageBase64: pageImageBase64,
             activeAudioContext: listeningStateRef.current || undefined,
-            learnerDbSnapshot,
+            ...(learnerDbSnapshot ? { learnerDbSnapshot } : {}),
+            ...(mistakeFingerprint ? { mistakeFingerprint } : {}),
             studentWorkspace,
-            learnerProfile: {
-              ...(learnerProfile || {}),
-              sessionMistakePattern: storeSnap.examMistakes
-                .slice(0, 3)
-                .map((m) =>
-                  `${m.skillTags?.[0] || 'TOEIC'}: ${m.explanationVi || ''}`.slice(0, 80)
-                )
-                .filter((s) => s.length > 8),
-            },
+            learnerProfile: learnerProfile || undefined,
             customExamContext:
               exam.isCustomPdf || !exam.isLibraryDriveExam
                 ? {
@@ -416,11 +524,6 @@ export function useExamTutorTurn({
             }
           };
 
-          const shouldAutoSpeak = Boolean(
-            teacherSettings.voiceEnabled &&
-              (!teacherSettings.aoedeSaveMode || exam.skill === 'listening')
-          );
-
           const processNdLine = (line: string) => {
             const trimmed = line.trim();
             if (!trimmed) return;
@@ -431,6 +534,11 @@ export function useExamTutorTurn({
               return;
             }
             if (!mountedRef.current || controller.signal.aborted) return;
+
+            if (ev.type === 'meta') {
+              lastTimingMetaRef.current = ev;
+              return;
+            }
 
             if (ev.type === 'clause' && typeof ev.text === 'string' && ev.text.trim()) {
               if (
@@ -522,6 +630,28 @@ export function useExamTutorTurn({
                     createdAt: new Date().toISOString(),
                   });
                 }
+              }
+            } else if (ev.type === 'replace_verified' && typeof ev.summaryText === 'string') {
+              const verifiedText = stripSpeechMarkup(ev.summaryText);
+              streamedText = verifiedText;
+              activeStreamedText = verifiedText;
+              setThinking(false);
+              setAvatarEmotion('explaining');
+              if (params.recordInChat && verifiedText) {
+                const targetId = ensureStreamMsgId();
+                const verifiedVoice =
+                  typeof ev.voiceScript === 'string' ? ev.voiceScript.trim() : '';
+                setChatMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === targetId
+                      ? {
+                          ...m,
+                          text: verifiedText,
+                          ...(verifiedVoice ? { spokenText: verifiedVoice } : {}),
+                        }
+                      : m
+                  )
+                );
               }
             } else if (ev.type === 'done') {
               if (isTwoChunkGeminiVoice) {
@@ -647,6 +777,26 @@ export function useExamTutorTurn({
             Array.isArray(donePayload?.replyChips) && donePayload.replyChips.length > 0
               ? donePayload.replyChips
               : DEFAULT_STARTER_CHIPS;
+
+          const isOfflineFallbackTurn =
+            Boolean(donePayload?.fallbackReason) || donePayload?.provider === 'offline-coach';
+          if (eligibleForSessionCache && display && !isOfflineFallbackTurn) {
+            const cache = sessionTurnCacheRef.current;
+            if (cache.has(turnCacheKey)) cache.delete(turnCacheKey);
+            cache.set(turnCacheKey, {
+              actions: finalActions,
+              display,
+              voiceScript,
+              replyChips: finalChips,
+              provider: donePayload?.provider,
+              fallbackReason: donePayload?.fallbackReason,
+            });
+            while (cache.size > CLIENT_TURN_CACHE_MAX_ENTRIES) {
+              const oldestKey = cache.keys().next().value;
+              if (oldestKey === undefined) break;
+              cache.delete(oldestKey);
+            }
+          }
 
           if (params.recordInChat && display) {
             const finalMsgId = streamMsgId || `t_${Date.now()}`;
@@ -866,7 +1016,7 @@ export function useExamTutorTurn({
   const retryLastTutorTurn = useCallback(() => {
     const last = lastTurnParamsRef.current;
     if (!last) return;
-    void requestTeacherTurn(last);
+    void requestTeacherTurn({ ...last, forceRefresh: true });
   }, [requestTeacherTurn]);
 
   return {

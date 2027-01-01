@@ -272,6 +272,7 @@ export interface TutorQuotaCheckResult {
   period: 'ngày' | 'tháng';
   bypassedByPersonalKey: boolean;
   canUsePersonalKey: boolean;
+  deferredToCloudGateway?: boolean;
   reasonVi?: string;
   consumptionReceipt?: QuotaConsumptionReceipt;
 }
@@ -335,7 +336,17 @@ export async function getUserLiveTutorQuotaSummary(
 
 export async function checkAndConsumeTutorQuota(
   user: PublicAuthUser,
-  options: { hasPersonalKey?: boolean; hasValidPersonalKey?: boolean; now?: Date } = {}
+  options: {
+    hasPersonalKey?: boolean;
+    hasValidPersonalKey?: boolean;
+    now?: Date;
+    /**
+     * When true in Cloud Gateway mode (`isCloudGatewayMode() === true`), skips the redundant
+     * `GET /public/commercial/quota` HTTP pre-check because Cloudflare Worker `POST /public/ai/gemini`
+     * atomically enforces quota and returns structured 429/403 JSON. Ignored in `local_file` and direct D1 modes.
+     */
+    skipCloudGatewayPrecheck?: boolean;
+  } = {}
 ): Promise<TutorQuotaCheckResult> {
   const now = options.now || new Date();
   const tier = resolveEffectivePlanTier(user, now.getTime());
@@ -365,6 +376,20 @@ export async function checkAndConsumeTutorQuota(
       period: spec.tutorQuotaPeriod,
       bypassedByPersonalKey: true,
       canUsePersonalKey: true,
+    };
+  }
+
+  if (isCloudGatewayMode() && options.skipCloudGatewayPrecheck) {
+    return {
+      allowed: true,
+      tier,
+      used: 0,
+      limit: spec.tutorQuotaLimit,
+      remaining: spec.tutorQuotaLimit,
+      period: spec.tutorQuotaPeriod,
+      bypassedByPersonalKey: false,
+      canUsePersonalKey: spec.canUsePersonalGeminiKey,
+      deferredToCloudGateway: true,
     };
   }
 

@@ -244,7 +244,7 @@ function writeLocalStore(data: {
 }
 
 let cachedConfig: { value: WordNestSystemConfig; expiresAt: number } | null = null;
-const CONFIG_CACHE_TTL_MS = 10_000;
+const CONFIG_CACHE_TTL_MS = 30_000;
 
 export function clearSystemConfigCache(): void {
   cachedConfig = null;

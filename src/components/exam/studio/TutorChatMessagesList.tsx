@@ -3,8 +3,6 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
-  BookmarkPlus,
-  Check,
   Loader2,
   RefreshCw,
   Square,
@@ -14,6 +12,30 @@ import {
 } from 'lucide-react';
 import { useWordNestStore } from '@/store/useWordNestStore';
 import type { TutorChatMessage } from '@/types/exam';
+import { FsrsQuickSaveChip } from './FsrsQuickSaveChip';
+import { TutorDiagnosticStrip } from './TutorDiagnosticStrip';
+import {
+  extractMiniQuizFromText,
+  TutorMiniQuizCard,
+  type TutorMiniQuizData,
+} from './TutorMiniQuizCard';
+import { InlineSpeakingBar } from './TutorThinkingIndicator';
+
+const LEGACY_SPEAKING_PLACEHOLDER = 'Đang giảng & ghi bảng trọng tâm...';
+
+interface ChoiceHighlightContext {
+  userChoice?: string;
+  correctAnswer?: string;
+}
+
+type TutorChatMessageWithExtras = TutorChatMessage & {
+  isStreaming?: boolean;
+  miniQuiz?: TutorMiniQuizData;
+};
+
+function normalizeLetter(raw?: string): string {
+  return (raw || '').trim().toUpperCase().replace(/[()]/g, '');
+}
 
 function extractSaveableEnglishTerms(text: string): string[] {
   const matches = text.matchAll(/`([A-Za-z][A-Za-z\s'-]{1,28}[A-Za-z])`/g);
@@ -30,7 +52,12 @@ function extractSaveableEnglishTerms(text: string): string[] {
   return out;
 }
 
-function renderInlineChatFormatting(line: string): React.ReactNode {
+function renderInlineChatFormatting(
+  line: string,
+  choiceCtx?: ChoiceHighlightContext
+): React.ReactNode {
+  const picked = normalizeLetter(choiceCtx?.userChoice);
+  const right = normalizeLetter(choiceCtx?.correctAnswer);
   const parts = line.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\([A-D]\))/g);
   return parts.map((part, pIdx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
@@ -76,14 +103,29 @@ function renderInlineChatFormatting(line: string): React.ReactNode {
       );
     }
     if (/^\([A-D]\)$/.test(part)) {
+      const letter = part.slice(1, 2);
+      const isRight = Boolean(right && letter === right);
+      const isWrongPicked = Boolean(picked && right && picked !== right && letter === picked);
       return (
         <span
           key={pIdx}
           className="inline-flex items-center justify-center px-1.5 py-0.2 mx-0.5 rounded-md text-[11px] font-extrabold align-baseline"
-          style={{
-            backgroundColor: 'var(--accent-soft)',
-            color: 'var(--accent-text)',
-          }}
+          style={
+            isRight
+              ? {
+                  backgroundColor: 'var(--green-soft)',
+                  color: 'var(--green-text)',
+                }
+              : isWrongPicked
+                ? {
+                    backgroundColor: 'var(--red-soft)',
+                    color: 'var(--red-text)',
+                  }
+                : {
+                    backgroundColor: 'var(--accent-soft)',
+                    color: 'var(--accent-text)',
+                  }
+          }
         >
           {part}
         </span>
@@ -93,11 +135,10 @@ function renderInlineChatFormatting(line: string): React.ReactNode {
   });
 }
 
-function isStructuredWhiteboardMessage(text: string): boolean {
-  return /^#{1,4}\s+.+$/m.test(text);
-}
-
-export function renderRichChatText(text: string): React.ReactNode {
+export function renderRichChatText(
+  text: string,
+  choiceCtx?: ChoiceHighlightContext
+): React.ReactNode {
   const lines = text.split('\n');
   type BoardSection = {
     heading: string | null;
@@ -153,7 +194,7 @@ export function renderRichChatText(text: string): React.ReactNode {
                 style={{ backgroundColor: 'var(--accent)' }}
               />
               <span className="flex-1 leading-relaxed text-[13px]">
-                {renderInlineChatFormatting(line.replace(/^[•\-*+]\s+/, ''))}
+                {renderInlineChatFormatting(line.replace(/^[•\-*+]\s+/, ''), choiceCtx)}
               </span>
             </div>
           );
@@ -169,14 +210,14 @@ export function renderRichChatText(text: string): React.ReactNode {
                 {numMatch[1]}.
               </span>
               <span className="flex-1 leading-relaxed text-[13px]">
-                {renderInlineChatFormatting(numMatch[2])}
+                {renderInlineChatFormatting(numMatch[2], choiceCtx)}
               </span>
             </div>
           );
         }
         return (
           <p key={lIdx} className="leading-relaxed text-[13px] m-0">
-            {renderInlineChatFormatting(line)}
+            {renderInlineChatFormatting(line, choiceCtx)}
           </p>
         );
       })}
@@ -209,7 +250,7 @@ export function renderRichChatText(text: string): React.ReactNode {
                 className="text-[11px] font-bold uppercase tracking-wide"
                 style={{ color: 'var(--amber-text)' }}
               >
-                {renderInlineChatFormatting(sec.heading)}
+                {renderInlineChatFormatting(sec.heading, choiceCtx)}
               </div>
               {renderBodyLines(sec.bodyLines)}
             </div>
@@ -229,7 +270,7 @@ export function renderRichChatText(text: string): React.ReactNode {
                 className="text-[11px] font-bold uppercase tracking-wide"
                 style={{ color: 'var(--green-text)' }}
               >
-                {renderInlineChatFormatting(sec.heading)}
+                {renderInlineChatFormatting(sec.heading, choiceCtx)}
               </div>
               {renderBodyLines(sec.bodyLines)}
             </div>
@@ -240,7 +281,7 @@ export function renderRichChatText(text: string): React.ReactNode {
             key={sIdx}
             className="rounded-xl border px-3 py-2.5 space-y-1.5"
             style={{
-              backgroundColor: 'var(--card)',
+              backgroundColor: 'var(--zone-tint)',
               borderColor: 'var(--zone-border)',
             }}
           >
@@ -248,7 +289,7 @@ export function renderRichChatText(text: string): React.ReactNode {
               className="text-[11px] font-bold uppercase tracking-wide pb-1 border-b"
               style={{ color: 'var(--accent-text)', borderColor: 'var(--zone-border)' }}
             >
-              {renderInlineChatFormatting(sec.heading)}
+              {renderInlineChatFormatting(sec.heading, choiceCtx)}
             </div>
             {renderBodyLines(sec.bodyLines)}
           </div>
@@ -263,6 +304,9 @@ interface TutorChatMessagesListProps {
   voicePlayingMsgId: string | null;
   voiceLoadingMsgId: string | null;
   thinking?: boolean;
+  userChoice?: string;
+  correctAnswer?: string;
+  currentQuestionId?: string;
   onPlayVoice: (msgId: string, script: string) => void;
   onStopVoice: () => void;
   onRetryInterrupted?: () => void;
@@ -273,6 +317,9 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
   voicePlayingMsgId,
   voiceLoadingMsgId,
   thinking,
+  userChoice,
+  correctAnswer,
+  currentQuestionId,
   onPlayVoice,
   onStopVoice,
   onRetryInterrupted,
@@ -372,54 +419,133 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
     }
   };
 
+  const firstCurrentQuestionTeacherId = React.useMemo(() => {
+    const found = messages.find(
+      (m) =>
+        m.role === 'teacher' &&
+        !m.proactive &&
+        (!currentQuestionId || !m.questionId || m.questionId === currentQuestionId)
+    );
+    return found?.id ?? null;
+  }, [messages, currentQuestionId]);
+
+  const lastTeacherMsgId = React.useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === 'teacher') return messages[i].id;
+    }
+    return null;
+  }, [messages]);
+
   return (
     <>
-      {messages.map((msg) => {
-        const isStructuredBoard =
-          msg.role === 'teacher' && isStructuredWhiteboardMessage(msg.text);
+      {messages.map((rawMsg) => {
+        const msg = rawMsg as TutorChatMessageWithExtras;
+        const isTeacher = msg.role === 'teacher';
+        const isPlaceholderText =
+          isTeacher && msg.text.trim() === LEGACY_SPEAKING_PLACEHOLDER;
+        const isStreaming =
+          isTeacher &&
+          (Boolean(msg.isStreaming) ||
+            isPlaceholderText ||
+            (msg.id === lastTeacherMsgId &&
+              !msg.latencyMs &&
+              !msg.provider &&
+              !msg.interrupted &&
+              (Boolean(thinking) ||
+                voicePlayingMsgId === msg.id ||
+                voiceLoadingMsgId === msg.id)));
+
+        const matchesCurrentQ =
+          !currentQuestionId || !msg.questionId || msg.questionId === currentQuestionId;
+        const choiceCtx: ChoiceHighlightContext | undefined =
+          isTeacher && matchesCurrentQ ? { userChoice, correctAnswer } : undefined;
+        const showDiagnosticStrip =
+          isTeacher && matchesCurrentQ && msg.id === firstCurrentQuestionTeacherId;
+
+        const parsedQuiz =
+          isTeacher && !isPlaceholderText && !isStreaming
+            ? msg.miniQuiz
+              ? { cleanedText: msg.text, quiz: msg.miniQuiz }
+              : extractMiniQuizFromText(msg.text || '')
+            : { cleanedText: msg.text || '', quiz: null };
+
         return (
           <div
             key={msg.id}
             className={`flex ${msg.role === 'student' ? 'justify-end' : 'justify-start'}`}
           >
+            {/* Unified Message Shell (Zero Layout Shift — never swaps shell when ### headings stream in) */}
             <div
               className={
-                isStructuredBoard
-                  ? 'w-full text-sm leading-relaxed'
-                  : msg.role === 'teacher'
-                    ? 'max-w-[94%] rounded-2xl rounded-tl-md px-3.5 py-2.5 text-sm leading-relaxed border-l-[3px]'
-                    : 'max-w-[88%] rounded-2xl rounded-tr-md px-3.5 py-2.5 text-sm leading-relaxed'
+                isTeacher
+                  ? 'w-full rounded-2xl rounded-tl-md px-3.5 py-2.5 text-sm leading-relaxed border border-l-[3px]'
+                  : 'max-w-[88%] rounded-2xl rounded-tr-md px-3.5 py-2.5 text-sm leading-relaxed'
               }
               style={
-                isStructuredBoard
-                  ? { color: 'var(--text)' }
+                isTeacher
+                  ? {
+                      backgroundColor: 'var(--card)',
+                      color: 'var(--text)',
+                      borderColor: 'var(--border)',
+                      borderLeftColor: 'var(--tutor-accent, var(--accent))',
+                    }
                   : {
-                      backgroundColor: msg.role === 'student' ? 'var(--accent)' : 'var(--card)',
-                      color: msg.role === 'student' ? '#fff' : 'var(--text)',
-                      border: msg.role === 'student' ? 'none' : '1px solid var(--border)',
-                      borderLeftColor: msg.role === 'teacher' ? 'var(--tutor-accent, var(--accent))' : undefined,
+                      backgroundColor: 'var(--accent)',
+                      color: '#fff',
+                      border: 'none',
                     }
               }
             >
-              {msg.role === 'teacher' && (
-                <div className={`flex items-center gap-1.5 ${isStructuredBoard ? 'mb-1.5' : 'mb-1'}`}>
-                  <span
-                    className="w-4 h-4 rounded-full text-[9px] font-bold inline-flex items-center justify-center shrink-0 text-white"
-                    style={{ backgroundColor: 'var(--tutor-accent, var(--accent))' }}
-                    aria-hidden="true"
-                  >
-                    M
-                  </span>
-                  <span
-                    className="text-[10.5px] font-bold tracking-wide"
-                    style={{ color: 'var(--tutor-accent, var(--accent-text))' }}
-                  >
-                    Cô My · Gia sư AI
-                  </span>
+              {isTeacher && (
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="w-4 h-4 rounded-full text-[9px] font-bold inline-flex items-center justify-center shrink-0 text-white"
+                      style={{ backgroundColor: 'var(--tutor-accent, var(--accent))' }}
+                      aria-hidden="true"
+                    >
+                      M
+                    </span>
+                    <span
+                      className="text-[10.5px] font-bold tracking-wide"
+                      style={{ color: 'var(--tutor-accent, var(--accent-text))' }}
+                    >
+                      Cô My · Gia sư AI
+                    </span>
+                  </div>
+                  {isStreaming && !isPlaceholderText && (
+                    <InlineSpeakingBar compact bars={4} />
+                  )}
                 </div>
               )}
-              <div className="break-words">{renderRichChatText(msg.text)}</div>
-              {msg.role === 'teacher' && msg.interrupted ? (
+
+              {showDiagnosticStrip && (
+                <TutorDiagnosticStrip
+                  userChoice={userChoice}
+                  correctAnswer={correctAnswer}
+                />
+              )}
+
+              <div className="break-words">
+                {isPlaceholderText ? (
+                  <InlineSpeakingBar label="Cô My đang giảng & ghi bảng..." />
+                ) : (
+                  <>
+                    {renderRichChatText(parsedQuiz.cleanedText, choiceCtx)}
+                    {isStreaming && (
+                      <span
+                        data-testid="tutor-streaming-caret"
+                        aria-hidden="true"
+                        className="inline-block w-1.5 h-3.5 ml-1 align-middle rounded-xs bg-[var(--tutor-accent)] motion-safe:animate-pulse"
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+
+              {parsedQuiz.quiz && <TutorMiniQuizCard quiz={parsedQuiz.quiz} />}
+
+              {isTeacher && msg.interrupted ? (
                 <div
                   data-testid="tutor-stream-interrupted-banner"
                   className="mt-2.5 rounded-xl border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px]"
@@ -442,7 +568,7 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
                       data-testid="tutor-stream-retry-btn"
                       disabled={thinking}
                       onClick={onRetryInterrupted}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer hover:opacity-85 disabled:opacity-50 shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[36px] sm:min-h-[30px] rounded-lg border text-[11px] font-bold cursor-pointer hover:opacity-85 disabled:opacity-50 shrink-0"
                       style={{
                         backgroundColor: 'var(--card)',
                         borderColor: 'var(--gold)',
@@ -455,8 +581,10 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
                   ) : null}
                 </div>
               ) : null}
+
               {/* Quick 1-click Save Vocab chips from Cô My's highlighted English terms (UX-402) */}
-              {msg.role === 'teacher' &&
+              {isTeacher &&
+                !isPlaceholderText &&
                 (() => {
                   const terms = extractSaveableEnglishTerms(msg.text || '');
                   if (terms.length === 0) return null;
@@ -469,40 +597,22 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
                           existingWords.some((w) => w.word.toLowerCase() === low);
                         const isSaving = Boolean(savingTerms[low]);
                         return (
-                          <button
+                          <FsrsQuickSaveChip
                             key={low}
-                            type="button"
-                            data-testid="tutor-quick-save-vocab"
-                            disabled={isSaving}
-                            onClick={() => void handleQuickSaveTerm(term)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-semibold cursor-pointer hover:opacity-85 transition-opacity disabled:opacity-65"
-                            style={{
-                              backgroundColor: isSaved ? 'var(--green-soft)' : 'var(--card)',
-                              borderColor: isSaved ? 'var(--green-border)' : 'var(--zone-border)',
-                              color: isSaved ? 'var(--green-text)' : 'var(--accent-text)',
-                            }}
-                          >
-                            {isSaving ? (
-                              <Loader2 className="w-2.5 h-2.5 animate-spin" />
-                            ) : isSaved ? (
-                              <Check className="w-2.5 h-2.5" />
-                            ) : (
-                              <BookmarkPlus className="w-2.5 h-2.5" />
-                            )}
-                            <span>
-                              {isSaving
-                                ? `Đang tra "${term}"...`
-                                : isSaved
-                                  ? `Đã lưu: ${term}`
-                                  : `+ Lưu "${term}"`}
-                            </span>
-                          </button>
+                            variant="tier2"
+                            word={term}
+                            isSaved={isSaved}
+                            isSaving={isSaving}
+                            onSave={() => void handleQuickSaveTerm(term)}
+                            testId="tutor-quick-save-vocab"
+                          />
                         );
                       })}
                     </div>
                   );
                 })()}
-              {msg.role === 'teacher' &&
+
+              {isTeacher &&
               (msg.spokenText ||
                 voicePlayingMsgId === msg.id ||
                 voiceLoadingMsgId === msg.id ||
@@ -521,7 +631,7 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
                           ? onStopVoice()
                           : msg.spokenText && onPlayVoice(msg.id, msg.spokenText)
                       }
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer hover:opacity-85 transition-colors"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[40px] sm:min-h-[32px] rounded-lg border text-[11px] font-semibold cursor-pointer hover:opacity-85 transition-colors"
                       style={{
                         borderColor:
                           voicePlayingMsgId === msg.id ? 'var(--accent)' : 'var(--border)',
@@ -532,11 +642,14 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
                       title="Nghe lời cô My giảng trực tiếp (không đọc lại bảng ghi)"
                     >
                       {voiceLoadingMsgId === msg.id ? (
-                        <Loader2 className="w-3 h-3 animate-spin" />
+                        <Loader2 className="w-3.5 h-3.5 motion-safe:animate-spin" />
                       ) : voicePlayingMsgId === msg.id ? (
-                        <Square className="w-2.5 h-2.5 fill-current" />
+                        <>
+                          <InlineSpeakingBar compact bars={3} inverted />
+                          <Square className="w-2.5 h-2.5 fill-current" />
+                        </>
                       ) : (
-                        <Volume2 className="w-3 h-3" />
+                        <Volume2 className="w-3.5 h-3.5" />
                       )}
                       {voicePlayingMsgId === msg.id
                         ? 'Đang giảng · Dừng'
@@ -557,14 +670,14 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
                       }}
                       aria-label="Lời giải dễ hiểu"
                       title="Lời giải dễ hiểu"
-                      className="p-1 rounded-md border cursor-pointer hover:opacity-85"
+                      className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] inline-flex items-center justify-center rounded-md border cursor-pointer hover:opacity-85"
                       style={{
                         borderColor: ratedByMsgId[msg.id] === 'up' ? 'var(--green)' : 'var(--border)',
                         backgroundColor: ratedByMsgId[msg.id] === 'up' ? 'var(--green-soft)' : 'transparent',
                         color: ratedByMsgId[msg.id] === 'up' ? 'var(--green-text)' : 'var(--text3)',
                       }}
                     >
-                      <ThumbsUp className="w-3 h-3" />
+                      <ThumbsUp className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                     </button>
                     <button
                       type="button"
@@ -575,14 +688,14 @@ export const TutorChatMessagesList = React.memo(function TutorChatMessagesList({
                       }}
                       aria-label="Chưa rõ lắm"
                       title="Chưa rõ lắm"
-                      className="p-1 rounded-md border cursor-pointer hover:opacity-85"
+                      className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] inline-flex items-center justify-center rounded-md border cursor-pointer hover:opacity-85"
                       style={{
                         borderColor: ratedByMsgId[msg.id] === 'down' ? 'var(--red)' : 'var(--border)',
                         backgroundColor: ratedByMsgId[msg.id] === 'down' ? 'var(--red-soft)' : 'transparent',
                         color: ratedByMsgId[msg.id] === 'down' ? 'var(--red-text)' : 'var(--text3)',
                       }}
                     >
-                      <ThumbsDown className="w-3 h-3" />
+                      <ThumbsDown className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                     </button>
                     {msg.latencyMs ? (
                       <span className="text-[10px] tabular-nums ml-0.5" style={{ color: 'var(--text3)' }}>

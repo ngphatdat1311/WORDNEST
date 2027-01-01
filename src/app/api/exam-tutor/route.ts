@@ -1,10 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  GEMINI_DEEP_MODELS,
-  GEMINI_FAST_MODELS,
-  GEMINI_MULTIMODAL_MODELS,
-  shouldRouteToProModel,
-} from '@/lib/ai-models';
 import { buildAiGeneratedExamsMeta } from '@/lib/ai-generated-exams-meta';
 import { DEFAULT_LOCAL_OLLAMA_BASE_URL } from '@/lib/app-config';
 import { getOtaExamById } from '@/lib/exam-ota-store.server';
@@ -63,7 +57,17 @@ import {
   resolveConfiguredAntigravityBridge,
   runGeminiTutorNonStream,
   tryAntigravityLocalBridge,
+  TutorTimingTracker,
 } from '@/lib/exam-tutor/tutor-stream.server';
+import { hydrateExamWithOfficialGrounding } from '@/lib/exam-tutor/grounding-loader.server';
+import {
+  buildTier0StaticPayload,
+  classifyTutorTurnIntent,
+} from '@/lib/exam-tutor/intent-router.server';
+import {
+  matchFingerprintToQuestion,
+  sanitizeLearnerMistakeFingerprint,
+} from '@/lib/exam-tutor/mistake-fingerprint';
 import type {
   PedagogyStyle,
   TeacherPersonaId,
@@ -150,11 +154,16 @@ export async function POST(request: NextRequest) {
 }
 
 async function handleExamTutorPost(request: NextRequest) {
+  const timing = new TutorTimingTracker();
+  const tAuthStart = performance.now();
   const auth = await requireAuthenticatedUser(request);
+  timing.record('auth', tAuthStart);
   if (auth.errorResponse) return auth.errorResponse;
 
   if (auth.user.role !== 'admin') {
+    const tConfigStart = performance.now();
     const sysConfig = await getSystemConfig();
+    timing.record('config', tConfigStart);
     if (!sysConfig.featureFlags.enableAiTutor) {
       return NextResponse.json(
         {
@@ -278,6 +287,13 @@ async function handleExamTutorPost(request: NextRequest) {
     return NextResponse.json({ error: 'Không tìm thấy đề thi hoặc câu hỏi.' }, { status: 404 });
   }
 
+  // Hydrate server-authoritative TrustedGroundingPacket right after canAccessExam()
+  // (fixes P0 bug where buildAiGeneratedExamsMeta() had correctAnswer: '' & hasAnswerKey: false).
+  const hydrated = hydrateExamWithOfficialGrounding(exam, examId, question.number);
+  exam = hydrated.exam;
+  question = hydrated.question || question;
+  const grounding = hydrated.grounding;
+
   const personaId: TeacherPersonaId =
     body.persona === 'minh' || body.persona === 'alex' ? body.persona : 'mai';
   const pedagogy: PedagogyStyle = body.pedagogy === 'direct' ? 'direct' : 'socratic';
@@ -299,11 +315,22 @@ async function handleExamTutorPost(request: NextRequest) {
   const userAnswer = typeof body.userAnswer === 'string' ? body.userAnswer.slice(0, 120) : undefined;
   const studentMessage =
     typeof body.studentMessage === 'string' ? body.studentMessage.trim().slice(0, 500) : undefined;
+  const wantsVoice = body.wantsVoice !== false;
+  const hasReadStaticExplanation = body.hasReadStaticExplanation === true;
   const chatHistory = Array.isArray(body.chatHistory)
     ? (body.chatHistory as Array<{ role: string; text: string; questionId?: string }>).slice(-8)
     : [];
   const studentWorkspace = sanitizeStudentWorkspace(body.studentWorkspace);
   const learnerProfile = sanitizeLearnerProfile(body.learnerProfile);
+  const rawFingerprint = sanitizeLearnerMistakeFingerprint(body.mistakeFingerprint);
+  const mistakeFingerprint = rawFingerprint
+    ? matchFingerprintToQuestion(rawFingerprint, {
+        partLabel: question.partLabel,
+        trapNoteVi: grounding?.staticExplanation?.trapNoteVi || question.trapNoteVi,
+        theoryTitle: grounding?.staticExplanation?.theoryTitle || question.theoryTitle,
+        skillTags: question.skillTags,
+      })
+    : undefined;
   const activeAudioContext =
     body.activeAudioContext && typeof body.activeAudioContext === 'object'
       ? (body.activeAudioContext as {
@@ -346,6 +373,28 @@ async function handleExamTutorPost(request: NextRequest) {
   const startedAt = Date.now();
   const deadlineMs = startedAt + 42_000;
 
+  const referencedQNums = extractReferencedQuestionNumbers(studentMessage, question.number);
+  const primaryTargetQNum =
+    referencedQNums.find((n) => n !== question.number) ?? question.number;
+  const priorTeacherTurns = chatHistory.filter(
+    (m) =>
+      m.role === 'teacher' &&
+      String(m.text || '').trim().length > 25 &&
+      !/^Chọn câu cần hỏi hoặc bôi đen đoạn trên đề/i.test(String(m.text || '').trim()) &&
+      (!m.questionId || m.questionId === question.id)
+  );
+  const asksNewQuestionNum =
+    referencedQNums.length > 0 && referencedQNums.some((n) => n !== question.number);
+  const asksFullReexplain =
+    /giải\s*(lại\s*)?(toàn bộ|cả\s*câu|đầy đủ)|chốt đáp án chi tiết|chép\s*(lại\s*)?transcript/i.test(
+      studentMessage || ''
+    );
+  const isFollowUpTurn =
+    (trigger === 'student_ask' || trigger === 'review') &&
+    priorTeacherTurns.length > 0 &&
+    !asksNewQuestionNum &&
+    !asksFullReexplain;
+
   const respondPayload = (payload: {
     actions: TeachingAction[];
     summaryText: string;
@@ -354,17 +403,47 @@ async function handleExamTutorPost(request: NextRequest) {
     latencyMs: number;
     fallbackReason?: string;
   }) => {
-    if (!wantsStream) return NextResponse.json(payload);
-    return buildNdjsonSingleShotResponse(payload);
+    const res = wantsStream ? buildNdjsonSingleShotResponse(payload) : NextResponse.json(payload);
+    res.headers.set('Server-Timing', timing.toServerTimingHeader());
+    return res;
   };
 
-  // Only bypass real AI for explicit offline mode OR lightweight silent proactive nudges
-  if (
-    backendMode === 'offline' ||
-    (!isCustomPdf &&
-      speedProfile === 'fast' &&
-      (trigger === 'proactive_enter' || trigger === 'proactive_stuck'))
-  ) {
+  // ═══ CÔ MY V2 INTENT ROUTER (Tier 0 Instant = 0ms, 0 AI tokens, 0 quota) ═══
+  let routeDecision = classifyTutorTurnIntent({
+    backendMode,
+    speedProfile,
+    trigger,
+    studentMessage,
+    userAnswer,
+    partLabel: question.partLabel,
+    questionNumber: question.number,
+    track: exam.track,
+    isCustomPdf,
+    hasAudioClip: false,
+    wantsVoice,
+    hasReadStaticExplanation,
+    isFollowUpTurn,
+    suppressAnswerReveal,
+    grounding,
+  });
+
+  if (routeDecision.tier === 'tier0_instant') {
+    if (
+      (routeDecision.intent === 'instant_static_vocab' ||
+        routeDecision.intent === 'instant_static_explain') &&
+      grounding
+    ) {
+      const staticPayload = buildTier0StaticPayload({
+        decision: routeDecision,
+        question,
+        grounding,
+        startedAt,
+        suppressAnswerReveal,
+      });
+      if (staticPayload) {
+        return respondPayload(staticPayload);
+      }
+    }
     const offline = await buildSmartOfflineReply({
       exam,
       question,
@@ -385,7 +464,7 @@ async function handleExamTutorPost(request: NextRequest) {
     });
   }
 
-  // Enforce BYOK entitlement & atomic tutor quota ONLY AFTER body/exam/offline checks succeed (T5-04, T5-05)
+  // Enforce BYOK entitlement & atomic tutor quota ONLY AFTER body/exam/tier0 checks succeed (T5-04, T5-05)
   const byok = resolveByokHeaderForUser(auth.user, request.headers);
   if (byok.canUsePersonalKey && byok.invalidKeyFormat) {
     return NextResponse.json(
@@ -393,9 +472,12 @@ async function handleExamTutorPost(request: NextRequest) {
       { status: 400 }
     );
   }
+  const tQuotaStart = performance.now();
   const quotaCheck = await checkAndConsumeTutorQuota(auth.user, {
     hasValidPersonalKey: byok.hasValidPersonalKey,
+    skipCloudGatewayPrecheck: backendMode === 'auto' || backendMode === 'gemini',
   });
+  timing.record('quota', tQuotaStart);
   if (!quotaCheck.allowed) {
     return NextResponse.json(
       {
@@ -412,15 +494,13 @@ async function handleExamTutorPost(request: NextRequest) {
     );
   }
 
-  // ═══ TOKEN-EFFICIENT SERVER KNOWLEDGE LOADER ═══
+  // ═══ TOKEN-EFFICIENT SERVER KNOWLEDGE LOADER (Parallel Pre-LLM Pipeline) ═══
+  const tKnowledgeStart = performance.now();
   const examAssetOpts = {
     userId: auth.user.id,
     bearerToken: auth.sessionToken,
     planTier: resolveEffectivePlanTier(auth.user),
   };
-  const referencedQNums = extractReferencedQuestionNumbers(studentMessage, question.number);
-  const primaryTargetQNum =
-    referencedQNums.find((n) => n !== question.number) ?? question.number;
   const [
     { examTextExcerpt: baseExamTextExcerpt, questionImagePaths },
     { transcriptExcerpt: staticTranscriptExcerpt, matchedSegmentCount },
@@ -429,10 +509,21 @@ async function handleExamTutorPost(request: NextRequest) {
     loadExamTranscriptContext(exam, referencedQNums, activeAudioContext, examAssetOpts),
   ]);
 
-  const cachedDbTranscript =
+  const [cachedDbTranscript, localPhoto, learnerDbBriefing] = await Promise.all([
     matchedSegmentCount === 0 && exam.skill === 'listening'
-      ? await loadCachedDbTranscript(exam.id, primaryTargetQNum, auth.sessionToken).catch(() => null)
-      : null;
+      ? loadCachedDbTranscript(exam.id, primaryTargetQNum, auth.sessionToken).catch(() => null)
+      : Promise.resolve(null),
+    !pdfImageRawBase64 && questionImagePaths.length > 0
+      ? loadLocalExamImageBase64(questionImagePaths[0], examAssetOpts).catch(() => null)
+      : Promise.resolve(null),
+    routeDecision.includePersonalDb
+      ? buildLearnerDatabaseBriefing({
+          userId: auth.user.id,
+          displayName: auth.user.displayName,
+          studentMessage,
+        }).catch(() => '')
+      : Promise.resolve(''),
+  ]);
 
   const transcriptExcerpt =
     staticTranscriptExcerpt ||
@@ -443,37 +534,45 @@ async function handleExamTutorPost(request: NextRequest) {
   const examTextExcerpt = [baseExamTextExcerpt, transcriptExcerpt]
     .filter(Boolean)
     .join('\n\n')
-    .slice(0, 4800);
+    .slice(0, 7200);
 
-  let attachedImageBase64 = pdfImageRawBase64;
-  let attachedImageMime = pdfImageMimeType;
-  if (!attachedImageBase64 && questionImagePaths.length > 0) {
-    const localPhoto = await loadLocalExamImageBase64(questionImagePaths[0], examAssetOpts);
-    if (localPhoto) {
-      attachedImageBase64 = localPhoto.data;
-      attachedImageMime = localPhoto.mimeType;
-    }
-  }
+  const attachedImageBase64 = pdfImageRawBase64 || localPhoto?.data;
+  const attachedImageMime = pdfImageRawBase64 ? pdfImageMimeType : localPhoto?.mimeType || pdfImageMimeType;
 
   const canLoadExternalAudio =
     allowExternalExams ||
     (exam.examOrigin === 'ai_generated' &&
       !(exam.audioUrl && exam.audioUrl.includes('/api/drive-media')));
-  const [audioClip, learnerDbBriefing] = await Promise.all([
+  const audioClip =
     hasReadyTranscript || !canLoadExternalAudio
-      ? Promise.resolve(null)
-      : loadExamAudioClipForGemini({
+      ? null
+      : await loadExamAudioClipForGemini({
           exam,
           questionNumber: primaryTargetQNum,
           activeAudioContext,
           signal: request.signal,
-        }).catch(() => null),
-    buildLearnerDatabaseBriefing({
-      userId: auth.user.id,
-      displayName: auth.user.displayName,
+        }).catch(() => null);
+  timing.record('knowledge', tKnowledgeStart);
+
+  if (audioClip) {
+    routeDecision = classifyTutorTurnIntent({
+      backendMode,
+      speedProfile,
+      trigger,
       studentMessage,
-    }).catch(() => ''),
-  ]);
+      userAnswer,
+      partLabel: question.partLabel,
+      questionNumber: question.number,
+      track: exam.track,
+      isCustomPdf,
+      hasAudioClip: true,
+      wantsVoice,
+      hasReadStaticExplanation,
+      isFollowUpTurn,
+      suppressAnswerReveal,
+      grounding,
+    });
+  }
 
   const basePromptInput = {
     exam,
@@ -492,7 +591,11 @@ async function handleExamTutorPost(request: NextRequest) {
     directAnswerRequested: explicitAnswerAsk,
     studentWorkspace,
     learnerProfile,
+    mistakeFingerprint,
     clientDbSnapshot,
+    includePersonalDb:
+      routeDecision.includePersonalDb || (!wantsStream && Boolean(clientDbSnapshot)),
+    grounding,
     isClientCustomExam,
   };
   const textOnlyPrompts = buildTutorPrompts({
@@ -608,36 +711,8 @@ async function handleExamTutorPost(request: NextRequest) {
       );
     }
     if (geminiKeyRes.apiKey) {
-      const useProRoute = shouldRouteToProModel({
-        speedProfile,
-        studentMessage,
-        partLabel: question.partLabel,
-        track: exam.track,
-        hasPdfImage: Boolean(attachedImageBase64 || audioClip),
-      });
-      const models = audioClip
-        ? GEMINI_MULTIMODAL_MODELS
-        : useProRoute
-          ? GEMINI_DEEP_MODELS
-          : GEMINI_FAST_MODELS;
-      const priorTeacherTurns = chatHistory.filter(
-        (m) =>
-          m.role === 'teacher' &&
-          String(m.text || '').trim().length > 25 &&
-          !/^Chọn câu cần hỏi hoặc bôi đen đoạn trên đề/i.test(String(m.text || '').trim()) &&
-          (!m.questionId || m.questionId === question.id)
-      );
-      const asksNewQuestionNum =
-        referencedQNums.length > 0 && referencedQNums.some((n) => n !== question.number);
-      const asksFullReexplain =
-        /giải\s*(lại\s*)?(toàn bộ|cả\s*câu|đầy đủ)|chốt đáp án chi tiết|chép\s*(lại\s*)?transcript/i.test(
-          studentMessage || ''
-        );
-      const isFollowUpTurn =
-        (trigger === 'student_ask' || trigger === 'review') &&
-        priorTeacherTurns.length > 0 &&
-        !asksNewQuestionNum &&
-        !asksFullReexplain;
+      const useProRoute = routeDecision.tier === 'tier2_deep_reasoning';
+      const models = routeDecision.models;
 
       const temperature =
         audioClip || (isCustomPdf && question.hasAnswerKey === false)
@@ -662,7 +737,14 @@ async function handleExamTutorPost(request: NextRequest) {
           isClientCustomExam,
           isFollowUpTurn,
           baseUserPrompt: multimodalPrompts.userPrompt,
+          wantsVoice,
+          hasReadStaticExplanation,
+          grounding,
+          intent: routeDecision.intent,
+          userAnswer,
+          mistakeFingerprint,
         });
+        const timingSnap = timing.snapshot();
         return createGeminiTutorStreamResponse({
           models,
           initialKey: geminiKeyRes,
@@ -672,6 +754,10 @@ async function handleExamTutorPost(request: NextRequest) {
           multimodalParts: buildMultimodalParts(streamUserPrompt, attachedImage, audioClip),
           temperature,
           useProRoute,
+          enableThinking: routeDecision.enableThinking,
+          maxOutputTokens: routeDecision.maxOutputTokens,
+          wantsVoice,
+          grounding,
           hasAudioClip: Boolean(audioClip),
           perStepTimeoutMs,
           startedAt,
@@ -681,6 +767,12 @@ async function handleExamTutorPost(request: NextRequest) {
           suppressAnswerReveal,
           authUser: { id: auth.user.id, username: auth.user.username },
           requestSignal: request.signal,
+          serverTimingHeader: timing.toServerTimingHeader(),
+          metaEvent: {
+            ...timingSnap,
+            tier: routeDecision.tier,
+            intent: routeDecision.intent,
+          },
           onFailureRefund: () => refundQuotaIfConsumed(quotaCheck.consumptionReceipt),
           offlineFallbackParams: {
             exam,
@@ -708,6 +800,8 @@ async function handleExamTutorPost(request: NextRequest) {
         ),
         temperature,
         useProRoute,
+        enableThinking: routeDecision.enableThinking,
+        maxOutputTokens: routeDecision.maxOutputTokens,
         hasAudioClip: Boolean(audioClip),
         perStepTimeoutMs,
         startedAt,
@@ -718,7 +812,10 @@ async function handleExamTutorPost(request: NextRequest) {
         authUser: { id: auth.user.id, username: auth.user.username },
         requestSignal: request.signal,
       });
-      if (nonStreamRes.response) return nonStreamRes.response;
+      if (nonStreamRes.response) {
+        nonStreamRes.response.headers.set('Server-Timing', timing.toServerTimingHeader());
+        return nonStreamRes.response;
+      }
       fallbackReason = nonStreamRes.fallbackReason;
     }
   }

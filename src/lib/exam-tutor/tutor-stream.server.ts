@@ -36,6 +36,19 @@ import {
   sanitizeReplyChips,
   sanitizeTeachingActions,
 } from './tutor-offline.server.ts';
+import {
+  buildVerifiedReplacementReply,
+  checkAnswerGuard,
+} from './answer-guard.server.ts';
+import type { TrustedGroundingPacket } from './grounding-loader.server.ts';
+import {
+  TutorTimingTracker,
+  type TutorStreamMetaEvent,
+  type TutorTimingSnapshot,
+} from '../exam-latex-slicer.server.ts';
+
+export { TutorTimingTracker };
+export type { TutorStreamMetaEvent, TutorTimingSnapshot };
 
 export type GeminiMultimodalPart =
   | { text: string }
@@ -69,6 +82,10 @@ export function createGeminiTutorStreamResponse(params: {
   multimodalParts: GeminiMultimodalPart[];
   temperature: number;
   useProRoute: boolean;
+  enableThinking?: boolean;
+  maxOutputTokens?: number;
+  wantsVoice?: boolean;
+  grounding?: TrustedGroundingPacket | null;
   hasAudioClip: boolean;
   perStepTimeoutMs: number;
   startedAt: number;
@@ -78,6 +95,8 @@ export function createGeminiTutorStreamResponse(params: {
   suppressAnswerReveal: boolean;
   authUser: { id: string; username: string };
   requestSignal: AbortSignal;
+  serverTimingHeader?: string;
+  metaEvent?: TutorStreamMetaEvent;
   onFailureRefund?: () => Promise<unknown>;
   offlineFallbackParams: {
     exam: ExamPaper;
@@ -99,6 +118,10 @@ export function createGeminiTutorStreamResponse(params: {
     multimodalParts,
     temperature,
     useProRoute,
+    enableThinking = useProRoute,
+    maxOutputTokens,
+    wantsVoice = true,
+    grounding = null,
     hasAudioClip,
     perStepTimeoutMs,
     startedAt,
@@ -108,9 +131,14 @@ export function createGeminiTutorStreamResponse(params: {
     suppressAnswerReveal,
     authUser,
     requestSignal,
+    serverTimingHeader,
+    metaEvent,
     onFailureRefund,
     offlineFallbackParams,
   } = params;
+
+  const officialAnswer =
+    grounding?.hasOfficialAnswer && grounding.officialAnswer ? grounding.officialAnswer : '';
 
   const encoder = new TextEncoder();
   const streamAbort = new AbortController();
@@ -127,6 +155,10 @@ export function createGeminiTutorStreamResponse(params: {
           // Stream closed by client
         }
       };
+
+      if (metaEvent) {
+        sendEvent({ type: 'meta', ...metaEvent });
+      }
 
       let succeeded = false;
       let hasStreamedAnyChunk = false;
@@ -153,15 +185,29 @@ export function createGeminiTutorStreamResponse(params: {
           const budget = remainingBudgetMs();
           if (budget < 1500) break streamModelLoop;
 
-          const parser = new SpeechFirstStreamParser();
+          const parser = new SpeechFirstStreamParser({ wantsVoice });
           let emittedAnyDelta = false;
 
           try {
-            const thinkingCfg = buildGeminiThinkingConfig(model, useProRoute);
+            // Respect routeDecision.enableThinking: NEVER send thinkingConfig when enableThinking === false!
+            const thinkingCfg = enableThinking
+              ? buildGeminiThinkingConfig(model, true)
+              : undefined;
+            const resolvedMaxOutputTokens =
+              typeof maxOutputTokens === 'number' && maxOutputTokens > 0
+                ? maxOutputTokens
+                : useProRoute || hasAudioClip
+                  ? 1800
+                  : 950;
+            // Fail-fast 12,000ms timeout on primary model (modelIdx === 0) so fallback triggers swiftly
             const modelStepTimeoutMs =
-              model === 'gemini-3.5-flash' || model.includes('pro')
-                ? 24_000
-                : Math.max(perStepTimeoutMs + 8000, 18_000);
+              modelIdx === 0
+                ? hasAudioClip
+                  ? 18_000
+                  : 12_000
+                : model === 'gemini-3.5-flash' || model.includes('pro')
+                  ? 18_000
+                  : Math.max(perStepTimeoutMs + 4000, 14_000);
             // Use streamAbort (wired to ReadableStream.cancel) instead of request.signal so
             // Next.js standalone never prematurely aborts upstream Gemini SSE mid-sentence.
             const res = await fetchGeminiApi({
@@ -175,7 +221,7 @@ export function createGeminiTutorStreamResponse(params: {
                 contents: [{ role: 'user', parts: multimodalParts }],
                 generationConfig: {
                   temperature,
-                  maxOutputTokens: useProRoute || hasAudioClip ? 3072 : 1800,
+                  maxOutputTokens: resolvedMaxOutputTokens,
                   ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
                 },
               },
@@ -319,6 +365,15 @@ export function createGeminiTutorStreamResponse(params: {
                   sendEvent({ type: 'delta', text: d });
                 }
                 for (const c of ev.clauses) {
+                  // AnswerGuard Layer 1: block live voice clause if it claims a wrong answer letter
+                  const clauseGuard = checkAnswerGuard({
+                    text: c,
+                    officialAnswer,
+                    suppressAnswerReveal,
+                  });
+                  if (clauseGuard.mismatch) {
+                    continue;
+                  }
                   hasStreamedAnyChunk = true;
                   sendEvent({ type: 'clause', text: c });
                 }
@@ -347,7 +402,42 @@ export function createGeminiTutorStreamResponse(params: {
 
             const fin = parser.finalize();
             for (const c of fin.remainingClauses) {
+              const clauseGuard = checkAnswerGuard({
+                text: c,
+                officialAnswer,
+                suppressAnswerReveal,
+              });
+              if (clauseGuard.mismatch) continue;
               sendEvent({ type: 'clause', text: c });
+            }
+
+            let finalSummaryText = fin.replyText || '';
+            let finalVoiceScript = fin.voiceScript || '';
+            let answerGuarded = false;
+
+            // AnswerGuard Layer 2: verify finalized reply/voice against server-verified officialAnswer
+            const finalGuard = checkAnswerGuard({
+              text: finalSummaryText || finalVoiceScript,
+              officialAnswer,
+              suppressAnswerReveal,
+            });
+            if (finalGuard.mismatch && grounding && grounding.hasOfficialAnswer) {
+              const verified = buildVerifiedReplacementReply({
+                questionNumber: offlineFallbackParams.question.number,
+                grounding,
+                userAnswer: offlineFallbackParams.userAnswer,
+                wantsVoice,
+              });
+              finalSummaryText = verified.summaryText;
+              finalVoiceScript = verified.voiceScript;
+              answerGuarded = true;
+              sendEvent({
+                type: 'replace_verified',
+                summaryText: verified.summaryText,
+                voiceScript: verified.voiceScript,
+                officialAnswer: verified.officialAnswer,
+                guarded: true,
+              });
             }
 
             const sanitizedActions = sanitizeTeachingActions(
@@ -356,14 +446,21 @@ export function createGeminiTutorStreamResponse(params: {
               fallbackAnchor,
               suppressAnswerReveal
             );
-            if (fin.replyText && !sanitizedActions.some((a) => a.type === 'speak')) {
-              sanitizedActions.push({ type: 'speak', text: fin.replyText.slice(0, 8000) });
+            if (answerGuarded) {
+              const nonSpeak = sanitizedActions.filter((a) => a.type !== 'speak');
+              sanitizedActions.length = 0;
+              sanitizedActions.push(...nonSpeak, {
+                type: 'speak',
+                text: finalSummaryText.slice(0, 8000),
+              });
+            } else if (finalSummaryText && !sanitizedActions.some((a) => a.type === 'speak')) {
+              sanitizedActions.push({ type: 'speak', text: finalSummaryText.slice(0, 8000) });
             }
 
-            if (sanitizedActions.length > 0 || fin.replyText || emittedAnyDelta) {
+            if (sanitizedActions.length > 0 || finalSummaryText || emittedAnyDelta) {
               const elapsedMs = Math.max(1, Date.now() - startedAt);
               const fallbackPromptToks = estimateTokensRough(streamSystemPrompt + streamUserPrompt);
-              const fallbackCompToks = estimateTokensRough(fin.replyText + fin.voiceScript);
+              const fallbackCompToks = estimateTokensRough(finalSummaryText + finalVoiceScript);
               const streamUsage = streamUsageRef.value;
               void recordAiTokenUsage({
                 userId: authUser.id,
@@ -382,10 +479,11 @@ export function createGeminiTutorStreamResponse(params: {
               sendEvent({
                 type: 'done',
                 actions: sanitizedActions,
-                summaryText: fin.replyText || '',
-                voiceScript: fin.voiceScript || '',
+                summaryText: finalSummaryText,
+                voiceScript: finalVoiceScript,
                 replyChips: sanitizeReplyChips(fin.chipsRaw),
                 provider: `gemini-stream:${model}`,
+                ...(answerGuarded ? { guarded: true, officialAnswer } : {}),
                 latencyMs: elapsedMs,
               });
               succeeded = true;
@@ -489,6 +587,7 @@ export function createGeminiTutorStreamResponse(params: {
     headers: {
       'Content-Type': 'application/x-ndjson; charset=utf-8',
       'Cache-Control': 'no-cache, no-transform',
+      ...(serverTimingHeader ? { 'Server-Timing': serverTimingHeader } : {}),
     },
   });
 }
@@ -502,6 +601,8 @@ export async function runGeminiTutorNonStream(params: {
   multimodalParts: GeminiMultimodalPart[];
   temperature: number;
   useProRoute: boolean;
+  enableThinking?: boolean;
+  maxOutputTokens?: number;
   hasAudioClip: boolean;
   perStepTimeoutMs: number;
   startedAt: number;
@@ -521,6 +622,8 @@ export async function runGeminiTutorNonStream(params: {
     multimodalParts,
     temperature,
     useProRoute,
+    enableThinking = useProRoute,
+    maxOutputTokens,
     hasAudioClip,
     perStepTimeoutMs,
     startedAt,
@@ -546,11 +649,23 @@ export async function runGeminiTutorNonStream(params: {
       const budget = remainingBudgetMs();
       if (budget < 1500) break nonStreamModelLoop;
       try {
-        const thinkingCfg = buildGeminiThinkingConfig(model, useProRoute);
+        const thinkingCfg = enableThinking
+          ? buildGeminiThinkingConfig(model, true)
+          : undefined;
+        const resolvedMaxOutputTokens =
+          typeof maxOutputTokens === 'number' && maxOutputTokens > 0
+            ? maxOutputTokens
+            : useProRoute || hasAudioClip
+              ? 3072
+              : 1600;
         const modelStepTimeoutMs =
-          model === 'gemini-3.5-flash' || model.includes('pro')
-            ? 18_000
-            : Math.max(perStepTimeoutMs + 2000, 10_000);
+          modelIdx === 0
+            ? hasAudioClip
+              ? 18_000
+              : 12_000
+            : model === 'gemini-3.5-flash' || model.includes('pro')
+              ? 18_000
+              : Math.max(perStepTimeoutMs + 2000, 10_000);
         const res = await fetchGeminiApi({
           model,
           apiKey: currentKey.apiKey,
@@ -561,7 +676,7 @@ export async function runGeminiTutorNonStream(params: {
             contents: [{ role: 'user', parts: multimodalParts }],
             generationConfig: {
               temperature,
-              maxOutputTokens: useProRoute || hasAudioClip ? 4096 : 2048,
+              maxOutputTokens: resolvedMaxOutputTokens,
               responseMimeType: 'application/json',
               ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
             },

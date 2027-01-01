@@ -6,6 +6,25 @@
 
 ---
 
+## Bàn giao 01/01/2027 (HOÀN TẤT Gia Sư AI Cô My v2 — Cả 4 Đợt: Tốc Độ, Bộ Não V2, Giao Diện Flagship & 2.800/2.800 Câu Đạt 10 Tiêu Chuẩn Vàng · Nhánh `audit_ai_chat_response_speed` · 7/7 Cổng Kiểm Định PASS 100%)
+- **Trạng thái Git & An toàn:** Hoàn tất và đẩy lên nhánh `origin/audit_ai_chat_response_speed` (không ghi đè `origin/main` đang ở `v3.6.5+` và không chạm Production). 0 file `.env*`, 0 file rác.
+- **Đợt 1 — Tốc độ & Bộ Não Cô My v2 (Phòng 04 + Phòng 03):**
+  - `src/lib/exam-tutor/grounding-loader.server.ts`: Sửa triệt để lỗi P0 "Cô My bị mù đáp án gốc" trên 28 đề WordNest bằng `TrustedGroundingPacket` server-only + LRU cache.
+  - `src/lib/exam-tutor/intent-router.server.ts`: Bộ định tuyến 3 tầng 0ms (`tier0_instant` 0đ/0 quota, `tier1_flash_lite` 0 thinking cho ~85% lượt, `tier2_deep_reasoning` có chủ đích cho Part 7 đa đoạn / câu khó).
+  - `src/lib/exam-tutor/answer-guard.server.ts`: Hàng rào 2 lớp chống ảo giác chốt lệch đáp án gốc (`replace_verified`).
+  - `src/lib/tutor-stream-parser.ts` + `tutor-prompt.server.ts` + `tutor-stream.server.ts` + `tutor-tts/route.ts`: Kiến trúc `<hook> → <reply> → <voice_tail>` khi bật loa và cắt 100% `<voice>` khi tắt loa; hạ timeout model 1 (24s → 12s) & Aoede TTS (4.5s → 2.8s).
+  - `src/lib/exam-latex-slicer.server.ts`: Thuật toán `Passage-Aware AST Slicer` cắt đủ 100% cả 3 văn bản Part 7 Triple Passage và cắt gọn Part 5 giảm ~55% input tokens; bỏ vòng kiểm tra Quota trùng lặp ở Cloud Gateway; bỏ kéo thừa 900KB tiến độ D1; thêm `Server-Timing` Telemetry & Client Session LRU Cache 0ms.
+- **Đợt 2 — Giao diện Flagship Cô My v2 (Phòng 05):**
+  - Tạo mới `TutorThinkingIndicator.tsx`, `TutorDiagnosticStrip.tsx`, `TutorMiniQuizCard.tsx` (Active Recall 10 giây), `FsrsQuickSaveChip.tsx`.
+  - Nâng cấp `QuickExplanationCard.tsx` (Auto-Collapse còn 44px khi chat + 3 nút hỏi sâu theo đáp án sai), `TutorChatMessagesList.tsx` (1 vỏ bong bóng 0 layout shift + con trỏ gõ + tô màu inline đúng/sai), `TutorDrawerPanel.tsx` & `TutorChatInputBar.tsx` (thanh chip cuộn ngang 1 dòng + nút Mobile ≥ 44×44px, 0 chữ BYOK). `ExamStudio.tsx` giữ nguyên 1.337 dòng (`< 1.600`), `exam-tutor/route.ts` 844 dòng (`< 850`).
+- **Đợt 3 & Đợt 4 — Chuẩn Vàng 2.800/2.800 Câu + Trí Nhớ Lỗi Sai 14 Ngày (Phòng 02 + Phòng 04):**
+  - Biên soạn lại trọn bộ **1.000/1.000 câu Thế hệ 1** (2 đề Miễn phí `450-t1-lc/rc` + 8 đề `600-t1/t2`, `750-t1`, `850-t1`) sạch 100% lỗi "làm cho có", 0 mẫu distractor công nghiệp, 0 dịch tiếng Anh, 0 đuôi máy móc, 100% US IPA & khớp đáp án gốc.
+  - Khóa cứng **28/28 bộ đề Gold Standard** trong `scripts/verify-toeic-validity.mjs` (`--strict --gold` PASS 100%).
+  - Tạo `src/lib/exam-tutor/mistake-fingerprint.ts` (`LearnerMistakeFingerprint` 14 ngày ~90 tokens, chống prompt injection) & đồng bộ persona Cô My cho `src/app/api/ai-coach/route.ts`.
+- **Kiểm chứng thực tế (7/7 PASS):** `npx tsc --noEmit`, `npx tsc -p cloudflare/d1-worker/tsconfig.json --noEmit`, `npm run lint`, `npm test` (**893/893 PASS**, gồm 24 test mới Cô My v2), `npm run verify:commercial`, `npm run verify:toeic`, và `verify-toeic-validity.mjs --strict --gold` (28/28 PASS, 2.800/2.800 câu).
+
+---
+
 ## Bàn giao 31/12/2026 (HOÀN TẤT Gộp Toàn Bộ 6 Phiên Song Song + Hệ Điều Hành 11 Phòng Ban + Vá 3 Xung Đột Kiểm Thử/Migration 0016 · Chuẩn Bị Đẩy Lên `origin/main`)
 - **6 phiên đã gộp đồng bộ sạch vào `main`:**
   1. **Admin Super Powers & Live Auto-Sync** (`feat/admin-super-powers`: 7 commit `bfc269a..28e976f`).

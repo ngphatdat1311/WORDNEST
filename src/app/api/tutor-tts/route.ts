@@ -92,7 +92,7 @@ async function synthesizeGeminiHumanVoice(params: {
 
   // CRITICAL: Send ONLY pure verbatim text to gemini-3.8-flash-lite-tts!
   // Passing instruction prose inside `contents` causes the TTS model to speak/act out an intro.
-  // Retry at most once on HTTP 429 with tight timeout (4.5s -> 3.2s) so failover to Hoài My/Ava stays crisp.
+  // Retry at most once on HTTP 429 with tight timeout (2.8s -> 2.0s) so failover to Hoài My/Ava never stalls silently.
   for (let attempt = 0; attempt < 2; attempt++) {
     if (params.signal.aborted) return null;
     const keyRes = await resolveSharedGeminiApiKey(params.headers);
@@ -113,7 +113,7 @@ async function synthesizeGeminiHumanVoice(params: {
 
     const startedAt = Date.now();
     const timeoutCtrl = new AbortController();
-    const timeoutMs = attempt === 0 ? 4_500 : 3_200;
+    const timeoutMs = attempt === 0 ? 2_800 : 2_000;
     const timer = setTimeout(() => timeoutCtrl.abort(), timeoutMs);
     const combinedSignal = AbortSignal.any([params.signal, timeoutCtrl.signal]);
 

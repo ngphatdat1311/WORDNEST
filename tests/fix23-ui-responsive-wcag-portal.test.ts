@@ -280,10 +280,10 @@ test('T2-06 — Eliminates ugly text truncation in BillingCheckoutModal, LoginGa
   assert.match(adminShell, /label:\s*'Khóa Gemini chung'/);
   assert.match(adminChrome, /whitespace-normal leading-tight/);
 
-  // 4. Cô My quick-prompt chips wrap cleanly (never truncated/faded mid-word) and stay concise
+  // 4. Cô My quick-prompt chips use a single-row horizontal scroll strip (Co My v2) and stay concise
   const chatInputBar = readSrc('src/components/exam/studio/TutorChatInputBar.tsx');
-  assert.match(chatInputBar, /flex flex-wrap items-center gap-1\.5/);
-  assert.match(chatInputBar, /whitespace-normal text-left leading-snug/);
+  assert.match(chatInputBar, /flex-nowrap items-center gap-1\.5 overflow-x-auto no-scrollbar/);
+  assert.match(chatInputBar, /shrink-0 whitespace-nowrap/);
   assert.doesNotMatch(chatInputBar, /scroll-fade-x/);
 
   for (const qNum of [2, 15, 45, 80, 105, 135, 185]) {

@@ -459,7 +459,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
       className="px-3 pb-3 pt-2 border-t space-y-2 shrink-0"
       style={{ borderColor: 'var(--zone-border)', backgroundColor: 'var(--zone-tint)' }}
     >
-      <div className="flex flex-wrap items-center gap-1.5 pb-0.5">
+      <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
         {activeReplyChips.slice(0, 3).map((chip) => (
           <button
             key={chip}
@@ -467,12 +467,11 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
             data-testid="tutor-quick-prompt-chip"
             disabled={thinking}
             onClick={() => onSendMessage(chip)}
-            className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1.5 min-h-[34px] sm:min-h-[30px] rounded-xl border hover:opacity-85 transition-opacity disabled:opacity-50 cursor-pointer shrink-0 whitespace-normal text-left leading-snug"
+            className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1.5 min-h-[36px] sm:min-h-[32px] rounded-xl border hover:opacity-85 transition-opacity disabled:opacity-50 cursor-pointer shrink-0 whitespace-nowrap leading-snug"
             style={{
               borderColor: 'var(--zone-border)',
               backgroundColor: 'var(--card)',
               color: 'var(--accent-text)',
-              whiteSpace: 'nowrap',
             }}
           >
             {chip}
@@ -523,7 +522,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
         <button
           type="button"
           onClick={() => void handleVoiceMicInput()}
-          className="inline-flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-xl border transition-colors shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center w-11 h-11 sm:w-9 sm:h-9 rounded-xl border transition-colors shrink-0 cursor-pointer"
           style={{
             borderColor: listeningMic ? 'var(--red-border)' : 'var(--zone-border)',
             backgroundColor: listeningMic ? 'var(--red-soft)' : 'var(--card)',
@@ -550,7 +549,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
             }
           }}
           placeholder={`Hỏi Cô My về câu ${questionNumber}...`}
-          className="flex-1 min-h-[40px] sm:min-h-[36px] max-h-[96px] py-2 sm:py-1.5 px-3 rounded-xl border text-base sm:text-xs leading-relaxed outline-none resize-none overflow-y-auto"
+          className="flex-1 min-h-[44px] sm:min-h-[36px] max-h-[96px] py-2.5 sm:py-1.5 px-3 rounded-xl border text-base sm:text-xs leading-relaxed outline-none resize-none overflow-y-auto"
           style={{
             borderColor: 'var(--zone-border)',
             backgroundColor: 'var(--card)',
@@ -561,7 +560,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
           <button
             type="button"
             onClick={onStopThinking}
-            className="h-10 w-10 sm:h-9 sm:w-9 rounded-xl border shrink-0 inline-flex items-center justify-center cursor-pointer hover:opacity-85"
+            className="w-11 h-11 sm:h-9 sm:w-9 rounded-xl border shrink-0 inline-flex items-center justify-center cursor-pointer hover:opacity-85"
             style={{
               borderColor: 'var(--zone-border)',
               backgroundColor: 'var(--card)',
@@ -576,7 +575,7 @@ export const TutorChatInputBar = React.memo(function TutorChatInputBar({
           <button
             type="submit"
             disabled={!chatInput.trim()}
-            className="h-10 w-10 sm:h-9 sm:w-9 rounded-xl text-white disabled:opacity-45 shrink-0 inline-flex items-center justify-center cursor-pointer transition-opacity hover:opacity-90"
+            className="w-11 h-11 sm:h-9 sm:w-9 rounded-xl text-white disabled:opacity-45 shrink-0 inline-flex items-center justify-center cursor-pointer transition-opacity hover:opacity-90"
             style={{ backgroundColor: 'var(--accent)' }}
             aria-label="Gửi tin nhắn"
           >
